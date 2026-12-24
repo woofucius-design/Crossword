@@ -58,7 +58,7 @@ function defaultState(): PersistedState {
     collectedWords: [],
     submissions: [],
     completions: [],
-    settings: { haptics: true, reminderHour: null },
+    settings: { haptics: true, confirmWords: false, reminderHour: null },
     onboarded: false,
   };
 }

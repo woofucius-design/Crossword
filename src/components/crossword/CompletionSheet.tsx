@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import Animated, {
+  FadeInDown,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -40,6 +41,7 @@ interface CompletionSheetProps {
   puzzleNumber: number;
   durationSeconds: number;
   hints: number;
+  assisted: boolean;
   words: RecapWord[];
   streak: number;
   onReview: () => void;
@@ -72,6 +74,7 @@ export function CompletionSheet({
   puzzleNumber,
   durationSeconds,
   hints,
+  assisted,
   words,
   streak,
   onReview,
@@ -114,7 +117,7 @@ export function CompletionSheet({
 
   const onShare = async () => {
     select();
-    const message = buildShareText({ title, puzzleNumber, durationSeconds, hints, words, streak });
+    const message = buildShareText({ title, puzzleNumber, durationSeconds, hints, assisted, words, streak });
     if (Platform.OS !== 'web') {
       // Dismissing the sheet rejects on some versions; that is not an error.
       await Share.share({ message }).catch(() => {});
@@ -167,7 +170,7 @@ export function CompletionSheet({
             <Text style={styles.title}>Solved</Text>
             <Text style={styles.subtitle}>
               {title} #{puzzleNumber}
-              {hints === 0 ? ' · no hints' : ''}
+              {hints === 0 && !assisted ? ' · no hints' : ''}
             </Text>
           </View>
 
@@ -198,8 +201,12 @@ export function CompletionSheet({
                 )}
               </View>
 
-              {words.map((w) => (
-                <View key={w.word} style={styles.wordCard}>
+              {words.map((w, i) => (
+                <Animated.View
+                  key={w.word}
+                  entering={FadeInDown.delay(300 + Math.min(i, 8) * 90).duration(320)}
+                  style={styles.wordCard}
+                >
                   <View style={styles.wordRow}>
                     <Text style={styles.word}>{w.word}</Text>
                     {w.isNew && (
@@ -209,7 +216,7 @@ export function CompletionSheet({
                     )}
                   </View>
                   <Text style={styles.definition}>{w.definition}</Text>
-                </View>
+                </Animated.View>
               ))}
             </>
           )}

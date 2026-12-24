@@ -53,7 +53,7 @@ test('a miss drops a tier and comes straight back', () => {
 });
 
 const solved = (iso: string): PuzzleCompletion => ({
-  puzzleDate: iso, puzzleNumber: 1, durationSeconds: 1, wordsCollected: 0, hints: 0, completedAt: `${iso}T18:00:00Z`, days: [iso],
+  puzzleDate: iso, puzzleNumber: 1, durationSeconds: 1, wordsCollected: 0, hints: 0, assisted: false, completedAt: `${iso}T18:00:00Z`, days: [iso],
 });
 
 test('streak counts back from today or yesterday and dies after a gap', () => {
@@ -84,8 +84,9 @@ test('calendar arithmetic survives DST and leap days', () => {
 });
 
 test('shared text has no answers, and no link unless one is configured', () => {
-  const base = { title: 'Daily Puzzle', puzzleNumber: 7, durationSeconds: 185, hints: 0, streak: 1 };
+  const base = { title: 'Daily Puzzle', puzzleNumber: 7, durationSeconds: 185, hints: 0, assisted: false, streak: 1 };
   const text = buildShareText({ ...base, words: [{ isNew: true }, { isNew: false }] });
   assert.equal(text, 'LEXICON Daily Puzzle #7\n⏱ 3:05 · no hints\n🟨🟩\n2 SAT words, 1 new to me');
+  assert.doesNotMatch(buildShareText({ ...base, assisted: true, words: [] }), /no hints/);
   assert.match(buildShareText({ ...base, words: [], url: 'https://example.com' }), /example\.com$/);
 });

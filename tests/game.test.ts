@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackPuzzle, type PackedCorpus } from '@/data/corpus';
-import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
+import { gameReducer, initialGame, isWordKnown, type GameAction, type GameState } from '@/game/useGame';
 import { isSolved, stepClue, wordAt } from '@/game/logic';
 
 // C A T S .
@@ -100,6 +100,37 @@ test('checking again without changes is not another hint', () => {
   assert.equal(s.hints, 2);
 });
 
+const knownWords = (s: GameState) =>
+  p.words.filter((w) => isWordKnown(w, s.known)).map((w) => w.answer);
+
+test('typing a right word tells the player nothing', () => {
+  const s = play(fresh(), ...type('CAT'));
+  assert.deepEqual([knownWords(s), s.hints], [[], 0]);
+});
+
+test('a check confirms finished words, and editing one takes that back', () => {
+  let s = play(fresh(), ...type('CAT'), ...type('DOX'), { type: 'check' });
+  assert.deepEqual([knownWords(s), s.wrong, s.allClear], [['CAT'], ['2,2'], false]);
+  s = play(s, { type: 'tap', pos: { row: 0, col: 1 } }, ...type('U'));
+  assert.deepEqual(knownWords(s), []);
+});
+
+test('a clean check says so once, for one hint, and an empty grid costs none', () => {
+  let s = play(fresh(), { type: 'check' });
+  assert.deepEqual([s.hints, s.allClear], [0, false]);
+  s = play(s, ...type('CA'), { type: 'check' }, { type: 'check' });
+  assert.deepEqual([s.hints, s.allClear], [1, true]);
+  assert.equal(play(s, ...type('T')).allClear, false);
+});
+
+test('revealing a letter that was already right still costs a hint', () => {
+  let s = play(fresh(), ...type('C'), { type: 'tap', pos: { row: 0, col: 0 } });
+  s = play(s, { type: 'reveal', scope: 'letter' });
+  assert.deepEqual([s.hints, s.revealed], [1, ['0,0']]);
+  s = play(s, { type: 'tap', pos: { row: 0, col: 0 } }, { type: 'reveal', scope: 'letter' });
+  assert.equal(s.hints, 1, 'but not twice');
+});
+
 test('nothing changes after the solve', () => {
   const s = play(fresh(), ...type('CAT'), ...type('DOG'), ...type('O'), ...type('O'));
   const after = play(s, { type: 'erase' }, ...type('Z'), { type: 'check' });
@@ -125,7 +156,7 @@ test('clue stepping wraps both ways', () => {
 
 test('a saved game resumes with letters, hints and the next gap', () => {
   const s = initialGame(p, {
-    letters: { '0,0': 'C', '0,1': 'A', '0,2': 'T' }, seconds: 40, hints: 2, revealed: [], fresh: [],
+    letters: { '0,0': 'C', '0,1': 'A', '0,2': 'T' }, seconds: 40, hints: 2, revealed: [], known: [], assisted: false, fresh: [],
   });
   assert.deepEqual([s.cursor.row, s.hints], [2, 2]);
 });

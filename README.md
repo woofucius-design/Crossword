@@ -61,6 +61,9 @@ design/                     Original design handoff + HTML references
 - **Crossword.** 11x11 daily, 15x15 on Sundays. Saves as you go, clue
   stepping, check, reveal, a second clue for SAT words, on-screen and physical
   keyboards, two-column layout on large screens.
+- **No giveaways.** Words are confirmed and collected when the grid is solved, or
+  when the player checks. "Confirm words as I go" (off by default) restores
+  instant confirmation; those solves don't count as no-hint.
 - **Post-solve summary.** Time, streak, definitions of the puzzle's SAT words,
   and a spoiler-free result to share.
 - **Collection and review.** Solved SAT words are kept and scheduled by a

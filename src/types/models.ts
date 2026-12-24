@@ -57,6 +57,8 @@ export interface PuzzleCompletion {
   wordsCollected: number;
   /** Checks and reveals used. */
   hints: number;
+  /** Words were confirmed as they were typed, for at least part of the solve. */
+  assisted: boolean;
   completedAt: string; // ISO timestamp
   /** Local calendar days it was played on, fixed at solve time so travel
    *  can't move them. Usually one; two when a solve crosses midnight. */
@@ -110,12 +112,18 @@ export interface SavedGame {
   hints: number;
   /** Cells filled in by a reveal. */
   revealed: string[];
+  /** Cells the player has been told are right, by a check or a reveal. */
+  known: string[];
+  assisted: boolean;
   /** SAT words this solve added to the collection. */
   fresh: string[];
 }
 
 export interface Settings {
   haptics: boolean;
+  /** Tell the player a word is right as soon as it is. Off by default: in a
+   *  crossword the crossings should be what confirms an answer. */
+  confirmWords: boolean;
   /** Hour of the daily reminder in local time, or null when off. */
   reminderHour: number | null;
 }

@@ -15,18 +15,18 @@ import { durations, easing } from '@/theme/animations';
 import type { PuzzleWord } from '@/types/models';
 
 interface CollectionToastProps {
-  word: PuzzleWord;
+  /** Usually one; several when a check confirms more than one at a time. */
+  words: PuzzleWord[];
   onDismiss: () => void;
 }
 
 const HIDDEN = -120;
 
 /**
- * Announces a newly collected SAT word. A puzzle has a dozen of these, so it
- * must never get in the way: it slides over the header, away from both grid
+ * Announces newly collected SAT words mid-puzzle. It must never get in the way: it slides over the header, away from both grid
  * and keyboard, and lets touches through.
  */
-export function CollectionToast({ word, onDismiss }: CollectionToastProps) {
+export function CollectionToast({ words: [word, ...more], onDismiss }: CollectionToastProps) {
   const insets = useSafeAreaInsets();
   const y = useSharedValue(HIDDEN);
 
@@ -53,7 +53,9 @@ export function CollectionToast({ word, onDismiss }: CollectionToastProps) {
       <Text style={styles.star}>⭐</Text>
       <View style={{ flex: 1 }}>
         <Text style={styles.word}>
-          {word.answer} <Text style={styles.added}>collected</Text>
+          {word.answer} <Text style={styles.added}>
+            {more.length > 0 ? `and ${more.length} more collected` : 'collected'}
+          </Text>
         </Text>
         <Text style={styles.definition} numberOfLines={1}>
           {word.definition}

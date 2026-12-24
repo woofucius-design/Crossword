@@ -120,7 +120,7 @@ export default function ProfileScreen() {
           {aiAvailable ? (
             <Badge emoji="✍️" label="First Passage" earned={submissions.length > 0} />
           ) : (
-            <Badge emoji="💡" label="No-Hint Solve" earned={completions.some((c) => c.hints === 0)} />
+            <Badge emoji="💡" label="No-Hint Solve" earned={completions.some((c) => c.hints === 0 && !c.assisted)} />
           )}
         </View>
 
@@ -163,6 +163,20 @@ export default function ProfileScreen() {
               )}
             </View>
           )}
+          <View style={styles.settingRow}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={styles.settingLabel}>Confirm words as I go</Text>
+              <Text style={styles.settingValue}>
+                Off: words are confirmed and collected when you solve the puzzle.
+              </Text>
+            </View>
+            <Switch
+              value={settings.confirmWords}
+              onValueChange={(confirmWords) => updateSettings({ confirmWords })}
+              trackColor={{ true: colors.yellowDark, false: 'rgba(255,255,255,0.15)' }}
+              accessibilityLabel="Confirm words as I go"
+            />
+          </View>
           {remindersSupported && (
             <View style={styles.settingRow}>
               <Text style={styles.settingLabel}>Vibration</Text>

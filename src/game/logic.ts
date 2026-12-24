@@ -41,7 +41,7 @@ export function wordAt(p: Puzzle, pos: Pos, direction: Direction): PuzzleWord | 
 export const isWordCorrect = (w: PuzzleWord, letters: Letters) =>
   wordCells(w).every((c, i) => letters[keyOf(c)] === w.answer[i]);
 
-const isWordFilled = (w: PuzzleWord, letters: Letters) =>
+export const isWordFilled = (w: PuzzleWord, letters: Letters) =>
   wordCells(w).every((c) => letters[keyOf(c)]);
 
 export const isSolved = (p: Puzzle, letters: Letters) =>

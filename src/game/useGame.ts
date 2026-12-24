@@ -24,6 +24,10 @@ export interface GameState {
   /** Cells the last check marked wrong and that haven't been touched since. */
   wrong: string[];
   revealed: string[];
+  /** Cells the player has been told are right and hasn't changed since. */
+  known: string[];
+  /** The last check found nothing wrong, and nothing has changed since. */
+  allClear: boolean;
   hints: number;
   solved: boolean;
   /** Per-cell keystroke counter, drives the letter-pop. */
@@ -56,6 +60,8 @@ export function initialGame(p: Puzzle, saved: SavedGame | null): GameState {
     cursor,
     wrong: [],
     revealed: saved?.revealed ?? [],
+    known: saved?.known ?? [],
+    allClear: false,
     hints: saved?.hints ?? 0,
     solved: false,
     pops: {},
@@ -68,6 +74,8 @@ export function gameReducer(p: Puzzle) {
       ...s,
       letters,
       wrong: s.wrong.filter((k) => !keys.includes(k)),
+      known: s.known.filter((k) => letters[k] === s.letters[k]),
+      allClear: false,
       pops: keys.reduce((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), s.pops),
       solved: isSolved(p, letters),
     });
@@ -92,7 +100,15 @@ export function gameReducer(p: Puzzle) {
         if (!s.letters[key] || s.revealed.includes(key)) return { ...s, cursor };
         const letters = { ...s.letters };
         delete letters[key];
-        return { ...s, letters, cursor, wrong: s.wrong.filter((k) => k !== key) };
+        const without = (ks: string[]) => ks.filter((k) => k !== key);
+        return {
+          ...s,
+          letters,
+          cursor,
+          wrong: without(s.wrong),
+          known: without(s.known),
+          allClear: false,
+        };
       }
       case 'tap': {
         if (isBlack(p, a.pos)) return s;
@@ -115,22 +131,34 @@ export function gameReducer(p: Puzzle) {
       case 'select':
         return { ...s, cursor: enterWord(a.word, s.letters) };
       case 'check': {
+        const typed = Object.keys(s.letters);
         const wrong = wrongCells(p, s.letters);
         // Asking again without changing anything tells the player nothing
         // new, so it isn't another hint.
-        const same = wrong.length > 0 && wrong.join() === s.wrong.join();
-        return s.solved || same ? s : { ...s, wrong, hints: s.hints + 1 };
+        const same = s.allClear || (wrong.length > 0 && wrong.join() === s.wrong.join());
+        if (s.solved || same || typed.length === 0) return s;
+        return {
+          ...s,
+          wrong,
+          known: typed.filter((k) => !wrong.includes(k)),
+          allClear: wrong.length === 0,
+          hints: s.hints + 1,
+        };
       }
       case 'reveal': {
         if (s.solved) return s;
         const word = activeWordOf(p, s.cursor);
         const cells = a.scope === 'letter' ? [s.cursor as Pos] : wordCells(word);
-        const todo = cells.filter((c) => s.letters[keyOf(c)] !== p.solution[c.row][c.col]);
+        // Includes letters that are already right: doing nothing for those would
+        // quietly confirm them for free.
+        const todo = cells.filter((c) => !s.known.includes(keyOf(c)));
         if (todo.length === 0) return s;
         const letters = { ...s.letters };
         for (const c of todo) letters[keyOf(c)] = p.solution[c.row][c.col];
+        const next = put(todo.map(keyOf), letters);
         return {
-          ...put(todo.map(keyOf), letters),
+          ...next,
+          known: [...next.known, ...todo.map(keyOf)],
           revealed: [...s.revealed, ...todo.map(keyOf)],
           hints: s.hints + 1,
           cursor: afterType(p, letters, s.cursor, false),
@@ -139,6 +167,10 @@ export function gameReducer(p: Puzzle) {
     }
   };
 }
+
+/** Words the player knows are right: every letter checked or revealed. */
+export const isWordKnown = (w: PuzzleWord, known: string[]) =>
+  wordCells(w).every((c) => known.includes(keyOf(c)));
 
 export function useGame(p: Puzzle, saved: SavedGame | null) {
   const reducer = useMemo(() => gameReducer(p), [p]);

@@ -24,8 +24,15 @@ import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
 import { getPuzzle, puzzleTitle } from '@/data/puzzles';
 import { clearGame, loadGame, saveGame } from '@/data/savedGames';
-import { clueOrder, isFull, isWordCorrect, keyOf, wordCells } from '@/game/logic';
-import { activeWordOf, useGame } from '@/game/useGame';
+import {
+  clueOrder,
+  isFull,
+  isWordCorrect,
+  isWordFilled,
+  keyOf,
+  wordCells,
+} from '@/game/logic';
+import { activeWordOf, isWordKnown, useGame } from '@/game/useGame';
 import { useClock } from '@/game/useClock';
 import { fmtClock, localISODate } from '@/data/dates';
 import { useApp } from '@/stores/AppStore';
@@ -39,6 +46,9 @@ const MAX_CELL = 44;
 /** From here up the clue list sits beside the grid instead of under it. */
 const WIDE = 860;
 
+/** Delay per diagonal of the wave that crosses the grid on a solve. */
+const WAVE_STEP = 30;
+
 /** A mouse and keyboard are attached, so the on-screen keys are just clutter. */
 const HAS_KEYBOARD =
   Platform.OS === 'web' &&
@@ -46,11 +56,23 @@ const HAS_KEYBOARD =
   !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
 /**
- * How long to hold the finished grid before the summary slides up. Tied to
- * the word-ripple so the last word visibly finishes flashing first: the win
- * should read as earned by the grid, not interrupted by a sheet.
+ * How long to hold the finished grid before the summary slides up: until the
+ * wave has crossed it. The win should read as earned by the grid, not
+ * interrupted by a sheet.
  */
-const SUMMARY_DELAY = durations.wordRippleFlash + 400;
+const summaryDelay = (p: Puzzle) =>
+  WAVE_STEP * (p.size.rows + p.size.cols - 2) + durations.wordRippleFlash + 250;
+
+/** The ids of words passing a test. Most keystrokes change nothing here, and
+ *  returning the same Set then lets the clue lists skip rendering. */
+function useWordSet(puzzle: Puzzle, test: (w: PuzzleWord) => boolean): Set<string> {
+  const last = useRef<Set<string>>(new Set());
+  const now = puzzle.words.filter(test).map((w) => w.id);
+  if (now.length !== last.current.size || now.some((id) => !last.current.has(id))) {
+    last.current = new Set(now);
+  }
+  return last.current;
+}
 
 /** Loads any unfinished game before mounting the board, so play resumes
  *  exactly where it stopped. */
@@ -80,31 +102,31 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const { profile, collectWord, collectedWords, recordCompletion } = useApp();
+  const { profile, collectWord, collectedWords, recordCompletion, settings, updateSettings } =
+    useApp();
+  const { confirmWords } = settings;
 
   const [game, dispatch] = useGame(puzzle, saved);
-  const { letters, cursor, wrong, revealed, hints, solved } = game;
+  const { letters, cursor, wrong, revealed, known, allClear, hints, solved } = game;
   const clock = useClock(saved?.seconds ?? 0, !solved);
 
   const [fresh, setFresh] = useState<string[]>(saved?.fresh ?? []);
-  const [toastWord, setToastWord] = useState<PuzzleWord | null>(null);
+  const [assisted, setAssisted] = useState(saved?.assisted ?? false);
+  const [toast, setToast] = useState<PuzzleWord[]>([]);
   const [showHints, setShowHints] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [reclued, setReclued] = useState<string[]>([]);
 
   const active = activeWordOf(puzzle, cursor);
-  // Most keystrokes finish no word. Keeping the same Set then lets the clue
-  // lists skip rendering, which is most of the cost of a key press.
-  const correctRef = useRef<Set<string>>(new Set());
-  const correct = useMemo(() => {
-    const now = puzzle.words.filter((w) => isWordCorrect(w, letters)).map((w) => w.id);
-    const before = correctRef.current;
-    if (now.length !== before.size || now.some((id) => !before.has(id))) {
-      correctRef.current = new Set(now);
-    }
-    return correctRef.current;
-  }, [puzzle, letters]);
-  const progress = correct.size / puzzle.words.length;
+  // The player learns a word is right when the grid is solved, when a check or
+  // reveal says so, or at once if they chose that. Nothing else on this screen
+  // may depend on whether letters are right, or it gives the answer away.
+  const confirmed = useWordSet(puzzle, (w) =>
+    solved || confirmWords ? isWordCorrect(w, letters) : isWordKnown(w, known),
+  );
+  const filled = useWordSet(puzzle, (w) => isWordFilled(w, letters));
+  const counted = confirmWords ? confirmed.size : filled.size;
+  const progress = counted / puzzle.words.length;
   const stuck = !solved && isFull(puzzle, letters);
 
   // ── Layout ──────────────────────────────────────────────────
@@ -131,55 +153,76 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     else if (rowBottom > top + visible) scroller.current?.scrollTo({ y: rowBottom - visible });
   }, [cursor.row, cellSize]);
 
-  // ── Newly finished words ────────────────────────────────────
+  // ── Confirmed words ─────────────────────────────────────────
   const [ripples, setRipples] = useState<
     Record<string, { key: number; delay: number; vocab: boolean }>
   >({});
-  const seen = useRef(correct);
+  const seen = useRef(confirmed);
+  const freshNow = useRef(fresh);
   useEffect(() => {
-    const done = puzzle.words.filter((w) => correct.has(w.id) && !seen.current.has(w.id));
-    seen.current = correct;
-    if (done.length === 0) return;
-
-    const stamp = Date.now();
-    setRipples((prev) => {
-      const next = { ...prev };
-      for (const w of done) {
-        wordCells(w).forEach((c, i) => {
-          next[keyOf(c)] = {
-            key: stamp,
-            delay: i * durations.wordRipplePerCell,
-            vocab: w.isSATVocab,
-          };
-        });
-      }
-      return next;
-    });
-
-    const added = done.filter(
-      (w) => w.isSATVocab && !collectedWords.some((c) => c.word === w.answer),
+    // Words already in the collection aren't new, however often they're solved.
+    const added = puzzle.words.filter(
+      (w) =>
+        w.isSATVocab &&
+        confirmed.has(w.id) &&
+        !freshNow.current.includes(w.answer) &&
+        !collectedWords.some((c) => c.word === w.answer),
     );
     for (const w of added) collectWord(w, puzzle.date);
-    if (added.length > 0) setFresh((f) => [...f, ...added.map((w) => w.answer)]);
+    if (added.length > 0) {
+      freshNow.current = [...freshNow.current, ...added.map((w) => w.answer)];
+      setFresh(freshNow.current);
+    }
+
+    const news = puzzle.words.filter((w) => confirmed.has(w.id) && !seen.current.has(w.id));
+    seen.current = confirmed;
+    if (news.length === 0) return;
+
+    const key = Date.now();
+    const next = { ...ripples };
+    if (solved) {
+      // Everything lights up at once, in a wave from the top left.
+      for (const w of puzzle.words) {
+        for (const c of wordCells(w)) {
+          const k = keyOf(c);
+          const vocab = w.isSATVocab || (next[k]?.key === key && next[k].vocab);
+          next[k] = { key, delay: (c.row + c.col) * WAVE_STEP, vocab };
+        }
+      }
+    } else {
+      for (const w of news) {
+        wordCells(w).forEach((c, i) => {
+          next[keyOf(c)] = { key, delay: i * durations.wordRipplePerCell, vocab: w.isSATVocab };
+        });
+      }
+    }
+    setRipples(next);
 
     // One cue per event: stacked, these read as a single muddy buzz.
     if (solved) puzzleSolved();
     else if (added.length > 0) {
       vocabCollected();
-      setToastWord(added[0]);
+      setToast(added);
     } else wordSolved();
-    // Reacts to words becoming correct; everything else is read at that moment.
+    // Reacts to words being confirmed; everything else is read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [correct]);
+  }, [confirmed]);
+
+  useEffect(() => {
+    if (confirmWords && !solved && confirmed.size > 0) setAssisted(true);
+  }, [confirmWords, solved, confirmed]);
 
   // ── Saving ──────────────────────────────────────────────────
-  const untouched = useRef(letters);
+  const opened = useRef({ letters, hints, assisted });
   const save = useCallback(() => {
-    // A board nobody has typed on has nothing to say about the saved game.
-    if (letters === untouched.current) return;
+    // A board nobody has touched has nothing to say about the saved game.
+    const was = opened.current;
+    if (letters === was.letters && hints === was.hints && assisted === was.assisted) return;
     if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.date);
-    saveGame(puzzle.date, { letters, seconds: clock.current, hints, revealed, fresh });
-  }, [solved, letters, hints, revealed, fresh, puzzle.date, clock]);
+    saveGame(puzzle.date, {
+      letters, seconds: clock.current, hints, revealed, known, assisted, fresh,
+    });
+  }, [solved, letters, hints, revealed, known, assisted, fresh, puzzle.date, clock]);
   useEffect(save, [save]);
 
   // Leaving mid-thought still has to bank the seconds since the last letter.
@@ -199,11 +242,9 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const openedOn = useRef(localISODate());
 
   // ── Finish ──────────────────────────────────────────────────
-  const freshNow = useRef(fresh);
-  freshNow.current = fresh;
   useEffect(() => {
     if (!solved) return;
-    setToastWord(null);
+    setToast([]);
     // Recorded now rather than when the sheet closes, so a solve survives
     // the app being killed on the summary.
     recordCompletion({
@@ -212,10 +253,11 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
       durationSeconds: clock.current,
       wordsCollected: freshNow.current.length,
       hints,
+      assisted,
       completedAt: new Date().toISOString(),
       days: [...new Set([openedOn.current, localISODate()])],
     });
-    const id = setTimeout(() => setShowSummary(true), SUMMARY_DELAY);
+    const id = setTimeout(() => setShowSummary(true), summaryDelay(puzzle));
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved]);
@@ -248,7 +290,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     [dispatch],
   );
   const onDelete = useCallback(() => dispatch({ type: 'erase' }), [dispatch]);
-  const dismissToast = useCallback(() => setToastWord(null), []);
+  const dismissToast = useCallback(() => setToast([]), []);
 
   const onHint = (hint: Hint) => {
     setShowHints(false);
@@ -345,7 +387,8 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
           title={col.title}
           words={col.words}
           activeId={active.id}
-          correct={correct}
+          confirmed={confirmed}
+          filled={filled}
           onSelect={onSelectWord}
         />
       ))}
@@ -371,20 +414,24 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     />
   );
 
-  const status = stuck ? (
+  const status = solved ? null : stuck ? (
     <Pressable
       style={styles.stuck}
       onPress={() => dispatch({ type: 'check' })}
       disabled={wrong.length > 0}
       accessibilityRole="button"
     >
-      <Text style={styles.stuckText}>
+      <Text style={styles.statusText}>
         {wrong.length > 0
           ? `${wrong.length} ${wrong.length === 1 ? 'letter needs' : 'letters need'} another look.`
           : "So close. The grid is full, but something's off."}
       </Text>
       {wrong.length === 0 && <Text style={styles.stuckCta}>Check it</Text>}
     </Pressable>
+  ) : allClear ? (
+    <View style={[styles.stuck, styles.allClear]} accessibilityLiveRegion="polite">
+      <Text style={styles.statusText}>Everything so far is right.</Text>
+    </View>
   ) : null;
 
   return (
@@ -405,7 +452,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
               {puzzleTitle(puzzle)} #{puzzle.number}
             </Text>
             <Text style={styles.headerDate}>
-              {correct.size} of {puzzle.words.length} words
+              {counted} of {puzzle.words.length} {confirmWords || solved ? 'words' : 'filled in'}
             </Text>
           </View>
           {solved ? (
@@ -473,13 +520,16 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
           </View>
         )}
 
-        {toastWord && !sheetOpen && (
-          <CollectionToast key={toastWord.id} word={toastWord} onDismiss={dismissToast} />
+        {toast.length > 0 && !sheetOpen && (
+          <CollectionToast key={toast[0].id} words={toast} onDismiss={dismissToast} />
         )}
 
         <HintSheet
           visible={showHints}
           canReclue={!!active.altClue && !reclued.includes(active.id)}
+          canCheck={Object.keys(letters).length > 0}
+          confirmWords={confirmWords}
+          onConfirmWords={(on) => updateSettings({ confirmWords: on })}
           onPick={onHint}
           onClose={() => setShowHints(false)}
         />
@@ -490,6 +540,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
           puzzleNumber={puzzle.number}
           durationSeconds={clock.current}
           hints={hints}
+          assisted={assisted}
           words={recapWords}
           streak={profile.streak}
           onReview={() => {
@@ -526,13 +577,15 @@ const ClueColumn = React.memo(function ClueColumn({
   title,
   words,
   activeId,
-  correct,
+  confirmed,
+  filled,
   onSelect,
 }: {
   title: string;
   words: PuzzleWord[];
   activeId: string;
-  correct: Set<string>;
+  confirmed: Set<string>;
+  filled: Set<string>;
   onSelect: (w: PuzzleWord) => void;
 }) {
   return (
@@ -543,7 +596,8 @@ const ClueColumn = React.memo(function ClueColumn({
           key={w.id}
           word={w}
           active={w.id === activeId}
-          done={correct.has(w.id)}
+          filled={filled.has(w.id)}
+          confirmed={confirmed.has(w.id)}
           onSelect={onSelect}
         />
       ))}
@@ -554,12 +608,14 @@ const ClueColumn = React.memo(function ClueColumn({
 const ClueRow = React.memo(function ClueRow({
   word,
   active,
-  done,
+  filled,
+  confirmed,
   onSelect,
 }: {
   word: PuzzleWord;
   active: boolean;
-  done: boolean;
+  filled: boolean;
+  confirmed: boolean;
   onSelect: (w: PuzzleWord) => void;
 }) {
   return (
@@ -574,8 +630,9 @@ const ClueRow = React.memo(function ClueRow({
       <Text
         style={[
           styles.clueText,
+          filled && styles.clueTextFilled,
+          confirmed && styles.clueTextDone,
           active && { color: colors.text },
-          done && styles.clueTextDone,
         ]}
       >
         {word.clue}
@@ -633,7 +690,8 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     marginBottom: 8,
   },
-  stuckText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.text },
+  allClear: { backgroundColor: 'rgba(52,211,153,0.12)', borderColor: 'rgba(52,211,153,0.4)' },
+  statusText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.text },
   stuckCta: { fontFamily: fonts.bodyExtra, fontSize: 13.5, color: colors.yellow },
   wideRow: {
     flex: 1,
@@ -672,7 +730,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: 'rgba(255,255,255,0.72)',
   },
-  clueTextDone: { textDecorationLine: 'line-through', color: 'rgba(255,255,255,0.35)' },
+  // Dimmed says "you've been here"; struck through says "this is right".
+  clueTextFilled: { color: 'rgba(255,255,255,0.45)' },
+  clueTextDone: { textDecorationLine: 'line-through' },
   clueBarPinned: { paddingHorizontal: spacing.screen, paddingBottom: 8 },
   keyboardWrap: {
     paddingTop: 8,

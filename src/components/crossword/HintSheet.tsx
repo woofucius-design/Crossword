@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
@@ -24,7 +24,7 @@ const OPTIONS: {
     key: 'check',
     icon: 'checkmark-done-outline',
     title: 'Check my letters',
-    body: 'Marks anything wrong in red.',
+    body: 'Marks mistakes and confirms finished words.',
   },
   {
     key: 'letter',
@@ -43,14 +43,27 @@ const OPTIONS: {
 interface HintSheetProps {
   visible: boolean;
   canReclue: boolean;
+  canCheck: boolean;
+  confirmWords: boolean;
+  onConfirmWords: (on: boolean) => void;
   onPick: (hint: Hint) => void;
   onClose: () => void;
 }
 
 /** Ordered gentlest first, so the help that teaches comes before the help
  *  that just answers. */
-export function HintSheet({ visible, canReclue, onPick, onClose }: HintSheetProps) {
+export function HintSheet({
+  visible,
+  canReclue,
+  canCheck,
+  confirmWords,
+  onConfirmWords,
+  onPick,
+  onClose,
+}: HintSheetProps) {
   const insets = useSafeAreaInsets();
+  const offered = (key: Hint) =>
+    key === 'reclue' ? canReclue : key === 'check' ? canCheck : true;
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
@@ -65,7 +78,7 @@ export function HintSheet({ visible, canReclue, onPick, onClose }: HintSheetProp
       >
         <View style={styles.handle} />
         <Text style={styles.title}>Need a hand?</Text>
-        {OPTIONS.filter((o) => o.key !== 'reclue' || canReclue).map((o) => (
+        {OPTIONS.filter((o) => offered(o.key)).map((o) => (
           <Pressable
             key={o.key}
             style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
@@ -80,6 +93,20 @@ export function HintSheet({ visible, canReclue, onPick, onClose }: HintSheetProp
             </View>
           </Pressable>
         ))}
+        <View style={styles.toggle}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>Confirm words as I go</Text>
+            <Text style={styles.rowBody}>
+              Tells you right away when a word is correct. Solves won't count as no-hint.
+            </Text>
+          </View>
+          <Switch
+            value={confirmWords}
+            onValueChange={onConfirmWords}
+            trackColor={{ true: colors.yellowDark, false: 'rgba(255,255,255,0.15)' }}
+            accessibilityLabel="Confirm words as I go"
+          />
+        </View>
       </View>
     </Modal>
   );
@@ -125,6 +152,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   rowTitle: { fontFamily: fonts.bodyExtra, fontSize: 14.5, color: colors.text },
   rowBody: {

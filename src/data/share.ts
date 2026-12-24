@@ -18,18 +18,19 @@ export function buildShareText(opts: {
   puzzleNumber: number;
   durationSeconds: number;
   hints: number;
+  assisted: boolean;
   words: Pick<RecapWord, 'isNew'>[];
   streak: number;
   url?: string;
 }): string {
-  const { title, puzzleNumber, durationSeconds, hints, words, streak } = opts;
+  const { title, puzzleNumber, durationSeconds, hints, assisted, words, streak } = opts;
   const url = opts.url ?? SHARE_URL;
   const fresh = words.filter((w) => w.isNew).length;
 
   const lines = [
     `LEXICON ${title} #${puzzleNumber}`,
     `⏱ ${fmtClock(durationSeconds)}` +
-      (hints === 0 ? ' · no hints' : ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}`),
+      (hints > 0 ? ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}` : assisted ? '' : ' · no hints'),
   ];
   if (words.length > 0) {
     lines.push(words.map((w) => (w.isNew ? '🟨' : '🟩')).join(''));
