@@ -170,7 +170,8 @@ where the existing opacity press styles are the convention.
    their own forms (Apple privacy labels, Google Data Safety). The honest
    answer to all of them today is "no data collected". Decide whether
    under-13s are in scope before filling them in.
-3. **A share link.** Set `EXPO_PUBLIC_SHARE_URL` to the store or landing page.
+3. **A share link.** Put the website online (see the README) and set
+   `EXPO_PUBLIC_SHARE_URL` to its address.
 4. **Store listings.** Draft text, form answers and screenshots are in
    `docs/STORE_LISTING.md`.
 

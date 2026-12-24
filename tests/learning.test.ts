@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, daysBetween, isDate } from '@/data/corpus';
 import { applyReview, isDue, pickSession, retentionNow } from '@/data/retention';
-import { buildShareText } from '@/data/share';
+import { buildShareText, challengeLink, parseChallenge, versus } from '@/data/share';
 import { currentStreak } from '@/data/streak';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 
@@ -133,5 +133,15 @@ test('shared text has no answers, and no link unless one is configured', () => {
   const text = buildShareText({ ...base, words: [{ isNew: true }, { isNew: false }] });
   assert.equal(text, 'LEXICON Daily Puzzle #7\n⏱ 3:05 · no hints\n🟨🟩\n2 SAT words, 1 new to me');
   assert.doesNotMatch(buildShareText({ ...base, assisted: true, words: [] }), /no hints/);
-  assert.match(buildShareText({ ...base, words: [], url: 'https://example.com' }), /example\.com$/);
+  assert.match(buildShareText({ ...base, words: [], link: 'https://x.test/puzzle/a?beat=9' }), /Can you beat me\? https:\/\/x\.test\/puzzle\/a\?beat=9$/);
+});
+
+test('challenge links carry the time, and only sane times come back', () => {
+  assert.equal(challengeLink('2026-12-24', 252, 'https://x.test/Crossword'), 'https://x.test/Crossword/puzzle/2026-12-24?beat=252');
+  assert.equal(challengeLink('2026-12-24', 252, undefined), undefined, 'no address, no link');
+  assert.equal(parseChallenge('252'), 252);
+  for (const bad of [undefined, '', '0', '-5', '1.5', '1e9', 'abc', '<b>']) assert.equal(parseChallenge(bad), undefined, String(bad));
+  assert.equal(versus(200, 252), 'You beat your friend by 0:52!');
+  assert.match(versus(300, 252), /0:48 faster/);
+  assert.match(versus(252, 252), /dead heat/);
 });

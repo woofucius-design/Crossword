@@ -75,9 +75,27 @@ design/                     Original design handoff + HTML references
   forgetting curve; flashcards and a two-way quiz bring back what is fading.
 - **Daily reminder.** A local notification, no push service.
 
+## Putting the website online
+
+The website is the whole game, and it is where shared results lead: a friend
+taps the link and plays the same puzzle, with the sender's time to beat.
+
+**GitHub Pages:** once, set repository Settings > Pages > Source to "GitHub
+Actions". Then Actions > Deploy website > Run workflow.
+
+**Any other host:** upload `dist/` after building it for your address:
+
+```bash
+WEB_ORIGIN=https://your.site npm run build:web
+```
+
+Then set `EXPO_PUBLIC_SHARE_URL` to the same address when building the phone
+apps, so results shared from them carry a link too. A shared link opens its
+daily for a week; after that it leads to the current one.
+
 ## Configuration
 
 | Variable | Effect when set |
 |---|---|
-| `EXPO_PUBLIC_SHARE_URL` | Added to shared results. Left out until there is a real address to send people to. |
+| `EXPO_PUBLIC_SHARE_URL` | The website's address, for links shared from the phone apps. The website itself doesn't need it. |
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Turns on the AI story and passage-writing features. `ANTHROPIC_API_KEY` stays in the edge functions, never in the app. |

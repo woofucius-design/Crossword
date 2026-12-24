@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { untilTomorrow } from '@/data/dates';
-import { dailyId, getPuzzle, nextStarter, starterIds } from '@/data/puzzles';
+import { dailyId, getPuzzle, nextStarter, openableId, starterIds } from '@/data/puzzles';
+import { addDays } from '@/data/corpus';
 import corpus from '../src/data/corpus.json';
 
 test('the daily is the calendar day, held at the ends of the calendar', () => {
@@ -19,6 +20,17 @@ test('starters open by id; nonsense and future ids fall back to today', () => {
   for (const id of ['starter-13', 'starter-0', '', 'undefined', '2026-12-45', '2999-01-01']) {
     assert.equal(getPuzzle(id).id, today, id);
   }
+});
+
+test('a link opens recent dailies, tomorrow across time zones, and never the archive', () => {
+  const today = addDays(corpus.anchor, 40);
+  const open = (days: number, bank: string[] = []) => openableId(addDays(today, days), bank, today);
+  for (const d of [0, -1, -7, 1]) assert.deepEqual(open(d), { id: addDays(today, d), expired: false });
+  assert.deepEqual(open(-8), { id: today, expired: true });
+  assert.deepEqual(open(-30, [addDays(today, -30)]).id, addDays(today, -30), 'unless it is already theirs');
+  assert.deepEqual(open(2), { id: today, expired: false });
+  assert.deepEqual(openableId('starter-4', [], today).id, 'starter-4');
+  assert.deepEqual(openableId('nonsense', [], today), { id: today, expired: false });
 });
 
 test('the pack leads through its unsolved puzzles and then ends', () => {

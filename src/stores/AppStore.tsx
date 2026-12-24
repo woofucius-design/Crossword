@@ -51,6 +51,8 @@ interface AppStore extends PersistedState {
   completionFor: (puzzleId: string) => PuzzleCompletion | undefined;
   /** Ids of every puzzle solved at least once. */
   solvedIds: Set<string>;
+  /** Keep a daily that a friend's link opened. */
+  addToBank: (puzzleId: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
 }
 
@@ -120,13 +122,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
   }, [state, hydrated]);
 
+  const addToBank = useCallback((id: string) => {
+    setState((s) => (s.bank.includes(id) ? s : { ...s, bank: [id, ...s.bank] }));
+  }, []);
+
   // Showing up is what earns a daily: opening the app on the day puts that
   // day's puzzle in the bank for good, finished or not.
   useEffect(() => {
-    if (!hydrated) return;
-    const today = dailyId();
-    setState((s) => (s.bank.includes(today) ? s : { ...s, bank: [today, ...s.bank] }));
-  }, [hydrated, foregrounded]);
+    if (hydrated) addToBank(dailyId());
+  }, [hydrated, foregrounded, addToBank]);
 
   useEffect(() => setHapticsEnabled(state.settings.haptics), [state.settings.haptics]);
 
@@ -203,10 +207,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       recordCompletion,
       completionFor,
       solvedIds: new Set(state.completions.map((c) => c.puzzleId)),
+      addToBank,
       updateSettings,
     };
   }, [state, hydrated, foregrounded, completeOnboarding, collectWord, reviewWord,
-      addSubmission, recordCompletion, completionFor, updateSettings]);
+      addSubmission, recordCompletion, completionFor, addToBank, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

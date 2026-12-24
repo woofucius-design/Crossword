@@ -40,15 +40,37 @@ export function starterIds(): string[] {
   return load().starters.map((_, i) => starterId(i));
 }
 
+/** How long a shared link keeps working after its day. */
+const LINK_DAYS = 7;
+
+/**
+ * Which puzzle a link should open. Starters always do, and so does any daily
+ * the player owns. Beyond that a link is an invitation to a recent puzzle, or
+ * to tomorrow's when a friend's time zone is ahead, not a way into the archive.
+ */
+export function openableId(
+  id: string,
+  bank: string[],
+  today: string = dailyId(),
+): { id: string; expired: boolean } {
+  if (starterIds().includes(id) || bank.includes(id)) return { id, expired: false };
+  const { anchor } = load();
+  if (!isDate(id) || id < anchor) return { id: today, expired: false };
+  const recent = id >= addDays(today, -LINK_DAYS) && id <= addDays(today, 1);
+  return recent ? { id, expired: false } : { id: today, expired: id < today };
+}
+
 /**
  * Ids come from the URL as well as from the app, so anything malformed, out
- * of range or still in the future resolves to today's puzzle.
+ * of range or more than a day ahead resolves to today's puzzle.
  */
 export function getPuzzle(id: string): Puzzle {
   const c = load();
   const starter = starterIds().indexOf(id);
   const today = dailyId();
-  const known = starter >= 0 || (isDate(id) && id >= c.anchor && id <= today);
+  // A friend whose clock is ahead can share tomorrow's.
+  const lastOpen = dailyId(addDays(today, 1));
+  const known = starter >= 0 || (isDate(id) && id >= c.anchor && id <= lastOpen);
   const key = known ? id : today;
   let puzzle = unpacked.get(key);
   if (!puzzle) {

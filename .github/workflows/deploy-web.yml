@@ -1,0 +1,42 @@
+# Puts the website online with GitHub Pages. Runs only when someone presses
+# "Run workflow" on the Actions tab.
+#
+# One-time setup: repository Settings > Pages > Source: "GitHub Actions".
+name: Deploy website
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # Reports the site's address, custom domain included.
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm run build:web
+        env:
+          WEB_ORIGIN: ${{ steps.pages.outputs.origin }}
+          WEB_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

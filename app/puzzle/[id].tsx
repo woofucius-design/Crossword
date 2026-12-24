@@ -22,7 +22,8 @@ import { CompletionSheet, type RecapWord } from '@/components/crossword/Completi
 import { colors, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
-import { dailyId, getPuzzle, nextStarter, sizeLabel } from '@/data/puzzles';
+import { parseChallenge, versus } from '@/data/share';
+import { dailyId, getPuzzle, nextStarter, openableId, sizeLabel } from '@/data/puzzles';
 import { clearGame, loadGame, saveGame } from '@/data/savedGames';
 import {
   clueOrder,
@@ -77,9 +78,21 @@ function useWordSet(puzzle: Puzzle, test: (w: PuzzleWord) => boolean): Set<strin
 /** Loads any unfinished game before mounting the board, so play resumes
  *  exactly where it stopped. */
 export default function PuzzleScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { hydrated } = useApp();
-  const puzzle = useMemo(() => getPuzzle(id ?? ''), [id]);
+  const params = useLocalSearchParams<{ id: string; beat?: string }>();
+  const { hydrated, bank, addToBank } = useApp();
+  // Decided once per link: adding the puzzle to the bank below mustn't
+  // change the answer.
+  const target = useRef<{ from: string; id: string; expired: boolean }>();
+  if (hydrated && target.current?.from !== (params.id ?? '')) {
+    const from = params.id ?? '';
+    target.current = { from, ...openableId(from, bank) };
+  }
+  const { id = '', expired = false } = target.current ?? {};
+  const puzzle = useMemo(() => getPuzzle(id), [id]);
+  // Opened from a friend's link, it's theirs to keep like any other daily.
+  useEffect(() => {
+    if (hydrated && puzzle.kind === 'daily') addToBank(puzzle.id);
+  }, [hydrated, puzzle, addToBank]);
   const [loaded, setLoaded] = useState<{ id: string; game: SavedGame | null }>();
 
   useEffect(() => {
@@ -95,10 +108,30 @@ export default function PuzzleScreen() {
   if (!hydrated || loaded?.id !== puzzle.id) {
     return <ScreenBackground floatingWords={false}>{null}</ScreenBackground>;
   }
-  return <Board key={puzzle.id} puzzle={puzzle} saved={loaded.game} />;
+  return (
+    <Board
+      key={puzzle.id}
+      puzzle={puzzle}
+      saved={loaded.game}
+      rival={expired ? undefined : parseChallenge(params.beat)}
+      expired={expired}
+    />
+  );
 }
 
-function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
+function Board({
+  puzzle,
+  saved,
+  rival,
+  expired,
+}: {
+  puzzle: Puzzle;
+  saved: SavedGame | null;
+  /** A friend's time, when their link opened this. */
+  rival?: number;
+  /** The link was for a daily that is no longer open, so this is today's. */
+  expired: boolean;
+}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -452,16 +485,27 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     />
   );
 
-  // Only for someone's very first puzzle, and gone with the first letter.
-  const firstTime = completions.length === 0 && Object.keys(letters).length === 0;
-  const status = solved ? null : firstTime ? (
-    <View style={[styles.stuck, styles.tip]}>
-      <Text style={styles.statusText}>
-        {HAS_KEYBOARD
+  // Shown until the first letter goes in: why this puzzle, and how to play for
+  // someone who has never solved one.
+  const untouched = Object.keys(letters).length === 0;
+  const greeting = expired
+    ? "That puzzle isn't open any more, so here's today's."
+    : rival
+    ? `Your friend solved this in ${fmtClock(rival)}. Can you beat it?`
+    : undefined;
+  const howTo =
+    completions.length > 0
+      ? undefined
+      : (HAS_KEYBOARD
           ? 'Just start typing. Arrow keys move, Space switches between across and down.'
-          : 'Type the answer below. Tap a square twice to switch between across and down.'}
-        {' '}Clues marked ★ are SAT words you collect.
-      </Text>
+          : 'Type the answer below. Tap a square twice to switch between across and down.') +
+        ' Clues marked ★ are SAT words you collect.';
+  const status = solved ? null : untouched && (greeting || howTo) ? (
+    <View style={[styles.stuck, styles.tip]}>
+      <View style={{ flex: 1, gap: 4 }}>
+        {greeting && <Text style={styles.greeting}>{greeting}</Text>}
+        {howTo && <Text style={[styles.statusText, { flex: 0 }]}>{howTo}</Text>}
+      </View>
     </View>
   ) : stuck ? (
     <Pressable
@@ -583,7 +627,9 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
 
         <CompletionSheet
           visible={showSummary}
+          puzzleId={puzzle.id}
           name={puzzle.name}
+          result={rival ? versus(clock.current, rival) : undefined}
           durationSeconds={clock.current}
           hints={hints}
           assisted={assisted}
@@ -766,6 +812,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     marginBottom: 8,
   },
+  greeting: { fontFamily: fonts.bodyExtra, fontSize: 16, color: colors.yellow },
   tip: { backgroundColor: 'rgba(255,229,102,0.1)', borderColor: 'rgba(255,229,102,0.35)' },
   allClear: { backgroundColor: 'rgba(52,211,153,0.12)', borderColor: 'rgba(52,211,153,0.4)' },
   statusText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.text },

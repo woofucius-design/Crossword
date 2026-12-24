@@ -25,7 +25,7 @@ import { Button } from '@/components/Button';
 import { colors, maxContentWidth, radius, shadows } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { easing } from '@/theme/animations';
-import { buildShareText } from '@/data/share';
+import { buildShareText, challengeLink } from '@/data/share';
 import { select } from '@/theme/haptics';
 
 export interface RecapWord {
@@ -37,12 +37,15 @@ export interface RecapWord {
 
 interface CompletionSheetProps {
   visible: boolean;
+  puzzleId: string;
   name: string;
   durationSeconds: number;
   hints: number;
   assisted: boolean;
   words: RecapWord[];
   streak: number;
+  /** How it went against the friend whose link opened this puzzle. */
+  result?: string;
   /** What to play after this, if anything is waiting. */
   next?: { label: string; onPress: () => void };
   /** When the next daily arrives, once there is none left to play today. */
@@ -73,12 +76,14 @@ function fmtDuration(total: number): string {
  */
 export function CompletionSheet({
   visible,
+  puzzleId,
   name,
   durationSeconds,
   hints,
   assisted,
   words,
   streak,
+  result,
   next,
   tomorrow,
   onReview,
@@ -121,7 +126,10 @@ export function CompletionSheet({
 
   const onShare = async () => {
     select();
-    const message = buildShareText({ name, durationSeconds, hints, assisted, words, streak });
+    const message = buildShareText({
+      name, durationSeconds, hints, assisted, words, streak,
+      link: challengeLink(puzzleId, durationSeconds),
+    });
     if (Platform.OS !== 'web') {
       // Dismissing the sheet rejects on some versions; that is not an error.
       await Share.share({ message }).catch(() => {});
@@ -177,6 +185,8 @@ export function CompletionSheet({
               {hints === 0 && !assisted ? ' · no hints' : ''}
             </Text>
           </View>
+
+          {result && <Text style={styles.versus}>{result}</Text>}
 
           <View style={styles.statsRow}>
             <Stat value={fmtDuration(durationSeconds)} label="Time" tint={colors.text} />
@@ -324,6 +334,13 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 2,
+  },
+  versus: {
+    fontFamily: fonts.bodyExtra,
+    fontSize: 16,
+    color: colors.mint,
+    textAlign: 'center',
+    marginTop: 14,
   },
   statsRow: {
     flexDirection: 'row',

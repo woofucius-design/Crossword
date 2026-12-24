@@ -20,4 +20,5 @@ jobs:
       # Includes the corpus contract: every entry clued, grids symmetric.
       - run: npm test
       # Metro resolves things tsc can't see, so bundle every platform.
-      - run: npx expo export --platform all --output-dir /tmp/export
+      - run: npx expo export --platform ios --platform android --output-dir /tmp/export
+      - run: npm run build:web

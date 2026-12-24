@@ -2,11 +2,40 @@ import type { RecapWord } from '@/components/crossword/CompletionSheet';
 import { fmtClock } from './dates';
 
 /**
- * Where a shared result should send people. Set EXPO_PUBLIC_SHARE_URL once
- * there is a real page or store listing; until then the link is left out,
- * because a made-up address would send every shared result to a stranger.
+ * Where shared results lead: the web version, which plays the same puzzle
+ * with nothing to install. The website knows its own address; the phone apps
+ * need EXPO_PUBLIC_SHARE_URL. With neither (or "off") the link is left out,
+ * since a made-up address would send people to a stranger.
  */
-const SHARE_URL = process.env.EXPO_PUBLIC_SHARE_URL;
+function shareBase(): string | undefined {
+  const configured = process.env.EXPO_PUBLIC_SHARE_URL;
+  if (configured) return configured === 'off' ? undefined : configured.replace(/\/$/, '');
+  const origin = typeof window === 'undefined' ? undefined : window.location?.origin;
+  return origin?.startsWith('http') ? origin + (process.env.EXPO_BASE_URL ?? '') : undefined;
+}
+
+/** A link to one puzzle that carries the sender's time as a challenge. */
+export function challengeLink(
+  puzzleId: string,
+  seconds: number,
+  base: string | undefined = shareBase(),
+): string | undefined {
+  return base && `${base}/puzzle/${puzzleId}?beat=${seconds}`;
+}
+
+/** The time to beat from a link. Anyone can edit a URL, so only sane ones. */
+export function parseChallenge(raw: string | undefined): number | undefined {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 && n < 86_400 ? n : undefined;
+}
+
+export function versus(mine: number, theirs: number): string {
+  const gap = fmtClock(Math.abs(mine - theirs));
+  if (mine === theirs) return 'A dead heat with your friend!';
+  return mine < theirs
+    ? `You beat your friend by ${gap}!`
+    : `Your friend was ${gap} faster. Race again tomorrow?`;
+}
 
 /**
  * The shareable result. No answers and no clues, so it can be posted before
@@ -20,10 +49,9 @@ export function buildShareText(opts: {
   assisted: boolean;
   words: Pick<RecapWord, 'isNew'>[];
   streak: number;
-  url?: string;
+  link?: string;
 }): string {
   const { name, durationSeconds, hints, assisted, words, streak } = opts;
-  const url = opts.url ?? SHARE_URL;
   const fresh = words.filter((w) => w.isNew).length;
 
   const lines = [
@@ -36,6 +64,6 @@ export function buildShareText(opts: {
     lines.push(`${words.length} SAT words${fresh > 0 ? `, ${fresh} new to me` : ''}`);
   }
   if (streak > 1) lines.push(`🔥 ${streak}-day streak`);
-  if (url) lines.push(url);
+  if (opts.link) lines.push(`Can you beat me? ${opts.link}`);
   return lines.join('\n');
 }
