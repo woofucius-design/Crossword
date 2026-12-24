@@ -5,6 +5,7 @@ import {
   enterWord,
   eraseTarget,
   isBlack,
+  isFull,
   isSolved,
   keyOf,
   moveCursor,
@@ -28,6 +29,14 @@ export interface GameState {
   known: string[];
   /** The last check found nothing wrong, and nothing has changed since. */
   allClear: boolean;
+  /**
+   * Wrong letters when the grid first filled up, or at the last full check.
+   * Deliberately not kept current: a number that moved with every edit would
+   * let a player find mistakes by changing letters and watching it.
+   */
+  offBy: number | null;
+  /** No edits since `offBy` was counted. */
+  offByIsNow: boolean;
   hints: number;
   solved: boolean;
   /** Per-cell keystroke counter, drives the letter-pop. */
@@ -62,6 +71,8 @@ export function initialGame(p: Puzzle, saved: SavedGame | null): GameState {
     revealed: saved?.revealed ?? [],
     known: saved?.known ?? [],
     allClear: false,
+    offBy: saved?.offBy ?? null,
+    offByIsNow: false,
     hints: saved?.hints ?? 0,
     solved: false,
     pops: {},
@@ -70,15 +81,21 @@ export function initialGame(p: Puzzle, saved: SavedGame | null): GameState {
 
 export function gameReducer(p: Puzzle) {
   return (s: GameState, a: GameAction): GameState => {
-    const put = (keys: string[], letters: Letters): GameState => ({
-      ...s,
-      letters,
-      wrong: s.wrong.filter((k) => !keys.includes(k)),
-      known: s.known.filter((k) => letters[k] === s.letters[k]),
-      allClear: false,
-      pops: keys.reduce((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), s.pops),
-      solved: isSolved(p, letters),
-    });
+    const put = (keys: string[], letters: Letters): GameState => {
+      const solved = isSolved(p, letters);
+      const firstFull = s.offBy === null && !solved && isFull(p, letters);
+      return {
+        ...s,
+        letters,
+        wrong: s.wrong.filter((k) => !keys.includes(k)),
+        known: s.known.filter((k) => letters[k] === s.letters[k]),
+        allClear: false,
+        pops: keys.reduce((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), s.pops),
+        offBy: firstFull ? wrongCells(p, letters).length : s.offBy,
+        offByIsNow: firstFull,
+        solved,
+      };
+    };
 
     switch (a.type) {
       case 'type': {
@@ -108,6 +125,7 @@ export function gameReducer(p: Puzzle) {
           wrong: without(s.wrong),
           known: without(s.known),
           allClear: false,
+          offByIsNow: false,
         };
       }
       case 'tap': {
@@ -142,6 +160,7 @@ export function gameReducer(p: Puzzle) {
           wrong,
           known: typed.filter((k) => !wrong.includes(k)),
           allClear: wrong.length === 0,
+          offBy: isFull(p, s.letters) ? wrong.length : s.offBy,
           hints: s.hints + 1,
         };
       }

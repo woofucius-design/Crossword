@@ -115,6 +115,8 @@ export interface SavedGame {
   /** Cells the player has been told are right, by a check or a reveal. */
   known: string[];
   assisted: boolean;
+  /** Wrong letters when the grid was first full, or at the last check. */
+  offBy: number | null;
   /** SAT words this solve added to the collection. */
   fresh: string[];
 }

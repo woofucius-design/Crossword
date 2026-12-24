@@ -131,6 +131,22 @@ test('revealing a letter that was already right still costs a hint', () => {
   assert.equal(s.hints, 1, 'but not twice');
 });
 
+test('a full grid says how many letters are wrong, once, for free', () => {
+  let s = play(fresh(), ...type('CAT'), ...type('DXG'), ...type('O'));
+  assert.equal(s.offBy, null, 'not before it is full');
+  s = play(s, ...type('X'));
+  assert.deepEqual([s.offBy, s.offByIsNow, s.hints, s.wrong], [2, true, 0, []]);
+  // Fixing one must not move the number, or it becomes a letter-by-letter check.
+  s = play(s, { type: 'tap', pos: { row: 1, col: 2 } }, ...type('O'));
+  assert.deepEqual([s.offBy, s.offByIsNow], [2, false]);
+  // Nor may emptying a square and filling it again.
+  s = play(s, { type: 'tap', pos: { row: 2, col: 1 } }, { type: 'erase' }, ...type('Y'));
+  assert.deepEqual([s.offBy, s.offByIsNow], [2, false]);
+  // A check is a hint, so that does update it.
+  s = play(s, { type: 'check' });
+  assert.deepEqual([s.offBy, s.hints, s.wrong], [1, 1, ['2,1']]);
+});
+
 test('nothing changes after the solve', () => {
   const s = play(fresh(), ...type('CAT'), ...type('DOG'), ...type('O'), ...type('O'));
   const after = play(s, { type: 'erase' }, ...type('Z'), { type: 'check' });
@@ -155,7 +171,7 @@ test('clue stepping wraps both ways', () => {
 
 test('a saved game resumes with letters, hints and the next gap', () => {
   const s = initialGame(p, {
-    letters: { '0,0': 'C', '0,1': 'A', '0,2': 'T' }, seconds: 40, hints: 2, revealed: [], known: [], assisted: false, fresh: [],
+    letters: { '0,0': 'C', '0,1': 'A', '0,2': 'T' }, seconds: 40, hints: 2, revealed: [], known: [], assisted: false, offBy: null, fresh: [],
   });
   assert.deepEqual([s.cursor.row, s.hints], [2, 2]);
 });

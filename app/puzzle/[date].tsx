@@ -107,7 +107,8 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const { confirmWords } = settings;
 
   const [game, dispatch] = useGame(puzzle, saved);
-  const { letters, cursor, wrong, revealed, known, allClear, hints, solved } = game;
+  const { letters, cursor, wrong, revealed, known, allClear, offBy, offByIsNow, hints, solved } =
+    game;
   const clock = useClock(saved?.seconds ?? 0, !solved);
 
   const [fresh, setFresh] = useState<string[]>(saved?.fresh ?? []);
@@ -220,9 +221,9 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     if (letters === was.letters && hints === was.hints && assisted === was.assisted) return;
     if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.date);
     saveGame(puzzle.date, {
-      letters, seconds: clock.current, hints, revealed, known, assisted, fresh,
+      letters, seconds: clock.current, hints, revealed, known, assisted, offBy, fresh,
     });
-  }, [solved, letters, hints, revealed, known, assisted, fresh, puzzle.date, clock]);
+  }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, puzzle.date, clock]);
   useEffect(save, [save]);
 
   // Leaving mid-thought still has to bank the seconds since the last letter.
@@ -422,11 +423,9 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
       accessibilityRole="button"
     >
       <Text style={styles.statusText}>
-        {wrong.length > 0
-          ? `${wrong.length} ${wrong.length === 1 ? 'letter needs' : 'letters need'} another look.`
-          : "So close. The grid is full, but something's off."}
+        {fullGridMessage(wrong.length, offBy ?? 0, offByIsNow)}
       </Text>
-      {wrong.length === 0 && <Text style={styles.stuckCta}>Check it</Text>}
+      {wrong.length === 0 && <Text style={styles.stuckCta}>Show me</Text>}
     </Pressable>
   ) : allClear ? (
     <View style={[styles.stuck, styles.allClear]} accessibilityLiveRegion="polite">
@@ -561,6 +560,15 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
       </View>
     </ScreenBackground>
   );
+}
+
+const nLetters = (n: number) => `${n} ${n === 1 ? 'letter' : 'letters'}`;
+
+/** For a full grid that isn't right: how far off, never which letters. */
+function fullGridMessage(marked: number, offBy: number, isNow: boolean): string {
+  if (marked > 0) return `${nLetters(marked)} marked in red.`;
+  if (!isNow) return `Not there yet. ${nLetters(offBy)} ${offBy === 1 ? 'was' : 'were'} wrong at last count.`;
+  return `${offBy <= 5 ? 'So close!' : 'Not quite.'} ${nLetters(offBy)} ${offBy === 1 ? 'is' : 'are'} wrong.`;
 }
 
 /** Ticks on its own so the seconds never re-render the grid. */
