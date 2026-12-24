@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
-import { isDue } from '@/data/retention';
+import { LevelMeter } from './LevelMeter';
 import { TierBadge } from './TierBadge';
 
 interface WordCardProps {
@@ -13,8 +13,6 @@ interface WordCardProps {
 
 export function WordCard({ word, onPress }: WordCardProps) {
   const tint = masteryColor[word.mastery];
-  const slipping = isDue(word);
-  const accent = slipping ? colors.red : tint;
 
   return (
     <Pressable
@@ -22,43 +20,27 @@ export function WordCard({ word, onPress }: WordCardProps) {
       style={({ pressed }) => [
         styles.card,
         {
-          borderColor: slipping
-            ? 'rgba(239,68,68,0.35)'
-            : word.mastery === 'mastered'
-            ? 'rgba(168,85,247,0.35)'
-            : colors.border,
+          borderColor:
+            word.mastery === 'mastered' ? 'rgba(168,85,247,0.35)' : colors.border,
         },
         pressed && { opacity: 0.85 },
       ]}
     >
-      <View style={[styles.accent, { backgroundColor: accent }]} />
+      <View style={[styles.accent, { backgroundColor: tint }]} />
 
       <View style={styles.cardTop}>
         <TierBadge tier={word.mastery} />
       </View>
 
-      <Text style={[styles.word, { color: slipping ? colors.redLight : colors.text }]}>
+      <Text style={styles.word}>
         {word.word}
       </Text>
       <Text style={styles.definition} numberOfLines={2}>
         {word.definition}
       </Text>
 
-      <View style={styles.retentionRow}>
-        <View style={styles.retentionTrack}>
-          <View
-            style={[
-              styles.retentionFill,
-              {
-                width: `${word.retention}%`,
-                backgroundColor: accent,
-              },
-            ]}
-          />
-        </View>
-        <Text style={[styles.retentionPct, { color: accent }]}>
-          {word.retention}%
-        </Text>
+      <View style={{ marginTop: 10 }}>
+        <LevelMeter tier={word.mastery} />
       </View>
     </Pressable>
   );
@@ -87,6 +69,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   word: {
+    color: colors.text,
     fontFamily: fonts.display,
     fontSize: 17,
     marginTop: 8,
@@ -99,26 +82,5 @@ const styles = StyleSheet.create({
     marginTop: 3,
     lineHeight: 15,
     minHeight: 30,
-  },
-  retentionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    marginTop: 9,
-  },
-  retentionTrack: {
-    flex: 1,
-    height: 4,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  retentionFill: {
-    height: 4,
-    borderRadius: 2,
-  },
-  retentionPct: {
-    fontFamily: fonts.display,
-    fontSize: 11,
   },
 });

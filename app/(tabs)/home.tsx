@@ -73,11 +73,12 @@ export default function HomeScreen() {
 
   const stats = useMemo(() => {
     const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
-    const due = collectedWords.filter(isDue).length;
-    return { collected: collectedWords.length, mastered, due };
+    return { collected: collectedWords.length, mastered };
   }, [collectedWords]);
 
-  const slipping = useMemo(
+  // Which words could use a review is worked out quietly. No counts, dates or
+  // percentages: just an invitation when there is something worth doing.
+  const toRefresh = useMemo(
     () => collectedWords.filter(isDue).sort((a, b) => a.retention - b.retention),
     [collectedWords],
   );
@@ -292,26 +293,28 @@ export default function HomeScreen() {
             </View>
           )}
 
-        {/* Slipping words */}
-        {slipping.length > 0 && (
+        {/* An invitation to review */}
+        {toRefresh.length > 0 && (
           <Pressable
             style={styles.aiBanner}
             onPress={() =>
               router.navigate({
                 pathname: '/(tabs)/review',
-                params: { focus: slipping.map((w) => w.word).join(',') },
+                params: { focus: toRefresh.map((w) => w.word).join(',') },
               })
             }
           >
             <Text style={styles.aiIcon}>🧠</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.aiTitle}>{slipping.length} {slipping.length === 1 ? 'word is' : 'words are'} slipping</Text>
+              <Text style={styles.aiTitle}>
+                {toRefresh.length === 1 ? 'Keep it fresh' : 'Keep them fresh'}
+              </Text>
               <Text style={styles.aiBody}>
                 A quick review of{' '}
                 <Text style={styles.aiWords}>
-                  {slipping.slice(0, 3).map((w) => w.word).join(', ')}
+                  {toRefresh.slice(0, 3).map((w) => w.word).join(', ')}
                 </Text>{' '}
-                will lock {slipping.length === 1 ? 'it' : 'them'} in.
+                will help {toRefresh.length === 1 ? 'it' : 'them'} stick.
               </Text>
             </View>
             <View style={styles.aiCta}>
@@ -334,8 +337,7 @@ export default function HomeScreen() {
             icon="↻"
             tint={colors.masteryNew}
             title="Review"
-            sub={`${stats.due} due`}
-            badge={stats.due > 0}
+            sub="Cards and quiz"
             onPress={() => router.push('/(tabs)/review')}
           />
           {aiAvailable ? (
@@ -451,14 +453,12 @@ function QuickAction({
   tint,
   title,
   sub,
-  badge,
   onPress,
 }: {
   icon: string;
   tint: string;
   title: string;
   sub: string;
-  badge?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -473,7 +473,6 @@ function QuickAction({
         <Text style={styles.quickTitle}>{title}</Text>
         <Text style={styles.quickSub}>{sub}</Text>
       </View>
-      {badge && <View style={styles.quickBadge} />}
     </Pressable>
   );
 }
@@ -688,9 +687,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(239,68,68,0.1)',
+    backgroundColor: 'rgba(96,165,250,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(239,68,68,0.28)',
+    borderColor: 'rgba(96,165,250,0.3)',
     borderRadius: radius.card,
     padding: 12,
     marginBottom: spacing.sectionGap,
@@ -698,8 +697,8 @@ const styles = StyleSheet.create({
   aiIcon: { fontSize: 20 },
   aiTitle: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
-    color: colors.redLight,
+    fontSize: 14,
+    color: colors.text,
   },
   aiBody: {
     fontFamily: fonts.body,
@@ -713,7 +712,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   aiCta: {
-    backgroundColor: colors.red,
+    backgroundColor: colors.masteryNew,
     borderRadius: radius.pill,
     paddingHorizontal: 11,
     paddingVertical: 7,
@@ -721,7 +720,7 @@ const styles = StyleSheet.create({
   aiCtaText: {
     fontFamily: fonts.bodyExtra,
     fontSize: 12.5,
-    color: colors.text,
+    color: '#0A1B33',
   },
   sectionLabel: {
     fontFamily: fonts.bodyExtra,
@@ -766,12 +765,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textMuted,
     marginTop: 1,
-  },
-  quickBadge: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.red,
   },
   classBanner: {
     flexDirection: 'row',

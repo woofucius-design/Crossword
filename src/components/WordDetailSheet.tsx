@@ -2,18 +2,26 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './Button';
-import { RetentionArc } from './RetentionArc';
+import { LevelMeter } from './LevelMeter';
 import { TierBadge } from './TierBadge';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
-import { daysSince, focusReason } from '@/data/retention';
+import { daysSince } from '@/data/retention';
 
 interface WordDetailSheetProps {
   word: CollectedWord | null;
   onClose: () => void;
   onPractice: (word: CollectedWord) => void;
 }
+
+const HOW_IT_STANDS: Record<CollectedWord['mastery'], string> = {
+  new: 'Just getting started.',
+  learning: 'Still settling in.',
+  familiar: 'Getting there.',
+  strong: 'You know this well.',
+  mastered: 'Locked in.',
+};
 
 export function WordDetailSheet({ word, onClose, onPractice }: WordDetailSheetProps) {
   const insets = useSafeAreaInsets();
@@ -49,7 +57,10 @@ export function WordDetailSheet({ word, onClose, onPractice }: WordDetailSheetPr
                 <TierBadge tier={word.mastery} />
               </View>
             </View>
-            <RetentionArc value={word.retention} size={58} stroke={5} />
+          </View>
+
+          <View style={{ marginTop: 12 }}>
+            <LevelMeter tier={word.mastery} thick={6} />
           </View>
 
           <Text style={styles.definition}>{word.definition}</Text>
@@ -57,8 +68,10 @@ export function WordDetailSheet({ word, onClose, onPractice }: WordDetailSheetPr
           <View style={styles.insight}>
             <Text style={styles.insightIcon}>🧠</Text>
             <Text style={styles.insightText}>
-              {focusReason(word).label}. Reviewed {word.reviewCount}{' '}
-              {word.reviewCount === 1 ? 'time' : 'times'} so far.
+              {HOW_IT_STANDS[word.mastery]}{' '}
+              {word.reviewCount === 0
+                ? 'Not reviewed yet.'
+                : `Reviewed ${word.reviewCount} ${word.reviewCount === 1 ? 'time' : 'times'} so far.`}
             </Text>
           </View>
 

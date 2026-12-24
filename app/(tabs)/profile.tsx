@@ -61,12 +61,6 @@ export default function ProfileScreen() {
 
   const maxTier = Math.max(1, ...Object.values(tierCounts));
 
-  const avgRetention = collectedWords.length
-    ? Math.round(
-        collectedWords.reduce((sum, w) => sum + w.retention, 0) / collectedWords.length,
-      )
-    : 0;
-
   return (
     <ScreenBackground floatingWords={false}>
       <ScrollView
@@ -92,7 +86,11 @@ export default function ProfileScreen() {
         <View style={styles.statsRow}>
           <Stat value={String(profile.streak)} label="Day Streak" tint={colors.orange} />
           <Stat value={String(collectedWords.length)} label="Collected" tint={colors.yellow} />
-          <Stat value={collectedWords.length ? `${avgRetention}%` : '–'} label="Avg recall" tint={colors.mint} />
+          <Stat
+            value={String(tierCounts.strong + tierCounts.mastered)}
+            label="Known"
+            tint={colors.mint}
+          />
           <Stat value={String(completions.length)} label="Solved" tint={colors.masteryNew} />
         </View>
 

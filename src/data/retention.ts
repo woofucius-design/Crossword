@@ -1,6 +1,5 @@
 import type { CollectedWord, MasteryTier, Solve } from '@/types/models';
 import type { Speed } from './pace';
-import { colors } from '@/theme/tokens';
 
 const DAY = 86_400_000;
 
@@ -34,7 +33,7 @@ export function retentionNow(w: CollectedWord, now: number = Date.now()): number
   return Math.round(w.retention * 0.5 ** (days / HALF_LIFE[w.mastery]));
 }
 
-const TIERS: MasteryTier[] = ['new', 'learning', 'familiar', 'strong', 'mastered'];
+export const TIERS: MasteryTier[] = ['new', 'learning', 'familiar', 'strong', 'mastered'];
 
 /**
  * The outcome of one review. A tier is only earned when half a day has passed
@@ -164,16 +163,4 @@ export function pickSession(
   const spots = Math.max(0, FADING_SPOTS - lead.filter(isFading).length);
   const fading = others.filter(isFading).slice(0, spots);
   return [...lead, ...fading, ...others.filter((w) => !fading.includes(w))].slice(0, size);
-}
-
-export interface FocusReason {
-  label: string;
-  color: string;
-}
-
-export function focusReason(w: CollectedWord): FocusReason {
-  if (needsWork(w)) return { label: 'Not reviewed yet', color: colors.masteryNew };
-  if (w.retention < 45) return { label: 'About to forget', color: colors.red };
-  if (w.retention < DUE_BELOW) return { label: 'Slipping', color: colors.masteryLearning };
-  return { label: 'Holding steady', color: colors.mint };
 }

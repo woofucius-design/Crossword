@@ -14,15 +14,15 @@ import { Button } from '@/components/Button';
 import { TierBadge } from '@/components/TierBadge';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
-import { RetentionArc } from '@/components/RetentionArc';
+import { LevelMeter } from '@/components/LevelMeter';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { dailyId, nextStarter } from '@/data/puzzles';
-import { focusReason, isDue, reviewOrder } from '@/data/retention';
+import { reviewOrder } from '@/data/retention';
 import type { CollectedWord } from '@/types/models';
 
-type Tab = 'all' | 'review' | 'mastered';
+type Tab = 'all' | 'learning' | 'mastered';
 
 export default function CollectionScreen() {
   const router = useRouter();
@@ -35,7 +35,7 @@ export default function CollectionScreen() {
   const [detail, setDetail] = useState<CollectedWord | null>(null);
 
   const mastered = collectedWords.filter((w) => w.mastery === 'mastered');
-  const due = collectedWords.filter(isDue);
+  const learning = collectedWords.filter((w) => w.mastery === 'new' || w.mastery === 'learning');
 
   const justCollected = useMemo(
     () =>
@@ -53,7 +53,7 @@ export default function CollectionScreen() {
 
   const filtered = useMemo(() => {
     const base =
-      tab === 'mastered' ? mastered : tab === 'review' ? due : collectedWords;
+      tab === 'mastered' ? mastered : tab === 'learning' ? learning : collectedWords;
     return reviewOrder(base);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, collectedWords]);
@@ -99,10 +99,10 @@ export default function CollectionScreen() {
               <Text style={styles.smallLabel}>Mastered</Text>
             </View>
             <View style={styles.smallTile}>
-              <Text style={[styles.smallValue, { color: colors.red }]}>
-                {due.length}
+              <Text style={[styles.smallValue, { color: colors.masteryLearning }]}>
+                {learning.length}
               </Text>
-              <Text style={styles.smallLabel}>Due Today</Text>
+              <Text style={styles.smallLabel}>Still learning</Text>
             </View>
           </View>
         </View>
@@ -145,7 +145,7 @@ export default function CollectionScreen() {
           ))}
         </ScrollView>
 
-        {/* What gave trouble, then most faded */}
+        {/* What gave trouble first */}
         <View style={styles.focusHeader}>
           <Text style={styles.sectionLabel}>REVIEW NEXT</Text>
           <Text style={styles.focusCount}>trickiest first</Text>
@@ -156,20 +156,13 @@ export default function CollectionScreen() {
           contentContainerStyle={{ gap: 8, paddingBottom: 4 }}
         >
           {focusQueue.map((w) => {
-            const reason = focusReason(w);
             return (
               <Pressable
                 key={w.id}
                 style={styles.focusCard}
                 onPress={() => practise(w.word)}
               >
-                <View
-                  style={[styles.reasonBadge, { backgroundColor: reason.color + '22' }]}
-                >
-                  <Text style={[styles.reasonText, { color: reason.color }]}>
-                    {reason.label}
-                  </Text>
-                </View>
+                <TierBadge tier={w.mastery} />
                 <View style={styles.focusBody}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.focusWord}>{w.word}</Text>
@@ -177,7 +170,9 @@ export default function CollectionScreen() {
                       {w.definition}
                     </Text>
                   </View>
-                  <RetentionArc value={w.retention} size={42} stroke={4} />
+                </View>
+                <View style={{ marginTop: 10 }}>
+                  <LevelMeter tier={w.mastery} />
                 </View>
                 <View style={styles.reviewBtn}>
                   <Text style={styles.reviewBtnText}>Review</Text>
@@ -190,7 +185,7 @@ export default function CollectionScreen() {
         {/* Tabs */}
         <View style={styles.tabBar}>
           <TabButton label="All" count={collectedWords.length} active={tab === 'all'} onPress={() => setTab('all')} />
-          <TabButton label="Review" count={due.length} active={tab === 'review'} onPress={() => setTab('review')} />
+          <TabButton label="Learning" count={learning.length} active={tab === 'learning'} onPress={() => setTab('learning')} />
           <TabButton label="Mastered" count={mastered.length} active={tab === 'mastered'} onPress={() => setTab('mastered')} />
         </View>
 
@@ -373,17 +368,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
-  },
-  reasonBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: 5,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  reasonText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    letterSpacing: 0.3,
   },
   focusBody: {
     flexDirection: 'row',
