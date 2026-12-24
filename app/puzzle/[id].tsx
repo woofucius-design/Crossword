@@ -41,6 +41,7 @@ import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
 import type { Puzzle, PuzzleWord, SavedGame } from '@/types/models';
+import { closeTo } from '@/navigation';
 
 /** Cells stop growing past a comfortable thumb target; minis get roomier ones. */
 const maxCell = (cols: number) => (cols < 11 ? 52 : 44);
@@ -655,7 +656,7 @@ function Board({
             setShowSummary(false);
             // Back down to the tabs already underneath; replace would stack a
             // second copy of them on every solve.
-            router.dismissTo({
+            closeTo(router, {
               pathname: '/(tabs)/review',
               params: { focus: recapWords.map((w) => w.word).join(',') },
             });

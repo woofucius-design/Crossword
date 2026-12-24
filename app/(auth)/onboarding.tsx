@@ -20,6 +20,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { satWords, buildQuiz } from '@/data/satWords';
+import { closeTo } from '@/navigation';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import type {
   Avatar as AvatarType,
@@ -79,7 +80,7 @@ export default function Onboarding() {
       testDate,
       level,
     });
-    router.dismissTo('/(tabs)/home');
+    closeTo(router, '/(tabs)/home');
   };
 
   // Android back walks the steps instead of popping the route, which would
