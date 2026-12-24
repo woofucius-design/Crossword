@@ -87,7 +87,7 @@ export function gameReducer(p: Puzzle) {
       }
       case 'erase': {
         if (s.solved) return s;
-        const cursor = eraseTarget(p, s.letters, s.cursor);
+        const cursor = eraseTarget(p, s.letters, s.cursor, s.revealed);
         const key = keyOf(cursor);
         if (!s.letters[key] || s.revealed.includes(key)) return { ...s, cursor };
         const letters = { ...s.letters };
@@ -114,10 +114,13 @@ export function gameReducer(p: Puzzle) {
         };
       case 'select':
         return { ...s, cursor: enterWord(a.word, s.letters) };
-      case 'check':
-        return s.solved
-          ? s
-          : { ...s, wrong: wrongCells(p, s.letters), hints: s.hints + 1 };
+      case 'check': {
+        const wrong = wrongCells(p, s.letters);
+        // Asking again without changing anything tells the player nothing
+        // new, so it isn't another hint.
+        const same = wrong.length > 0 && wrong.join() === s.wrong.join();
+        return s.solved || same ? s : { ...s, wrong, hints: s.hints + 1 };
+      }
       case 'reveal': {
         if (s.solved) return s;
         const word = activeWordOf(p, s.cursor);

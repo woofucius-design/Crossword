@@ -27,7 +27,7 @@ import { clearGame, loadGame, saveGame } from '@/data/savedGames';
 import { clueOrder, isFull, isWordCorrect, keyOf, wordCells } from '@/game/logic';
 import { activeWordOf, useGame } from '@/game/useGame';
 import { useClock } from '@/game/useClock';
-import { fmtClock } from '@/data/dates';
+import { fmtClock, localISODate } from '@/data/dates';
 import { useApp } from '@/stores/AppStore';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
@@ -166,7 +166,10 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   }, [correct]);
 
   // ── Saving ──────────────────────────────────────────────────
+  const untouched = useRef(letters);
   const save = useCallback(() => {
+    // A board nobody has typed on has nothing to say about the saved game.
+    if (letters === untouched.current) return;
     if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.date);
     saveGame(puzzle.date, { letters, seconds: clock.current, hints, revealed, fresh });
   }, [solved, letters, hints, revealed, fresh, puzzle.date, clock]);
@@ -185,6 +188,9 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     };
   }, []);
 
+  // A puzzle begun at 23:50 and finished after midnight counts for both days.
+  const openedOn = useRef(localISODate());
+
   // ── Finish ──────────────────────────────────────────────────
   const freshNow = useRef(fresh);
   freshNow.current = fresh;
@@ -200,6 +206,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
       wordsCollected: freshNow.current.length,
       hints,
       completedAt: new Date().toISOString(),
+      days: [...new Set([openedOn.current, localISODate()])],
     });
     const id = setTimeout(() => setShowSummary(true), SUMMARY_DELAY);
     return () => clearTimeout(id);
@@ -241,6 +248,10 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const sheetOpen = showHints || showSummary;
   useEffect(() => {
     if (Platform.OS !== 'web' || sheetOpen) return;
+    // Capture phase, and no lingering focus: a clicked square would otherwise
+    // keep DOM focus and swallow Space and Enter as clicks on itself.
+    const dropFocus = () =>
+      setTimeout(() => (document.activeElement as HTMLElement | null)?.blur?.());
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const arrows: Record<string, [number, number]> = {
@@ -258,9 +269,14 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
         dispatch({ type: 'move', dRow, dCol });
       } else return;
       e.preventDefault();
+      e.stopPropagation();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('mouseup', dropFocus);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('mouseup', dropFocus);
+    };
   }, [dispatch, sheetOpen]);
 
   const leave = useCallback(() => {
@@ -341,6 +357,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     <Pressable
       style={styles.stuck}
       onPress={() => dispatch({ type: 'check' })}
+      disabled={wrong.length > 0}
       accessibilityRole="button"
     >
       <Text style={styles.stuckText}>
@@ -462,8 +479,9 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
           streak={profile.streak}
           onReview={() => {
             setShowSummary(false);
-            // replace, not push: the finished puzzle shouldn't sit under Review.
-            router.replace({
+            // Back down to the tabs already underneath; replace would stack a
+            // second copy of them on every solve.
+            router.dismissTo({
               pathname: '/(tabs)/review',
               params: { focus: recapWords.map((w) => w.word).join(',') },
             });

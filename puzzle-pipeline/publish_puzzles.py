@@ -75,8 +75,7 @@ def extend(cal: list[dict], pool: list[dict], until: date) -> None:
             (p for p in pool if side(p) == size),
             key=lambda p: (
                 sum(themed[w] for w in p["f"]),
-                sum(week[w] for w in answers(p["g"], size)),
-                -p["sat"] / p["n"],
+                sum(week[w] for w in answers(p["g"], size)) - 40 * p["sat"] / p["n"],
             ),
             default=None,
         )

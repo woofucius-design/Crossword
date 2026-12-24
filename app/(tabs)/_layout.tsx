@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, maxContentWidth } from '@/theme/tokens';
@@ -16,7 +17,7 @@ const TAB_META: Record<string, { label: string; icon: string }> = {
   profile: { label: 'Profile', icon: '◉' },
 };
 
-function TabBar({ state, navigation }: BottomTabBarProps) {
+function TabBar({ state, navigation, onTop }: BottomTabBarProps & { onTop: boolean }) {
   const insets = useSafeAreaInsets();
   const homeIndex = state.routes.findIndex((r) => r.name === 'home');
 
@@ -29,6 +30,9 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
       navigation.navigate('home' as never);
       return true;
     }, [state.index, homeIndex, navigation]),
+    // Privacy, setup and puzzles open above the tabs, which stay mounted and
+    // must not answer for them.
+    onTop,
   );
 
   return (
@@ -74,9 +78,10 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  const onTop = useIsFocused();
   return (
     <Tabs
-      tabBar={(props) => <TabBar {...props} />}
+      tabBar={(props) => <TabBar {...props} onTop={onTop} />}
       screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen name="home" />

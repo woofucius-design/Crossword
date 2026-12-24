@@ -79,7 +79,7 @@ export default function Onboarding() {
       testDate,
       level,
     });
-    router.replace('/(tabs)/home');
+    router.dismissTo('/(tabs)/home');
   };
 
   // Android back walks the steps instead of popping the route, which would
@@ -256,13 +256,9 @@ export default function Onboarding() {
 
                 <View style={styles.insight}>
                   <Text style={styles.insightText}>
-                    For {goal} in {TEST_DATES.find((d) => d.key === testDate)?.label},
-                    aim for{' '}
-                    <Text style={styles.insightBold}>
-                      {testDate === '1month' ? 8 : testDate === '3months' ? 4 : 2} new
-                      words/day
-                    </Text>
-                    .
+                    A puzzle a day brings about{' '}
+                    <Text style={styles.insightBold}>8 SAT words</Text>. Reviewing them the
+                    next day is what makes them stick.
                   </Text>
                 </View>
 

@@ -115,18 +115,23 @@ export function CompletionSheet({
   const onShare = async () => {
     select();
     const message = buildShareText({ title, puzzleNumber, durationSeconds, hints, words, streak });
+    if (Platform.OS !== 'web') {
+      // Dismissing the sheet rejects on some versions; that is not an error.
+      await Share.share({ message }).catch(() => {});
+      return;
+    }
     try {
-      // Desktop browsers mostly have no share sheet; the clipboard is what
-      // people expect there.
-      if (Platform.OS === 'web' && !navigator.share) {
-        await navigator.clipboard.writeText(message);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1800);
-      } else {
-        await Share.share({ message });
-      }
-    } catch {
-      // Dismissing the share sheet rejects on some platforms; not an error.
+      await navigator.share({ text: message });
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return;
+      // No share sheet, as in most desktop browsers: copy instead.
+      const ok = await navigator.clipboard?.writeText(message).then(
+        () => true,
+        () => false,
+      );
+      if (!ok) return;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
     }
   };
 

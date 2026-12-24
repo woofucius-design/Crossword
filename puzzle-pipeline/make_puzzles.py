@@ -22,6 +22,7 @@ import random
 import subprocess
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 
 from curate import load_curated, sat_set
@@ -30,9 +31,10 @@ from nyt_grid import make_nyt_grid
 
 HERE = Path(__file__).parent
 
+# Black-square targets; the grid builder may overshoot by one.
 SPEC = {
-    11: dict(blacks=(18, 20), min_len=7, theme=(2, 4), weak=2),
-    15: dict(blacks=(38, 42), min_len=7, theme=(4, 6), weak=6),
+    11: dict(blacks=(17, 19), min_len=7, theme=(2, 4), weak=2),
+    15: dict(blacks=(37, 41), min_len=7, theme=(4, 6), weak=6),
 }
 
 
@@ -76,10 +78,19 @@ def main() -> None:
     ap.add_argument("--restarts", type=int, default=6)
     ap.add_argument("--grids", type=int, default=6, help="layouts to choose each grid from")
     ap.add_argument("--minutes", type=float, default=30)
+    ap.add_argument("--avoid", nargs="*", default=[],
+                    help="earlier jsonl files whose words should be used less")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     spec = SPEC[a.size]
     rng = random.Random(a.seed)
+
+    # Spread vocabulary across runs, headline words most of all.
+    used: Counter[str] = Counter()
+    for f in a.avoid:
+        for line in Path(f).read_text().splitlines():
+            x = json.loads(line)
+            used.update(answers(x["g"], round(len(x["g"]) ** 0.5)) + x["f"] * 3)
 
     sat = sat_set()
     kind: dict[str, int] = {}
@@ -89,7 +100,7 @@ def main() -> None:
             if r["rating"] == "X" or len(w) > a.size:
                 continue
             kind[w] = 2 if r["rating"] == "W" else 0 if w in sat else 1
-            tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(w), len(roots))}\n")
+            tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(w), len(roots))}\t{used[w]}\n")
     counts = [sum(k == i for k in kind.values()) for i in range(3)]
     print(f"pool: {counts[0]} SAT, {counts[1]} good, {counts[2]} weak", flush=True)
 

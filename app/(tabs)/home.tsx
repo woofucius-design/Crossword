@@ -19,6 +19,7 @@ import { useApp } from '@/stores/AppStore';
 import { currentPuzzleDate, getPuzzle, puzzleTitle, satCount } from '@/data/puzzles';
 import { isDue } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
+import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 
 const DATE_FMT = new Intl.DateTimeFormat('en-US', {
@@ -37,6 +38,7 @@ function fmtDuration(total: number): string {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const openPuzzle = useOpenPuzzle();
   const insets = useSafeAreaInsets();
   const { profile, collectedWords, completions, onboarded, completionFor } = useApp();
   // The corpus is finite, so "today's puzzle" holds at the newest published
@@ -117,7 +119,7 @@ export default function HomeScreen() {
         </View>
 
         {/* Daily puzzle card */}
-        <Pressable onPress={() => router.push(`/puzzle/${today}`)}>
+        <Pressable onPress={() => openPuzzle(today)}>
           <LinearGradient
             colors={['#1B3A5B', '#16293D']}
             start={{ x: 0, y: 0 }}

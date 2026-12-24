@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, daysBetween } from '@/data/corpus';
+import { addDays, daysBetween, isDate } from '@/data/corpus';
 import { applyReview, isDue, retentionNow } from '@/data/retention';
 import { buildShareText } from '@/data/share';
 import { currentStreak } from '@/data/streak';
@@ -38,6 +38,13 @@ test('tapping "Got it" repeatedly in one sitting is not mastery', () => {
   assert.equal(w.mastery, 'learning');
 });
 
+test('a miss and a recovery in the same minute is not progress', () => {
+  let w = applyReview(word, true, T0);
+  w = applyReview(w, false, T0 + 1000);
+  w = applyReview(w, true, T0 + 2000);
+  assert.equal(w.mastery, 'learning');
+});
+
 test('a miss drops a tier and comes straight back', () => {
   const strong = { ...word, mastery: 'strong' as const, reviewCount: 3, lastReviewAt: word.collectedAt };
   const w = applyReview(strong, false, T0 + DAY);
@@ -46,7 +53,7 @@ test('a miss drops a tier and comes straight back', () => {
 });
 
 const solved = (iso: string): PuzzleCompletion => ({
-  puzzleDate: iso, puzzleNumber: 1, durationSeconds: 1, wordsCollected: 0, hints: 0, completedAt: `${iso}T18:00:00`,
+  puzzleDate: iso, puzzleNumber: 1, durationSeconds: 1, wordsCollected: 0, hints: 0, completedAt: `${iso}T18:00:00Z`, days: [iso],
 });
 
 test('streak counts back from today or yesterday and dies after a gap', () => {
@@ -56,6 +63,13 @@ test('streak counts back from today or yesterday and dies after a gap', () => {
   assert.equal(currentStreak(run, '2026-10-05'), 0);
   assert.equal(currentStreak([...run, solved('2026-10-03')], '2026-10-03'), 3, 'two in a day is one');
   assert.equal(currentStreak([], '2026-10-03'), 0);
+  const late = { ...solved('2026-10-05'), days: ['2026-10-04', '2026-10-05'] };
+  assert.equal(currentStreak([...run, late], '2026-10-05'), 5, 'a solve across midnight');
+});
+
+test('only real dates count as dates', () => {
+  for (const d of ['2026-10-45', '2026-02-30', '2026-1-1', '', 'undefined']) assert.equal(isDate(d), false, d);
+  assert.equal(isDate('2028-02-29'), true);
 });
 
 test('calendar arithmetic survives DST and leap days', () => {

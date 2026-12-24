@@ -14,14 +14,16 @@ npm install
 npm start          # then press i / a, or scan with Expo Go
 ```
 
-The app runs fully offline out of the box. v1 has **no backend by design**:
-300 puzzles ship inside the binary, progress lives on the device, and there is
-no signup — so there is no server bill and nothing between opening the app and
-playing. The AI features fall back to local content. To enable the real
-backend, copy `.env.example` to `.env` and fill in your Supabase credentials.
+The app runs fully offline and v1 has **no backend by design**: the puzzles
+ship inside the binary, progress lives on the device, and there is no signup,
+no ads and no analytics.
 
-Puzzle content is generated offline and committed as `src/data/corpus.json` —
-see [`docs/MOBILE.md`](docs/MOBILE.md#puzzle-content) to regenerate it.
+Two AI features (story passages and passage grading) need the Supabase backend
+and stay hidden without it. To turn them on, copy `.env.example` to `.env` and
+fill in your credentials.
+
+Puzzles are generated offline and committed as `src/data/corpus.json`; see
+[`puzzle-pipeline/README.md`](puzzle-pipeline/README.md).
 
 For building and shipping on iOS and Android — EAS profiles, icon generation,
 and the Android-specific behaviour the code deliberately handles — see
@@ -29,17 +31,20 @@ and the Android-specific behaviour the code deliberately handles — see
 
 ```bash
 npm run typecheck  # tsc --noEmit
+npm test           # game rules, review schedule, and the puzzle corpus
+npm run build:web  # static site in dist/
 ```
 
 ## Project layout
 
 ```
 app/                       expo-router screens
-  (auth)/onboarding.tsx     6-step onboarding flow
+  (auth)/onboarding.tsx     Optional setup, offered after a first solve
   (tabs)/                   Home · Puzzles · Collection · Review · Profile
   (tabs)/write.tsx          Passage Writing (hidden from tab bar)
   puzzle/[date].tsx         Full-screen crossword game
 src/
+  game/                     Crossword rules, state and clock (no UI)
   components/               UI primitives, crossword pieces, backgrounds
   theme/                    Design tokens, typography, animation curves
   data/                     Puzzle data, retention algorithm, AI client
@@ -53,25 +58,19 @@ design/                     Original design handoff + HTML references
 
 ## What's implemented
 
-- **Crossword game** — interactive 10×10 grid, custom keyboard, letter-pop and
-  word-ripple animations, automatic word collection with a star-burst toast.
-- **Home hub** — daily puzzle card, stats, AI slipping-words notice, quick
-  actions, class challenge, live activity ticker.
-- **Collection** — Pokédex grid, AI Focus Queue sorted by an urgency score,
-  retention arcs, word detail bottom sheet.
-- **Review** — Story (AI passages), Flashcards (flip animation), Quiz tabs.
-- **Passage Writing** — live score estimates, animated grading, score rings,
-  word-by-word breakdown, class leaderboard.
-- **Onboarding / Profile / Puzzle archive** — full flows.
-- **Post-solve summary** — celebration, solve stats, and a definition recap
-  of the puzzle's SAT words that routes into review.
-- **Supabase** — schema with RLS and two Claude-proxy edge functions.
+- **Crossword.** 11x11 daily, 15x15 on Sundays. Saves as you go, clue
+  stepping, check, reveal, a second clue for SAT words, on-screen and physical
+  keyboards, two-column layout on large screens.
+- **Post-solve summary.** Time, streak, definitions of the puzzle's SAT words,
+  and a spoiler-free result to share.
+- **Collection and review.** Solved SAT words are kept and scheduled by a
+  forgetting curve; flashcards and a two-way quiz bring back what is fading.
+- **Archive.** Every past puzzle, free.
+- **Daily reminder.** A local notification, no push service.
 
-## Notes for production
+## Configuration
 
-- All AI calls route through Supabase Edge Functions; `ANTHROPIC_API_KEY` is
-  never bundled into the app.
-- Puzzles are generated offline and served as static JSON — see the Puzzle
-  Pipeline section of `design/HANDOFF.md`.
-- `AppStore` currently seeds demo data; swap its actions for Supabase queries
-  when wiring the backend.
+| Variable | Effect when set |
+|---|---|
+| `EXPO_PUBLIC_SHARE_URL` | Added to shared results. Left out until there is a real address to send people to. |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Turns on the AI story and passage-writing features. `ANTHROPIC_API_KEY` stays in the edge functions, never in the app. |

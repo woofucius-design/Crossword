@@ -1,5 +1,5 @@
 import type { Puzzle } from '@/types/models';
-import { daysBetween, addDays, unpackPuzzle, type PackedCorpus } from './corpus';
+import { addDays, daysBetween, isDate, unpackPuzzle, type PackedCorpus } from './corpus';
 import { localISODate } from './dates';
 
 /**
@@ -41,8 +41,7 @@ export function currentPuzzleDate(today: string = localISODate()): string {
 export function getPuzzle(date: string): Puzzle {
   const c = load();
   const today = currentPuzzleDate();
-  const wanted =
-    /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= c.anchor && date <= today ? date : today;
+  const wanted = isDate(date) && date >= c.anchor && date <= today ? date : today;
   const i = daysBetween(c.anchor, wanted);
   let puzzle = unpacked.get(i);
   if (!puzzle) {

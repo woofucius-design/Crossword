@@ -36,9 +36,9 @@ export function retentionNow(w: CollectedWord, now: number = Date.now()): number
 const TIERS: MasteryTier[] = ['new', 'learning', 'familiar', 'strong', 'mastered'];
 
 /**
- * The outcome of one review. A tier is only earned when some forgetting has
- * happened since the last one, otherwise tapping "Got it" five times in a
- * minute would call a word mastered.
+ * The outcome of one review. A tier is only earned when half a day has passed
+ * since the last one, otherwise tapping "Got it" five times in a minute would
+ * call a word mastered.
  */
 export function applyReview(
   w: CollectedWord,
@@ -46,7 +46,8 @@ export function applyReview(
   now: number = Date.now(),
 ): CollectedWord {
   const tier = TIERS.indexOf(w.mastery);
-  const spaced = w.reviewCount === 0 || retentionNow(w, now) < 90;
+  const spaced =
+    w.lastReviewAt === null || now - Date.parse(w.lastReviewAt) >= DAY / 2;
   const next = gotIt
     ? Math.min(tier + (spaced ? 1 : 0), TIERS.length - 1)
     : Math.min(tier, Math.max(tier - 1, 1));

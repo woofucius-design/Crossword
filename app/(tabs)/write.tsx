@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Button } from '@/components/Button';
@@ -20,7 +20,7 @@ import { ScoreRing } from '@/components/ScoreRing';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { gradePassage } from '@/data/ai';
+import { aiAvailable, gradePassage } from '@/data/ai';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { satWords } from '@/data/satWords';
 import type { PassageSubmission } from '@/types/models';
@@ -45,7 +45,12 @@ const LEADERBOARD = [
   { name: 'Liam T.', score: 77 },
 ];
 
-export default function WriteScreen() {
+/** Unreachable from the app without a backend; this covers a typed URL. */
+export default function WriteRoute() {
+  return aiAvailable ? <WriteScreen /> : <Redirect href="/(tabs)/home" />;
+}
+
+function WriteScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { collectedWords, addSubmission, profile } = useApp();

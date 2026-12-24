@@ -58,6 +58,9 @@ export interface PuzzleCompletion {
   /** Checks and reveals used. */
   hints: number;
   completedAt: string; // ISO timestamp
+  /** Local calendar days it was played on, fixed at solve time so travel
+   *  can't move them. Usually one; two when a solve crosses midnight. */
+  days: string[];
 }
 
 export type Avatar = 'owl' | 'fox' | 'lion' | 'shark' | 'wolf' | 'eagle';

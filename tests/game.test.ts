@@ -85,6 +85,21 @@ test('revealed letters are locked against typing and erasing', () => {
   assert.equal(s.hints, 1);
 });
 
+test('backspace steps over a revealed letter instead of sticking on it', () => {
+  let s = play(fresh(), ...type('C'), { type: 'reveal', scope: 'letter' }, ...type('T'));
+  s = play(s, { type: 'tap', pos: { row: 0, col: 2 } });
+  if (s.cursor.direction === 'down') s = play(s, { type: 'turn' });
+  s = play(s, { type: 'erase' }, { type: 'erase' }, { type: 'erase' });
+  assert.deepEqual(s.letters, { '0,1': 'A' });
+});
+
+test('checking again without changes is not another hint', () => {
+  let s = play(fresh(), ...type('XAT'), { type: 'check' }, { type: 'check' });
+  assert.equal(s.hints, 1);
+  s = play(s, { type: 'tap', pos: { row: 0, col: 0 } }, ...type('Y'), { type: 'check' });
+  assert.equal(s.hints, 2);
+});
+
 test('nothing changes after the solve', () => {
   const s = play(fresh(), ...type('CAT'), ...type('DOG'), ...type('O'), ...type('O'));
   const after = play(s, { type: 'erase' }, ...type('Z'), { type: 'check' });

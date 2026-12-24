@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, radius, spacing } from '@/theme/tokens';
@@ -13,6 +12,7 @@ import {
   puzzleTitle,
   satCount,
 } from '@/data/puzzles';
+import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
 
@@ -24,7 +24,7 @@ const label = (iso: string) =>
   });
 
 export default function PuzzlesScreen() {
-  const router = useRouter();
+  const openPuzzle = useOpenPuzzle();
   const { completions } = useApp();
   const insets = useSafeAreaInsets();
   const started = useGamesInProgress();
@@ -48,7 +48,7 @@ export default function PuzzlesScreen() {
     return (
             <Pressable
               style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
-              onPress={() => router.push(`/puzzle/${date}`)}
+              onPress={() => openPuzzle(date)}
             >
               <View
                 style={[

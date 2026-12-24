@@ -9,6 +9,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
+import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { Button } from '@/components/Button';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
@@ -24,6 +25,7 @@ type Tab = 'all' | 'review' | 'mastered';
 
 export default function CollectionScreen() {
   const router = useRouter();
+  const openPuzzle = useOpenPuzzle();
   const insets = useSafeAreaInsets();
   const { collectedWords } = useApp();
   const [tab, setTab] = useState<Tab>('all');
@@ -113,7 +115,7 @@ export default function CollectionScreen() {
               Every SAT word you solve in a puzzle is added automatically, with its
               definition, and comes back for review just before you'd forget it.
             </Text>
-            <Button label="Play today's puzzle" onPress={() => router.push(`/puzzle/${currentPuzzleDate()}`)} />
+            <Button label="Play today's puzzle" onPress={() => openPuzzle(currentPuzzleDate())} />
           </View>
         ) : (
           <>

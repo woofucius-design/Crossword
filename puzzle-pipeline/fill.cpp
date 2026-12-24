@@ -7,7 +7,7 @@
 //   g++ -O3 -march=native -std=c++17 -o fill fill.cpp
 //   ./fill words.tsv SEED < jobs
 //
-// words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak) <tab> root id
+// words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak) <tab> root id <tab> times used already
 // job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts
 //            (grid is size*size chars of . and #)
 // reply:     filled grid, or "-" when nothing was found
@@ -113,7 +113,7 @@ struct Solver {
     uniform_real_distribution<double> U(0, 1);
     for (size_t k = 0; k < l.blocks; k++) for (uint64_t b = dom[i][k]; b; b &= b - 1) {
       int w = k * 64 + __builtin_ctzll(b);
-      double v = U(rng) * 2.5 - 1.2 * l.used[w] + (l.kind[w] == 0 ? satBonus : l.kind[w] == 2 ? -6 : 0);
+      double v = U(rng) * 2.5 - 2.0 * log2(1.0 + l.used[w]) + (l.kind[w] == 0 ? satBonus : l.kind[w] == 2 ? -6 : 0);
       for (int p = 0; p < s[i].n; p++) v += room[p][l.w[w][p] - 'A'] * 0.6;
       cand.push_back({-v, w});
     }
@@ -160,11 +160,11 @@ int main(int argc, char** argv) {
   rng.seed(stoull(argv[2]));
   if (argc > 3) satBonus = stod(argv[3]);
   ifstream f(argv[1]);
-  string w; int kind, root;
-  while (f >> w >> kind >> root) {
+  string w; int kind, root, used;
+  while (f >> w >> kind >> root >> used) {
     Len& l = L[w.size()];
     Solver::roots[w.size()][root].push_back(l.w.size());
-    l.w.push_back(w); l.kind.push_back(kind); l.root.push_back(root); l.used.push_back(0);
+    l.w.push_back(w); l.kind.push_back(kind); l.root.push_back(root); l.used.push_back(used);
   }
   for (auto& [n, l] : L) {
     l.blocks = (l.w.size() + 63) / 64;

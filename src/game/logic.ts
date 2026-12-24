@@ -122,9 +122,15 @@ export function afterType(
   return isFull(p, letters) ? cur : stepClue(p, letters, w, 1);
 }
 
-/** Backspace clears this cell, or steps back and clears that one. */
-export function eraseTarget(p: Puzzle, letters: Letters, cur: Cursor): Cursor {
-  if (letters[keyOf(cur)]) return cur;
+/** Backspace clears this cell, or steps back and clears that one. Locked
+ *  (revealed) cells are stepped over like empty ones. */
+export function eraseTarget(
+  p: Puzzle,
+  letters: Letters,
+  cur: Cursor,
+  locked: string[] = [],
+): Cursor {
+  if (letters[keyOf(cur)] && !locked.includes(keyOf(cur))) return cur;
   const back =
     cur.direction === 'across'
       ? { row: cur.row, col: cur.col - 1 }

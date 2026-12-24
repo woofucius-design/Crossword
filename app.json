@@ -77,7 +77,14 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
-      "expo-system-ui"
+      "expo-system-ui",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#FFE566"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
