@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackPuzzle, type PackedCorpus } from '@/data/corpus';
 import { gameReducer, initialGame, isWordKnown, type GameAction, type GameState } from '@/game/useGame';
-import { isSolved, stepClue, wordAt } from '@/game/logic';
+import { isSolved, stepClue } from '@/game/logic';
 
 // C A T S .
 // O . O . B      with a black square turning every corner that matters
@@ -138,14 +138,13 @@ test('nothing changes after the solve', () => {
   assert.equal(after.hints, 0);
 });
 
-test('arrows turn first, then travel over black squares', () => {
-  let s = play(fresh(), { type: 'move', dRow: 1, dCol: 0 });
-  assert.deepEqual(s.cursor, { row: 0, col: 0, direction: 'down' });
-  s = play(s, { type: 'move', dRow: 1, dCol: 0 }, { type: 'move', dRow: 0, dCol: 1 });
-  assert.deepEqual([s.cursor.row, s.cursor.col], [1, 2], 'hops the black square');
-  s = play(s, { type: 'move', dRow: 0, dCol: 1 });
-  assert.deepEqual([s.cursor.row, s.cursor.col], [1, 2], 'stops at the edge');
-  assert.ok(wordAt(p, s.cursor, s.cursor.direction), 'cursor always sits in a word');
+test('arrows move without turning, hop black squares and stop at the edge', () => {
+  const down = { type: 'move', dRow: 1, dCol: 0 } as const;
+  let s = play(fresh(), { type: 'move', dRow: 0, dCol: 1 });
+  assert.deepEqual(s.cursor, { row: 0, col: 1, direction: 'across' });
+  s = play(s, down);
+  assert.deepEqual(s.cursor, { row: 2, col: 1, direction: 'across' }, 'over the black square');
+  assert.deepEqual(play(s, down).cursor, s.cursor, 'stops at the edge');
 });
 
 test('clue stepping wraps both ways', () => {

@@ -138,15 +138,14 @@ export function eraseTarget(
   return isBlack(p, back) ? cur : at(back, cur.direction);
 }
 
-/** Arrow keys: turn first, then travel, hopping over black squares. */
+/** Arrow keys only move, hopping over black squares; the typing direction is
+ *  left alone. Turning is Space's job, so each key does one thing. */
 export function moveCursor(p: Puzzle, cur: Cursor, dRow: number, dCol: number): Cursor {
-  const direction: Direction = dRow === 0 ? 'across' : 'down';
-  if (direction !== cur.direction && wordAt(p, cur, direction)) return at(cur, direction);
   let { row, col } = cur;
   do {
     row += dRow;
     col += dCol;
     if (row < 0 || col < 0 || row >= p.size.rows || col >= p.size.cols) return cur;
   } while (isBlack(p, { row, col }));
-  return settle(p, { row, col }, direction);
+  return settle(p, { row, col }, cur.direction);
 }
