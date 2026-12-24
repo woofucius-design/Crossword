@@ -90,7 +90,7 @@ export default function ReviewScreen() {
           <View>
             <Text style={styles.title}>Review Session</Text>
             <Text style={styles.subtitle}>
-              {reviewWords.length} {reviewWords.length === 1 ? 'word' : 'words'}, new ones first
+              {reviewWords.length} {reviewWords.length === 1 ? 'word' : 'words'}, trickiest first
             </Text>
           </View>
           <View style={styles.streakChip}>

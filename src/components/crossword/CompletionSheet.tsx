@@ -20,7 +20,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button } from '@/components/Button';
-import { colors, maxContentWidth, radius, shadows } from '@/theme/tokens';
+import { colors, masteryColor, maxContentWidth, radius, shadows } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { easing } from '@/theme/animations';
 import { buildShareText, challengeLink } from '@/data/share';
@@ -43,10 +43,10 @@ export interface RecapWord {
 /** Words that need work come first: those are the definitions to read. */
 const HOW: Record<Solve, { label: string; color: string; order: number }> = {
   revealed: { label: 'Revealed', color: colors.redLight, order: 0 },
-  crossings: { label: 'Filled by crossings', color: colors.masteryNew, order: 1 },
-  struggled: { label: 'Took some work', color: colors.orange, order: 2 },
-  partly: { label: 'Nearly there', color: colors.yellow, order: 3 },
-  cold: { label: 'Knew it', color: colors.mint, order: 4 },
+  crossings: { label: 'Filled by crossings', color: masteryColor.new, order: 1 },
+  struggled: { label: 'Took some work', color: masteryColor.learning, order: 2 },
+  partly: { label: 'Nearly there', color: masteryColor.familiar, order: 3 },
+  cold: { label: 'Knew it', color: masteryColor.strong, order: 4 },
 };
 
 /** "TERSE, LUCID and 3 more" */
@@ -55,10 +55,6 @@ function names(words: RecapWord[]): string {
   const rest = words.length - shown.length;
   return rest > 0 ? `${shown.join(', ')} and ${rest} more` : shown.join(', ');
 }
-
-/** Definitions shown before "Show all", so the rest of the sheet stays in
- *  reach. Theme words come first. */
-const FEW = 4;
 
 interface CompletionSheetProps {
   visible: boolean;
@@ -122,7 +118,6 @@ export function CompletionSheet({
   const { streak: { earnedToday }, markGuessed } = useApp();
   const [guessed, setGuessed] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
-  const [all, setAll] = useState(false);
   const reduceMotion = useReducedMotion();
   const mark = useSharedValue(reduceMotion ? 1 : 0);
 
@@ -264,7 +259,7 @@ export function CompletionSheet({
                 <View style={styles.read}>
                   {knew.length > 0 && (
                     <Text style={styles.readLine}>
-                      <Text style={{ color: colors.mint }}>You knew these cold: </Text>
+                      <Text style={{ color: masteryColor.strong }}>You knew these cold: </Text>
                       {names(knew)}
                     </Text>
                   )}
@@ -281,7 +276,7 @@ export function CompletionSheet({
                 </View>
               )}
 
-              {(all ? ordered : ordered.slice(0, FEW)).map((w, i) => (
+              {ordered.map((w, i) => (
                 <Animated.View
                   key={w.word}
                   entering={FadeInDown.delay(300 + Math.min(i, 8) * 90).duration(320)}
@@ -318,15 +313,6 @@ export function CompletionSheet({
                   )}
                 </Animated.View>
               ))}
-              {!all && words.length > FEW && (
-                <Pressable
-                  onPress={() => setAll(true)}
-                  style={styles.more}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.moreText}>Show all {words.length} words</Text>
-                </Pressable>
-              )}
             </>
           )}
 
@@ -487,8 +473,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(52,211,153,0.35)',
     backgroundColor: 'rgba(52,211,153,0.1)',
   },
-  more: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  moreText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow },
   week: {
     marginTop: 14,
     padding: 14,

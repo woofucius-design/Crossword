@@ -4,19 +4,12 @@ import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
 import { isDue } from '@/data/retention';
+import { TierBadge } from './TierBadge';
 
 interface WordCardProps {
   word: CollectedWord;
   onPress: (word: CollectedWord) => void;
 }
-
-const TIER_LABEL: Record<CollectedWord['mastery'], string> = {
-  new: 'NEW',
-  learning: 'LEARNING',
-  familiar: 'FAMILIAR',
-  strong: 'STRONG',
-  mastered: 'MASTERED',
-};
 
 export function WordCard({ word, onPress }: WordCardProps) {
   const tint = masteryColor[word.mastery];
@@ -41,11 +34,7 @@ export function WordCard({ word, onPress }: WordCardProps) {
       <View style={[styles.accent, { backgroundColor: accent }]} />
 
       <View style={styles.cardTop}>
-        <View style={[styles.tierBadge, { backgroundColor: tint + '22' }]}>
-          <Text style={[styles.tierText, { color: tint }]}>
-            {TIER_LABEL[word.mastery]}
-          </Text>
-        </View>
+        <TierBadge tier={word.mastery} />
       </View>
 
       <Text style={[styles.word, { color: slipping ? colors.redLight : colors.text }]}>
@@ -96,16 +85,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  tierBadge: {
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  tierText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    letterSpacing: 0.5,
   },
   word: {
     fontFamily: fonts.display,

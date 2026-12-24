@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { Button } from '@/components/Button';
+import { TierBadge } from '@/components/TierBadge';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
 import { RetentionArc } from '@/components/RetentionArc';
@@ -135,9 +136,7 @@ export default function CollectionScreen() {
               style={styles.justCard}
               onPress={() => setDetail(w)}
             >
-              <View style={styles.justNewBadge}>
-                <Text style={styles.justNewText}>NEW</Text>
-              </View>
+              <TierBadge tier={w.mastery} />
               <Text style={styles.justWord}>{w.word}</Text>
               <Text style={styles.justDef} numberOfLines={3}>
                 {w.definition}
@@ -146,10 +145,10 @@ export default function CollectionScreen() {
           ))}
         </ScrollView>
 
-        {/* New words, then most faded */}
+        {/* What gave trouble, then most faded */}
         <View style={styles.focusHeader}>
           <Text style={styles.sectionLabel}>REVIEW NEXT</Text>
-          <Text style={styles.focusCount}>new words first</Text>
+          <Text style={styles.focusCount}>trickiest first</Text>
         </View>
         <ScrollView
           horizontal
@@ -342,19 +341,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,229,102,0.3)',
     padding: 11,
-  },
-  justNewBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.yellow,
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  justNewText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: '#3A2A00',
-    letterSpacing: 0.5,
   },
   justWord: {
     fontFamily: fonts.display,

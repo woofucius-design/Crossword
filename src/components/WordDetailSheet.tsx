@@ -3,7 +3,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { RetentionArc } from './RetentionArc';
-import { colors, masteryColor, radius } from '@/theme/tokens';
+import { TierBadge } from './TierBadge';
+import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
 import { daysSince, focusReason } from '@/data/retention';
@@ -13,14 +14,6 @@ interface WordDetailSheetProps {
   onClose: () => void;
   onPractice: (word: CollectedWord) => void;
 }
-
-const TIER_LABEL: Record<CollectedWord['mastery'], string> = {
-  new: 'New',
-  learning: 'Learning',
-  familiar: 'Familiar',
-  strong: 'Strong',
-  mastered: 'Mastered',
-};
 
 export function WordDetailSheet({ word, onClose, onPractice }: WordDetailSheetProps) {
   const insets = useSafeAreaInsets();
@@ -52,15 +45,8 @@ export function WordDetailSheet({ word, onClose, onPractice }: WordDetailSheetPr
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.word}>{word.word}</Text>
-              <View
-                style={[
-                  styles.tierBadge,
-                  { backgroundColor: masteryColor[word.mastery] + '22' },
-                ]}
-              >
-                <Text style={[styles.tierText, { color: masteryColor[word.mastery] }]}>
-                  {TIER_LABEL[word.mastery]}
-                </Text>
+              <View style={{ marginTop: 6 }}>
+                <TierBadge tier={word.mastery} />
               </View>
             </View>
             <RetentionArc value={word.retention} size={58} stroke={5} />
@@ -141,18 +127,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     fontSize: 30,
     color: colors.text,
-    letterSpacing: 0.5,
-  },
-  tierBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginTop: 6,
-  },
-  tierText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
     letterSpacing: 0.5,
   },
   definition: {
