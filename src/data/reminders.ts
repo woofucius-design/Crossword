@@ -1,3 +1,5 @@
+import { localISODate } from './dates';
+
 /** Days of reminders to book ahead. Opening the app books a new run, so they
  *  stop by themselves two weeks after someone stops playing. */
 const DAYS_AHEAD = 14;
@@ -16,6 +18,8 @@ export function planReminders(
   hour: number,
   streak: { count: number; solvedToday: boolean },
   now: Date = new Date(),
+  /** The Monday a weekly recap will be waiting, if one will. */
+  recapDay?: string,
 ): Reminder[] {
   const plan: Reminder[] = [];
   for (let i = 0; i <= DAYS_AHEAD; i++) {
@@ -23,6 +27,14 @@ export function planReminders(
     if (at <= now || (i === 0 && streak.solvedToday)) continue;
     // Only the next one can truthfully mention the streak.
     const next = plan.length === 0 && i <= 1;
+    if (localISODate(at) === recapDay) {
+      plan.push({
+        at,
+        title: 'Your weekly recap is ready',
+        body: "See the words you collected, then play today's puzzle.",
+      });
+      continue;
+    }
     plan.push({
       at,
       title: "Today's puzzle is ready",

@@ -1,0 +1,88 @@
+import type { CollectedWord, PuzzleCompletion } from '@/types/models';
+import { addDays } from './corpus';
+import { localISODate } from './dates';
+
+/** Weeks run Monday to Sunday, so the Sunday Challenge closes each one. */
+export function weekStart(day: string): string {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay(); // Sunday is 0
+  return addDays(day, -((weekday + 6) % 7));
+}
+
+export interface Recap {
+  start: string;
+  end: string;
+  days: { day: string; solved: boolean }[];
+  daysPlayed: number;
+  puzzles: number;
+  /** Collected this week, the most striking first. */
+  words: CollectedWord[];
+  reviews: number;
+  /** Words collected the week before. */
+  wordsBefore: number;
+}
+
+export function recapOf(
+  start: string,
+  completions: PuzzleCompletion[],
+  words: CollectedWord[],
+  reviewLog: Record<string, number>,
+): Recap {
+  const week = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const collectedIn = (from: string, to: string) =>
+    words.filter((w) => {
+      const day = localISODate(new Date(w.collectedAt));
+      return day >= from && day <= to;
+    });
+  const played = new Set(completions.flatMap((c) => c.days ?? []));
+  return {
+    start,
+    end: week[6],
+    days: week.map((day) => ({ day, solved: played.has(day) })),
+    daysPlayed: week.filter((d) => played.has(d)).length,
+    // A solve that crossed midnight belongs to the day it was finished.
+    puzzles: completions.filter((c) => week.includes(c.days?.at(-1) ?? '')).length,
+    // Long words are the ones people are proud of.
+    words: collectedIn(start, week[6]).sort((a, b) => b.word.length - a.word.length),
+    reviews: week.reduce((n, d) => n + (reviewLog[d] ?? 0), 0),
+    wordsBefore: collectedIn(addDays(start, -7), addDays(start, -1)).length,
+  };
+}
+
+/** "Dec 21 – 27", "Dec 28 – Jan 3" */
+export function weekLabel(start: string, end: string): string {
+  const show = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', opts);
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  return `${show(start, { month: 'short', day: 'numeric' })} – ${show(
+    end,
+    sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' },
+  )}`;
+}
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** For friends: the numbers, and no answers for anyone still playing. */
+export function recapForFriends(r: Recap, streak: number, link?: string): string {
+  const lines = [
+    `My LEXICON week, ${weekLabel(r.start, r.end)}`,
+    r.days.map((d) => (d.solved ? '🟧' : '⬜')).join(''),
+    `${count(r.puzzles, 'puzzle')} solved · ${count(r.words.length, 'SAT word')} collected`,
+  ];
+  if (streak > 1) lines.push(`🔥 ${streak}-day streak`);
+  if (link) lines.push(`Play today's: ${link}`);
+  return lines.join('\n');
+}
+
+/** For a parent: what was learned, and a way to talk about it. */
+export function recapForParent(r: Recap, link?: string): string {
+  const shown = r.words.slice(0, 5);
+  const lines = [
+    `This week (${weekLabel(r.start, r.end)}) I solved ${count(r.puzzles, 'crossword')} ` +
+      `and collected ${count(r.words.length, 'SAT word')}` +
+      (r.words.length > shown.length ? ', including:' : ':'),
+    ...shown.map((w) => `• ${w.word}: ${w.definition}`),
+    'Ask me to use one in a sentence!',
+  ];
+  if (link) lines.push(`Try today's puzzle: ${link}`);
+  return lines.join('\n');
+}

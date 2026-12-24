@@ -137,4 +137,6 @@ export interface Settings {
   reminderHour: number | null;
   /** The offer after a daily has been answered, either way. */
   reminderAsked: boolean;
+  /** First day of the last weekly recap opened. */
+  recapSeen: string | null;
 }

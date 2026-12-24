@@ -23,6 +23,7 @@ import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { StarterCard } from '@/components/StarterCard';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { addDays } from '@/data/corpus';
+import { recapOf, weekStart } from '@/data/recap';
 import { localISODate, untilTomorrow } from '@/data/dates';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 
@@ -44,10 +45,15 @@ export default function HomeScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const insets = useSafeAreaInsets();
-  const { profile, collectedWords, completions, streak, onboarded, completionFor } = useApp();
+  const { profile, collectedWords, completions, streak, reviewLog, settings, onboarded, completionFor } = useApp();
   // The corpus is finite, so "today's puzzle" holds at the newest published
   // one once the calendar runs past the end.
   const today = dailyId();
+  const monday = weekStart(localISODate());
+  const lastWeek = useMemo(
+    () => recapOf(addDays(monday, -7), completions, collectedWords, reviewLog),
+    [monday, completions, collectedWords, reviewLog],
+  );
   const newcomer = completions.length === 0;
   const todayPuzzle = getPuzzle(today);
   const todayDone = completionFor(today);
@@ -125,6 +131,25 @@ export default function HomeScreen() {
               A streak saver covered yesterday. Your {streak.count}-day streak is safe.
             </Text>
           </View>
+        )}
+
+        {/* From Monday until it has been opened. */}
+        {lastWeek.puzzles > 0 && settings.recapSeen !== lastWeek.start && (
+          <Pressable
+            onPress={() => router.push('/recap')}
+            style={({ pressed }) => [styles.recapBanner, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.recapNumber}>{lastWeek.words.length}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.recapTitle}>Your week is ready</Text>
+              <Text style={styles.recapBody}>
+                {lastWeek.words.length === 1 ? 'new SAT word' : 'new SAT words'} from{' '}
+                {lastWeek.puzzles} {lastWeek.puzzles === 1 ? 'puzzle' : 'puzzles'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.text} />
+          </Pressable>
         )}
 
         {/* Stats row */}
@@ -420,6 +445,21 @@ function QuickAction({
 }
 
 const styles = StyleSheet.create({
+  recapBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginBottom: 12,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: 'rgba(255,229,102,0.35)',
+    backgroundColor: 'rgba(255,229,102,0.09)',
+  },
+  recapNumber: { fontFamily: fonts.display, fontSize: 34, color: colors.yellow },
+  recapTitle: { fontFamily: fonts.display, fontSize: 16, color: colors.text },
+  recapBody: { fontFamily: fonts.body, fontSize: 13.5, color: 'rgba(255,255,255,0.75)' },
   savedBanner: {
     flexDirection: 'row',
     alignItems: 'center',

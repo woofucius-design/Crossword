@@ -100,6 +100,13 @@ export default function ProfileScreen() {
           {streak.best > streak.count && (
             <Text style={styles.settingValue}>Longest streak: {streak.best} days</Text>
           )}
+          <Pressable
+            onPress={() => router.push('/recap?week=this')}
+            style={styles.recapLink}
+            accessibilityRole="button"
+          >
+            <Text style={styles.recapText}>See your weekly recap →</Text>
+          </Pressable>
         </View>
 
         {/* Mastery breakdown */}
@@ -377,6 +384,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textMuted,
   },
+  recapLink: { minHeight: 40, justifyContent: 'center' },
+  recapText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow },
   settingNote: {
     width: '100%',
     fontFamily: fonts.body,

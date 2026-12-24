@@ -20,6 +20,9 @@ import { guestProfile } from '@/data/profile';
 import { applyReview, retentionNow } from '@/data/retention';
 import { dailyId } from '@/data/puzzles';
 import { streakOf, type Streak } from '@/data/streak';
+import { addDays } from '@/data/corpus';
+import { localISODate } from '@/data/dates';
+import { weekStart } from '@/data/recap';
 import { planReminders } from '@/data/reminders';
 import { bookReminders } from '@/notifications';
 import { setHapticsEnabled } from '@/theme/haptics';
@@ -33,6 +36,8 @@ interface PersistedState {
   completions: PuzzleCompletion[];
   /** Dailies this player showed up for, which are theirs to replay. */
   bank: string[];
+  /** Words reviewed per calendar day. */
+  reviewLog: Record<string, number>;
   settings: Settings;
   onboarded: boolean;
 }
@@ -69,7 +74,8 @@ function defaultState(): PersistedState {
     submissions: [],
     completions: [],
     bank: [],
-    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false },
+    reviewLog: {},
+    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null },
     onboarded: false,
   };
 }
@@ -170,11 +176,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const reviewWord = useCallback((word: string, gotIt: boolean) => {
+    const today = localISODate();
     setState((s) => ({
       ...s,
       collectedWords: s.collectedWords.map((w) =>
         w.word === word ? applyReview(w, gotIt) : w,
       ),
+      reviewLog: { ...s.reviewLog, [today]: (s.reviewLog[today] ?? 0) + 1 },
     }));
   }, []);
 
@@ -195,8 +203,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const { reminderHour } = state.settings;
   useEffect(() => {
     if (!hydrated) return;
-    bookReminders(reminderHour === null ? [] : planReminders(reminderHour, streak));
-  }, [hydrated, foregrounded, reminderHour, streak]);
+    // A solve this week means there will be something to recap on Monday.
+    const monday = weekStart(localISODate());
+    const recap = state.completions.some((c) => c.days?.some((d) => d >= monday))
+      ? addDays(monday, 7)
+      : undefined;
+    bookReminders(
+      reminderHour === null ? [] : planReminders(reminderHour, streak, new Date(), recap),
+    );
+  }, [hydrated, foregrounded, reminderHour, streak, state.completions]);
 
   const completionFor = useCallback(
     (puzzleId: string) => state.completions.find((c) => c.puzzleId === puzzleId),

@@ -14,6 +14,9 @@ function shareBase(): string | undefined {
   return origin?.startsWith('http') ? origin + (process.env.EXPO_BASE_URL ?? '') : undefined;
 }
 
+/** The website itself, where today's puzzle is one tap away. */
+export const siteLink = (): string | undefined => shareBase();
+
 /** A link to one puzzle that carries the sender's time as a challenge. */
 export function challengeLink(
   puzzleId: string,

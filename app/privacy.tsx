@@ -27,7 +27,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Sharing',
-    'When you tap Share, you choose where the text goes. It contains your solve time, hint count, streak, how many words were new to you, and a link to the puzzle that includes your time.',
+    'When you tap Share, you choose where the text goes. A puzzle result contains your solve time, hint count, streak, how many words were new to you, and a link to the puzzle that includes your time. A weekly recap contains that week's totals and your streak; the version for a parent also lists some of the words you collected.',
   ],
   ['Deleting your data', 'Deleting the app deletes everything it stored on this device.'],
 ];

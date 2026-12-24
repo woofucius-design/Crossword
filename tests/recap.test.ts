@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { recapForFriends, recapForParent, recapOf, weekLabel, weekStart } from '@/data/recap';
+import { planReminders } from '@/data/reminders';
+import type { CollectedWord, PuzzleCompletion } from '@/types/models';
+
+const solve = (...days: string[]): PuzzleCompletion => ({
+  puzzleId: days[0], durationSeconds: 200, wordsCollected: 1, hints: 0, assisted: false,
+  completedAt: `${days.at(-1)}T12:00:00`, days,
+});
+const word = (w: string, day: string, time = '12:00:00'): CollectedWord => ({
+  id: w, userId: 'u', word: w, definition: `meaning of ${w.length}`, mastery: 'new', retention: 100,
+  reviewCount: 0, collectedAt: new Date(`${day}T${time}`).toISOString(), lastReviewAt: null, puzzleId: day,
+});
+
+test('weeks start on Monday, including on Sundays and across a year', () => {
+  assert.equal(weekStart('2026-12-21'), '2026-12-21'); // Monday
+  assert.equal(weekStart('2026-12-27'), '2026-12-21'); // Sunday
+  assert.equal(weekStart('2026-12-28'), '2026-12-28');
+  assert.equal(weekStart('2027-01-01'), '2026-12-28');
+  assert.equal(weekLabel('2026-12-21', '2026-12-27'), 'Dec 21 – 27');
+  assert.equal(weekLabel('2026-12-28', '2027-01-03'), 'Dec 28 – Jan 3');
+});
+
+const completions = [
+  solve('2026-12-20'), solve('2026-12-21'), solve('2026-12-21'), solve('2026-12-23'),
+  solve('2026-12-27', '2026-12-28'), // finished after midnight, next week
+];
+const words = [
+  word('BEFORE', '2026-12-20', '23:59:00'), word('TERSE', '2026-12-21', '00:01:00'),
+  word('MAGNANIMOUS', '2026-12-23'), word('LUCID', '2026-12-27', '23:59:00'),
+  word('AFTER', '2026-12-28', '00:01:00'),
+];
+const r = recapOf('2026-12-21', completions, words, { '2026-12-20': 9, '2026-12-22': 4, '2026-12-27': 2 });
+
+test('only this week counts, down to the minute', () => {
+  assert.deepEqual(r.words.map((w) => w.word), ['MAGNANIMOUS', 'TERSE', 'LUCID']);
+  assert.deepEqual([r.puzzles, r.daysPlayed, r.reviews, r.wordsBefore], [3, 3, 6, 1]);
+  assert.equal(r.days.map((d) => (d.solved ? 'x' : '.')).join(''), 'x.x...x');
+});
+
+test('friends get numbers and never the answers', () => {
+  const text = recapForFriends(r, 4, 'https://x.test');
+  assert.equal(text, "My LEXICON week, Dec 21 – 27\n🟧⬜🟧⬜⬜⬜🟧\n3 puzzles solved · 3 SAT words collected\n🔥 4-day streak\nPlay today's: https://x.test");
+  for (const w of r.words) assert.ok(!text.includes(w.word));
+});
+
+test('a parent gets words, meanings and something to ask', () => {
+  const text = recapForParent(r);
+  assert.match(text, /I solved 3 crosswords and collected 3 SAT words:/);
+  assert.match(text, /• MAGNANIMOUS: meaning of 11/);
+  assert.match(text, /use one in a sentence/);
+  const many = { ...r, words: Array.from({ length: 9 }, (_, i) => word(`W${i}`, '2026-12-21')) };
+  assert.equal(recapForParent(many).match(/•/g)?.length, 5);
+  assert.match(recapForParent(many), /including:/);
+});
+
+test('an empty week is all zeros', () => {
+  const none = recapOf('2026-11-02', completions, words, {});
+  assert.deepEqual([none.puzzles, none.daysPlayed, none.words.length, none.reviews], [0, 0, 0, 0]);
+});
+
+test("Monday's reminder announces the recap, and only that Monday's", () => {
+  const plan = planReminders(16, { count: 3, solvedToday: true }, new Date(2026, 11, 24, 18), '2026-12-28');
+  const recaps = plan.filter((p) => /recap/.test(p.title));
+  assert.deepEqual(recaps.map((p) => p.at.getDate()), [28]);
+  assert.ok(planReminders(16, { count: 3, solvedToday: true }, new Date(2026, 11, 24, 18)).every((p) => !/recap/.test(p.title)));
+});

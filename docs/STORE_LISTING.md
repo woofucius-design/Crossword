@@ -50,6 +50,10 @@ vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word g
 > definition. Lexicon keeps track of which ones you're about to forget and
 > brings them back as flashcards and quizzes.
 >
+> SEE YOUR WEEK
+> Every Monday, a recap of the words you collected, ready to share with friends
+> or show a parent.
+>
 > A STREAK THAT FORGIVES
 > Miss a day and a streak saver covers it, automatically. No payments, no guilt.
 >

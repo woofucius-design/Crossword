@@ -2,10 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -29,6 +27,7 @@ import { buildShareText, challengeLink } from '@/data/share';
 import { ReminderOffer } from '@/components/ReminderOffer';
 import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
+import { shareMessage } from '@/shareMessage';
 import { select } from '@/theme/haptics';
 
 export interface RecapWord {
@@ -142,24 +141,9 @@ export function CompletionSheet({
       name, durationSeconds, hints, assisted, words, streak,
       link: challengeLink(puzzleId, durationSeconds),
     });
-    if (Platform.OS !== 'web') {
-      // Dismissing the sheet rejects on some versions; that is not an error.
-      await Share.share({ message }).catch(() => {});
-      return;
-    }
-    try {
-      await navigator.share({ text: message });
-    } catch (e) {
-      if (e instanceof Error && e.name === 'AbortError') return;
-      // No share sheet, as in most desktop browsers: copy instead.
-      const ok = await navigator.clipboard?.writeText(message).then(
-        () => true,
-        () => false,
-      );
-      if (!ok) return;
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    }
+    if (!(await shareMessage(message))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   return (
