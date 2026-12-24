@@ -24,6 +24,7 @@ export interface CellProps {
   /** Marked by a check. */
   isWrong: boolean;
   isRevealed: boolean;
+  isDone: boolean;
   number?: number;
   /** Bumped each keystroke into this cell to retrigger the letter-pop. */
   popKey: number;
@@ -44,6 +45,7 @@ function CellBase({
   isWordHighlight,
   isWrong,
   isRevealed,
+  isDone,
   number,
   popKey,
   rippleKey,
@@ -85,6 +87,8 @@ function CellBase({
     ? colors.cellSelected
     : isWordHighlight
     ? colors.cellWordHighlight
+    : isDone
+    ? colors.cellDone
     : colors.cellBg;
 
   const rippleStyle = useAnimatedStyle(() => ({

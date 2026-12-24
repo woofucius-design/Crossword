@@ -116,6 +116,8 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const [toast, setToast] = useState<PuzzleWord[]>([]);
   const [showHints, setShowHints] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  /** Looking back over a solved grid, square by square. */
+  const [browsing, setBrowsing] = useState(false);
   const [reclued, setReclued] = useState<string[]>([]);
 
   const active = activeWordOf(puzzle, cursor);
@@ -129,6 +131,10 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const counted = confirmWords ? confirmed.size : filled.size;
   const progress = counted / puzzle.words.length;
   const stuck = !solved && isFull(puzzle, letters);
+
+  // A finished grid shows no cursor. Left glowing, the last square looks like
+  // the one thing still wrong. Tapping brings it back, to revisit clues.
+  const showCursor = !solved || browsing;
 
   // ── Layout ──────────────────────────────────────────────────
   const wide = width >= WIDE;
@@ -245,6 +251,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   // ── Finish ──────────────────────────────────────────────────
   useEffect(() => {
     if (!solved) return;
+    setBrowsing(false);
     setToast([]);
     // Recorded now rather than when the sheet closes, so a solve survives
     // the app being killed on the summary.
@@ -279,11 +286,17 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
 
   // ── Input ───────────────────────────────────────────────────
   const onCellPress = useCallback(
-    (row: number, col: number) => dispatch({ type: 'tap', pos: { row, col } }),
+    (row: number, col: number) => {
+      setBrowsing(true);
+      dispatch({ type: 'tap', pos: { row, col } });
+    },
     [dispatch],
   );
   const onSelectWord = useCallback(
-    (word: PuzzleWord) => dispatch({ type: 'select', word }),
+    (word: PuzzleWord) => {
+      setBrowsing(true);
+      dispatch({ type: 'select', word });
+    },
     [dispatch],
   );
   const onKey = useCallback(
@@ -315,6 +328,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
         ArrowLeft: [0, -1],
         ArrowRight: [0, 1],
       };
+      if (e.key === ' ' || e.key === 'Tab' || arrows[e.key]) setBrowsing(true);
       if (/^[a-z]$/i.test(e.key)) dispatch({ type: 'type', letter: e.key.toUpperCase() });
       else if (e.key === 'Backspace') dispatch({ type: 'erase' });
       else if (e.key === ' ') dispatch({ type: 'turn' });
@@ -350,7 +364,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
 
   // ── Render ──────────────────────────────────────────────────
   const cellStates = useMemo(() => {
-    const inWord = new Set(wordCells(active).map(keyOf));
+    const inWord = new Set(showCursor ? wordCells(active).map(keyOf) : []);
     const states: Record<string, CellRenderState> = {};
     puzzle.solution.forEach((line, r) =>
       line.forEach((ch, c) => {
@@ -358,7 +372,8 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
         states[key] = {
           letter: letters[key] ?? '',
           isBlack: ch === '#',
-          isSelected: cursor.row === r && cursor.col === c,
+          isSelected: showCursor && cursor.row === r && cursor.col === c,
+          isDone: solved,
           isWordHighlight: inWord.has(key),
           isWrong: wrong.includes(key),
           isRevealed: revealed.includes(key),
@@ -371,7 +386,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
       }),
     );
     return states;
-  }, [puzzle, letters, cursor, active, wrong, revealed, game.pops, ripples]);
+  }, [puzzle, letters, cursor, active, showCursor, solved, wrong, revealed, game.pops, ripples]);
 
   const columns = useMemo(() => {
     const order = clueOrder(puzzle);
@@ -387,7 +402,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
           key={col.title}
           title={col.title}
           words={col.words}
-          activeId={active.id}
+          activeId={showCursor ? active.id : ''}
           confirmed={confirmed}
           filled={filled}
           onSelect={onSelectWord}
@@ -396,7 +411,15 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     </View>
   );
 
-  const clueBar = (
+  const clueBar = !showCursor ? (
+    <View style={styles.solvedBar} accessibilityLiveRegion="polite">
+      <Ionicons name="checkmark-circle" size={30} color={colors.mint} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.solvedTitle}>Solved! Every letter is right.</Text>
+        <Text style={styles.solvedHint}>Tap any square to look back at its clue.</Text>
+      </View>
+    </View>
+  ) : (
     <ClueBar
       word={active}
       extraClue={reclued.includes(active.id) ? active.altClue : undefined}
@@ -639,11 +662,17 @@ const ClueRow = React.memo(function ClueRow({
         style={[
           styles.clueText,
           filled && styles.clueTextFilled,
-          confirmed && styles.clueTextDone,
+          confirmed && styles.clueTextRight,
           active && { color: colors.text },
         ]}
       >
         {word.clue}
+        {confirmed && (
+          <>
+            {' '}
+            <Ionicons name="checkmark" size={14} color={colors.mint} accessibilityLabel="Correct" />
+          </>
+        )}
       </Text>
     </Pressable>
   );
@@ -738,9 +767,24 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: 'rgba(255,255,255,0.72)',
   },
-  // Dimmed says "you've been here"; struck through says "this is right".
+  // Dimmed says "you've been here"; a tick says "this is right". Never a line
+  // through the text, which reads as "this is wrong".
   clueTextFilled: { color: 'rgba(255,255,255,0.45)' },
-  clueTextDone: { textDecorationLine: 'line-through' },
+  clueTextRight: { color: 'rgba(255,255,255,0.6)' },
+  solvedBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 64,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: 'rgba(52,211,153,0.45)',
+    backgroundColor: 'rgba(52,211,153,0.12)',
+  },
+  solvedTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
+  solvedHint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 1 },
   clueBarPinned: { paddingHorizontal: spacing.screen, paddingBottom: 8 },
   keyboardWrap: {
     paddingTop: 8,

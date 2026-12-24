@@ -10,6 +10,8 @@ export interface CellRenderState {
   isWordHighlight: boolean;
   isWrong: boolean;
   isRevealed: boolean;
+  /** The whole grid is solved. */
+  isDone: boolean;
   number?: number;
   popKey: number;
   rippleKey: number;

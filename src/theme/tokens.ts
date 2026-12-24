@@ -27,6 +27,7 @@ export const colors = {
   cellSelectedBorder: '#E8A800',
   cellWordHighlight: '#C9E8FF',
   cellWordHighlightBorder: '#8DC8E8',
+  cellDone: '#D8F3E5',
   cellBlack: '#1a1a1a',
   cellBorder: '#BBBBBB',
   cellNumberText: '#777',
