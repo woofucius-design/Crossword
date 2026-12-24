@@ -78,6 +78,10 @@ design/                     Original design handoff + HTML references
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one
   streak saver, spent automatically on a missed day; every 7 days earns another,
   two at most.
+- **Words start where the player is.** A word's first level comes from how it
+  was solved: letters typed from its own clue, separate looks at that clue,
+  wrong answers and reveals (`src/game/evidence.ts`). Filled only by crossings
+  means new. Nothing is shown until the word is confirmed.
 - **Weekly recap.** Monday to Sunday: words collected, days played, reviews.
   Two shares: numbers for friends, words and definitions for a parent.
 - **Daily reminder.** Offered once, after solving a daily. Local notifications

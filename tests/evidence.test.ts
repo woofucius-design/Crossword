@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { unpackDaily, type PackedCorpus } from '@/data/corpus';
+import { applySolve, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { howSolved } from '@/game/evidence';
+import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
+import type { CollectedWord, SavedGame, Solve } from '@/types/models';
+
+// Fully crossed 3x3:  B A T / A R E / D E N
+const corpus: PackedCorpus = {
+  anchor: '2026-10-01',
+  clues: { BAT: 'a', ARE: 'b', DEN: 'c', BAD: 'd', TEN: 'e' },
+  sat: {},
+  puzzles: [{ g: 'BATAREDEN', f: [] }],
+  starters: [],
+};
+const p = unpackDaily(corpus, 0);
+const run = gameReducer(p);
+const play = (s: GameState, ...as: GameAction[]) => as.reduce(run, s);
+const word = (id: string) => p.words.find((w) => w.id === id)!;
+const go = (id: string): GameAction => ({ type: 'select', word: word(id) });
+const type = (t: string): GameAction[] => [...t].map((letter) => ({ type: 'type', letter }) as const);
+const look: GameAction = { type: 'look' };
+const fresh = () => initialGame(p, null);
+const how = (s: GameState) => (id: string) => howSolved(word(id), s.evidence);
+const [A1, A2, A3] = p.words.filter((w) => w.direction === 'across').map((w) => w.id);
+const [D1] = p.words.filter((w) => w.direction === 'down').map((w) => w.id);
+
+test('answered straight from the clue is cold; its crossings were never asked', () => {
+  const s = play(fresh(), ...type('BAT'), ...type('ARE'), ...type('DEN'));
+  assert.equal(s.solved, true);
+  assert.deepEqual([A1, A2, A3].map(how(s)), ['cold', 'cold', 'cold']);
+  assert.equal(how(s)(D1), 'crossings');
+});
+
+test('letters already in place lower the reading', () => {
+  // One of three from a crossing, then two of three.
+  let s = play(fresh(), go(D1), ...type('BAD'), go(A1), ...type('AT'));
+  assert.equal(how(s)(A1), 'cold', 'two of three letters were theirs');
+  s = play(fresh(), go(p.words.filter((w) => w.direction === 'down')[0].id), ...type('BAD'));
+  s = play(s, go(p.words.filter((w) => w.direction === 'down')[1].id), ...type('ARE'), go(A1), ...type('T'));
+  assert.equal(how(s)(A1), 'partly');
+});
+
+test('coming back to a clue again and again lowers it too', () => {
+  const visits = (n: number) => {
+    let s = fresh();
+    for (let i = 1; i < n; i++) s = play(s, go(A1), look, go(A2), look);
+    return how(play(s, go(A1), look, ...type('BAT')))(A1);
+  };
+  assert.deepEqual([1, 2, 3, 4, 9].map(visits), ['cold', 'partly', 'partly', 'struggled', 'struggled']);
+});
+
+test('staying on a clue, or passing through others, is one look', () => {
+  const s = play(fresh(), look, look, go(A2), go(A3), go(A1), look, ...type('BAT'));
+  assert.equal(s.evidence.looks[A1], 1);
+  assert.equal(s.evidence.looks[A3], undefined);
+  assert.equal(how(s)(A1), 'cold');
+});
+
+test('a wrong answer costs a step, a slip fixed on the way does not', () => {
+  const at = (col: number): GameAction => ({ type: 'tap', pos: { row: 0, col } });
+  const wrong = play(fresh(), ...type('BAG'), at(2), ...type('T'));
+  assert.equal(how(wrong)(A1), 'partly');
+  const slip = play(fresh(), ...type('X'), { type: 'move', dRow: 0, dCol: -1 }, ...type('BAT'));
+  assert.equal(slip.letters['0,0'], 'B');
+  assert.equal(how(slip)(A1), 'cold');
+});
+
+test('a mistake belongs to the clue it was typed under', () => {
+  // The down answer is wrong in its first letter; the across word inherits it.
+  const s = play(fresh(), go(D1), ...type('XAD'), go(A1), ...type('AT'));
+  assert.deepEqual(s.evidence.missed, [D1]);
+});
+
+test('asking for a word, or for a letter of it, is not knowing it', () => {
+  const all = play(fresh(), { type: 'reveal', scope: 'word' });
+  assert.equal(how(all)(A1), 'revealed');
+  assert.equal(how(all)(D1), 'crossings');
+  const one = play(fresh(), { type: 'reveal', scope: 'letter' }, ...type('AT'));
+  assert.equal(how(one)(A1), 'revealed');
+});
+
+test('retyping letters the crossings supplied earns nothing', () => {
+  const cols = p.words.filter((w) => w.direction === 'down').map((w) => w.id);
+  let s = play(fresh(), go(cols[0]), ...type('BAD'), go(cols[1]), ...type('ARE'), go(cols[2]), ...type('TE'));
+  s = play(s, { type: 'tap', pos: { row: 0, col: 0 } });
+  if (s.cursor.direction === 'down') s = play(s, { type: 'turn' });
+  s = play(s, ...type('B'));
+  assert.equal(how(s)(A1), 'crossings');
+});
+
+test('evidence survives leaving, and older saves still open', () => {
+  const s = play(fresh(), look, go(A2), look);
+  const saved = {
+    letters: s.letters, seconds: 1, hints: 0, revealed: [], known: [], assisted: false, offBy: null,
+    fresh: [], evidence: JSON.parse(JSON.stringify(s.evidence)),
+  } as SavedGame;
+  assert.equal(how(play(initialGame(p, saved), go(A1), look, ...type('BAT')))(A1), 'partly');
+  const { evidence: _, ...old } = saved;
+  assert.equal(how(play(initialGame(p, old), ...type('BAT')))(A1), 'cold');
+});
+
+// ── What that does to the collection ───────────────────────────
+const T0 = Date.parse('2026-10-01T12:00:00Z');
+const DAY = 86_400_000;
+const collected = (w: string, h: Solve): CollectedWord => ({
+  id: w, userId: 'l', word: w, definition: 'd', ...STARTS_AT[h], reviewCount: 0,
+  collectedAt: new Date(T0).toISOString(), lastReviewAt: null, puzzleId: 'x',
+});
+
+test('a cold solve starts strong, and a quiz the same day cannot master it', () => {
+  const w = collected('A', 'cold');
+  assert.equal(w.mastery, 'strong');
+  assert.equal(applyReview(w, true, T0 + 60_000).mastery, 'strong');
+  assert.equal(applyReview(w, true, T0 + 12 * DAY).mastery, 'mastered');
+});
+
+test('review starts with what gave trouble and leaves known words for later', () => {
+  const words = [collected('KNEW', 'cold'), collected('NEAR', 'partly'), collected('HARD', 'struggled'),
+    collected('CROSS', 'crossings'), collected('ASKED', 'revealed')];
+  assert.deepEqual(reviewOrder(words).map((w) => w.word), ['ASKED', 'CROSS', 'HARD', 'NEAR', 'KNEW']);
+  assert.equal(pickSession(words, 5).length, 5);
+});
+
+test('meeting an old word again counts, in proportion to what it shows', () => {
+  const now = T0 + 3 * DAY;
+  const old: CollectedWord = { ...collected('A', 'struggled'), reviewCount: 1, lastReviewAt: new Date(T0).toISOString() };
+  assert.equal(applySolve(old, 'cold', now).mastery, 'strong');
+  assert.equal(applySolve(old, 'partly', now).mastery, 'familiar');
+  assert.equal(applySolve(old, 'struggled', now), old);
+  assert.equal(applySolve(old, 'crossings', now), old);
+  assert.equal(applySolve({ ...old, mastery: 'strong' }, 'revealed', now).mastery, 'familiar');
+  assert.equal(applySolve({ ...old, mastery: 'mastered' }, 'partly', now).mastery, 'mastered', 'never lowered by a good solve');
+});

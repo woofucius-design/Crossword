@@ -115,6 +115,22 @@ export interface PassageSubmission {
 }
 
 /** An unfinished puzzle, saved on every change so leaving never costs work. */
+/** How a word went in: straight from its clue, with some help from crossings,
+ *  with difficulty, entirely through crossings, or by asking for it. */
+export type Solve = 'cold' | 'partly' | 'struggled' | 'crossings' | 'revealed';
+
+/** What a game remembers in order to tell. Word ids and "row,col" cells. */
+export interface Evidence {
+  /** The direction each letter was typed in. */
+  via: Record<string, 'across' | 'down'>;
+  /** Separate looks at each clue while it was unfinished. */
+  looks: Record<string, number>;
+  /** Words first completed with a wrong letter of their own. */
+  missed: string[];
+  /** Words a reveal was asked for. */
+  helped: string[];
+}
+
 export interface SavedGame {
   letters: Record<string, string>;
   seconds: number;
@@ -128,6 +144,8 @@ export interface SavedGame {
   offBy: number | null;
   /** SAT words this solve added to the collection. */
   fresh: string[];
+  /** Missing in games saved before words had starting levels. */
+  evidence?: Evidence;
 }
 
 export interface Settings {

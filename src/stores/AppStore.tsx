@@ -14,12 +14,13 @@ import type {
   PuzzleCompletion,
   PuzzleWord,
   Settings,
+  Solve,
   UserProfile,
 } from '@/types/models';
 import { canonical, mergeProgress, parseProgress, type Progress } from '@/account/progress';
 import { clearAllGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
-import { applyReview, retentionNow } from '@/data/retention';
+import { applyReview, applySolve, retentionNow, STARTS_AT } from '@/data/retention';
 import { dailyId } from '@/data/puzzles';
 import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
@@ -54,12 +55,15 @@ interface AppStore extends PersistedState {
   completeOnboarding: (
     choices: Pick<UserProfile, 'username' | 'avatar' | 'goal' | 'testDate' | 'level'>,
   ) => void;
-  collectWord: (word: PuzzleWord, puzzleId: string) => void;
+  collectWord: (word: PuzzleWord, puzzleId: string, how: Solve) => void;
+  /** The player says a word shown as known was a guess. */
+  markGuessed: (word: string) => void;
   reviewWord: (word: string, gotIt: boolean) => void;
   addSubmission: (submission: PassageSubmission) => void;
   /** Records a solve. Idempotent per puzzle: a replay keeps the
-   *  original result. */
-  recordCompletion: (c: PuzzleCompletion) => void;
+   *  original result. `solves` says how each SAT word went, which counts as a
+   *  review for words collected earlier. */
+  recordCompletion: (c: PuzzleCompletion, solves?: Record<string, Solve>) => void;
   completionFor: (puzzleId: string) => PuzzleCompletion | undefined;
   /** Ids of every puzzle solved at least once. */
   solvedIds: Set<string>;
@@ -191,15 +195,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const recordCompletion = useCallback((c: PuzzleCompletion) => {
+  const recordCompletion = useCallback<AppStore['recordCompletion']>((c, solves = {}) => {
     setState((s) =>
+      // A replay proves little: the answers were on screen last time.
       s.completions.some((x) => x.puzzleId === c.puzzleId)
         ? s
-        : { ...s, completions: [c, ...s.completions] },
+        : {
+            ...s,
+            completions: [c, ...s.completions],
+            collectedWords: s.collectedWords.map((w) => {
+              const how = solves[w.word];
+              return how && w.puzzleId !== c.puzzleId ? applySolve(w, how) : w;
+            }),
+          },
     );
   }, []);
 
-  const collectWord = useCallback((word: PuzzleWord, puzzleId: string) => {
+  const collectWord = useCallback<AppStore['collectWord']>((word, puzzleId, how) => {
     setState((s) => {
       // Keyed on the word itself. Clue numbers repeat in every puzzle.
       if (!word.isSATVocab || s.collectedWords.some((w) => w.word === word.answer)) return s;
@@ -208,8 +220,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         userId: s.profile.id,
         word: word.answer,
         definition: word.definition ?? word.clue,
-        mastery: 'new',
-        retention: 100,
+        ...STARTS_AT[how],
         reviewCount: 0,
         collectedAt: new Date().toISOString(),
         lastReviewAt: null,
@@ -227,6 +238,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         w.word === word ? applyReview(w, gotIt) : w,
       ),
       reviewLog: { ...s.reviewLog, [today]: (s.reviewLog[today] ?? 0) + 1 },
+    }));
+  }, []);
+
+  const markGuessed = useCallback((word: string) => {
+    setState((s) => ({
+      ...s,
+      collectedWords: s.collectedWords.map((w) =>
+        w.word === word
+          ? { ...w, ...STARTS_AT.revealed, reviewCount: 0, lastReviewAt: new Date().toISOString() }
+          : w,
+      ),
     }));
   }, []);
 
@@ -304,6 +326,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       hydrated,
       completeOnboarding,
       collectWord,
+      markGuessed,
       reviewWord,
       addSubmission,
       recordCompletion,
@@ -317,7 +340,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       disown,
       startOver,
     };
-  }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, reviewWord,
+  }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, reviewWord,
       addSubmission, recordCompletion, completionFor, addToBank, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

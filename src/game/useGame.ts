@@ -1,5 +1,5 @@
 import { useMemo, useReducer } from 'react';
-import type { Puzzle, PuzzleWord, SavedGame } from '@/types/models';
+import type { Evidence, Puzzle, PuzzleWord, SavedGame } from '@/types/models';
 import {
   afterType,
   enterWord,
@@ -18,6 +18,15 @@ import {
   type Letters,
   type Pos,
 } from './logic';
+
+import {
+  lookAt,
+  noEvidence,
+  noteChecked,
+  noteErased,
+  noteRevealed,
+  noteTyped,
+} from './evidence';
 
 export interface GameState {
   letters: Letters;
@@ -39,6 +48,10 @@ export interface GameState {
   offByIsNow: boolean;
   hints: number;
   solved: boolean;
+  /** How each word is being solved. Not for showing before it is confirmed. */
+  evidence: Evidence;
+  /** The clue last looked at, so staying on it is one look. */
+  lastLook: string | null;
   /** Per-cell keystroke counter, drives the letter-pop. */
   pops: Record<string, number>;
 }
@@ -51,6 +64,7 @@ export type GameAction =
   | { type: 'move'; dRow: number; dCol: number }
   | { type: 'step'; by: 1 | -1 }
   | { type: 'select'; word: PuzzleWord }
+  | { type: 'look' }
   | { type: 'check' }
   | { type: 'reveal'; scope: 'letter' | 'word' };
 
@@ -75,6 +89,8 @@ export function initialGame(p: Puzzle, saved: SavedGame | null): GameState {
     offByIsNow: false,
     hints: saved?.hints ?? 0,
     solved: false,
+    evidence: saved?.evidence ?? noEvidence(),
+    lastLook: null,
     pops: {},
   };
 }
@@ -105,8 +121,12 @@ export function gameReducer(p: Puzzle) {
         const letters = s.revealed.includes(key)
           ? s.letters
           : { ...s.letters, [key]: a.letter };
+        const word = activeWordOf(p, s.cursor);
+        const looked = lookAt(s.evidence, word, s.letters, s.lastLook);
         return {
           ...put([key], letters),
+          evidence: noteTyped(p, looked, s.cursor, s.letters, letters),
+          lastLook: word.id,
           cursor: afterType(p, letters, s.cursor, !!s.letters[key]),
         };
       }
@@ -122,6 +142,7 @@ export function gameReducer(p: Puzzle) {
           ...s,
           letters,
           cursor,
+          evidence: noteErased(s.evidence, key),
           wrong: without(s.wrong),
           known: without(s.known),
           allClear: false,
@@ -148,6 +169,15 @@ export function gameReducer(p: Puzzle) {
         };
       case 'select':
         return { ...s, cursor: enterWord(a.word, s.letters) };
+      case 'look': {
+        const word = activeWordOf(p, s.cursor);
+        if (s.solved || s.lastLook === word.id) return s;
+        return {
+          ...s,
+          evidence: lookAt(s.evidence, word, s.letters, s.lastLook),
+          lastLook: word.id,
+        };
+      }
       case 'check': {
         const typed = Object.keys(s.letters);
         const wrong = wrongCells(p, s.letters);
@@ -160,6 +190,7 @@ export function gameReducer(p: Puzzle) {
           wrong,
           known: typed.filter((k) => !wrong.includes(k)),
           allClear: wrong.length === 0,
+          evidence: noteChecked(p, s.evidence, s.letters),
           offBy: isFull(p, s.letters) ? wrong.length : s.offBy,
           hints: s.hints + 1,
         };
@@ -180,6 +211,7 @@ export function gameReducer(p: Puzzle) {
           known: [...next.known, ...todo.map(keyOf)],
           revealed: [...s.revealed, ...todo.map(keyOf)],
           hints: s.hints + 1,
+          evidence: noteRevealed(s.evidence, word, todo.map(keyOf)),
           cursor: afterType(p, letters, s.cursor, false),
         };
       }

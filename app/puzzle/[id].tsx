@@ -41,6 +41,7 @@ import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
 import type { Puzzle, PuzzleWord, SavedGame } from '@/types/models';
+import { howSolved } from '@/game/evidence';
 import { closeTo } from '@/navigation';
 
 /** Cells stop growing past a comfortable thumb target; minis get roomier ones. */
@@ -56,6 +57,9 @@ const HAS_KEYBOARD =
   Platform.OS === 'web' &&
   typeof window !== 'undefined' &&
   !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+
+/** Long enough to read a clue. */
+const LOOK_AFTER = 1500;
 
 /**
  * How long to hold the finished grid before the summary slides up: until the
@@ -143,8 +147,9 @@ function Board({
   const { confirmWords } = settings;
 
   const [game, dispatch] = useGame(puzzle, saved);
-  const { letters, cursor, wrong, revealed, known, allClear, offBy, offByIsNow, hints, solved } =
-    game;
+  const {
+    letters, cursor, wrong, revealed, known, allClear, offBy, offByIsNow, hints, solved, evidence,
+  } = game;
   const clock = useClock(saved?.seconds ?? 0, !solved);
 
   const [fresh, setFresh] = useState<string[]>(saved?.fresh ?? []);
@@ -157,6 +162,12 @@ function Board({
   const [reclued, setReclued] = useState<string[]>([]);
 
   const active = activeWordOf(puzzle, cursor);
+  // Pausing on a clue is a look at it. Passing through on the way isn't.
+  useEffect(() => {
+    if (solved) return;
+    const id = setTimeout(() => dispatch({ type: 'look' }), LOOK_AFTER);
+    return () => clearTimeout(id);
+  }, [active.id, solved, dispatch]);
   // The player learns a word is right when the grid is solved, when a check or
   // reveal says so, or at once if they chose that. Nothing else on this screen
   // may depend on whether letters are right, or it gives the answer away.
@@ -211,7 +222,7 @@ function Board({
         !freshNow.current.includes(w.answer) &&
         !collectedWords.some((c) => c.word === w.answer),
     );
-    for (const w of added) collectWord(w, puzzle.id);
+    for (const w of added) collectWord(w, puzzle.id, howSolved(w, evidence));
     if (added.length > 0) {
       freshNow.current = [...freshNow.current, ...added.map((w) => w.answer)];
       setFresh(freshNow.current);
@@ -264,8 +275,9 @@ function Board({
     if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.id);
     saveGame(puzzle.id, {
       letters, seconds: clock.current, hints, revealed, known, assisted, offBy, fresh,
+      evidence,
     });
-  }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, puzzle.id, clock]);
+  }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, evidence, puzzle.id, clock]);
   useEffect(save, [save]);
 
   // Leaving mid-thought still has to bank the seconds since the last letter.
@@ -291,6 +303,9 @@ function Board({
     setToast([]);
     // Recorded now rather than when the sheet closes, so a solve survives
     // the app being killed on the summary.
+    const solves = puzzle.words
+      .filter((w) => w.isSATVocab)
+      .map((w) => [w.answer, howSolved(w, evidence)] as const);
     recordCompletion({
       puzzleId: puzzle.id,
       durationSeconds: clock.current,
@@ -299,13 +314,18 @@ function Board({
       assisted,
       completedAt: new Date().toISOString(),
       days: [...new Set([openedOn.current, localISODate()])],
-    });
+    }, Object.fromEntries(solves));
     const id = setTimeout(() => setShowSummary(true), summaryDelay(puzzle));
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved]);
 
-  // Theme words first: they are what the puzzle was built around.
+  // Only the first solve says what the player knew; a replay starts with the
+  // answers fresh in mind.
+  const [firstSolve] = useState(() => !solvedIds.has(puzzle.id));
+
+  // Theme words first: they are what the puzzle was built around. The summary
+  // then moves the ones that need work to the top.
   const recapWords = useMemo<RecapWord[]>(
     () =>
       puzzle.words
@@ -315,8 +335,9 @@ function Board({
           word: w.answer,
           definition: w.definition || w.clue,
           isNew: fresh.includes(w.answer),
+          how: solved && firstSolve ? howSolved(w, evidence) : undefined,
         })),
-    [puzzle, fresh],
+    [puzzle, fresh, solved, firstSolve, evidence],
   );
 
   // ── What next ───────────────────────────────────────────────

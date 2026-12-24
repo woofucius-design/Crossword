@@ -1,4 +1,4 @@
-import type { CollectedWord, MasteryTier } from '@/types/models';
+import type { CollectedWord, MasteryTier, Solve } from '@/types/models';
 import { colors } from '@/theme/tokens';
 
 const DAY = 86_400_000;
@@ -46,8 +46,11 @@ export function applyReview(
   now: number = Date.now(),
 ): CollectedWord {
   const tier = TIERS.indexOf(w.mastery);
+  // A new word moves on at its first review. Any other level was earned, if
+  // only by solving the word, and the next takes time.
   const spaced =
-    w.lastReviewAt === null || now - Date.parse(w.lastReviewAt) >= DAY / 2;
+    (w.lastReviewAt === null && tier === 0) ||
+    now - Date.parse(w.lastReviewAt ?? w.collectedAt) >= DAY / 2;
   const next = gotIt
     ? Math.min(tier + (spaced ? 1 : 0), TIERS.length - 1)
     : Math.min(tier, Math.max(tier - 1, 1));
@@ -61,22 +64,58 @@ export function applyReview(
   };
 }
 
+/**
+ * Where a word starts, from how it was solved. Never at the top: one solve can
+ * be luck. A word filled in by its crossings is new, since nobody was asked it.
+ */
+export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention'>> = {
+  cold: { mastery: 'strong', retention: 100 },
+  partly: { mastery: 'familiar', retention: 100 },
+  struggled: { mastery: 'learning', retention: 100 },
+  crossings: { mastery: 'new', retention: 100 },
+  revealed: { mastery: 'learning', retention: DUE_BELOW - 10 },
+};
+
+/**
+ * A word the player already had, met again in another puzzle. Answering it
+ * counts as a review and asking for it as a miss. Anything in between says
+ * too little to move it.
+ */
+export function applySolve(
+  w: CollectedWord,
+  how: Solve,
+  now: number = Date.now(),
+): CollectedWord {
+  if (how === 'revealed') return applyReview(w, false, now);
+  if (how !== 'cold' && how !== 'partly') return w;
+  const next = applyReview(w, true, now);
+  const shown = STARTS_AT[how].mastery;
+  return TIERS.indexOf(shown) > TIERS.indexOf(next.mastery) ? { ...next, mastery: shown } : next;
+}
+
 /** Below the comfortable threshold. Expects live retention, as the store serves it. */
 export function isDue(w: CollectedWord): boolean {
   return w.retention < DUE_BELOW;
 }
 
+/** Not reviewed yet, and the solve didn't show the player knew it. */
+const needsWork = (w: CollectedWord) =>
+  w.reviewCount === 0 && (w.mastery === 'new' || w.mastery === 'learning');
+
 /**
- * What to review next: words never reviewed, then the most faded, then the
- * ones seen longest ago. The last step matters: everything answered right
- * today sits at 100%, and without it a tie deals the same words every time.
+ * What to review next: words the player struggled with and hasn't reviewed,
+ * then the most faded, then ones never reviewed, then those seen longest ago.
+ * The last steps matter: everything answered right today sits at 100%, and
+ * without them a tie deals the same words every time.
  */
 export function reviewOrder(words: CollectedWord[]): CollectedWord[] {
   const seen = (w: CollectedWord) => Date.parse(w.lastReviewAt ?? w.collectedAt);
   return [...words].sort(
     (a, b) =>
-      Number(a.reviewCount > 0) - Number(b.reviewCount > 0) ||
+      Number(needsWork(b)) - Number(needsWork(a)) ||
       a.retention - b.retention ||
+      Number(a.reviewCount > 0) - Number(b.reviewCount > 0) ||
+      TIERS.indexOf(a.mastery) - TIERS.indexOf(b.mastery) ||
       seen(a) - seen(b),
   );
 }
@@ -91,7 +130,7 @@ const FADING_SPOTS = 2;
  * puzzle or a tap on a word. They lead until they've been reviewed on this
  * visit, then make way, so another round is never the same round.
  *
- * Two spots go to reviewed words that have come due. A daily player collects
+ * Two spots go to words that have come due after being known. A daily player collects
  * more new words than one quiz holds, so without them nothing old would ever
  * come back.
  */
@@ -105,7 +144,7 @@ export function pickSession(
   const wanted = (w: CollectedWord) =>
     asked.includes(w.word) && (!w.lastReviewAt || Date.parse(w.lastReviewAt) < since);
   const queue = [...order.filter(wanted), ...order.filter((w) => !wanted(w))];
-  const isFading = (w: CollectedWord) => w.reviewCount > 0 && isDue(w);
+  const isFading = (w: CollectedWord) => !needsWork(w) && isDue(w);
 
   const lead = queue.slice(0, LEAD);
   const others = queue.slice(LEAD);
@@ -120,7 +159,7 @@ export interface FocusReason {
 }
 
 export function focusReason(w: CollectedWord): FocusReason {
-  if (w.reviewCount === 0) return { label: 'Not reviewed yet', color: colors.masteryNew };
+  if (needsWork(w)) return { label: 'Not reviewed yet', color: colors.masteryNew };
   if (w.retention < 45) return { label: 'About to forget', color: colors.red };
   if (w.retention < DUE_BELOW) return { label: 'Slipping', color: colors.masteryLearning };
   return { label: 'Holding steady', color: colors.mint };

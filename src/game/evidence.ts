@@ -1,0 +1,85 @@
+import type { Evidence, Puzzle, PuzzleWord, Solve } from '@/types/models';
+import { isWordFilled, keyOf, wordAt, wordCells, type Cursor, type Letters } from './logic';
+
+/**
+ * How well a player knew a word, read from how they filled it in.
+ *
+ * Time is left out on purpose: it mostly measures interruptions. What counts
+ * is how much of the word they supplied while on its own clue, how often they
+ * had to come back to that clue, and whether they first put in something
+ * wrong. None of it may be shown before a word is confirmed.
+ */
+export const noEvidence = (): Evidence => ({ via: {}, looks: {}, missed: [], helped: [] });
+
+const add = (list: string[], id: string) => (list.includes(id) ? list : [...list, id]);
+
+/** One look: the player paused on a clue, or typed into it. Coming back
+ *  counts again only after looking at another. */
+export function lookAt(
+  e: Evidence,
+  word: PuzzleWord,
+  letters: Letters,
+  last: string | null,
+): Evidence {
+  if (last === word.id || isWordFilled(word, letters)) return e;
+  return { ...e, looks: { ...e.looks, [word.id]: (e.looks[word.id] ?? 0) + 1 } };
+}
+
+/** A wrong letter belongs to the clue it was typed under, not the crossing. */
+const ownMistake = (p: Puzzle, w: PuzzleWord, letters: Letters, e: Evidence) =>
+  wordCells(w).some((c) => {
+    const k = keyOf(c);
+    return letters[k] && e.via[k] === w.direction && letters[k] !== p.solution[c.row][c.col];
+  });
+
+/** After a letter goes in at `cur`. Retyping what is already there changes
+ *  nothing: the crossing that supplied it still did. */
+export function noteTyped(
+  p: Puzzle,
+  e: Evidence,
+  cur: Cursor,
+  before: Letters,
+  letters: Letters,
+): Evidence {
+  const key = keyOf(cur);
+  if (before[key] === letters[key]) return e;
+  const next = { ...e, via: { ...e.via, [key]: cur.direction } };
+  const w = wordAt(p, cur, cur.direction);
+  // Only a finished word is an answer. Slips fixed on the way don't count.
+  return w && isWordFilled(w, letters) && ownMistake(p, w, letters, next)
+    ? { ...next, missed: add(next.missed, w.id) }
+    : next;
+}
+
+export function noteErased(e: Evidence, key: string): Evidence {
+  const { [key]: _, ...via } = e.via;
+  return { ...e, via };
+}
+
+/** After "Check my letters" has pointed out mistakes. */
+export function noteChecked(p: Puzzle, e: Evidence, letters: Letters): Evidence {
+  const missed = p.words
+    .filter((w) => ownMistake(p, w, letters, e))
+    .reduce((list, w) => add(list, w.id), e.missed);
+  return { ...e, missed };
+}
+
+/** Revealed letters are nobody's work, and the clue they were asked on is one
+ *  the player couldn't answer. */
+export function noteRevealed(e: Evidence, word: PuzzleWord, keys: string[]): Evidence {
+  const via = { ...e.via };
+  for (const k of keys) delete via[k];
+  return { ...e, via, helped: add(e.helped, word.id) };
+}
+
+const STEPS: Solve[] = ['struggled', 'partly', 'cold'];
+
+export function howSolved(w: PuzzleWord, e: Evidence): Solve {
+  if (e.helped.includes(w.id)) return 'revealed';
+  const own = wordCells(w).filter((c) => e.via[keyOf(c)] === w.direction).length / w.length;
+  // Never answered from its clue: every letter came from another word.
+  if (own === 0) return 'crossings';
+  const looks = e.looks[w.id] ?? 1;
+  const step = own >= 2 / 3 && looks <= 1 ? 2 : own >= 1 / 3 && looks <= 3 ? 1 : 0;
+  return STEPS[Math.max(0, step - (e.missed.includes(w.id) ? 1 : 0))];
+}

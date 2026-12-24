@@ -29,12 +29,31 @@ import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
 import { shareMessage } from '@/shareMessage';
 import { select } from '@/theme/haptics';
+import type { Solve } from '@/types/models';
 
 export interface RecapWord {
   word: string;
   definition: string;
   /** Collected for the first time in this solve, rather than already owned. */
   isNew: boolean;
+  /** How it was solved, or undefined on a replay. */
+  how?: Solve;
+}
+
+/** Words that need work come first: those are the definitions to read. */
+const HOW: Record<Solve, { label: string; color: string; order: number }> = {
+  revealed: { label: 'Revealed', color: colors.redLight, order: 0 },
+  crossings: { label: 'Filled by crossings', color: colors.masteryNew, order: 1 },
+  struggled: { label: 'Took some work', color: colors.orange, order: 2 },
+  partly: { label: 'Nearly there', color: colors.yellow, order: 3 },
+  cold: { label: 'Knew it', color: colors.mint, order: 4 },
+};
+
+/** "TERSE, LUCID and 3 more" */
+function names(words: RecapWord[]): string {
+  const shown = words.slice(0, 3).map((w) => w.word);
+  const rest = words.length - shown.length;
+  return rest > 0 ? `${shown.join(', ')} and ${rest} more` : shown.join(', ');
 }
 
 /** Definitions shown before "Show all", so the rest of the sheet stays in
@@ -100,7 +119,8 @@ export function CompletionSheet({
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
-  const { earnedToday } = useApp().streak;
+  const { streak: { earnedToday }, markGuessed } = useApp();
+  const [guessed, setGuessed] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [all, setAll] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -134,6 +154,12 @@ export function CompletionSheet({
   }));
 
   const newCount = words.filter((w) => w.isNew).length;
+  // Theme words lead within each group; sorting keeps their order.
+  const ordered = [...words].sort((a, b) => (a.how && b.how ? HOW[a.how].order - HOW[b.how].order : 0));
+  const knew = words.filter((w) => w.how === 'cold' && !guessed.includes(w.word));
+  const work = ordered.filter(
+    (w) => guessed.includes(w.word) || (w.how && HOW[w.how].order <= HOW.struggled.order),
+  );
 
   const onShare = async () => {
     select();
@@ -234,7 +260,28 @@ export function CompletionSheet({
                 )}
               </View>
 
-              {(all ? words : words.slice(0, FEW)).map((w, i) => (
+              {(knew.length > 0 || work.length > 0) && (
+                <View style={styles.read}>
+                  {knew.length > 0 && (
+                    <Text style={styles.readLine}>
+                      <Text style={{ color: colors.mint }}>You knew these cold: </Text>
+                      {names(knew)}
+                    </Text>
+                  )}
+                  {work.length > 0 && (
+                    <Text style={styles.readLine}>
+                      <Text style={{ color: colors.orange }}>Worth another look: </Text>
+                      {names(work)}
+                    </Text>
+                  )}
+                  <Text style={styles.readWhy}>
+                    Our best guess from how you filled each one in: the letters already there,
+                    how often you came back to the clue, and wrong tries.
+                  </Text>
+                </View>
+              )}
+
+              {(all ? ordered : ordered.slice(0, FEW)).map((w, i) => (
                 <Animated.View
                   key={w.word}
                   entering={FadeInDown.delay(300 + Math.min(i, 8) * 90).duration(320)}
@@ -242,13 +289,33 @@ export function CompletionSheet({
                 >
                   <View style={styles.wordRow}>
                     <Text style={styles.word}>{w.word}</Text>
-                    {w.isNew && (
-                      <View style={styles.newChip}>
-                        <Text style={styles.newChipText}>NEW</Text>
-                      </View>
+                    {w.how && (
+                      <Text
+                        style={[
+                          styles.how,
+                          { color: guessed.includes(w.word) ? colors.orange : HOW[w.how].color },
+                        ]}
+                      >
+                        {guessed.includes(w.word) ? "We'll practice it" : HOW[w.how].label}
+                      </Text>
                     )}
                   </View>
                   <Text style={styles.definition}>{w.definition}</Text>
+                  {/* Only where we gave credit, and only for a first meeting. */}
+                  {w.isNew && (w.how === 'cold' || w.how === 'partly') && !guessed.includes(w.word) && (
+                    <Pressable
+                      onPress={() => {
+                        setGuessed((g) => [...g, w.word]);
+                        markGuessed(w.word);
+                      }}
+                      hitSlop={8}
+                      style={styles.guess}
+                      accessibilityRole="button"
+                      accessibilityLabel={`I guessed ${w.word}`}
+                    >
+                      <Text style={styles.guessText}>I guessed this one</Text>
+                    </Pressable>
+                  )}
                 </Animated.View>
               ))}
               {!all && words.length > FEW && (
@@ -467,17 +534,30 @@ const styles = StyleSheet.create({
     color: colors.yellow,
     letterSpacing: 0.4,
   },
-  newChip: {
-    backgroundColor: 'rgba(52,211,153,0.14)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  newChipText: {
+  how: {
+    marginLeft: 'auto',
     fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.mint,
-    letterSpacing: 0.5,
+    fontSize: 12.5,
+  },
+  guess: { alignSelf: 'flex-start', marginTop: 8 },
+  guessText: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 12.5,
+    color: colors.textMuted,
+    textDecorationLine: 'underline',
+  },
+  read: { gap: 5, marginBottom: 12 },
+  readLine: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: colors.text,
+  },
+  readWhy: {
+    fontFamily: fonts.body,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: colors.textMuted,
   },
   definition: {
     fontFamily: fonts.serifItalic,
