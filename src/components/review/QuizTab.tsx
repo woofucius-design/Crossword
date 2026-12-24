@@ -10,6 +10,8 @@ import type { CollectedWord } from '@/types/models';
 interface QuizTabProps {
   words: CollectedWord[];
   onReview: (word: string, gotIt: boolean) => void;
+  /** Deals a new session, which remounts this. */
+  onAgain: () => void;
 }
 
 interface Question {
@@ -57,10 +59,8 @@ function buildQuestions(words: CollectedWord[]): Question[] {
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, onReview }: QuizTabProps) {
-  const [seed, setSeed] = useState(0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const questions = useMemo(() => buildQuestions(words), [words, seed]);
+export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
+  const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -93,14 +93,6 @@ export function QuizTab({ words, onReview }: QuizTabProps) {
     }, correct ? 900 : 2200);
   };
 
-  const restart = () => {
-    setSeed((s) => s + 1);
-    setIndex(0);
-    setPicked(null);
-    setScore(0);
-    setDone(false);
-  };
-
   if (done) {
     const pct = Math.round((score / questions.length) * 100);
     return (
@@ -112,7 +104,7 @@ export function QuizTab({ words, onReview }: QuizTabProps) {
         <Text style={styles.resultLabel}>
           {score} of {questions.length} correct
         </Text>
-        <Button label="Try Again" onPress={restart} style={{ marginTop: 18 }} />
+        <Button label="Next Words" onPress={onAgain} style={{ marginTop: 18 }} />
       </View>
     );
   }

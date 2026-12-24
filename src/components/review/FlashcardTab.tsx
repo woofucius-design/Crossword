@@ -15,9 +15,11 @@ import type { CollectedWord } from '@/types/models';
 interface FlashcardTabProps {
   words: CollectedWord[];
   onReview: (word: string, gotIt: boolean) => void;
+  /** Deals a new session, which remounts this. */
+  onAgain: () => void;
 }
 
-export function FlashcardTab({ words, onReview }: FlashcardTabProps) {
+export function FlashcardTab({ words, onReview, onAgain }: FlashcardTabProps) {
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [gotCount, setGotCount] = useState(0);
@@ -61,14 +63,6 @@ export function FlashcardTab({ words, onReview }: FlashcardTabProps) {
     }
   };
 
-  const restart = () => {
-    setIndex(0);
-    setFlipped(false);
-    setGotCount(0);
-    setDone(false);
-    rotation.value = 0;
-  };
-
   if (words.length === 0) {
     return <Text style={styles.empty}>Collect some words to start reviewing.</Text>;
   }
@@ -82,7 +76,7 @@ export function FlashcardTab({ words, onReview }: FlashcardTabProps) {
         <Text style={styles.resultLabel}>
           {gotCount} of {words.length} words confident
         </Text>
-        <Button label="Review Again" onPress={restart} style={{ marginTop: 18 }} />
+        <Button label="Next Words" onPress={onAgain} style={{ marginTop: 18 }} />
       </View>
     );
   }

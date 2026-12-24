@@ -9,7 +9,7 @@ import { QuizTab } from '@/components/review/QuizTab';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { urgencyScore } from '@/data/retention';
+import { pickSession } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
@@ -32,9 +32,7 @@ export default function ReviewScreen() {
   const { collectedWords, profile, reviewWord, hydrated } = useApp();
   const [tab, setTab] = useState<Tab>('cards');
   // Set when arriving from a solved puzzle, so "Review These Words" actually
-  // reviews those words. They'd otherwise sink to the bottom: urgencyScore
-  // ranks by decay, and a word collected seconds ago is the least urgent
-  // thing in the collection.
+  // reviews those words, or from tapping a word to practise it.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   // Screen-scoped, not router.setParams: the latter dispatches without a
   // source, so it lands on the root navigator's focused route rather than
@@ -44,10 +42,10 @@ export default function ReviewScreen() {
   // Captured into state rather than read straight from the param. Lazily
   // initialising covers a fresh mount (no frame of unpinned order), and the
   // effect covers arriving at an already-mounted tab with new params.
-  const [pinned, setPinned] = useState<string[]>(() => parseFocus(focus));
+  const [pinned, setPinned] = useState(() => ({ words: parseFocus(focus), at: Date.now() }));
   useEffect(() => {
     if (!focus) return;
-    setPinned(parseFocus(focus));
+    setPinned({ words: parseFocus(focus), at: Date.now() });
     // Consume it: the param lives on the tab's route, so leaving it set
     // would re-pin these words every later visit. Cleared to '' rather than
     // undefined — expo-router runs values through decodeURIComponent, which
@@ -56,19 +54,10 @@ export default function ReviewScreen() {
   }, [focus, navigation]);
 
   // The pin belongs to the session the student arrived in. Coming back to
-  // Review later should give the normal urgency ordering.
-  useFocusEffect(useCallback(() => () => setPinned([]), []));
+  // Review later should give the normal ordering.
+  useFocusEffect(useCallback(() => () => setPinned({ words: [], at: 0 }), []));
 
-  const pick = (): CollectedWord[] => {
-    const byUrgency = [...collectedWords].sort(
-      (a, b) => urgencyScore(b) - urgencyScore(a),
-    );
-    if (pinned.length === 0) return byUrgency.slice(0, SESSION);
-    const wanted = new Set(pinned);
-    const first = byUrgency.filter((w) => wanted.has(w.word));
-    const rest = byUrgency.filter((w) => !wanted.has(w.word));
-    return [...first, ...rest].slice(0, Math.max(SESSION, first.length));
-  };
+  const pick = () => pickSession(collectedWords, SESSION, pinned.words, pinned.at);
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
   // changes. It must not follow `collectedWords` live: every answer changes a
@@ -85,7 +74,6 @@ export default function ReviewScreen() {
   useFocusEffect(deal);
   useEffect(deal, [deal, tab, pinned, hydrated]);
 
-  const focused = pinned.length > 0;
   const highlight = reviewWords.slice(0, 2).map((w) => w.word);
 
   return (
@@ -102,7 +90,7 @@ export default function ReviewScreen() {
           <View>
             <Text style={styles.title}>Review Session</Text>
             <Text style={styles.subtitle}>
-              {reviewWords.length} {reviewWords.length === 1 ? 'word' : 'words'}, most faded first
+              {reviewWords.length} {reviewWords.length === 1 ? 'word' : 'words'}, new ones first
             </Text>
           </View>
           <View style={styles.streakChip}>
@@ -112,9 +100,9 @@ export default function ReviewScreen() {
 
         {highlight.length > 0 && (
           <View style={styles.contextBanner}>
-            <Text style={styles.contextIcon}>{focused ? '✨' : '🧠'}</Text>
+            <Text style={styles.contextIcon}>🧠</Text>
             <Text style={styles.contextText}>
-              {focused ? 'Just collected: ' : 'Most urgent: '}
+              Up next:{' '}
               <Text style={styles.contextWords}>{highlight.join(', ')}</Text>
             </Text>
           </View>
@@ -142,9 +130,9 @@ export default function ReviewScreen() {
         <View style={{ marginTop: 16 }}>
           {tab === 'story' && <StoryTab key={session} words={reviewWords} />}
           {tab === 'cards' && (
-            <FlashcardTab key={session} words={reviewWords} onReview={reviewWord} />
+            <FlashcardTab key={session} words={reviewWords} onReview={reviewWord} onAgain={deal} />
           )}
-          {tab === 'quiz' && <QuizTab key={session} words={reviewWords} onReview={reviewWord} />}
+          {tab === 'quiz' && <QuizTab key={session} words={reviewWords} onReview={reviewWord} onAgain={deal} />}
         </View>
       </ScrollView>
     </ScreenBackground>

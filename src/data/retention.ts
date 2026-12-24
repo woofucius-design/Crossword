@@ -66,9 +66,36 @@ export function isDue(w: CollectedWord): boolean {
   return w.retention < DUE_BELOW;
 }
 
-/** Higher means more urgent. */
-export function urgencyScore(w: CollectedWord): number {
-  return 100 - w.retention;
+/**
+ * What to review next: words never reviewed, then the most faded, then the
+ * ones seen longest ago. The last step matters: everything answered right
+ * today sits at 100%, and without it a tie deals the same words every time.
+ */
+export function reviewOrder(words: CollectedWord[]): CollectedWord[] {
+  const seen = (w: CollectedWord) => Date.parse(w.lastReviewAt ?? w.collectedAt);
+  return [...words].sort(
+    (a, b) =>
+      Number(a.reviewCount > 0) - Number(b.reviewCount > 0) ||
+      a.retention - b.retention ||
+      seen(a) - seen(b),
+  );
+}
+
+/**
+ * One session. `asked` are words the player came here for, from a solved
+ * puzzle or a tap on a word. They lead until they've been reviewed on this
+ * visit, then make way, so another round is never the same round.
+ */
+export function pickSession(
+  words: CollectedWord[],
+  size: number,
+  asked: string[] = [],
+  since: number = 0,
+): CollectedWord[] {
+  const order = reviewOrder(words);
+  const wanted = (w: CollectedWord) =>
+    asked.includes(w.word) && (!w.lastReviewAt || Date.parse(w.lastReviewAt) < since);
+  return [...order.filter(wanted), ...order.filter((w) => !wanted(w))].slice(0, size);
 }
 
 export interface FocusReason {

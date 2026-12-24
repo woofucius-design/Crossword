@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, daysBetween, isDate } from '@/data/corpus';
-import { applyReview, isDue, retentionNow } from '@/data/retention';
+import { applyReview, isDue, pickSession, retentionNow } from '@/data/retention';
 import { buildShareText } from '@/data/share';
 import { currentStreak } from '@/data/streak';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
@@ -43,6 +43,33 @@ test('a miss and a recovery in the same minute is not progress', () => {
   w = applyReview(w, false, T0 + 1000);
   w = applyReview(w, true, T0 + 2000);
   assert.equal(w.mastery, 'learning');
+});
+
+test('repeated quizzes work through every unreviewed word before any repeats', () => {
+  const at = (n: number) => T0 + n * 60_000;
+  let words = Array.from({ length: 20 }, (_, i) => ({ ...word, id: `W${i}`, word: `W${i}` }));
+  const rounds: string[][] = [];
+  for (let r = 0; r < 7; r++) {
+    const live = words.map((w) => ({ ...w, retention: retentionNow(w, at(r)) }));
+    const asked = pickSession(live, 6).map((w) => w.word);
+    rounds.push(asked);
+    words = words.map((w) => (asked.includes(w.word) ? applyReview(w, true, at(r)) : w));
+  }
+  assert.equal(new Set(rounds.slice(0, 3).flat()).size, 18);
+  assert.equal(new Set(rounds.slice(0, 4).flat()).size, 20, 'all 20 seen by round four');
+  assert.deepEqual(rounds[3].slice(0, 2), ['W18', 'W19'], 'the unreviewed ones lead');
+  for (let r = 1; r < 7; r++) {
+    assert.deepEqual(rounds[r].filter((w) => rounds[r - 1].includes(w)), [], `round ${r + 1} is new`);
+  }
+});
+
+test('words the player asked for lead until reviewed, then make way', () => {
+  const old = { ...word, reviewCount: 2, lastReviewAt: word.collectedAt };
+  const words = [{ ...old, word: 'A' }, { ...word, word: 'B' }, { ...word, word: 'C' }];
+  const visit = T0 + DAY;
+  assert.equal(pickSession(words, 2, ['A'], visit)[0].word, 'A');
+  words[0] = applyReview(words[0], true, visit + 1000);
+  assert.deepEqual(pickSession(words, 2, ['A'], visit).map((w) => w.word), ['B', 'C']);
 });
 
 test('a miss drops a tier and comes straight back', () => {

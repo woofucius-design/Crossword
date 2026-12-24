@@ -201,7 +201,15 @@ export default function HomeScreen() {
 
         {/* Slipping words */}
         {slipping.length > 0 && (
-          <Pressable style={styles.aiBanner} onPress={() => router.push('/(tabs)/review')}>
+          <Pressable
+            style={styles.aiBanner}
+            onPress={() =>
+              router.navigate({
+                pathname: '/(tabs)/review',
+                params: { focus: slipping.map((w) => w.word).join(',') },
+              })
+            }
+          >
             <Text style={styles.aiIcon}>🧠</Text>
             <View style={{ flex: 1 }}>
               <Text style={styles.aiTitle}>{slipping.length} {slipping.length === 1 ? 'word is' : 'words are'} slipping</Text>

@@ -18,7 +18,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { currentPuzzleDate } from '@/data/puzzles';
-import { focusReason, isDue, urgencyScore } from '@/data/retention';
+import { focusReason, isDue, reviewOrder } from '@/data/retention';
 import type { CollectedWord } from '@/types/models';
 
 type Tab = 'all' | 'review' | 'mastered';
@@ -26,6 +26,8 @@ type Tab = 'all' | 'review' | 'mastered';
 export default function CollectionScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
+  const practise = (word: string) =>
+    router.navigate({ pathname: '/(tabs)/review', params: { focus: word } });
   const insets = useSafeAreaInsets();
   const { collectedWords } = useApp();
   const [tab, setTab] = useState<Tab>('all');
@@ -44,16 +46,14 @@ export default function CollectionScreen() {
 
   const focusQueue = useMemo(
     () =>
-      [...collectedWords]
-        .sort((a, b) => urgencyScore(b) - urgencyScore(a))
-        .slice(0, 6),
+      reviewOrder(collectedWords).slice(0, 6),
     [collectedWords],
   );
 
   const filtered = useMemo(() => {
     const base =
       tab === 'mastered' ? mastered : tab === 'review' ? due : collectedWords;
-    return [...base].sort((a, b) => urgencyScore(b) - urgencyScore(a));
+    return reviewOrder(base);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, collectedWords]);
 
@@ -143,10 +143,10 @@ export default function CollectionScreen() {
           ))}
         </ScrollView>
 
-        {/* Most faded first */}
+        {/* New words, then most faded */}
         <View style={styles.focusHeader}>
           <Text style={styles.sectionLabel}>REVIEW NEXT</Text>
-          <Text style={styles.focusCount}>most faded first</Text>
+          <Text style={styles.focusCount}>new words first</Text>
         </View>
         <ScrollView
           horizontal
@@ -159,7 +159,7 @@ export default function CollectionScreen() {
               <Pressable
                 key={w.id}
                 style={styles.focusCard}
-                onPress={() => router.push('/(tabs)/review')}
+                onPress={() => practise(w.word)}
               >
                 <View
                   style={[styles.reasonBadge, { backgroundColor: reason.color + '22' }]}
@@ -212,9 +212,9 @@ export default function CollectionScreen() {
       <WordDetailSheet
         word={detail}
         onClose={() => setDetail(null)}
-        onPractice={() => {
+        onPractice={(w) => {
           setDetail(null);
-          router.push('/(tabs)/review');
+          practise(w.word);
         }}
       />
     </ScreenBackground>
