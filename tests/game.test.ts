@@ -49,6 +49,20 @@ test('typing jumps over letters already filled from crossings', () => {
   assert.deepEqual(s.cursor, { row: 0, col: 2, direction: 'down' });
 });
 
+test('new or replaced, a letter sends the cursor to the next gap', () => {
+  const at = (s: GameState, col: number): GameState => ({
+    ...s,
+    cursor: { row: 0, col, direction: 'across' },
+  });
+  // C A _ : replacing the C skips the filled A, just as filling a blank would.
+  const partial = play(fresh(), ...type('CA'));
+  assert.equal(play(at(partial, 0), ...type('X')).cursor.col, 2);
+  // C A T : no gaps, so replacing moves along and the word can be retyped.
+  const full = play(fresh(), ...type('CAT'));
+  const retyped = play(at(full, 0), ...type('DOG'));
+  assert.deepEqual(['0,0', '0,1', '0,2'].map((k) => retyped.letters[k]), ['D', 'O', 'G']);
+});
+
 test('a full but wrong grid is not solved, and check marks only the wrong cell', () => {
   let s = play(fresh(), ...type('CAT'), ...type('DOG'), ...type('O'), ...type('X'));
   assert.equal(s.solved, false);

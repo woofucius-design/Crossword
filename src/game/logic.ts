@@ -101,9 +101,10 @@ export function stepClue(
 }
 
 /**
- * Cursor after typing into `cur`. Filling a gap jumps to the word's next gap
- * and then on to the next clue; overwriting a letter just moves along, since
- * someone fixing a word means to retype what follows.
+ * Cursor after typing into `cur`: the word's next gap, whether the letter was
+ * new or replaced another. With no gaps left, filling the last one moves on to
+ * the next clue, while replacing a letter moves one square along, so a full
+ * word can be retyped.
  */
 export function afterType(
   p: Puzzle,
@@ -115,9 +116,9 @@ export function afterType(
   if (!w) return cur;
   const cells = wordCells(w);
   const i = cells.findIndex((c) => c.row === cur.row && c.col === cur.col);
-  if (overwrote && i + 1 < cells.length) return at(cells[i + 1], cur.direction);
   const gap = [...cells.slice(i + 1), ...cells.slice(0, i)].find((c) => !letters[keyOf(c)]);
   if (gap) return at(gap, cur.direction);
+  if (overwrote && i + 1 < cells.length) return at(cells[i + 1], cur.direction);
   // Nothing left anywhere: stay, so a wrong last letter is under the cursor.
   return isFull(p, letters) ? cur : stepClue(p, letters, w, 1);
 }
