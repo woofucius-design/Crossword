@@ -1,15 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
+import { paceOf, speedOf, type Speed } from '@/data/pace';
+import { applyReview } from '@/data/retention';
 import { satWords } from '@/data/satWords';
+import { useApp } from '@/stores/AppStore';
 import { answerCorrect, answerWrong } from '@/theme/haptics';
 import type { CollectedWord } from '@/types/models';
 
 interface QuizTabProps {
   words: CollectedWord[];
-  onReview: (word: string, gotIt: boolean) => void;
+  onReview: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
   /** Deals a new session, which remounts this. */
   onAgain: () => void;
 }
@@ -57,6 +60,16 @@ function buildQuestions(words: CollectedWord[]): Question[] {
   });
 }
 
+/** Says when a word moves up. Nothing is ever said about being slow. */
+function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string } | undefined {
+  const { mastery } = applyReview(w, true, Date.now(), speed);
+  if (mastery === w.mastery) return undefined;
+  const level = mastery[0].toUpperCase() + mastery.slice(1);
+  return speed === 'quick'
+    ? { text: `Quick! ${w.word} is now ${level}.`, color: colors.yellow }
+    : { text: `${w.word} is now ${level}.`, color: colors.mint };
+}
+
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
 export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
@@ -65,6 +78,18 @@ export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
+  const { quizPace } = useApp();
+  /** What the last answer did for the word. */
+  const [note, setNote] = useState<{ text: string; color: string }>();
+  // When this question appeared, or null once something interrupted it.
+  const shownAt = useRef<number | null>(null);
+  useEffect(() => {
+    shownAt.current = Date.now();
+    const sub = AppState.addEventListener('change', () => {
+      shownAt.current = null;
+    });
+    return () => sub.remove();
+  }, [index]);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -81,7 +106,13 @@ export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
     if (correct) setScore((s) => s + 1);
     if (correct) answerCorrect();
     else answerWrong();
-    onReview(q.word, correct);
+    const toRead = q.prompt.length + q.options.join('').length;
+    const pace =
+      shownAt.current === null ? undefined : paceOf(Date.now() - shownAt.current, toRead);
+    const speed = speedOf(pace, quizPace);
+    onReview(q.word, correct, pace === undefined ? undefined : { pace, speed });
+    const before = words.find((w) => w.word === q.word)!;
+    setNote(correct ? noteFor(before, speed) : undefined);
     // Longer on a miss: that is when there is something to read.
     timer.current = setTimeout(() => {
       if (index + 1 >= questions.length) {
@@ -89,8 +120,9 @@ export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
       } else {
         setIndex((i) => i + 1);
         setPicked(null);
+        setNote(undefined);
       }
-    }, correct ? 900 : 2200);
+    }, correct ? 1100 : 2200);
   };
 
   if (done) {
@@ -146,6 +178,10 @@ export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
           </Pressable>
         );
       })}
+      {/* Always takes its space, so answers don't jump when it fills. */}
+      <Text style={[styles.note, note && { color: note.color }]} accessibilityLiveRegion="polite">
+        {note?.text ?? ' '}
+      </Text>
     </View>
   );
 }
@@ -221,6 +257,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.text,
     lineHeight: 18,
+  },
+  note: {
+    minHeight: 22,
+    marginTop: 6,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14.5,
+    textAlign: 'center',
+    color: 'transparent',
   },
   results: {
     alignItems: 'center',

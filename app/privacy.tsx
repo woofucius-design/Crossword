@@ -20,7 +20,7 @@ const GUEST: [string, string][] = [
   ],
   [
     'What stays on your device',
-    'Your name and avatar if you set them, the words you collect, puzzle progress, solve times and settings. They are stored on this device so the app can work, and may be included in your own device backups.',
+    'Your name and avatar if you set them, the words you collect, puzzle progress, solve times, how quickly you answer quiz questions, and settings. They are stored on this device so the app can work, and may be included in your own device backups.',
   ],
   [
     'Notifications',
@@ -53,7 +53,7 @@ const WITH_ACCOUNTS: [string, string][] = [
   ],
 ];
 const ON_DEVICE =
-  'Puzzles you have started, your settings, and a copy of your progress. If you log out, the progress is cleared from this browser.';
+  'Puzzles you have started, how quickly you answer quiz questions, your settings, and a copy of your progress. If you log out, the progress is cleared from this browser.';
 const SECTIONS: [string, string][] = accountsAvailable
   ? [
       ...WITH_ACCOUNTS,

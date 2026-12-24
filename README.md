@@ -82,6 +82,9 @@ design/                     Original design handoff + HTML references
   was solved: letters typed from its own clue, separate looks at that clue,
   wrong answers and reveals (`src/game/evidence.ts`). Filled only by crossings
   means new. Nothing is shown until the word is confirmed.
+- **Quiz answers count by speed.** A quick right answer can skip a level and a
+  slow one stays put, judged against the length of the question and the
+  player's own pace (`src/data/pace.ts`). No timer is ever shown.
 - **Weekly recap.** Monday to Sunday: words collected, days played, reviews.
   Two shares: numbers for friends, words and definitions for a parent.
 - **Daily reminder.** Offered once, after solving a daily. Local notifications

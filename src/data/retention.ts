@@ -1,4 +1,5 @@
 import type { CollectedWord, MasteryTier, Solve } from '@/types/models';
+import type { Speed } from './pace';
 import { colors } from '@/theme/tokens';
 
 const DAY = 86_400_000;
@@ -39,11 +40,16 @@ const TIERS: MasteryTier[] = ['new', 'learning', 'familiar', 'strong', 'mastered
  * The outcome of one review. A tier is only earned when half a day has passed
  * since the last one, otherwise tapping "Got it" five times in a minute would
  * call a word mastered.
+ *
+ * A quick right answer can skip a tier, though never straight to mastered. A
+ * slow one keeps the tier: they got there, but the word isn't ready for a
+ * longer gap. Being slow never costs anything already earned.
  */
 export function applyReview(
   w: CollectedWord,
   gotIt: boolean,
   now: number = Date.now(),
+  speed: Speed = 'steady',
 ): CollectedWord {
   const tier = TIERS.indexOf(w.mastery);
   // A new word moves on at its first review. Any other level was earned, if
@@ -51,8 +57,15 @@ export function applyReview(
   const spaced =
     (w.lastReviewAt === null && tier === 0) ||
     now - Date.parse(w.lastReviewAt ?? w.collectedAt) >= DAY / 2;
+  const up = Math.min(tier + 1, TIERS.length - 1);
+  const earned =
+    speed === 'quick'
+      ? Math.max(up, Math.min(tier + 2, TIERS.indexOf('strong')))
+      : speed === 'slow'
+      ? Math.max(tier, 1)
+      : up;
   const next = gotIt
-    ? Math.min(tier + (spaced ? 1 : 0), TIERS.length - 1)
+    ? spaced ? earned : tier
     : Math.min(tier, Math.max(tier - 1, 1));
   return {
     ...w,

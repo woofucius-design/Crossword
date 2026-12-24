@@ -26,6 +26,7 @@ import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
 import { weekStart } from '@/data/recap';
+import { rememberPace, type Speed } from '@/data/pace';
 import { planReminders } from '@/data/reminders';
 import { bookReminders } from '@/notifications';
 import { setHapticsEnabled } from '@/theme/haptics';
@@ -41,6 +42,9 @@ interface PersistedState {
   bank: string[];
   /** Words reviewed per calendar day. */
   reviewLog: Record<string, number>;
+  /** Recent quiz answers, as time taken over time expected. Stays on this
+   *  device: it only tells how fast this player reads. */
+  quizPace: number[];
   settings: Settings;
   onboarded: boolean;
   /** Account this progress belongs to, or null for a guest. */
@@ -58,7 +62,8 @@ interface AppStore extends PersistedState {
   collectWord: (word: PuzzleWord, puzzleId: string, how: Solve) => void;
   /** The player says a word shown as known was a guess. */
   markGuessed: (word: string) => void;
-  reviewWord: (word: string, gotIt: boolean) => void;
+  /** `answer` is how fast a quiz question was answered, when that is known. */
+  reviewWord: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
   addSubmission: (submission: PassageSubmission) => void;
   /** Records a solve. Idempotent per puzzle: a replay keeps the
    *  original result. `solves` says how each SAT word went, which counts as a
@@ -95,6 +100,7 @@ function defaultState(): PersistedState {
     completions: [],
     bank: [],
     reviewLog: {},
+    quizPace: [],
     settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false },
     onboarded: false,
     owner: null,
@@ -230,13 +236,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const reviewWord = useCallback((word: string, gotIt: boolean) => {
+  const reviewWord = useCallback<AppStore['reviewWord']>((word, gotIt, answer) => {
     const today = localISODate();
     setState((s) => ({
       ...s,
       collectedWords: s.collectedWords.map((w) =>
-        w.word === word ? applyReview(w, gotIt) : w,
+        w.word === word ? applyReview(w, gotIt, Date.now(), answer?.speed) : w,
       ),
+      quizPace: gotIt && answer ? rememberPace(s.quizPace, answer.pace) : s.quizPace,
       reviewLog: { ...s.reviewLog, [today]: (s.reviewLog[today] ?? 0) + 1 },
     }));
   }, []);

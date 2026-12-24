@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, daysBetween, isDate } from '@/data/corpus';
+import { paceOf, rememberPace, speedOf } from '@/data/pace';
 import { applyReview, isDue, pickSession, retentionNow } from '@/data/retention';
 import { buildShareText, challengeLink, parseChallenge, versus } from '@/data/share';
 import { hourLabel, planReminders, suggestedHour } from '@/data/reminders';
@@ -199,4 +200,41 @@ test('challenge links carry the time, and only sane times come back', () => {
   assert.equal(versus(200, 252), 'You beat your friend by 0:52!');
   assert.match(versus(300, 252), /0:48 faster/);
   assert.match(versus(252, 252), /dead heat/);
+});
+
+// ── Quiz speed ─────────────────────────────────────────────────
+const later = T0 + 40 * DAY;
+const tierAfter = (mastery: CollectedWord['mastery'], speed: 'quick' | 'steady' | 'slow', gotIt = true) =>
+  applyReview({ ...word, mastery, reviewCount: 1, lastReviewAt: word.collectedAt }, gotIt, later, speed).mastery;
+
+test('a quick answer moves a word further, a slow one holds it, neither masters it early', () => {
+  assert.deepEqual((['new', 'learning', 'familiar', 'strong', 'mastered'] as const).map((m) => tierAfter(m, 'quick')),
+    ['familiar', 'strong', 'strong', 'mastered', 'mastered']);
+  assert.deepEqual((['new', 'learning', 'familiar', 'strong', 'mastered'] as const).map((m) => tierAfter(m, 'slow')),
+    ['learning', 'learning', 'familiar', 'strong', 'mastered']);
+  assert.equal(tierAfter('strong', 'quick', false), tierAfter('strong', 'slow', false), 'a miss is a miss');
+  const same = applyReview({ ...word, mastery: 'learning', lastReviewAt: word.collectedAt }, true, T0 + 1000, 'quick');
+  assert.equal(same.mastery, 'learning', 'speed does not get round the wait');
+});
+
+test('speed is judged against what there was to read', () => {
+  const speed = (ms: number, chars: number, usual: number[] = []) => speedOf(paceOf(ms, chars), usual);
+  // Four definitions, then one definition and four words.
+  assert.deepEqual([4, 9, 30].map((s) => speed(s * 1000, 200)), ['quick', 'steady', 'slow']);
+  assert.deepEqual([2.5, 5, 9, 15].map((s) => speed(s * 1000, 80)), ['quick', 'steady', 'steady', 'slow']);
+});
+
+test('a slow reader gets their own yardstick, a fast one keeps the credit', () => {
+  const slowReader = Array(8).fill(2.5);
+  assert.equal(speedOf(2.5, []), 'slow');
+  assert.equal(speedOf(2.5, slowReader), 'steady');
+  assert.equal(speedOf(1.2, slowReader), 'quick');
+  assert.equal(speedOf(0.3, Array(20).fill(0.3)), 'quick');
+  assert.equal(speedOf(2.5, [2.5, 2.5]), 'slow', 'two answers are not a habit');
+});
+
+test('stray taps and long absences say nothing', () => {
+  assert.deepEqual([paceOf(200, 80), paceOf(600_000, 80)], [undefined, undefined]);
+  assert.equal(speedOf(undefined, []), 'steady');
+  assert.equal(Array.from({ length: 30 }, (_, i) => i).reduce(rememberPace, [] as number[]).length, 20);
 });
