@@ -63,6 +63,24 @@ test('repeated quizzes work through every unreviewed word before any repeats', (
   }
 });
 
+test('two of six quiz spots go to fading words, even against a pile of new ones', () => {
+  const fresh = Array.from({ length: 9 }, (_, i) => ({ ...word, word: `N${i}` }));
+  const reviewed = { ...word, reviewCount: 2, lastReviewAt: word.collectedAt };
+  const old = [55, 30, 45, 95].map((retention) => ({ ...reviewed, word: `R${retention}`, retention }));
+  const quiz = (words: CollectedWord[], asked?: string[]) =>
+    pickSession(words, 8, asked, T0 + DAY).slice(0, 6).map((w) => w.word);
+
+  assert.deepEqual(quiz([...old, ...fresh]), ['N0', 'N1', 'N2', 'N3', 'R30', 'R45']);
+  // Also right after a puzzle, which is when most people review.
+  assert.deepEqual(quiz([...old, ...fresh], fresh.map((w) => w.word)).slice(4), ['R30', 'R45']);
+  // Asking for fading words isn't padded with more of them.
+  assert.deepEqual(quiz([...old, ...fresh], ['R55', 'R30']), ['R30', 'R55', 'N0', 'N1', 'N2', 'N3']);
+  // Spots nobody needs go back to new words; a well-remembered one isn't fading.
+  assert.deepEqual(quiz([old[3], ...fresh]), ['N0', 'N1', 'N2', 'N3', 'N4', 'N5']);
+  const all = pickSession([...old, ...fresh], 13).map((w) => w.word);
+  assert.equal(new Set(all).size, 13, 'nothing dropped or doubled');
+});
+
 test('words the player asked for lead until reviewed, then make way', () => {
   const old = { ...word, reviewCount: 2, lastReviewAt: word.collectedAt };
   const words = [{ ...old, word: 'A' }, { ...word, word: 'B' }, { ...word, word: 'C' }];

@@ -81,10 +81,19 @@ export function reviewOrder(words: CollectedWord[]): CollectedWord[] {
   );
 }
 
+/** Within the first six words, which is one quiz: four from the front of the
+ *  queue, two kept for words that are fading. */
+const LEAD = 4;
+const FADING_SPOTS = 2;
+
 /**
  * One session. `asked` are words the player came here for, from a solved
  * puzzle or a tap on a word. They lead until they've been reviewed on this
  * visit, then make way, so another round is never the same round.
+ *
+ * Two spots go to reviewed words that have come due. A daily player collects
+ * more new words than one quiz holds, so without them nothing old would ever
+ * come back.
  */
 export function pickSession(
   words: CollectedWord[],
@@ -95,7 +104,14 @@ export function pickSession(
   const order = reviewOrder(words);
   const wanted = (w: CollectedWord) =>
     asked.includes(w.word) && (!w.lastReviewAt || Date.parse(w.lastReviewAt) < since);
-  return [...order.filter(wanted), ...order.filter((w) => !wanted(w))].slice(0, size);
+  const queue = [...order.filter(wanted), ...order.filter((w) => !wanted(w))];
+  const isFading = (w: CollectedWord) => w.reviewCount > 0 && isDue(w);
+
+  const lead = queue.slice(0, LEAD);
+  const others = queue.slice(LEAD);
+  const spots = Math.max(0, FADING_SPOTS - lead.filter(isFading).length);
+  const fading = others.filter(isFading).slice(0, spots);
+  return [...lead, ...fading, ...others.filter((w) => !fading.includes(w))].slice(0, size);
 }
 
 export interface FocusReason {
