@@ -73,7 +73,11 @@ design/                     Original design handoff + HTML references
   and a spoiler-free result to share.
 - **Collection and review.** Solved SAT words are kept and scheduled by a
   forgetting curve; flashcards and a two-way quiz bring back what is fading.
-- **Daily reminder.** A local notification, no push service.
+- **Streaks that forgive.** Consecutive days solved. Each run starts with one
+  streak saver, spent automatically on a missed day; every 7 days earns another,
+  two at most.
+- **Daily reminder.** Offered once, after solving a daily. Local notifications
+  only: they skip days already solved and stop two weeks after the last visit.
 
 ## Putting the website online
 

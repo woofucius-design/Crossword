@@ -53,7 +53,7 @@ function TabBar({ state, navigation, onTop }: BottomTabBarProps & { onTop: boole
               android_ripple={rippleGold()}
               accessibilityRole="tab"
               accessibilityLabel={meta.label}
-              accessibilityState={{ selected: focused }}
+              aria-selected={focused}
               onPress={() => {
                 const event = navigation.emit({
                   type: 'tabPress',

@@ -50,6 +50,9 @@ vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word g
 > definition. Lexicon keeps track of which ones you're about to forget and
 > brings them back as flashcards and quizzes.
 >
+> A STREAK THAT FORGIVES
+> Miss a day and a streak saver covers it, automatically. No payments, no guilt.
+>
 > HINTS THAT TEACH
 > Stuck on an SAT word? Ask for another clue before you reveal a letter.
 >

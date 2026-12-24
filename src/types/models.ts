@@ -135,4 +135,6 @@ export interface Settings {
   confirmWords: boolean;
   /** Hour of the daily reminder in local time, or null when off. */
   reminderHour: number | null;
+  /** The offer after a daily has been answered, either way. */
+  reminderAsked: boolean;
 }

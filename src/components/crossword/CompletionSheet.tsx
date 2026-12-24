@@ -26,6 +26,9 @@ import { colors, maxContentWidth, radius, shadows } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { easing } from '@/theme/animations';
 import { buildShareText, challengeLink } from '@/data/share';
+import { ReminderOffer } from '@/components/ReminderOffer';
+import { StreakStrip } from '@/components/StreakStrip';
+import { useApp } from '@/stores/AppStore';
 import { select } from '@/theme/haptics';
 
 export interface RecapWord {
@@ -34,6 +37,10 @@ export interface RecapWord {
   /** Collected for the first time in this solve, rather than already owned. */
   isNew: boolean;
 }
+
+/** Definitions shown before "Show all", so the rest of the sheet stays in
+ *  reach. Theme words come first. */
+const FEW = 4;
 
 interface CompletionSheetProps {
   visible: boolean;
@@ -48,6 +55,8 @@ interface CompletionSheetProps {
   result?: string;
   /** What to play after this, if anything is waiting. */
   next?: { label: string; onPress: () => void };
+  /** Offer the daily reminder here. */
+  offerReminder?: boolean;
   /** When the next daily arrives, once there is none left to play today. */
   tomorrow?: string;
   onReview: () => void;
@@ -86,12 +95,15 @@ export function CompletionSheet({
   result,
   next,
   tomorrow,
+  offerReminder,
   onReview,
   onDone,
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
+  const { earnedToday } = useApp().streak;
   const [copied, setCopied] = useState(false);
+  const [all, setAll] = useState(false);
   const reduceMotion = useReducedMotion();
   const mark = useSharedValue(reduceMotion ? 1 : 0);
 
@@ -187,6 +199,11 @@ export function CompletionSheet({
           </View>
 
           {result && <Text style={styles.versus}>{result}</Text>}
+          {earnedToday && (
+            <Text style={[styles.versus, { color: colors.masteryNew }]}>
+              {streak} days! You earned a streak saver.
+            </Text>
+          )}
 
           <View style={styles.statsRow}>
             <Stat value={fmtDuration(durationSeconds)} label="Time" tint={colors.text} />
@@ -194,28 +211,33 @@ export function CompletionSheet({
             <Stat value={`${streak}`} label="Day streak" tint={colors.orange} />
           </View>
 
-          <Pressable
-            style={({ pressed }) => [styles.shareRow, pressed && { opacity: 0.8 }]}
-            onPress={onShare}
-            accessibilityRole="button"
-            accessibilityLabel="Share your result"
-          >
-            <Ionicons name="share-outline" size={17} color={colors.yellow} />
-            <Text style={styles.shareText}>{copied ? 'Copied' : 'Share result'}</Text>
-          </Pressable>
 
-          {next && (
+
+
+          <View style={styles.pills}>
             <Pressable
-              style={({ pressed }) => [styles.nextRow, pressed && { opacity: 0.8 }]}
-              onPress={next.onPress}
+              style={({ pressed }) => [styles.pill, styles.sharePill, pressed && { opacity: 0.8 }]}
+              onPress={onShare}
               accessibilityRole="button"
+              accessibilityLabel="Share your result"
             >
-              <Ionicons name="play-circle" size={22} color={colors.mint} />
-              <Text style={styles.nextText}>{next.label}</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              <Ionicons name="share-outline" size={17} color={colors.yellow} />
+              <Text style={styles.shareText}>{copied ? 'Copied' : 'Share'}</Text>
             </Pressable>
-          )}
-          {tomorrow && <Text style={styles.tomorrow}>{tomorrow}</Text>}
+            {next && (
+              <Pressable
+                style={({ pressed }) => [styles.pill, styles.nextPill, pressed && { opacity: 0.8 }]}
+                onPress={next.onPress}
+                accessibilityRole="button"
+              >
+                <Ionicons name="play" size={15} color={colors.mint} />
+                <Text style={styles.nextText} numberOfLines={1}>{next.label}</Text>
+              </Pressable>
+            )}
+          </View>
+
+          {/* Shown once ever, so it can afford the good spot. */}
+          {offerReminder && <ReminderOffer />}
 
           {words.length > 0 && (
             <>
@@ -228,7 +250,7 @@ export function CompletionSheet({
                 )}
               </View>
 
-              {words.map((w, i) => (
+              {(all ? words : words.slice(0, FEW)).map((w, i) => (
                 <Animated.View
                   key={w.word}
                   entering={FadeInDown.delay(300 + Math.min(i, 8) * 90).duration(320)}
@@ -245,8 +267,22 @@ export function CompletionSheet({
                   <Text style={styles.definition}>{w.definition}</Text>
                 </Animated.View>
               ))}
+              {!all && words.length > FEW && (
+                <Pressable
+                  onPress={() => setAll(true)}
+                  style={styles.more}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.moreText}>Show all {words.length} words</Text>
+                </Pressable>
+              )}
             </>
           )}
+
+          <View style={styles.week}>
+            <StreakStrip />
+          </View>
+          {tomorrow && <Text style={styles.tomorrow}>{tomorrow}</Text>}
         </ScrollView>
 
         <View style={styles.actions}>
@@ -365,35 +401,10 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     marginTop: 3,
   },
-  shareRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 14,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.35)',
-    backgroundColor: colors.surface,
-  },
   shareText: {
     fontFamily: fonts.bodyExtra,
     fontSize: 14,
     color: colors.yellow,
-  },
-  nextRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 8,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(52,211,153,0.35)',
-    backgroundColor: 'rgba(52,211,153,0.1)',
   },
   nextText: { flex: 1, fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.text },
   tomorrow: {
@@ -402,6 +413,38 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
     marginTop: 12,
+  },
+  pills: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    minHeight: 46,
+    paddingHorizontal: 14,
+    borderRadius: radius.button,
+    borderWidth: 1,
+  },
+  sharePill: {
+    flexGrow: 1,
+    borderColor: 'rgba(255,229,102,0.35)',
+    backgroundColor: colors.surface,
+  },
+  nextPill: {
+    flexGrow: 2,
+    flexShrink: 1,
+    borderColor: 'rgba(52,211,153,0.35)',
+    backgroundColor: 'rgba(52,211,153,0.1)',
+  },
+  more: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  moreText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow },
+  week: {
+    marginTop: 14,
+    padding: 14,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   recapHeader: {
     flexDirection: 'row',

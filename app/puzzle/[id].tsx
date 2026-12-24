@@ -639,8 +639,8 @@ function Board({
             upNext && {
               label:
                 upNext.kind === 'daily'
-                  ? "Next: today's puzzle"
-                  : `Next: ${upNext.name}, ${sizeLabel(upNext)}`,
+                  ? "Today's puzzle"
+                  : `${upNext.name}: ${sizeLabel(upNext)}`,
               onPress: () => {
                 setShowSummary(false);
                 router.replace(`/puzzle/${upNext.id}`);
@@ -650,6 +650,7 @@ function Board({
           tomorrow={
             solvedIds.has(today) ? `Your next daily arrives in ${untilTomorrow()}.` : undefined
           }
+          offerReminder={puzzle.kind === 'daily'}
           onReview={() => {
             setShowSummary(false);
             // Back down to the tabs already underneath; replace would stack a

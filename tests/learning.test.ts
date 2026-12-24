@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { addDays, daysBetween, isDate } from '@/data/corpus';
 import { applyReview, isDue, pickSession, retentionNow } from '@/data/retention';
 import { buildShareText, challengeLink, parseChallenge, versus } from '@/data/share';
-import { currentStreak } from '@/data/streak';
+import { hourLabel, planReminders, suggestedHour } from '@/data/reminders';
+import { lastWeek, streakOf } from '@/data/streak';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 
 const DAY = 86_400_000;
@@ -101,15 +102,69 @@ const solved = (iso: string): PuzzleCompletion => ({
   puzzleId: iso, durationSeconds: 1, wordsCollected: 0, hints: 0, assisted: false, completedAt: `${iso}T18:00:00Z`, days: [iso],
 });
 
-test('streak counts back from today or yesterday and dies after a gap', () => {
-  const run = ['2026-10-01', '2026-10-02', '2026-10-03'].map(solved);
-  assert.equal(currentStreak(run, '2026-10-03'), 3);
-  assert.equal(currentStreak(run, '2026-10-04'), 3, 'today is not over yet');
-  assert.equal(currentStreak(run, '2026-10-05'), 0);
-  assert.equal(currentStreak([...run, solved('2026-10-03')], '2026-10-03'), 3, 'two in a day is one');
-  assert.equal(currentStreak([], '2026-10-03'), 0);
-  const late = { ...solved('2026-10-05'), days: ['2026-10-04', '2026-10-05'] };
-  assert.equal(currentStreak([...run, late], '2026-10-05'), 5, 'a solve across midnight');
+/** 's' solved, '.' missed, starting 2026-10-01; the last character is today. */
+const streakFor = (pattern: string) => {
+  const day = (i: number) => addDays('2026-10-01', i);
+  const done = [...pattern].flatMap((ch, i) => (ch === 's' ? [solved(day(i))] : []));
+  return streakOf(done, day(pattern.length - 1));
+};
+
+test('a streak counts solved days, and today does not break it', () => {
+  assert.equal(streakOf([], '2026-10-01').count, 0);
+  assert.equal(streakFor('sss').count, 3);
+  assert.deepEqual([streakFor('sss.').count, streakFor('sss.').savers], [3, 1], 'today is not over');
+  const twice = streakOf([solved('2026-10-01'), solved('2026-10-01')], '2026-10-01');
+  assert.equal(twice.count, 1, 'two puzzles in a day is one day');
+  const late = { ...solved('2026-10-02'), days: ['2026-10-01', '2026-10-02'] };
+  assert.equal(streakOf([late], '2026-10-02').count, 2, 'a solve across midnight');
+});
+
+test('a saver covers one missed day by itself, and keeps the count honest', () => {
+  const s = streakFor('sss..');
+  assert.deepEqual([s.count, s.savers, s.saved], [3, 0, ['2026-10-04']]);
+  assert.equal(streakFor('sss.s').count, 4, 'the saved day adds nothing');
+});
+
+test('the streak ends once savers run out, and a fresh one starts with its own', () => {
+  assert.equal(streakFor('sss...').count, 0);
+  assert.equal(streakFor('s.s.s').count, 1, 'second miss had no saver');
+  const again = streakFor('sss...s');
+  assert.deepEqual([again.count, again.savers, again.saved, again.best], [1, 1, [], 3]);
+});
+
+test('every seventh day earns a saver, up to two', () => {
+  const at7 = streakFor('sssssss');
+  assert.deepEqual([at7.savers, at7.earnedToday], [2, true]);
+  assert.equal(streakFor('ssssssss').earnedToday, false, 'only on the day');
+  assert.deepEqual([streakFor('s'.repeat(14)).savers, streakFor('s'.repeat(14)).earnedToday], [2, false]);
+  assert.equal(streakFor('sssssss..s').count, 8, 'two savers survive a lost weekend');
+  assert.equal(streakFor('sssssss...s').count, 1);
+});
+
+test('the week strip shows what happened each day', () => {
+  const s = [solved('2026-10-03'), solved('2026-10-04'), solved('2026-10-06')];
+  assert.deepEqual(
+    lastWeek(s, streakOf(s, '2026-10-07'), '2026-10-07').map((d) => d.state),
+    ['missed', 'missed', 'solved', 'solved', 'saved', 'solved', 'open'],
+  );
+});
+
+test('reminders skip a finished day, mention the streak once, and run out', () => {
+  const noon = new Date(2026, 9, 5, 12);
+  const open = planReminders(16, { count: 5, solvedToday: false }, noon);
+  assert.equal(open[0].at.getTime(), new Date(2026, 9, 5, 16).getTime());
+  assert.match(open[0].body, /5-day streak/);
+  assert.ok(open.slice(1).every((r) => !/streak/.test(r.body)), 'later ones cannot know');
+  assert.equal(open.at(-1)!.at.getTime(), new Date(2026, 9, 19, 16).getTime(), 'two weeks, then quiet');
+
+  const done = planReminders(16, { count: 5, solvedToday: true }, noon);
+  assert.equal(done[0].at.getTime(), new Date(2026, 9, 6, 16).getTime());
+  assert.match(done[0].body, /5-day streak/);
+  const past = planReminders(7, { count: 0, solvedToday: false }, noon);
+  assert.equal(past[0].at.getDate(), 6, 'never in the past');
+  assert.doesNotMatch(past[0].body, /streak/);
+  assert.deepEqual([suggestedHour(new Date(2026, 9, 5, 2)), suggestedHour(new Date(2026, 9, 5, 16)), suggestedHour(new Date(2026, 9, 5, 23))], [7, 16, 21]);
+  assert.deepEqual([0, 7, 12, 16].map(hourLabel), ['12 AM', '7 AM', '12 PM', '4 PM']);
 });
 
 test('only real dates count as dates', () => {

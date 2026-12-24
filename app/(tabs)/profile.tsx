@@ -10,13 +10,14 @@ import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import type { MasteryTier } from '@/types/models';
 import { aiAvailable } from '@/data/ai';
-import { remindersSupported, setDailyReminder } from '@/notifications';
+import { hourLabel } from '@/data/reminders';
+import { allowReminders, remindersSupported } from '@/notifications';
+import { StreakStrip } from '@/components/StreakStrip';
 
 const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
 /** Before school, after school, evening. */
 const REMINDER_HOURS = [7, 16, 19];
-const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 
 const TIERS: { key: MasteryTier; label: string }[] = [
   { key: 'new', label: 'New' },
@@ -29,15 +30,18 @@ const TIERS: { key: MasteryTier; label: string }[] = [
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, collectedWords, submissions, completions, onboarded, settings, updateSettings } =
+  const { profile, collectedWords, submissions, completions, streak, onboarded, settings, updateSettings } =
     useApp();
   const [reminderDenied, setReminderDenied] = useState(false);
 
+  // The hour offered after a solve can be any hour, so keep it choosable.
+  const hours = [...new Set([...REMINDER_HOURS, settings.reminderHour ?? 16])].sort((a, b) => a - b);
+
   // Only record a reminder the system actually agreed to.
   const setReminder = async (hour: number | null) => {
-    const ok = await setDailyReminder(hour).catch(() => false);
+    const ok = hour === null || (await allowReminders());
     setReminderDenied(!ok);
-    updateSettings({ reminderHour: ok ? hour : null });
+    updateSettings({ reminderHour: ok ? hour : null, reminderAsked: true });
   };
 
   const tierCounts = useMemo(() => {
@@ -89,6 +93,15 @@ export default function ProfileScreen() {
           <Stat value={String(completions.length)} label="Solved" tint={colors.masteryNew} />
         </View>
 
+        {/* Streak */}
+        <Text style={styles.sectionLabel}>YOUR WEEK</Text>
+        <View style={styles.masteryCard}>
+          <StreakStrip />
+          {streak.best > streak.count && (
+            <Text style={styles.settingValue}>Longest streak: {streak.best} days</Text>
+          )}
+        </View>
+
         {/* Mastery breakdown */}
         <Text style={styles.sectionLabel}>MASTERY BREAKDOWN</Text>
         <View style={styles.masteryCard}>
@@ -114,7 +127,7 @@ export default function ProfileScreen() {
         {/* Achievements */}
         <Text style={styles.sectionLabel}>ACHIEVEMENTS</Text>
         <View style={styles.badgeRow}>
-          <Badge emoji="🔥" label="7-Day Streak" earned={profile.streak >= 7} />
+          <Badge emoji="🔥" label="7-Day Streak" earned={streak.best >= 7} />
           <Badge emoji="📚" label="20 Words" earned={collectedWords.length >= 20} />
           <Badge emoji="◆" label="First Mastery" earned={tierCounts.mastered > 0} />
           {aiAvailable ? (
@@ -139,7 +152,7 @@ export default function ProfileScreen() {
             <View style={[styles.settingRow, { flexWrap: 'wrap', gap: 10 }]}>
               <Text style={styles.settingLabel}>Daily reminder</Text>
               <View style={{ flexDirection: 'row', gap: 6 }}>
-                {[null, ...REMINDER_HOURS].map((h) => {
+                {[null, ...hours].map((h) => {
                   const on = settings.reminderHour === h;
                   return (
                     <Pressable
@@ -147,7 +160,7 @@ export default function ProfileScreen() {
                       onPress={() => void setReminder(h)}
                       style={[styles.choice, on && styles.choiceOn]}
                       accessibilityRole="radio"
-                      accessibilityState={{ checked: on }}
+                      aria-checked={on}
                     >
                       <Text style={[styles.choiceText, on && { color: colors.yellow }]}>
                         {h === null ? 'Off' : hourLabel(h)}

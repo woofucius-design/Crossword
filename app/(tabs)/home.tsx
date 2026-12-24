@@ -21,7 +21,9 @@ import { isDue } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { StarterCard } from '@/components/StarterCard';
-import { untilTomorrow } from '@/data/dates';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { addDays } from '@/data/corpus';
+import { localISODate, untilTomorrow } from '@/data/dates';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 
 const DATE_FMT = new Intl.DateTimeFormat('en-US', {
@@ -42,7 +44,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const insets = useSafeAreaInsets();
-  const { profile, collectedWords, completions, onboarded, completionFor } = useApp();
+  const { profile, collectedWords, completions, streak, onboarded, completionFor } = useApp();
   // The corpus is finite, so "today's puzzle" holds at the newest published
   // one once the calendar runs past the end.
   const today = dailyId();
@@ -113,6 +115,16 @@ export default function HomeScreen() {
             </Text>
             <StarterCard />
           </>
+        )}
+
+        {/* Good news first: what would have been a lost streak wasn't. */}
+        {streak.saved.includes(addDays(localISODate(), -1)) && !streak.solvedToday && (
+          <View style={styles.savedBanner}>
+            <Ionicons name="shield-checkmark" size={20} color={colors.masteryNew} />
+            <Text style={styles.savedText}>
+              A streak saver covered yesterday. Your {streak.count}-day streak is safe.
+            </Text>
+          </View>
         )}
 
         {/* Stats row */}
@@ -408,6 +420,18 @@ function QuickAction({
 }
 
 const styles = StyleSheet.create({
+  savedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: 'rgba(96,165,250,0.4)',
+    backgroundColor: 'rgba(96,165,250,0.1)',
+  },
+  savedText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   pitch: {
     fontFamily: fonts.body,
     fontSize: 15,

@@ -134,7 +134,7 @@ function CellBase({
       onPress={() => onPress(row, col)}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: isSelected }}
+      aria-selected={isSelected}
     >
       <Animated.View
         style={[

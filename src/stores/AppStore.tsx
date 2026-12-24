@@ -19,7 +19,9 @@ import type {
 import { guestProfile } from '@/data/profile';
 import { applyReview, retentionNow } from '@/data/retention';
 import { dailyId } from '@/data/puzzles';
-import { currentStreak } from '@/data/streak';
+import { streakOf, type Streak } from '@/data/streak';
+import { planReminders } from '@/data/reminders';
+import { bookReminders } from '@/notifications';
 import { setHapticsEnabled } from '@/theme/haptics';
 
 const STORAGE_KEY = 'lexicon.appstate.v1';
@@ -37,6 +39,7 @@ interface PersistedState {
 
 interface AppStore extends PersistedState {
   hydrated: boolean;
+  streak: Streak;
   /** Personalise the profile. Never touches words or solve history: this is
    *  offered to people who have already been playing. */
   completeOnboarding: (
@@ -66,7 +69,7 @@ function defaultState(): PersistedState {
     submissions: [],
     completions: [],
     bank: [],
-    settings: { haptics: true, confirmWords: false, reminderHour: null },
+    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false },
     onboarded: false,
   };
 }
@@ -183,6 +186,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
   }, []);
 
+  // Also recomputed when `foregrounded` ticks: a new day changes the streak.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const streak = useMemo(() => streakOf(state.completions), [state.completions, foregrounded]);
+
+  // Rebooked on every open and solve, which is what lets them skip a day
+  // already done and run out when someone stops playing.
+  const { reminderHour } = state.settings;
+  useEffect(() => {
+    if (!hydrated) return;
+    bookReminders(reminderHour === null ? [] : planReminders(reminderHour, streak));
+  }, [hydrated, foregrounded, reminderHour, streak]);
+
   const completionFor = useCallback(
     (puzzleId: string) => state.completions.find((c) => c.puzzleId === puzzleId),
     [state.completions],
@@ -194,7 +209,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const now = Math.max(foregrounded, Date.now());
     return {
       ...state,
-      profile: { ...state.profile, streak: currentStreak(state.completions) },
+      profile: { ...state.profile, streak: streak.count },
+      streak,
       collectedWords: state.collectedWords.map((w) => ({
         ...w,
         retention: retentionNow(w, now),
@@ -210,7 +226,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addToBank,
       updateSettings,
     };
-  }, [state, hydrated, foregrounded, completeOnboarding, collectWord, reviewWord,
+  }, [state, streak, hydrated, foregrounded, completeOnboarding, collectWord, reviewWord,
       addSubmission, recordCompletion, completionFor, addToBank, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
