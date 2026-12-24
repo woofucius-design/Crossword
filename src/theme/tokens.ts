@@ -5,8 +5,8 @@ export const colors = {
   border: 'rgba(255,255,255,0.07)',
 
   text: '#FFFFFF',
-  textMuted: 'rgba(255,255,255,0.45)',
-  textDim: 'rgba(255,255,255,0.22)',
+  textMuted: 'rgba(255,255,255,0.62)',
+  textDim: 'rgba(255,255,255,0.45)',
 
   yellow: '#FFE566',
   yellowDark: '#F5A623',

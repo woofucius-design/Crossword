@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -18,6 +19,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button } from '@/components/Button';
 import { colors, maxContentWidth, radius, shadows } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -34,8 +36,10 @@ export interface RecapWord {
 
 interface CompletionSheetProps {
   visible: boolean;
+  title: string;
   puzzleNumber: number;
   durationSeconds: number;
+  hints: number;
   words: RecapWord[];
   streak: number;
   onReview: () => void;
@@ -64,8 +68,10 @@ function fmtDuration(total: number): string {
  */
 export function CompletionSheet({
   visible,
+  title,
   puzzleNumber,
   durationSeconds,
+  hints,
   words,
   streak,
   onReview,
@@ -73,6 +79,7 @@ export function CompletionSheet({
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
+  const [copied, setCopied] = useState(false);
   const reduceMotion = useReducedMotion();
   const mark = useSharedValue(reduceMotion ? 1 : 0);
 
@@ -107,10 +114,17 @@ export function CompletionSheet({
 
   const onShare = async () => {
     select();
+    const message = buildShareText({ title, puzzleNumber, durationSeconds, hints, words, streak });
     try {
-      await Share.share({
-        message: buildShareText({ puzzleNumber, durationSeconds, words, streak }),
-      });
+      // Desktop browsers mostly have no share sheet; the clipboard is what
+      // people expect there.
+      if (Platform.OS === 'web' && !navigator.share) {
+        await navigator.clipboard.writeText(message);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      } else {
+        await Share.share({ message });
+      }
     } catch {
       // Dismissing the share sheet rejects on some platforms; not an error.
     }
@@ -146,7 +160,10 @@ export function CompletionSheet({
               <Text style={styles.badgeMark}>◆</Text>
             </Animated.View>
             <Text style={styles.title}>Solved</Text>
-            <Text style={styles.subtitle}>Puzzle #{puzzleNumber}</Text>
+            <Text style={styles.subtitle}>
+              {title} #{puzzleNumber}
+              {hints === 0 ? ' · no hints' : ''}
+            </Text>
           </View>
 
           <View style={styles.statsRow}>
@@ -156,12 +173,13 @@ export function CompletionSheet({
           </View>
 
           <Pressable
-            style={styles.shareRow}
+            style={({ pressed }) => [styles.shareRow, pressed && { opacity: 0.8 }]}
             onPress={onShare}
             accessibilityRole="button"
             accessibilityLabel="Share your result"
           >
-            <Text style={styles.shareText}>Share result</Text>
+            <Ionicons name="share-outline" size={17} color={colors.yellow} />
+            <Text style={styles.shareText}>{copied ? 'Copied' : 'Share result'}</Text>
           </Pressable>
 
           {words.length > 0 && (
@@ -274,7 +292,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontFamily: fonts.body,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 2,
   },
@@ -296,25 +314,28 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 9.5,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.4,
     marginTop: 3,
   },
   shareRow: {
-    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     marginTop: 14,
-    paddingVertical: 7,
+    minHeight: 44,
     paddingHorizontal: 16,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255,229,102,0.35)',
     backgroundColor: colors.surface,
   },
   shareText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12,
-    color: colors.textMuted,
+    fontSize: 14,
+    color: colors.yellow,
   },
   recapHeader: {
     flexDirection: 'row',
@@ -325,13 +346,13 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.6,
   },
   newSummary: {
     fontFamily: fonts.bodyBold,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.mint,
   },
   wordCard: {
@@ -361,16 +382,16 @@ const styles = StyleSheet.create({
   },
   newChipText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 8,
+    fontSize: 11,
     color: colors.mint,
     letterSpacing: 0.5,
   },
   definition: {
     fontFamily: fonts.serifItalic,
-    fontSize: 13,
-    color: colors.textMuted,
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.75)',
     marginTop: 5,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   actions: {
     flexDirection: 'row',

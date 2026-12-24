@@ -1,6 +1,7 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
+  AppState,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,437 +10,368 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Grid, computeCellSize, type CellRenderState } from '@/components/crossword/Grid';
 import { Keyboard } from '@/components/crossword/Keyboard';
 import { ClueBar } from '@/components/crossword/ClueBar';
+import { HintSheet, type Hint } from '@/components/crossword/HintSheet';
 import { CollectionToast } from '@/components/crossword/CollectionToast';
 import { CompletionSheet, type RecapWord } from '@/components/crossword/CompletionSheet';
 import { colors, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
-import { getPuzzle, isWordComplete, wordAt, wordCells } from '@/data/puzzles';
+import { getPuzzle, puzzleTitle } from '@/data/puzzles';
+import { clearGame, loadGame, saveGame } from '@/data/savedGames';
+import { clueOrder, isFull, isWordCorrect, keyOf, wordCells } from '@/game/logic';
+import { activeWordOf, useGame } from '@/game/useGame';
+import { useClock } from '@/game/useClock';
+import { fmtClock } from '@/data/dates';
 import { useApp } from '@/stores/AppStore';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
-import type { PuzzleWord } from '@/types/models';
-
-type Direction = 'across' | 'down';
+import type { Puzzle, PuzzleWord, SavedGame } from '@/types/models';
 
 /** Cells stop growing past a comfortable thumb target. */
 const MAX_CELL = 44;
+/** From here up the clue list sits beside the grid instead of under it. */
+const WIDE = 860;
+
+/** A mouse and keyboard are attached, so the on-screen keys are just clutter. */
+const HAS_KEYBOARD =
+  Platform.OS === 'web' &&
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
 /**
  * How long to hold the finished grid before the summary slides up. Tied to
- * the word-ripple so the last word visibly finishes flashing first — the win
+ * the word-ripple so the last word visibly finishes flashing first: the win
  * should read as earned by the grid, not interrupted by a sheet.
  */
 const SUMMARY_DELAY = durations.wordRippleFlash + 400;
 
-function useTimer(running: boolean) {
-  const [seconds, setSeconds] = useState(0);
-  React.useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [running]);
-  return seconds;
-}
-
-function fmtTime(total: number): string {
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
-
+/** Loads any unfinished game before mounting the board, so play resumes
+ *  exactly where it stopped. */
 export default function PuzzleScreen() {
+  const { date } = useLocalSearchParams<{ date: string }>();
+  const { hydrated } = useApp();
+  const puzzle = useMemo(() => getPuzzle(date ?? ''), [date]);
+  const [loaded, setLoaded] = useState<{ date: string; game: SavedGame | null }>();
+
+  useEffect(() => {
+    let live = true;
+    void loadGame(puzzle.date).then((game) => {
+      if (live) setLoaded({ date: puzzle.date, game });
+    });
+    return () => {
+      live = false;
+    };
+  }, [puzzle.date]);
+
+  if (!hydrated || loaded?.date !== puzzle.date) {
+    return <ScreenBackground floatingWords={false}>{null}</ScreenBackground>;
+  }
+  return <Board key={puzzle.date} puzzle={puzzle} saved={loaded.game} />;
+}
+
+function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const { date } = useLocalSearchParams<{ date: string }>();
+  const { width, height } = useWindowDimensions();
   const { profile, collectWord, collectedWords, recordCompletion } = useApp();
 
-  const puzzle = useMemo(() => getPuzzle(date ?? ''), [date]);
-  const puzzleDate = date ?? puzzle.date;
+  const [game, dispatch] = useGame(puzzle, saved);
+  const { letters, cursor, wrong, revealed, hints, solved } = game;
+  const clock = useClock(saved?.seconds ?? 0, !solved);
 
+  const [fresh, setFresh] = useState<string[]>(saved?.fresh ?? []);
+  const [toastWord, setToastWord] = useState<PuzzleWord | null>(null);
+  const [showHints, setShowHints] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
+  const [reclued, setReclued] = useState<string[]>([]);
+
+  const active = activeWordOf(puzzle, cursor);
+  const correct = useMemo(
+    () => new Set(puzzle.words.filter((w) => isWordCorrect(w, letters)).map((w) => w.id)),
+    [puzzle, letters],
+  );
+  const progress = correct.size / puzzle.words.length;
+  const stuck = !solved && isFull(puzzle, letters);
+
+  // ── Layout ──────────────────────────────────────────────────
+  const wide = width >= WIDE;
+  const big = puzzle.size.cols > 11;
+  const gutter = big ? 4 : spacing.screen;
   const cellSize = Math.min(
-    computeCellSize(
-      Math.min(width, maxContentWidth) - spacing.screen * 2,
-      puzzle.size.cols,
-    ),
+    computeCellSize(Math.min(width, maxContentWidth) - gutter * 2, puzzle.size.cols),
+    // Beside the clues the grid can only be as tall as the window.
+    wide ? computeCellSize(height - (HAS_KEYBOARD ? 190 : 360), puzzle.size.rows) : MAX_CELL,
     MAX_CELL,
   );
 
-  // ── Game state ──────────────────────────────────────────────
-  const [letters, setLetters] = useState<Record<string, string>>(() => {
-    const init: Record<string, string> = {};
-    for (const [key, meta] of Object.entries(puzzle.cells)) {
-      if (meta.preFilled) init[key] = meta.preFilled;
-    }
-    return init;
-  });
-  const [selected, setSelected] = useState<{ row: number; col: number }>(() => {
-    const first = puzzle.words[0];
-    return { row: first.row, col: first.col };
-  });
-  const [direction, setDirection] = useState<Direction>('across');
-  const [completed, setCompleted] = useState<Set<string>>(new Set());
-  const [collectedIds, setCollectedIds] = useState<Set<string>>(new Set());
-  const [toastWord, setToastWord] = useState<PuzzleWord | null>(null);
-  const [solved, setSolved] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
-  /** Answers that this solve actually added to the collection, as opposed to
-   *  ones the student already owned — drives the NEW chips in the recap. */
-  const [newlyCollected, setNewlyCollected] = useState<Set<string>>(new Set());
+  // Keep the cursor's row on screen: on small phones the bottom of a big
+  // grid sits behind the keyboard.
+  const scroller = useRef<ScrollView>(null);
+  const view = useRef({ top: 0, height: 0, grid: 0 });
+  useEffect(() => {
+    const { top, height: visible, grid: gridTop } = view.current;
+    if (!visible) return;
+    const rowTop = gridTop + cursor.row * (cellSize + 2);
+    const rowBottom = rowTop + cellSize * 1.5;
+    if (rowTop < top) scroller.current?.scrollTo({ y: Math.max(0, rowTop - cellSize) });
+    else if (rowBottom > top + visible) scroller.current?.scrollTo({ y: rowBottom - visible });
+  }, [cursor.row, cellSize]);
 
-  const finishHandled = useRef(false);
-  const popKeys = useRef<Record<string, number>>({});
-  const [popVersion, setPopVersion] = useState(0);
-  const ripples = useRef<Record<string, { key: number; delay: number; vocab: boolean }>>({});
-  const [rippleVersion, setRippleVersion] = useState(0);
+  // ── Newly finished words ────────────────────────────────────
+  const [ripples, setRipples] = useState<
+    Record<string, { key: number; delay: number; vocab: boolean }>
+  >({});
+  const seen = useRef(correct);
+  useEffect(() => {
+    const done = puzzle.words.filter((w) => correct.has(w.id) && !seen.current.has(w.id));
+    seen.current = correct;
+    if (done.length === 0) return;
 
-  // Stops the moment the grid is finished, so the summary reports solve time
-  // rather than however long the sheet stayed open.
-  const timer = useTimer(!solved);
-
-  const isBlack = (r: number, c: number) => puzzle.solution[r][c] === '#';
-
-  const activeWord = useMemo(
-    () => wordAt(puzzle, selected.row, selected.col, direction) ??
-      wordAt(puzzle, selected.row, selected.col, direction === 'across' ? 'down' : 'across'),
-    [puzzle, selected, direction],
-  );
-
-  const highlightSet = useMemo(() => {
-    const set = new Set<string>();
-    if (activeWord) {
-      for (const c of wordCells(activeWord)) set.add(`${c.row},${c.col}`);
-    }
-    return set;
-  }, [activeWord]);
-
-  // ── Cell render states ──────────────────────────────────────
-  const cellStates = useMemo(() => {
-    const states: Record<string, CellRenderState> = {};
-    for (let r = 0; r < puzzle.size.rows; r++) {
-      for (let c = 0; c < puzzle.size.cols; c++) {
-        const key = `${r},${c}`;
-        const ripple = ripples.current[key];
-        states[key] = {
-          letter: letters[key] ?? '',
-          isBlack: isBlack(r, c),
-          isSelected: selected.row === r && selected.col === c,
-          isWordHighlight: highlightSet.has(key),
-          number: puzzle.cells[key]?.number,
-          popKey: popKeys.current[key] ?? 0,
-          rippleKey: ripple?.key ?? 0,
-          rippleDelay: ripple?.delay ?? 0,
-          rippleVocab: ripple?.vocab ?? false,
-        };
-      }
-    }
-    return states;
-    // popVersion / rippleVersion intentionally included to refresh ref-backed values
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [puzzle, letters, selected, highlightSet, popVersion, rippleVersion]);
-
-  // ── Interaction ─────────────────────────────────────────────
-  const onCellPress = useCallback(
-    (row: number, col: number) => {
-      if (isBlack(row, col)) return;
-      if (selected.row === row && selected.col === col) {
-        setDirection((d) => (d === 'across' ? 'down' : 'across'));
-      } else {
-        setSelected({ row, col });
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selected],
-  );
-
-  const toggleDirection = useCallback(
-    () => setDirection((d) => (d === 'across' ? 'down' : 'across')),
-    [],
-  );
-
-  const checkCompletions = useCallback(
-    (nextLetters: Record<string, string>) => {
-      const newlyDone: PuzzleWord[] = [];
-      for (const w of puzzle.words) {
-        if (completed.has(w.id)) continue;
-        if (isWordComplete(w, nextLetters)) newlyDone.push(w);
-      }
-      if (newlyDone.length === 0) return;
-
-      setCompleted((prev) => {
-        const next = new Set(prev);
-        for (const w of newlyDone) next.add(w.id);
-        return next;
-      });
-
-      for (const w of newlyDone) {
-        const cells = wordCells(w);
-        cells.forEach((cell, i) => {
-          ripples.current[`${cell.row},${cell.col}`] = {
-            key: Date.now() + i,
+    const stamp = Date.now();
+    setRipples((prev) => {
+      const next = { ...prev };
+      for (const w of done) {
+        wordCells(w).forEach((c, i) => {
+          next[keyOf(c)] = {
+            key: stamp,
             delay: i * durations.wordRipplePerCell,
             vocab: w.isSATVocab,
           };
         });
       }
-      setRippleVersion((v) => v + 1);
-
-      const finishes = puzzle.words.every((w) => isWordComplete(w, nextLetters));
-
-      const vocabDone = newlyDone.filter(
-        (w) => w.isSATVocab && !collectedIds.has(w.id),
-      );
-      if (vocabDone.length > 0) {
-        setCollectedIds((prev) => {
-          const next = new Set(prev);
-          for (const w of vocabDone) next.add(w.id);
-          return next;
-        });
-        // Check ownership BEFORE collecting: collectWord assigns its return
-        // value inside a setState updater, which React defers, so the value
-        // it hands back here is still null.
-        const fresh = vocabDone.filter(
-          (w) => !collectedWords.some((c) => c.word === w.answer),
-        );
-        for (const w of vocabDone) collectWord(w, puzzleDate);
-        if (fresh.length > 0) {
-          setNewlyCollected((prev) => {
-            const next = new Set(prev);
-            for (const w of fresh) next.add(w.answer);
-            return next;
-          });
-        }
-      }
-      // The toast can only show one; the summary lists them all anyway.
-      const vocab = vocabDone[0];
-
-      // Exactly once: checkCompletions runs inside a setLetters updater, and
-      // React may invoke an updater more than once for the same change.
-      const firstFinish = finishes && !finishHandled.current;
-
-      // One cue per event: stacking these reads as a single muddy buzz. A
-      // repeat invocation must stay silent rather than fall through to a
-      // different cue.
-      if (finishes) {
-        if (firstFinish) puzzleSolved();
-      } else if (vocab) {
-        vocabCollected();
-      } else {
-        wordSolved();
-      }
-
-      if (firstFinish) {
-        finishHandled.current = true;
-        setSolved(true);
-        // The toast is suppressed here even for a vocab word: the summary
-        // lists it anyway, and a toast sliding up under a modal is a mess.
-        // The delay lets the final word-ripple finish, so the win reads as
-        // earned by the grid rather than interrupted by a sheet.
-        setTimeout(() => setShowSummary(true), SUMMARY_DELAY);
-      } else if (!finishes && vocab) {
-        setTimeout(() => setToastWord(vocab), 350);
-      }
-    },
-    [puzzle, completed, collectedIds, collectWord, collectedWords],
-  );
-
-  const advance = useCallback(
-    (back: boolean) => {
-      if (!activeWord) return;
-      const cells = wordCells(activeWord);
-      const idx = cells.findIndex(
-        (c) => c.row === selected.row && c.col === selected.col,
-      );
-      const nextIdx = back ? idx - 1 : idx + 1;
-      if (nextIdx >= 0 && nextIdx < cells.length) {
-        setSelected({ row: cells[nextIdx].row, col: cells[nextIdx].col });
-      }
-    },
-    [activeWord, selected],
-  );
-
-  const onKey = useCallback(
-    (letter: string) => {
-      if (solved) return;
-      const key = `${selected.row},${selected.col}`;
-      if (isBlack(selected.row, selected.col)) return;
-      popKeys.current[key] = (popKeys.current[key] ?? 0) + 1;
-      setPopVersion((v) => v + 1);
-      setLetters((prev) => {
-        const next = { ...prev, [key]: letter };
-        checkCompletions(next);
-        return next;
-      });
-      advance(false);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selected, advance, checkCompletions, solved],
-  );
-
-  const onDelete = useCallback(() => {
-    if (solved) return;
-    const key = `${selected.row},${selected.col}`;
-    // Both halves read one snapshot, so a backspace either erases or moves
-    // the cursor and never does both. The delete itself still goes through a
-    // functional updater so it can't clobber an uncommitted keystroke.
-    const hadLetter = !!letters[key];
-    if (hadLetter) {
-      setLetters((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-    } else {
-      advance(true);
-    }
-  }, [selected, letters, advance, solved]);
-
-  // Clearing a cell un-finishes every word running through it. `completed`
-  // only ever grew before, so the progress bar over-reported and a stale
-  // entry could survive into the finish check. Reconciling against the
-  // committed letters keeps the two in step without a nested setState.
-  React.useEffect(() => {
-    setCompleted((done) => {
-      if (done.size === 0) return done;
-      const kept = new Set(
-        [...done].filter((id) => {
-          const w = puzzle.words.find((x) => x.id === id);
-          return w ? isWordComplete(w, letters) : false;
-        }),
-      );
-      return kept.size === done.size ? done : kept;
+      return next;
     });
-  }, [letters, puzzle]);
 
-  const progress = completed.size / puzzle.words.length;
+    const added = done.filter(
+      (w) => w.isSATVocab && !collectedWords.some((c) => c.word === w.answer),
+    );
+    for (const w of added) collectWord(w, puzzle.date);
+    if (added.length > 0) setFresh((f) => [...f, ...added.map((w) => w.answer)]);
 
-  const across = puzzle.words
-    .filter((w) => w.direction === 'across')
-    .sort((a, b) => a.number - b.number);
-  const down = puzzle.words
-    .filter((w) => w.direction === 'down')
-    .sort((a, b) => a.number - b.number);
+    // One cue per event: stacked, these read as a single muddy buzz.
+    if (solved) puzzleSolved();
+    else if (added.length > 0) {
+      vocabCollected();
+      setToastWord(added[0]);
+    } else wordSolved();
+    // Reacts to words becoming correct; everything else is read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [correct]);
 
-  const selectWord = (w: PuzzleWord) => {
-    setDirection(w.direction);
-    setSelected({ row: w.row, col: w.col });
-  };
+  // ── Saving ──────────────────────────────────────────────────
+  const save = useCallback(() => {
+    if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.date);
+    saveGame(puzzle.date, { letters, seconds: clock.current, hints, revealed, fresh });
+  }, [solved, letters, hints, revealed, fresh, puzzle.date, clock]);
+  useEffect(save, [save]);
 
-  // Solving progress lives only in component state, so leaving the screen
-  // discards it. Confirm first — on Android an accidental back-swipe would
-  // otherwise wipe a half-solved grid with no warning.
-  const hasProgress = useMemo(
-    () =>
-      !solved &&
-      Object.entries(letters).some(
-        ([key, value]) => value && !puzzle.cells[key]?.preFilled,
-      ),
-    [letters, puzzle, solved],
-  );
-
-  // Recap source: the generator's featured set when present, otherwise every
-  // SAT entry in the grid — the bundled sample puzzle has no featured array.
-  const recapWords = useMemo<RecapWord[]>(() => {
-    const seen = new Set<string>();
-    const rows: RecapWord[] = [];
-    const push = (word: string, definition: string) => {
-      if (!word || seen.has(word)) return;
-      seen.add(word);
-      rows.push({ word, definition, isNew: newlyCollected.has(word) });
+  // Leaving mid-thought still has to bank the seconds since the last letter.
+  const latestSave = useRef(save);
+  latestSave.current = save;
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') latestSave.current();
+    });
+    return () => {
+      sub.remove();
+      latestSave.current();
     };
-    if (puzzle.featured?.length) {
-      for (const f of puzzle.featured) push(f.word, f.definition || f.clue);
-    } else {
-      for (const w of puzzle.words) {
-        if (w.isSATVocab) push(w.answer, w.definition || w.clue);
-      }
-    }
-    return rows;
-  }, [puzzle, newlyCollected]);
+  }, []);
 
-  // Recorded as soon as the grid is finished rather than when the sheet is
-  // dismissed, so a solve survives the app being killed on the summary.
-  const recorded = useRef(false);
-  React.useEffect(() => {
-    if (!solved || recorded.current) return;
-    recorded.current = true;
+  // ── Finish ──────────────────────────────────────────────────
+  const freshNow = useRef(fresh);
+  freshNow.current = fresh;
+  useEffect(() => {
+    if (!solved) return;
+    setToastWord(null);
+    // Recorded now rather than when the sheet closes, so a solve survives
+    // the app being killed on the summary.
     recordCompletion({
-      puzzleDate,
+      puzzleDate: puzzle.date,
       puzzleNumber: puzzle.number,
-      durationSeconds: timer,
-      wordsCollected: newlyCollected.size,
+      durationSeconds: clock.current,
+      wordsCollected: freshNow.current.length,
+      hints,
       completedAt: new Date().toISOString(),
     });
-    // timer/newlyCollected are read once at the moment of solving
+    const id = setTimeout(() => setShowSummary(true), SUMMARY_DELAY);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved]);
 
-  const goReview = useCallback(() => {
-    setShowSummary(false);
-    // replace, not push: the finished puzzle shouldn't sit under the review tab.
-    router.replace({
-      pathname: '/(tabs)/review',
-      params: { focus: recapWords.map((w) => w.word).join(',') },
-    });
-  }, [router, recapWords]);
+  // Theme words first: they are what the puzzle was built around.
+  const recapWords = useMemo<RecapWord[]>(
+    () =>
+      puzzle.words
+        .filter((w) => w.isSATVocab)
+        .sort((a, b) => Number(!!b.isMarquee) - Number(!!a.isMarquee))
+        .map((w) => ({
+          word: w.answer,
+          definition: w.definition || w.clue,
+          isNew: fresh.includes(w.answer),
+        })),
+    [puzzle, fresh],
+  );
+
+  // ── Input ───────────────────────────────────────────────────
+  const onCellPress = useCallback(
+    (row: number, col: number) => dispatch({ type: 'tap', pos: { row, col } }),
+    [dispatch],
+  );
+  const onSelectWord = useCallback(
+    (word: PuzzleWord) => dispatch({ type: 'select', word }),
+    [dispatch],
+  );
+  const dismissToast = useCallback(() => setToastWord(null), []);
+
+  const onHint = (hint: Hint) => {
+    setShowHints(false);
+    if (hint === 'reclue') setReclued((r) => [...r, active.id]);
+    else if (hint === 'check') dispatch({ type: 'check' });
+    else dispatch({ type: 'reveal', scope: hint });
+  };
+
+  const sheetOpen = showHints || showSummary;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || sheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const arrows: Record<string, [number, number]> = {
+        ArrowUp: [-1, 0],
+        ArrowDown: [1, 0],
+        ArrowLeft: [0, -1],
+        ArrowRight: [0, 1],
+      };
+      if (/^[a-z]$/i.test(e.key)) dispatch({ type: 'type', letter: e.key.toUpperCase() });
+      else if (e.key === 'Backspace') dispatch({ type: 'erase' });
+      else if (e.key === ' ') dispatch({ type: 'turn' });
+      else if (e.key === 'Tab') dispatch({ type: 'step', by: e.shiftKey ? -1 : 1 });
+      else if (arrows[e.key]) {
+        const [dRow, dCol] = arrows[e.key];
+        dispatch({ type: 'move', dRow, dCol });
+      } else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dispatch, sheetOpen]);
 
   const leave = useCallback(() => {
-    if (!hasProgress) {
-      router.back();
-      return;
-    }
-    Alert.alert(
-      'Leave this puzzle?',
-      'Your progress on this grid will be lost.',
-      [
-        { text: 'Keep solving', style: 'cancel' },
-        { text: 'Leave', style: 'destructive', onPress: () => router.back() },
-      ],
-    );
-  }, [hasProgress, router]);
+    // Opened from a link there is nothing to go back to.
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/home');
+  }, [router]);
 
-  const onAndroidBack = useCallback(() => {
-    // The summary is a Modal and handles its own back via onRequestClose.
-    if (showSummary) return false;
-    // The collection toast is a plain absolute View, not a Modal, so it
-    // has to be dismissed here before back may leave the screen.
-    if (toastWord) {
-      setToastWord(null);
+  useAndroidBack(
+    useCallback(() => {
+      // The sheets are Modals and handle back themselves.
+      leave();
       return true;
-    }
-    leave();
-    return true;
-  }, [showSummary, toastWord, leave]);
+    }, [leave]),
+  );
 
-  useAndroidBack(onAndroidBack);
+  // ── Render ──────────────────────────────────────────────────
+  const cellStates = useMemo(() => {
+    const inWord = new Set(wordCells(active).map(keyOf));
+    const states: Record<string, CellRenderState> = {};
+    puzzle.solution.forEach((line, r) =>
+      line.forEach((ch, c) => {
+        const key = `${r},${c}`;
+        states[key] = {
+          letter: letters[key] ?? '',
+          isBlack: ch === '#',
+          isSelected: cursor.row === r && cursor.col === c,
+          isWordHighlight: inWord.has(key),
+          isWrong: wrong.includes(key),
+          isRevealed: revealed.includes(key),
+          number: puzzle.cells[key]?.number,
+          popKey: game.pops[key] ?? 0,
+          rippleKey: ripples[key]?.key ?? 0,
+          rippleDelay: ripples[key]?.delay ?? 0,
+          rippleVocab: ripples[key]?.vocab ?? false,
+        };
+      }),
+    );
+    return states;
+  }, [puzzle, letters, cursor, active, wrong, revealed, game.pops, ripples]);
+
+  const order = useMemo(() => clueOrder(puzzle), [puzzle]);
+  const clueLists = (
+    <View style={styles.clueColumns}>
+      {(['across', 'down'] as const).map((d) => (
+        <ClueColumn
+          key={d}
+          title={d.toUpperCase()}
+          words={order.filter((w) => w.direction === d)}
+          activeId={active.id}
+          correct={correct}
+          onSelect={onSelectWord}
+        />
+      ))}
+    </View>
+  );
+
+  const clueBar = (
+    <ClueBar
+      word={active}
+      extraClue={reclued.includes(active.id) ? active.altClue : undefined}
+      onTurn={() => dispatch({ type: 'turn' })}
+      onStep={(by) => dispatch({ type: 'step', by })}
+    />
+  );
+
+  const grid = (
+    <Grid
+      rows={puzzle.size.rows}
+      cols={puzzle.size.cols}
+      cellSize={cellSize}
+      states={cellStates}
+      onCellPress={onCellPress}
+    />
+  );
+
+  const status = stuck ? (
+    <Pressable
+      style={styles.stuck}
+      onPress={() => dispatch({ type: 'check' })}
+      accessibilityRole="button"
+    >
+      <Text style={styles.stuckText}>
+        {wrong.length > 0
+          ? `${wrong.length} ${wrong.length === 1 ? 'letter needs' : 'letters need'} another look.`
+          : "So close. The grid is full, but something's off."}
+      </Text>
+      {wrong.length === 0 && <Text style={styles.stuckCta}>Check it</Text>}
+    </Pressable>
+  ) : null;
 
   return (
-    <ScreenBackground floatingWords={false}>
+    <ScreenBackground floatingWords={false} maxWidth={wide ? 1120 : undefined}>
       <View style={{ flex: 1, paddingTop: insets.top + 4 }}>
-        {/* Header */}
         <View style={styles.header}>
           <Pressable
             onPress={leave}
             hitSlop={12}
-            style={styles.back}
+            style={styles.iconButton}
             accessibilityRole="button"
             accessibilityLabel="Back"
           >
-            <Text style={styles.backText}>←</Text>
+            <Ionicons name="arrow-back" size={22} color={colors.text} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle}>Daily Mini #{puzzle.number}</Text>
-            <Text style={styles.headerDate}>SAT Vocabulary · {puzzleDate}</Text>
-          </View>
-          <View style={styles.streakChip}>
-            <Text style={styles.streakText}>🔥 {profile?.streak ?? 0}</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {puzzleTitle(puzzle)} #{puzzle.number}
+            </Text>
+            <Text style={styles.headerDate}>
+              {correct.size} of {puzzle.words.length} words
+            </Text>
           </View>
           {solved ? (
             <Pressable
@@ -449,85 +381,96 @@ export default function PuzzleScreen() {
               accessibilityLabel="Show puzzle summary"
               hitSlop={8}
             >
-              <Text style={styles.solvedText}>✓ {fmtTime(timer)}</Text>
+              <Text style={styles.solvedText}>✓ {fmtClock(clock.current)}</Text>
             </Pressable>
           ) : (
-            <View style={styles.timerChip}>
-              <Text style={styles.timerText}>{fmtTime(timer)}</Text>
-            </View>
+            <>
+              <ClockChip clock={clock} />
+              <Pressable
+                onPress={() => setShowHints(true)}
+                hitSlop={8}
+                style={styles.iconButton}
+                accessibilityRole="button"
+                accessibilityLabel="Hints"
+              >
+                <Ionicons name="bulb-outline" size={22} color={colors.yellow} />
+              </Pressable>
+            </>
           )}
         </View>
 
-        {/* Progress bar */}
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
         </View>
 
-        <View style={styles.clueBarPinned}>
-          <ClueBar word={activeWord} onToggleDirection={toggleDirection} />
-        </View>
-
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: spacing.screen, paddingBottom: 12 }}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.progressLabelRow}>
-            <Text style={styles.progressLabel}>
-              {completed.size}/{puzzle.words.length} WORDS
-            </Text>
-            <Text style={[styles.progressLabel, { color: colors.mint }]}>
-              {Math.round(progress * 100)}%
-            </Text>
+        {wide ? (
+          <View style={styles.wideRow}>
+            <View style={{ gap: 12 }}>
+              {clueBar}
+              {status}
+              {grid}
+            </View>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
+              {clueLists}
+            </ScrollView>
           </View>
-
-          <Grid
-            rows={puzzle.size.rows}
-            cols={puzzle.size.cols}
-            cellSize={cellSize}
-            states={cellStates}
-            onCellPress={onCellPress}
-          />
-
-          <View style={{ height: 10 }} />
-
-          {/* Compact clue list */}
-          <View style={styles.clueColumns}>
-            <ClueColumn
-              title="ACROSS"
-              words={across}
-              activeId={activeWord?.id}
-              completed={completed}
-              onSelect={selectWord}
-            />
-            <ClueColumn
-              title="DOWN"
-              words={down}
-              activeId={activeWord?.id}
-              completed={completed}
-              onSelect={selectWord}
-            />
-          </View>
-        </ScrollView>
-
-        {/* Keyboard */}
-        <View style={[styles.keyboardWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-          <Keyboard onKey={onKey} onDelete={onDelete} />
-        </View>
-
-        {toastWord && (
-          <CollectionToast word={toastWord} onDismiss={() => setToastWord(null)} />
+        ) : (
+          <>
+            <View style={styles.clueBarPinned}>{clueBar}</View>
+            <ScrollView
+              ref={scroller}
+              onLayout={(e) => (view.current.height = e.nativeEvent.layout.height)}
+              onScroll={(e) => (view.current.top = e.nativeEvent.contentOffset.y)}
+              scrollEventThrottle={32}
+              contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: 16 }}
+              showsVerticalScrollIndicator={false}
+            >
+              {status}
+              <View onLayout={(e) => (view.current.grid = e.nativeEvent.layout.y)}>{grid}</View>
+              <View style={{ paddingHorizontal: big ? 10 : 0 }}>{clueLists}</View>
+            </ScrollView>
+          </>
         )}
+
+        {!HAS_KEYBOARD && !solved && (
+          <View style={[styles.keyboardWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+            <Keyboard
+              onKey={(letter) => dispatch({ type: 'type', letter })}
+              onDelete={() => dispatch({ type: 'erase' })}
+            />
+          </View>
+        )}
+
+        {toastWord && !sheetOpen && (
+          <CollectionToast key={toastWord.id} word={toastWord} onDismiss={dismissToast} />
+        )}
+
+        <HintSheet
+          visible={showHints}
+          canReclue={!!active.altClue && !reclued.includes(active.id)}
+          onPick={onHint}
+          onClose={() => setShowHints(false)}
+        />
 
         <CompletionSheet
           visible={showSummary}
+          title={puzzleTitle(puzzle)}
           puzzleNumber={puzzle.number}
-          durationSeconds={timer}
+          durationSeconds={clock.current}
+          hints={hints}
           words={recapWords}
-          streak={profile?.streak ?? 0}
-          onReview={goReview}
+          streak={profile.streak}
+          onReview={() => {
+            setShowSummary(false);
+            // replace, not push: the finished puzzle shouldn't sit under Review.
+            router.replace({
+              pathname: '/(tabs)/review',
+              params: { focus: recapWords.map((w) => w.word).join(',') },
+            });
+          }}
           onDone={() => {
             setShowSummary(false);
-            router.back();
+            leave();
           }}
           onDismiss={() => setShowSummary(false)}
         />
@@ -536,31 +479,40 @@ export default function PuzzleScreen() {
   );
 }
 
-function ClueColumn({
+/** Ticks on its own so the seconds never re-render the grid. */
+function ClockChip({ clock }: { clock: React.MutableRefObject<number> }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 500);
+    return () => clearInterval(id);
+  }, []);
+  return <Text style={styles.clock}>{fmtClock(clock.current)}</Text>;
+}
+
+const ClueColumn = React.memo(function ClueColumn({
   title,
   words,
   activeId,
-  completed,
+  correct,
   onSelect,
 }: {
   title: string;
   words: PuzzleWord[];
-  activeId?: string;
-  completed: Set<string>;
+  activeId: string;
+  correct: Set<string>;
   onSelect: (w: PuzzleWord) => void;
 }) {
   return (
     <View style={{ flex: 1 }}>
       <Text style={styles.clueColTitle}>{title}</Text>
       {words.map((w) => {
-        const active = w.id === activeId;
-        const done = completed.has(w.id);
+        const isActive = w.id === activeId;
         return (
           <Pressable
             key={w.id}
             onPress={() => onSelect(w)}
             android_ripple={rippleLight()}
-            style={[styles.clueRow, active && styles.clueRowActive]}
+            style={[styles.clueRow, isActive && styles.clueRowActive]}
           >
             <Text style={[styles.clueNum, w.isSATVocab && { color: colors.yellow }]}>
               {w.number}
@@ -568,10 +520,9 @@ function ClueColumn({
             <Text
               style={[
                 styles.clueText,
-                done && styles.clueTextDone,
-                active && { color: colors.text },
+                isActive && { color: colors.text },
+                correct.has(w.id) && styles.clueTextDone,
               ]}
-              numberOfLines={2}
             >
               {w.clue}
             </Text>
@@ -580,7 +531,7 @@ function ClueColumn({
       })}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   header: {
@@ -590,62 +541,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screen,
     paddingBottom: 8,
   },
-  back: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backText: { fontSize: 22, color: colors.text },
-  headerTitle: {
-    fontFamily: fonts.display,
+  iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontFamily: fonts.display, fontSize: 16, color: colors.text },
+  headerDate: { fontFamily: fonts.body, fontSize: 12.5, color: 'rgba(255,255,255,0.6)' },
+  clock: {
+    fontFamily: fonts.displayMedium,
     fontSize: 15,
     color: colors.text,
-  },
-  headerDate: {
-    fontFamily: fonts.body,
-    fontSize: 10,
-    color: colors.textMuted,
-    marginTop: 1,
-  },
-  streakChip: {
-    backgroundColor: 'rgba(255,107,53,0.16)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-  },
-  streakText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.orange,
+    minWidth: 44,
+    textAlign: 'right',
   },
   solvedChip: {
     backgroundColor: 'rgba(52,211,153,0.16)',
     borderWidth: 1,
     borderColor: 'rgba(52,211,153,0.4)',
     borderRadius: radius.pill,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    marginLeft: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
-  solvedText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.mint,
-  },
-  timerChip: {
-    backgroundColor: colors.card,
-    borderRadius: radius.pill,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  timerText: {
-    fontFamily: fonts.displayMedium,
-    fontSize: 11,
-    color: colors.text,
-  },
+  solvedText: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.mint },
   progressTrack: {
     height: 3,
     backgroundColor: 'rgba(255,255,255,0.06)',
@@ -654,67 +568,64 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 8,
   },
-  progressFill: {
-    height: 3,
-    backgroundColor: colors.mint,
-  },
-  progressLabelRow: {
+  progressFill: { height: 3, backgroundColor: colors.mint },
+  stuck: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: 'rgba(255,107,53,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,107,53,0.4)',
+    borderRadius: radius.card,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     marginBottom: 8,
   },
-  progressLabel: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 9.5,
-    color: colors.textMuted,
-    letterSpacing: 0.8,
-  },
-  clueColumns: {
+  stuckText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.text },
+  stuckCta: { fontFamily: fonts.bodyExtra, fontSize: 13.5, color: colors.yellow },
+  wideRow: {
+    flex: 1,
     flexDirection: 'row',
-    gap: 14,
-    marginTop: 14,
+    gap: 28,
+    paddingHorizontal: spacing.screen,
+    paddingTop: 6,
   },
+  clueColumns: { flexDirection: 'row', gap: 14, marginTop: 14 },
   clueColTitle: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9.5,
+    fontSize: 12.5,
     color: colors.yellow,
     letterSpacing: 0.9,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   clueRow: {
     flexDirection: 'row',
     gap: 7,
-    paddingVertical: 6,
+    paddingVertical: 7,
     paddingHorizontal: 6,
     borderRadius: 8,
   },
-  clueRowActive: {
-    backgroundColor: colors.surface,
-  },
+  clueRowActive: { backgroundColor: colors.surface },
   clueNum: {
     fontFamily: fonts.display,
-    fontSize: 11,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.textMuted,
-    width: 16,
+    minWidth: 18,
   },
   clueText: {
     flex: 1,
     fontFamily: fonts.body,
-    fontSize: 11,
-    color: colors.textMuted,
-    lineHeight: 15,
+    fontSize: 13.5,
+    lineHeight: 18,
+    color: 'rgba(255,255,255,0.72)',
   },
-  clueTextDone: {
-    textDecorationLine: 'line-through',
-    color: colors.textDim,
-  },
-  clueBarPinned: {
-    paddingHorizontal: spacing.screen,
-    paddingBottom: 8,
-  },
+  clueTextDone: { textDecorationLine: 'line-through', color: 'rgba(255,255,255,0.35)' },
+  clueBarPinned: { paddingHorizontal: spacing.screen, paddingBottom: 8 },
   keyboardWrap: {
     paddingTop: 8,
-    paddingHorizontal: spacing.screen,
+    paddingHorizontal: 6,
     backgroundColor: 'rgba(13,27,42,0.94)',
     borderTopWidth: 1,
     borderTopColor: colors.border,

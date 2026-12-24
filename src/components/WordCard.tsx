@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
-import { daysSince, isSlipping } from '@/data/retention';
+import { isDue } from '@/data/retention';
 
 interface WordCardProps {
   word: CollectedWord;
@@ -20,8 +20,7 @@ const TIER_LABEL: Record<CollectedWord['mastery'], string> = {
 
 export function WordCard({ word, onPress }: WordCardProps) {
   const tint = masteryColor[word.mastery];
-  const slipping = isSlipping(word);
-  const isNew = word.mastery === 'new' && daysSince(word.collectedAt) <= 1;
+  const slipping = isDue(word);
   const accent = slipping ? colors.red : tint;
 
   return (
@@ -47,11 +46,6 @@ export function WordCard({ word, onPress }: WordCardProps) {
             {TIER_LABEL[word.mastery]}
           </Text>
         </View>
-        {isNew && (
-          <View style={styles.newBadge}>
-            <Text style={styles.newText}>NEW</Text>
-          </View>
-        )}
       </View>
 
       <Text style={[styles.word, { color: slipping ? colors.redLight : colors.text }]}>
@@ -110,19 +104,7 @@ const styles = StyleSheet.create({
   },
   tierText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 7.5,
-    letterSpacing: 0.5,
-  },
-  newBadge: {
-    backgroundColor: colors.yellow,
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-  },
-  newText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 7.5,
-    color: '#3A2A00',
+    fontSize: 11,
     letterSpacing: 0.5,
   },
   word: {
@@ -133,7 +115,7 @@ const styles = StyleSheet.create({
   },
   definition: {
     fontFamily: fonts.serif,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 3,
     lineHeight: 15,
@@ -158,6 +140,6 @@ const styles = StyleSheet.create({
   },
   retentionPct: {
     fontFamily: fonts.display,
-    fontSize: 10,
+    fontSize: 11,
   },
 });

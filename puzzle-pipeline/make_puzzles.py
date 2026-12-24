@@ -1,0 +1,126 @@
+"""
+Generates daily puzzles from editor-approved words only.
+
+  python3 make_puzzles.py --size 11 --count 100 --seed 1 --out FILE.jsonl
+
+What makes a grid acceptable:
+  - its own layout, built by nyt_grid: 180-degree symmetry, black squares at
+    most about a sixth of the grid, no clumps over 3
+  - SAT words in symmetric pairs of the longest slots
+  - every answer curated (data/curated) and none rated X
+  - few weak (W) entries, and no two answers from the same root
+
+The filling is done by fill.cpp, compiled on first use. Each output line is
+{"g": grid, "f": theme words, "sat": n, "weak": n, "n": n};
+publish_puzzles.py picks from these and schedules them.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+from curate import load_curated, sat_set
+from morphology import _stem
+from nyt_grid import make_nyt_grid
+
+HERE = Path(__file__).parent
+
+SPEC = {
+    11: dict(blacks=(18, 20), min_len=7, theme=(2, 4), weak=2),
+    15: dict(blacks=(38, 42), min_len=7, theme=(4, 6), weak=6),
+}
+
+
+def solver() -> str:
+    exe, src = HERE / "fill", HERE / "fill.cpp"
+    if not exe.exists() or exe.stat().st_mtime < src.stat().st_mtime:
+        tmp = exe.with_suffix(f".{random.getrandbits(32)}")
+        subprocess.run(["g++", "-O3", "-march=native", "-std=c++17", "-o", tmp, src], check=True)
+        tmp.replace(exe)
+    return str(exe)
+
+
+def answers(g: str, n: int) -> list[str]:
+    rows = [g[i * n:(i + 1) * n] for i in range(n)]
+    cols = ["".join(r[c] for r in rows) for c in range(n)]
+    return [w for line in rows + cols for w in line.split("#") if w]
+
+
+def openness(grid: list[list[str]]) -> int:
+    """All-white 3x3 windows: how much of the grid is wide open, which is
+    what decides whether a small, clean word list can fill it."""
+    n = len(grid)
+    return sum(
+        all(grid[r + i][c + j] != "#" for i in range(3) for j in range(3))
+        for r in range(n - 2) for c in range(n - 2))
+
+
+def pick_grid(size: int, blacks: tuple[int, int], rng: random.Random, of: int):
+    grids = (make_nyt_grid(size, rng, rng.randint(*blacks)) for _ in range(of))
+    return min((g for g in grids if g), key=openness, default=None)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--size", type=int, choices=SPEC, default=11)
+    ap.add_argument("--count", type=int, default=10)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--node-limit", type=int, default=3000)
+    ap.add_argument("--sat-bonus", type=float, default=3.0,
+                    help="how strongly fill prefers SAT words")
+    ap.add_argument("--restarts", type=int, default=6)
+    ap.add_argument("--grids", type=int, default=6, help="layouts to choose each grid from")
+    ap.add_argument("--minutes", type=float, default=30)
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    spec = SPEC[a.size]
+    rng = random.Random(a.seed)
+
+    sat = sat_set()
+    kind: dict[str, int] = {}
+    roots: dict[str, int] = {}
+    with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tf:
+        for w, r in load_curated().items():
+            if r["rating"] == "X" or len(w) > a.size:
+                continue
+            kind[w] = 2 if r["rating"] == "W" else 0 if w in sat else 1
+            tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(w), len(roots))}\n")
+    counts = [sum(k == i for k in kind.values()) for i in range(3)]
+    print(f"pool: {counts[0]} SAT, {counts[1]} good, {counts[2]} weak", flush=True)
+
+    p = subprocess.Popen([solver(), tf.name, str(a.seed), str(a.sat_bonus)], text=True,
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    made = tries = 0
+    t0 = time.time()
+    with open(a.out, "a") as out:
+        while made < a.count and time.time() - t0 < a.minutes * 60:
+            grid = pick_grid(a.size, spec["blacks"], rng, a.grids)
+            if grid is None:
+                continue
+            tries += 1
+            flat = "".join("".join(r) for r in grid)
+            p.stdin.write(f"{a.size} {flat} {spec['weak']} {a.node_limit} "
+                          f"{spec['min_len']} {spec['theme'][0]} {spec['theme'][1]} {a.restarts}\n")
+            p.stdin.flush()
+            g, *theme = p.stdout.readline().split()
+            if g == "-":
+                continue
+            ws = answers(g, a.size)
+            made += 1
+            out.write(json.dumps({
+                "g": g, "f": theme, "sat": sum(w in sat for w in ws),
+                "weak": sum(kind[w] == 2 for w in ws), "n": len(ws),
+            }) + "\n")
+            out.flush()
+            if made % 20 == 0:
+                print(f"{made} made, {tries} grids, {time.time() - t0:.0f}s", flush=True)
+    print(f"DONE {made} made, {tries} grids, {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()

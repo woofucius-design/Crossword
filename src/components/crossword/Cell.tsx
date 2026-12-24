@@ -21,6 +21,9 @@ export interface CellProps {
   isBlack: boolean;
   isSelected: boolean;
   isWordHighlight: boolean;
+  /** Marked by a check. */
+  isWrong: boolean;
+  isRevealed: boolean;
   number?: number;
   /** Bumped each keystroke into this cell to retrigger the letter-pop. */
   popKey: number;
@@ -39,6 +42,8 @@ function CellBase({
   isBlack,
   isSelected,
   isWordHighlight,
+  isWrong,
+  isRevealed,
   number,
   popKey,
   rippleKey,
@@ -109,6 +114,7 @@ function CellBase({
     `Row ${row + 1}, column ${col + 1}`,
     number !== undefined ? `clue ${number} starts here` : null,
     letter ? `letter ${letter}` : 'empty',
+    isWrong ? 'incorrect' : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -151,7 +157,15 @@ function CellBase({
         {letter !== '' && (
           <Animated.Text
             maxFontSizeMultiplier={1}
-            style={[styles.letter, { fontSize: size * 0.46 }, letterStyle]}
+            style={[
+              styles.letter,
+              { fontSize: size * 0.56 },
+              // Colour alone wouldn't reach everyone, so a wrong letter is
+              // struck through as well as red.
+              isWrong && styles.wrong,
+              isRevealed && { color: '#1D6FB8' },
+              letterStyle,
+            ]}
           >
             {letter}
           </Animated.Text>
@@ -164,7 +178,7 @@ function CellBase({
 const styles = StyleSheet.create({
   cell: {
     borderRadius: radius.cell,
-    borderWidth: 1.5,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -179,6 +193,7 @@ const styles = StyleSheet.create({
     // is larger than the line box and pushes the number out of the cell.
     ...tightText,
   },
+  wrong: { color: colors.red, textDecorationLine: 'line-through' },
   letter: {
     fontFamily: fonts.display,
     fontSize: 14,

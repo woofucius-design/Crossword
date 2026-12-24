@@ -1,0 +1,136 @@
+import React from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, maxContentWidth, radius } from '@/theme/tokens';
+import { fonts } from '@/theme/typography';
+import { ripple } from '@/theme/platform';
+
+export type Hint = 'reclue' | 'check' | 'letter' | 'word';
+
+const OPTIONS: {
+  key: Hint;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  title: string;
+  body: string;
+}[] = [
+  {
+    key: 'reclue',
+    icon: 'chatbubble-ellipses-outline',
+    title: 'Another clue',
+    body: 'A second angle on this SAT word. Free.',
+  },
+  {
+    key: 'check',
+    icon: 'checkmark-done-outline',
+    title: 'Check my letters',
+    body: 'Marks anything wrong in red.',
+  },
+  {
+    key: 'letter',
+    icon: 'text-outline',
+    title: 'Reveal this letter',
+    body: 'Fills in the selected square.',
+  },
+  {
+    key: 'word',
+    icon: 'eye-outline',
+    title: 'Reveal this word',
+    body: 'Fills in the whole answer.',
+  },
+];
+
+interface HintSheetProps {
+  visible: boolean;
+  canReclue: boolean;
+  onPick: (hint: Hint) => void;
+  onClose: () => void;
+}
+
+/** Ordered gentlest first, so the help that teaches comes before the help
+ *  that just answers. */
+export function HintSheet({ visible, canReclue, onPick, onClose }: HintSheetProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Close hints"
+      />
+      <View
+        style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}
+        accessibilityViewIsModal
+      >
+        <View style={styles.handle} />
+        <Text style={styles.title}>Need a hand?</Text>
+        {OPTIONS.filter((o) => o.key !== 'reclue' || canReclue).map((o) => (
+          <Pressable
+            key={o.key}
+            style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
+            android_ripple={ripple()}
+            onPress={() => onPick(o.key)}
+            accessibilityRole="button"
+          >
+            <Ionicons name={o.icon} size={22} color={colors.yellow} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>{o.title}</Text>
+              <Text style={styles.rowBody}>{o.body}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(4,10,18,0.6)' },
+  sheet: {
+    marginTop: 'auto',
+    width: '100%',
+    maxWidth: maxContentWidth,
+    alignSelf: 'center',
+    backgroundColor: colors.card,
+    borderTopLeftRadius: radius.modal,
+    borderTopRightRadius: radius.modal,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    gap: 8,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+  },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 18,
+    color: colors.text,
+    marginVertical: 4,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 58,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  rowTitle: { fontFamily: fonts.bodyExtra, fontSize: 14.5, color: colors.text },
+  rowBody: {
+    fontFamily: fonts.body,
+    fontSize: 12.5,
+    color: 'rgba(255,255,255,0.6)',
+    marginTop: 1,
+  },
+});

@@ -1,56 +1,75 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
+import { satWords } from '@/data/satWords';
+import { answerCorrect, answerWrong } from '@/theme/haptics';
 import type { CollectedWord } from '@/types/models';
 
 interface QuizTabProps {
   words: CollectedWord[];
-  onReview: (wordId: number, gotIt: boolean) => void;
+  onReview: (word: string, gotIt: boolean) => void;
 }
 
 interface Question {
-  wordId: number;
   word: string;
+  /** Recall works both ways: name the meaning, and name the word. */
+  ask: 'meaning' | 'word';
+  prompt: string;
   options: string[];
   correctIndex: number;
 }
 
 const PREFIX = ['A', 'B', 'C', 'D'];
+const LENGTH = 6;
+
+const shuffle = <T,>(xs: T[]): T[] => {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 
 function buildQuestions(words: CollectedWord[]): Question[] {
-  const picks = [...words].sort(() => Math.random() - 0.5).slice(0, 4);
-  return picks.map((w) => {
-    const distractors = words
-      .filter((d) => d.wordId !== w.wordId)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3)
-      .map((d) => d.definition);
-    const options = [...distractors, w.definition].sort(() => Math.random() - 0.5);
+  // Top up the wrong answers from the starter list so the quiz works from
+  // the very first collected word.
+  const pool = [...words, ...satWords];
+  return shuffle(words.slice(0, LENGTH)).map((w, i) => {
+    const ask = i % 2 === 0 ? 'meaning' : 'word';
+    const face = (x: { word: string; definition: string }) =>
+      ask === 'meaning' ? x.definition : x.word;
+    const wrong = [...new Set(shuffle(pool).filter((x) => x.word !== w.word).map(face))]
+      .filter((o) => o !== face(w))
+      .slice(0, 3);
+    const options = shuffle([...wrong, face(w)]);
     return {
-      wordId: w.wordId,
       word: w.word,
+      ask,
+      prompt: ask === 'meaning' ? w.word : w.definition,
       options,
-      correctIndex: options.indexOf(w.definition),
+      correctIndex: options.indexOf(face(w)),
     };
   });
 }
 
+/** `words` must be a fixed list for the session: answering changes a word's
+ *  retention, and a list that re-sorted would swap the question mid-answer. */
 export function QuizTab({ words, onReview }: QuizTabProps) {
   const [seed, setSeed] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const questions = useMemo(() => buildQuestions(words), [words, seed]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-  if (words.length < 4) {
-    return (
-      <Text style={styles.empty}>
-        Collect at least 4 words to unlock the quiz.
-      </Text>
-    );
+  if (words.length === 0) {
+    return <Text style={styles.empty}>Solve a puzzle to collect words to quiz yourself on.</Text>;
   }
 
   const q = questions[index];
@@ -60,15 +79,18 @@ export function QuizTab({ words, onReview }: QuizTabProps) {
     setPicked(optionIndex);
     const correct = optionIndex === q.correctIndex;
     if (correct) setScore((s) => s + 1);
-    onReview(q.wordId, correct);
-    setTimeout(() => {
+    if (correct) answerCorrect();
+    else answerWrong();
+    onReview(q.word, correct);
+    // Longer on a miss: that is when there is something to read.
+    timer.current = setTimeout(() => {
       if (index + 1 >= questions.length) {
         setDone(true);
       } else {
         setIndex((i) => i + 1);
         setPicked(null);
       }
-    }, 1000);
+    }, correct ? 900 : 2200);
   };
 
   const restart = () => {
@@ -101,9 +123,9 @@ export function QuizTab({ words, onReview }: QuizTabProps) {
         Question {index + 1} of {questions.length}
       </Text>
       <View style={styles.wordCard}>
-        <Text style={styles.word}>{q.word}</Text>
+        <Text style={q.ask === 'meaning' ? styles.word : styles.meaning}>{q.prompt}</Text>
       </View>
-      <Text style={styles.prompt}>Which definition fits?</Text>
+      <Text style={styles.prompt}>{q.ask === 'meaning' ? 'Which definition fits?' : 'Which word fits?'}</Text>
 
       {q.options.map((option, i) => {
         const isCorrect = i === q.correctIndex;
@@ -137,6 +159,13 @@ export function QuizTab({ words, onReview }: QuizTabProps) {
 }
 
 const styles = StyleSheet.create({
+  meaning: {
+    fontFamily: fonts.serifItalic,
+    fontSize: 18,
+    lineHeight: 26,
+    color: colors.text,
+    textAlign: 'center',
+  },
   empty: {
     fontFamily: fonts.body,
     fontSize: 12.5,
@@ -146,7 +175,7 @@ const styles = StyleSheet.create({
   },
   counter: {
     fontFamily: fonts.bodyBold,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
     textAlign: 'center',
   },
@@ -167,7 +196,7 @@ const styles = StyleSheet.create({
   },
   prompt: {
     fontFamily: fonts.bodyBold,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 14,
     marginBottom: 8,
@@ -191,7 +220,7 @@ const styles = StyleSheet.create({
   },
   optionPrefixText: {
     fontFamily: fonts.display,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textMuted,
   },
   optionText: {

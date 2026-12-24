@@ -12,11 +12,11 @@ export interface SATWord {
 export interface CollectedWord {
   id: string;
   userId: string;
-  wordId: number;
   word: string;
   definition: string;
   mastery: MasteryTier;
-  retention: number; // 0-100
+  /** 0-100. Persisted as of the last review; the store serves it decayed to now. */
+  retention: number;
   reviewCount: number;
   collectedAt: string; // ISO timestamp
   lastReviewAt: string | null;
@@ -28,21 +28,8 @@ export interface Puzzle {
   number: number;
   size: { rows: number; cols: number };
   solution: string[][]; // '#' = black square
-  cells: Record<string, { number?: number; preFilled?: string }>;
+  cells: Record<string, { number?: number }>;
   words: PuzzleWord[];
-  /**
-   * The SAT words this puzzle was built around, emitted by the generator
-   * (see puzzle-pipeline/marquee_15.py). Present on pipeline puzzles and
-   * absent on the bundled sample, so the post-solve recap falls back to
-   * every isSATVocab entry.
-   */
-  featured?: FeaturedWord[];
-}
-
-export interface FeaturedWord {
-  word: string;
-  clue: string;
-  definition: string;
 }
 
 export interface PuzzleWord {
@@ -58,9 +45,9 @@ export interface PuzzleWord {
   definition?: string;
   /** Sits in one of the long symmetric theme slots. */
   isMarquee?: boolean;
-  /** Alternate clues for the same answer — replay variety, or a hint that
-   *  re-clues instead of revealing letters. */
-  altClues?: string[];
+  /** SAT words only: a second clue, offered as a hint that teaches the word
+   *  rather than giving away letters. */
+  altClue?: string;
 }
 
 export interface PuzzleCompletion {
@@ -68,6 +55,8 @@ export interface PuzzleCompletion {
   puzzleNumber: number;
   durationSeconds: number;
   wordsCollected: number;
+  /** Checks and reveals used. */
+  hints: number;
   completedAt: string; // ISO timestamp
 }
 
@@ -83,6 +72,7 @@ export interface UserProfile {
   goal: Goal;
   testDate: TestDate;
   level: Level;
+  /** Derived from solve history on read; never trust a stored value. */
   streak: number;
   classId?: string;
   createdAt: string;
@@ -108,4 +98,21 @@ export interface PassageSubmission {
   }>;
   feedback: string;
   submittedAt: string;
+}
+
+/** An unfinished puzzle, saved on every change so leaving never costs work. */
+export interface SavedGame {
+  letters: Record<string, string>;
+  seconds: number;
+  hints: number;
+  /** Cells filled in by a reveal. */
+  revealed: string[];
+  /** SAT words this solve added to the collection. */
+  fresh: string[];
+}
+
+export interface Settings {
+  haptics: boolean;
+  /** Hour of the daily reminder in local time, or null when off. */
+  reminderHour: number | null;
 }

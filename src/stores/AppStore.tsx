@@ -6,114 +6,94 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   CollectedWord,
   PassageSubmission,
+  PuzzleCompletion,
   PuzzleWord,
+  Settings,
   UserProfile,
 } from '@/types/models';
-import type { PuzzleCompletion } from '@/types/models';
-import { guestProfile } from '@/data/demoData';
-import { nextTier } from '@/data/retention';
+import { guestProfile } from '@/data/profile';
+import { applyReview, retentionNow } from '@/data/retention';
+import { currentStreak } from '@/data/streak';
+import { setHapticsEnabled } from '@/theme/haptics';
 
 const STORAGE_KEY = 'lexicon.appstate.v1';
 
 interface PersistedState {
-  profile: UserProfile | null;
+  profile: UserProfile;
   collectedWords: CollectedWord[];
   submissions: PassageSubmission[];
   completions: PuzzleCompletion[];
+  settings: Settings;
   onboarded: boolean;
 }
 
 interface AppStore extends PersistedState {
   hydrated: boolean;
-  completeOnboarding: (profile: UserProfile, starterWords: CollectedWord[]) => void;
-  collectWord: (word: PuzzleWord, puzzleDate: string) => CollectedWord | null;
-  reviewWord: (wordId: number, gotIt: boolean) => void;
+  /** Personalise the profile. Never touches words or solve history: this is
+   *  offered to people who have already been playing. */
+  completeOnboarding: (
+    choices: Pick<UserProfile, 'username' | 'avatar' | 'goal' | 'testDate' | 'level'>,
+  ) => void;
+  collectWord: (word: PuzzleWord, puzzleDate: string) => void;
+  reviewWord: (word: string, gotIt: boolean) => void;
   addSubmission: (submission: PassageSubmission) => void;
-  /** Records a solve. Idempotent per puzzle date: re-solving the same
-   *  puzzle keeps the original result rather than inflating the streak. */
+  /** Records a solve. Idempotent per puzzle date: a replay keeps the
+   *  original result. */
   recordCompletion: (c: PuzzleCompletion) => void;
   completionFor: (puzzleDate: string) => PuzzleCompletion | undefined;
+  updateSettings: (patch: Partial<Settings>) => void;
 }
 
 const AppContext = createContext<AppStore | null>(null);
 
-/**
- * A new install starts genuinely empty.
- *
- * It used to seed `demoUser` and 22 pre-collected words, which was fine while
- * this was a design prototype and wrong for a real first run: the reward for
- * collecting your first word evaporates when the app hands you a stranger's
- * collection and a 7-day streak you didn't earn.
- *
- * Import the demo seed explicitly (see demoData.ts) when you want populated
- * screens for development.
- */
+/** A new install starts genuinely empty; everything here is earned by playing. */
 function defaultState(): PersistedState {
   return {
     profile: guestProfile(),
     collectedWords: [],
     submissions: [],
     completions: [],
+    settings: { haptics: true, reminderHour: null },
     onboarded: false,
   };
 }
 
-/**
- * Day number of an ISO timestamp, read in the device's local zone — a streak
- * is about the user's days, not UTC's.
- *
- * The local Y/M/D is re-projected through Date.UTC rather than dividing a
- * local-midnight epoch: local midnights are not a fixed distance apart across
- * a DST change, so in zones near the zero offset the naive version made
- * consecutive days differ by 0 or 2, silently freezing the streak in spring
- * and resetting it in autumn.
- */
-function localDay(iso: string): number {
-  const d = new Date(iso);
-  return Math.floor(
-    Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000,
-  );
-}
-
-/**
- * A streak counts consecutive days solved, so it extends only when the last
- * solve was yesterday, holds when another puzzle is solved the same day, and
- * restarts at 1 after any gap. Incrementing per completion would just be a
- * solve count wearing a flame.
- */
-function nextStreak(
-  completions: PuzzleCompletion[],
-  current: number,
-  added: PuzzleCompletion,
-): number {
-  // No history yet (a fresh install, or a profile that predates completion
-  // tracking) — hold whatever the profile already claims rather than
-  // demoting it. Onboarding starts a user at 1.
-  if (completions.length === 0) return Math.max(current, 1);
-  const today = localDay(added.completedAt);
-  const last = Math.max(...completions.map((c) => localDay(c.completedAt)));
-  if (last === today) return Math.max(current, 1);
-  if (today - last === 1) return current + 1;
-  return 1;
+/** Re-renders when the app returns to the foreground, so decayed retention,
+ *  the streak and "today" are right after a night in the background. */
+function useForegroundClock(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setNow(Date.now());
+    });
+    return () => sub.remove();
+  }, []);
+  return now;
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(defaultState);
   const [hydrated, setHydrated] = useState(false);
+  const foregrounded = useForegroundClock();
 
   useEffect(() => {
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const saved = JSON.parse(raw) as PersistedState;
-          // `completions` postdates the first release of this key, so a
-          // stored state from before it is missing the field entirely.
-          setState({ ...defaultState(), ...saved, completions: saved.completions ?? [] });
+          const saved = JSON.parse(raw) as Partial<PersistedState>;
+          const base = defaultState();
+          setState({
+            ...base,
+            ...saved,
+            profile: saved.profile ?? base.profile,
+            settings: { ...base.settings, ...saved.settings },
+          });
         }
       } catch {
         // keep defaults
@@ -128,70 +108,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
   }, [state, hydrated]);
 
-  const completeOnboarding = useCallback(
-    (profile: UserProfile, starterWords: CollectedWord[]) => {
-      setState((s) => ({
-        ...s,
-        profile,
-        collectedWords: starterWords,
-        onboarded: true,
-      }));
-    },
-    [],
-  );
+  useEffect(() => setHapticsEnabled(state.settings.haptics), [state.settings.haptics]);
+
+  const completeOnboarding = useCallback<AppStore['completeOnboarding']>((choices) => {
+    setState((s) => ({ ...s, profile: { ...s.profile, ...choices }, onboarded: true }));
+  }, []);
 
   const recordCompletion = useCallback((c: PuzzleCompletion) => {
+    setState((s) =>
+      s.completions.some((x) => x.puzzleDate === c.puzzleDate)
+        ? s
+        : { ...s, completions: [c, ...s.completions] },
+    );
+  }, []);
+
+  const collectWord = useCallback((word: PuzzleWord, puzzleDate: string) => {
     setState((s) => {
-      if (s.completions.some((x) => x.puzzleDate === c.puzzleDate)) return s;
-      const profile = s.profile
-        ? { ...s.profile, streak: nextStreak(s.completions, s.profile.streak, c) }
-        : s.profile;
-      return { ...s, profile, completions: [c, ...s.completions] };
+      // Keyed on the word itself. Clue numbers repeat in every puzzle.
+      if (!word.isSATVocab || s.collectedWords.some((w) => w.word === word.answer)) return s;
+      const collected: CollectedWord = {
+        id: word.answer,
+        userId: s.profile.id,
+        word: word.answer,
+        definition: word.definition ?? word.clue,
+        mastery: 'new',
+        retention: 100,
+        reviewCount: 0,
+        collectedAt: new Date().toISOString(),
+        lastReviewAt: null,
+        puzzleDate,
+      };
+      return { ...s, collectedWords: [collected, ...s.collectedWords] };
     });
   }, []);
 
-  const collectWord = useCallback(
-    (word: PuzzleWord, puzzleDate: string): CollectedWord | null => {
-      if (!word.isSATVocab) return null;
-      let created: CollectedWord | null = null;
-      setState((s) => {
-        if (s.collectedWords.some((w) => w.word === word.answer)) return s;
-        created = {
-          id: `cw-${Date.now()}-${word.id}`,
-          userId: s.profile?.id ?? 'demo-user',
-          wordId: word.number,
-          word: word.answer,
-          definition: word.definition ?? '',
-          mastery: 'new',
-          retention: 100,
-          reviewCount: 0,
-          collectedAt: new Date().toISOString(),
-          lastReviewAt: null,
-          puzzleDate,
-        };
-        return { ...s, collectedWords: [created, ...s.collectedWords] };
-      });
-      return created;
-    },
-    [],
-  );
-
-  const reviewWord = useCallback((wordId: number, gotIt: boolean) => {
+  const reviewWord = useCallback((word: string, gotIt: boolean) => {
     setState((s) => ({
       ...s,
-      collectedWords: s.collectedWords.map((w) => {
-        if (w.wordId !== wordId) return w;
-        const retention = gotIt
-          ? Math.min(100, w.retention + 12)
-          : Math.max(20, w.retention - 8);
-        return {
-          ...w,
-          retention,
-          reviewCount: w.reviewCount + 1,
-          lastReviewAt: new Date().toISOString(),
-          mastery: gotIt && retention >= 80 ? nextTier(w.mastery) : w.mastery,
-        };
-      }),
+      collectedWords: s.collectedWords.map((w) =>
+        w.word === word ? applyReview(w, gotIt) : w,
+      ),
     }));
   }, []);
 
@@ -199,14 +155,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, submissions: [submission, ...s.submissions] }));
   }, []);
 
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+  }, []);
+
   const completionFor = useCallback(
     (puzzleDate: string) => state.completions.find((c) => c.puzzleDate === puzzleDate),
     [state.completions],
   );
 
-  const value = useMemo<AppStore>(
-    () => ({
+  const value = useMemo<AppStore>(() => {
+    // Anything that depends on the time is computed on the way out, so what
+    // is stored stays a plain record of what the player did.
+    const now = Math.max(foregrounded, Date.now());
+    return {
       ...state,
+      profile: { ...state.profile, streak: currentStreak(state.completions) },
+      collectedWords: state.collectedWords.map((w) => ({
+        ...w,
+        retention: retentionNow(w, now),
+      })),
       hydrated,
       completeOnboarding,
       collectWord,
@@ -214,10 +182,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addSubmission,
       recordCompletion,
       completionFor,
-    }),
-    [state, hydrated, completeOnboarding, collectWord, reviewWord, addSubmission,
-     recordCompletion, completionFor],
-  );
+      updateSettings,
+    };
+  }, [state, hydrated, foregrounded, completeOnboarding, collectWord, reviewWord,
+      addSubmission, recordCompletion, completionFor, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

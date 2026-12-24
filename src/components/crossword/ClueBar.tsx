@@ -1,106 +1,105 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { PuzzleWord } from '@/types/models';
 
 interface ClueBarProps {
-  word: PuzzleWord | null;
-  onToggleDirection: () => void;
+  word: PuzzleWord;
+  /** Second clue, once the player has asked for it. */
+  extraClue?: string;
+  onTurn: () => void;
+  onStep: (by: 1 | -1) => void;
 }
 
-export function ClueBar({ word, onToggleDirection }: ClueBarProps) {
-  if (!word) return null;
+/** The current clue. Arrows walk the clue list; tapping the clue turns. */
+export function ClueBar({ word, extraClue, onTurn, onStep }: ClueBarProps) {
   const vocab = word.isSATVocab;
-
   return (
     <View style={styles.bar}>
-      <View
-        style={[
-          styles.badge,
-          { backgroundColor: vocab ? colors.yellow : colors.card },
-        ]}
-      >
-        <Text
-          style={[
-            styles.badgeText,
-            { color: vocab ? '#3A2A00' : colors.text },
-          ]}
-        >
-          {word.number}
-          {word.direction === 'across' ? 'A' : 'D'}
-        </Text>
-      </View>
-
-      <View style={styles.clueWrap}>
-        <Text style={styles.clue} numberOfLines={2}>
-          {word.clue}
-        </Text>
-        {vocab && <Text style={styles.vocabTag}>SAT VOCABULARY</Text>}
-      </View>
-
+      <StepButton icon="chevron-back" label="Previous clue" onPress={() => onStep(-1)} />
       <Pressable
-        onPress={onToggleDirection}
+        style={styles.clueWrap}
+        onPress={onTurn}
         accessibilityRole="button"
-        accessibilityLabel="Switch between across and down"
-        style={({ pressed }) => [styles.toggle, pressed && { opacity: 0.7 }]}
+        accessibilityLabel={`${word.number} ${word.direction}. ${word.clue}. ${word.length} letters.`}
+        accessibilityHint="Switches between across and down"
       >
-        <Text style={styles.toggleText}>⇄</Text>
+        <View style={styles.metaRow}>
+          <Text style={[styles.meta, vocab && { color: colors.yellow }]}>
+            {word.number} {word.direction.toUpperCase()}
+          </Text>
+          {vocab && <Text style={styles.vocabTag}>★ SAT WORD</Text>}
+        </View>
+        <Text style={styles.clue} numberOfLines={3}>
+          {word.clue} <Text style={styles.count}>({word.length})</Text>
+        </Text>
+        {extraClue && <Text style={styles.extra}>Also: {extraClue}</Text>}
       </Pressable>
+      <StepButton icon="chevron-forward" label="Next clue" onPress={() => onStep(1)} />
     </View>
+  );
+}
+
+function StepButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: 'chevron-back' | 'chevron-forward';
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.step, pressed && { opacity: 0.6 }]}
+    >
+      <Ionicons name={icon} size={22} color={colors.text} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     backgroundColor: colors.surface,
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 10,
-    gap: 10,
+    minHeight: 64,
   },
-  badge: {
-    width: 36,
-    height: 36,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: {
-    fontFamily: fonts.display,
-    fontSize: 13,
-  },
-  clueWrap: {
-    flex: 1,
-  },
-  clue: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 13.5,
-    color: colors.text,
-    lineHeight: 18,
+  step: { width: 44, alignItems: 'center', justifyContent: 'center' },
+  clueWrap: { flex: 1, justifyContent: 'center', paddingVertical: 8 },
+  metaRow: { flexDirection: 'row', gap: 8, marginBottom: 1 },
+  meta: {
+    fontFamily: fonts.bodyExtra,
+    fontSize: 11,
+    color: colors.textMuted,
+    letterSpacing: 0.6,
   },
   vocabTag: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9,
-    color: 'rgba(255,229,102,0.6)',
-    letterSpacing: 0.5,
-    marginTop: 2,
+    fontSize: 11,
+    color: colors.yellow,
+    letterSpacing: 0.4,
   },
-  toggle: {
-    width: 36,
-    height: 36,
-    borderRadius: 9,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  toggleText: {
-    fontSize: 16,
+  clue: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 15,
     color: colors.text,
+    lineHeight: 20,
+  },
+  count: { fontFamily: fonts.body, color: colors.textMuted },
+  extra: {
+    fontFamily: fonts.serifItalic,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.yellow,
+    marginTop: 2,
   },
 });

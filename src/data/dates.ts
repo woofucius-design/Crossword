@@ -13,9 +13,7 @@ export function localISODate(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** `n` days before `from`, as a local calendar date string. */
-export function daysAgoISO(n: number, from: Date = new Date()): string {
-  const d = new Date(from);
-  d.setDate(d.getDate() - n);
-  return localISODate(d);
+/** Seconds as m:ss. */
+export function fmtClock(total: number): string {
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }

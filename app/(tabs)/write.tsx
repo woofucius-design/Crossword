@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontFamily: fonts.body,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 1,
   },
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   },
   compText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9,
+    fontSize: 11,
     color: '#A5B4FC',
   },
   instructionCard: {
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   },
   instructionBody: {
     fontFamily: fonts.body,
-    fontSize: 11.5,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 4,
     lineHeight: 17,
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9.5,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.9,
     marginTop: 16,
@@ -473,12 +473,12 @@ const styles = StyleSheet.create({
   },
   wordCount: {
     fontFamily: fonts.bodyBold,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textMuted,
   },
   hint: {
     fontFamily: fonts.bodyBold,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.yellow,
   },
   exampleHint: {
@@ -491,12 +491,12 @@ const styles = StyleSheet.create({
   },
   exampleLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
   },
   exampleText: {
     fontFamily: fonts.serifItalic,
-    fontSize: 11.5,
+    fontSize: 12.5,
     color: colors.textDim,
     marginTop: 4,
     lineHeight: 16,
@@ -520,13 +520,13 @@ const styles = StyleSheet.create({
   },
   estimateLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 9,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 2,
   },
   lockHint: {
     fontFamily: fonts.body,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textDim,
     textAlign: 'center',
     marginTop: 8,
@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
   },
   gradeLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
   },
   ringRow: {
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
   },
   feedbackLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.7,
   },
@@ -616,14 +616,14 @@ const styles = StyleSheet.create({
   wfIcon: { fontSize: 13, width: 20 },
   wfWord: {
     fontFamily: fonts.display,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.text,
     width: 78,
   },
   wfNote: {
     flex: 1,
     fontFamily: fonts.body,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
     lineHeight: 14,
   },

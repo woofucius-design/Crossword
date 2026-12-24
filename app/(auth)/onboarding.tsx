@@ -12,24 +12,20 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenBackground } from '@/components/ScreenBackground';
-import { GradientText } from '@/components/GradientText';
 import { Button } from '@/components/Button';
-import { WordChip } from '@/components/WordChip';
 import { Avatar, avatarEmoji, avatarOrder } from '@/components/Avatar';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { satWords, buildQuiz } from '@/data/satWords';
-import { localISODate } from '@/data/dates';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import type {
   Avatar as AvatarType,
-  CollectedWord,
   Goal,
   Level,
   TestDate,
-  UserProfile,
 } from '@/types/models';
 
 const GOALS: { key: Goal; color: string }[] = [
@@ -47,8 +43,6 @@ const TEST_DATES: { key: TestDate; label: string }[] = [
   { key: 'unsure', label: 'Not sure' },
 ];
 
-const STARTER_WORDS = ['ELOQUENT', 'PRUDENT', 'ASTUTE', 'ZEALOUS', 'PLACID'];
-
 function levelFromScore(score: number): Level {
   if (score >= 4) return 'Advanced';
   if (score >= 3) return 'Intermediate';
@@ -59,13 +53,17 @@ function levelFromScore(score: number): Level {
 export default function Onboarding() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { completeOnboarding } = useApp();
+  const { completeOnboarding, profile } = useApp();
 
-  const [step, setStep] = useState(0);
-  const [avatar, setAvatar] = useState<AvatarType>('owl');
-  const [username, setUsername] = useState('');
-  const [goal, setGoal] = useState<Goal>('1400+');
-  const [testDate, setTestDate] = useState<TestDate>('3months');
+  // The app opens on a puzzle, not on this, so there is no splash or pitch
+  // here: people arrive having already played.
+  const [step, setStep] = useState(2);
+  const [avatar, setAvatar] = useState<AvatarType>(profile.avatar);
+  const [username, setUsername] = useState(
+    profile.username === 'Player' ? '' : profile.username,
+  );
+  const [goal, setGoal] = useState<Goal>(profile.goal);
+  const [testDate, setTestDate] = useState<TestDate>(profile.testDate);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -74,42 +72,20 @@ export default function Onboarding() {
   const level = levelFromScore(quizScore);
 
   const finish = () => {
-    const profile: UserProfile = {
-      id: `user-${Date.now()}`,
+    completeOnboarding({
       username: username.trim() || 'Player',
       avatar,
       goal,
       testDate,
       level,
-      streak: 1,
-      classId: undefined,
-      createdAt: new Date().toISOString(),
-    };
-    const starter: CollectedWord[] = STARTER_WORDS.map((word, i) => {
-      const meta = satWords.find((w) => w.word === word);
-      return {
-        id: `starter-${i}`,
-        userId: profile.id,
-        wordId: meta?.id ?? 1000 + i,
-        word,
-        definition: meta?.definition ?? '',
-        mastery: 'new',
-        retention: 100,
-        reviewCount: 0,
-        collectedAt: new Date().toISOString(),
-        lastReviewAt: null,
-        puzzleDate: localISODate(),
-      };
     });
-    completeOnboarding(profile, starter);
     router.replace('/(tabs)/home');
   };
 
-  // Android back walks the steps instead of popping the route — popping
-  // lands on index.tsx, which redirects straight back to step 0 and loses
-  // everything the student just entered.
+  // Android back walks the steps instead of popping the route, which would
+  // lose everything the student just entered.
   const onAndroidBack = useCallback(() => {
-    if (step === 0) return false; // nothing entered yet; let it exit
+    if (step === 2) return false; // first step; let it close
     if (step === 5) return true; // quiz already scored; finish via the button
     if (step === 4) {
       // Leaving mid-quiz: reset so re-entry can't double-count the score.
@@ -141,7 +117,7 @@ export default function Onboarding() {
   };
 
   return (
-    <ScreenBackground floatingOpacity={step <= 1 ? 1 : 0.3}>
+    <ScreenBackground floatingOpacity={0.3}>
       <View style={{ flex: 1, paddingTop: insets.top + 12 }}>
         {/* Progress dots for steps 2-4 */}
         {step >= 2 && step <= 4 && (
@@ -156,6 +132,18 @@ export default function Onboarding() {
               />
             ))}
           </View>
+        )}
+
+        {step < 5 && (
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
+            hitSlop={12}
+            style={[styles.close, { top: insets.top + 6 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
+            <Ionicons name="close" size={24} color={colors.textMuted} />
+          </Pressable>
         )}
 
         <KeyboardAvoidingView
@@ -173,57 +161,6 @@ export default function Onboarding() {
           keyboardShouldPersistTaps="handled"
         >
           <Animated.View key={step} entering={FadeIn.duration(260)} exiting={FadeOut.duration(120)}>
-            {/* Step 0 — Splash */}
-            {step === 0 && (
-              <View style={styles.centered}>
-                <GradientText style={styles.bigLogo}>LEXICON</GradientText>
-                <Text style={styles.tagline}>Collect words. Beat the SAT.</Text>
-                <View style={styles.chipCloud}>
-                  {['LUCID', 'CANDOR', 'OPULENT', 'STOIC', 'TERSE'].map((w) => (
-                    <WordChip key={w} word={w} />
-                  ))}
-                </View>
-                <Button
-                  label="Start Collecting  →"
-                  onPress={() => setStep(1)}
-                  style={{ marginTop: 36, alignSelf: 'stretch' }}
-                />
-              </View>
-            )}
-
-            {/* Step 1 — Collection Hook */}
-            {step === 1 && (
-              <View style={styles.centered}>
-                <Text style={styles.stepTitle}>Words are trophies</Text>
-                <Text style={styles.stepBody}>
-                  Solve a crossword and the SAT words you uncover are collected
-                  automatically — like a Pokédex for vocabulary.
-                </Text>
-                <View style={styles.hookCards}>
-                  {satWords.slice(0, 5).map((w, i) => (
-                    <Animated.View
-                      key={w.id}
-                      entering={FadeIn.delay(i * 140).duration(420)}
-                      style={[
-                        styles.hookCard,
-                        { borderLeftColor: GOALS[i % GOALS.length].color },
-                      ]}
-                    >
-                      <Text style={styles.hookWord}>{w.word}</Text>
-                      <Text style={styles.hookDef} numberOfLines={1}>
-                        {w.definition}
-                      </Text>
-                    </Animated.View>
-                  ))}
-                </View>
-                <Button
-                  label="Continue"
-                  onPress={() => setStep(2)}
-                  style={{ marginTop: 28, alignSelf: 'stretch' }}
-                />
-              </View>
-            )}
-
             {/* Step 2 — Profile Setup */}
             {step === 2 && (
               <View>
@@ -376,16 +313,8 @@ export default function Onboarding() {
                 <Avatar avatar={avatar} size={90} glow />
                 <Text style={styles.welcomeTitle}>Ready, {username.trim() || 'Player'}!</Text>
                 <Text style={styles.levelPill}>{level} level</Text>
-                <Text style={styles.stepBody}>
-                  Here's your starter pack — 5 words already in your collection.
-                </Text>
-                <View style={styles.chipCloud}>
-                  {STARTER_WORDS.map((w) => (
-                    <WordChip key={w} word={w} done />
-                  ))}
-                </View>
                 <Button
-                  label="Play First Puzzle"
+                  label="Done"
                   onPress={finish}
                   style={{ marginTop: 32, alignSelf: 'stretch' }}
                 />
@@ -400,6 +329,7 @@ export default function Onboarding() {
 }
 
 const styles = StyleSheet.create({
+  close: { position: 'absolute', right: 16, zIndex: 1 },
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -414,24 +344,6 @@ const styles = StyleSheet.create({
   centered: {
     alignItems: 'center',
   },
-  bigLogo: {
-    fontFamily: fonts.display,
-    fontSize: 46,
-    letterSpacing: 3,
-  },
-  tagline: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 15,
-    color: colors.textMuted,
-    marginTop: 8,
-  },
-  chipCloud: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 28,
-  },
   stepTitle: {
     fontFamily: fonts.display,
     fontSize: 26,
@@ -445,30 +357,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 8,
     lineHeight: 19,
-  },
-  hookCards: {
-    alignSelf: 'stretch',
-    gap: 8,
-    marginTop: 22,
-  },
-  hookCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderLeftWidth: 4,
-    padding: 12,
-  },
-  hookWord: {
-    fontFamily: fonts.display,
-    fontSize: 16,
-    color: colors.text,
-  },
-  hookDef: {
-    fontFamily: fonts.serif,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
   },
   avatarPreview: {
     alignItems: 'center',
@@ -520,7 +408,7 @@ const styles = StyleSheet.create({
   },
   subLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     letterSpacing: 0.6,
     marginTop: 22,
@@ -545,7 +433,7 @@ const styles = StyleSheet.create({
   },
   dateChipText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11.5,
+    fontSize: 12.5,
     color: colors.textMuted,
   },
   insight: {
@@ -601,7 +489,7 @@ const styles = StyleSheet.create({
   },
   levelPill: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.yellow,
     backgroundColor: 'rgba(255,229,102,0.12)',
     borderRadius: radius.pill,

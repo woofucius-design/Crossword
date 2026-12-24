@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   },
   headerSub: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 1,
   },
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   },
   wordBadgeText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.mint,
   },
   levelRow: {
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   levelEmoji: { fontSize: 13 },
   levelLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     letterSpacing: 0.3,
   },
@@ -249,12 +249,12 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontFamily: fonts.body,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textMuted,
   },
   source: {
     fontFamily: fonts.bodyBold,
-    fontSize: 9.5,
+    fontSize: 11,
     color: colors.textDim,
     marginTop: 14,
   },

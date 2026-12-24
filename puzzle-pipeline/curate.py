@@ -6,7 +6,7 @@ MORE -> "Hill", ENDORSEMENT -> "Same as Indorsement", and hundreds cut off
 mid-sentence. The set of answers that reach a grid is small (thousands, not
 the 100k pool), so each one gets a written clue and an editorial rating.
 
-  python3 curate.py export --out DIR [--size 420]   answers still lacking a clue
+  python3 curate.py export WORDS.txt --out DIR      batches of words still lacking a clue
   python3 curate.py check FILE.tsv --todo FILE.txt  validate one batch
   python3 curate.py stats
 
@@ -22,7 +22,6 @@ DEFINITION and ALT_CLUE are required for SAT words only.
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import re
 import sys
@@ -67,6 +66,8 @@ def problems(line: str, is_sat: bool) -> list[str]:
         texts += [("alt", f[4], MAX_CLUE)]
         if not f[3] or len(f[3]) > MAX_DEF:
             errs.append(f"definition empty or over {MAX_DEF} chars")
+        elif clue_leaks(ans, f[3]):
+            errs.append(f"definition uses the word itself: {f[3]!r}")
         if f[4].strip().lower() == clue.strip().lower():
             errs.append("alt clue repeats the clue")
     for name, text, cap in texts:
@@ -87,20 +88,11 @@ def sat_set() -> set[str]:
     return {e["word"] for e in json.loads((HERE / "data/sat_words.json").read_text())}
 
 
-def placed_answers() -> dict[str, str]:
-    """answer -> current clue, over every puzzle that feeds the app."""
-    out: dict[str, str] = {}
-    for d in ("marquee_11x11", "marquee_15x15", "next_11x11", "next_15x15"):
-        for p in glob.glob(str(HERE / "output" / d / "[0-9]*.json")):
-            for w in json.loads(Path(p).read_text())["words"]:
-                out.setdefault(w["answer"], w.get("clue", ""))
-    return out
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("export")
+    e.add_argument("words", help="one candidate answer per line")
     e.add_argument("--out", required=True)
     e.add_argument("--size", type=int, default=420)
     c = sub.add_parser("check")
@@ -112,12 +104,13 @@ def main() -> None:
 
     if a.cmd == "export":
         have = load_curated()
-        todo = sorted((w, cl) for w, cl in placed_answers().items() if w not in have)
+        words = {w.strip().upper() for w in Path(a.words).read_text().split()}
+        todo = sorted(words - set(have))
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
         for i in range(0, len(todo), a.size):
             (out / f"{i // a.size:02d}.txt").write_text("".join(
-                f"{w}{' *' if w in sat else ''}\t{cl}\n" for w, cl in todo[i:i + a.size]))
+                f"{w}{' *' if w in sat else ''}\n" for w in todo[i:i + a.size]))
         print(f"{len(todo)} answers in {-(-len(todo) // a.size)} files")
     elif a.cmd == "check":
         lines = [l for l in Path(a.file).read_text().splitlines() if l.strip()]

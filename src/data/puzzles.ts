@@ -1,95 +1,62 @@
-import type { Puzzle, PuzzleWord } from '@/types/models';
+import type { Puzzle } from '@/types/models';
+import { daysBetween, addDays, unpackPuzzle, type PackedCorpus } from './corpus';
 import { localISODate } from './dates';
 
-interface Corpus {
-  anchor: string;
-  lastDate: string;
-  count: number;
-  puzzles: Puzzle[];
-}
-
 /**
- * The whole corpus ships inside the binary — see
- * puzzle-pipeline/publish_puzzles.py. No backend, no per-request cost, and
- * every puzzle works offline.
- *
- * Required lazily, not at module scope: it is a few MB of JSON, and paying
- * that parse during app startup would delay the first paint for a file the
- * home screen doesn't need until someone opens a puzzle. `require` caches,
- * so the cost is paid once.
+ * The whole corpus ships inside the binary: no backend, no per-request cost,
+ * and every puzzle works offline. `require`d on first use so the parse never
+ * delays startup, and each puzzle is unpacked only when something asks for it.
  */
-let cache: { corpus: Corpus; byDate: Map<string, Puzzle> } | null = null;
+let corpus: PackedCorpus | null = null;
+const unpacked = new Map<number, Puzzle>();
 
-function load() {
-  if (!cache) {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const corpus = require('./corpus.json') as Corpus;
-    cache = {
-      corpus,
-      byDate: new Map(corpus.puzzles.map((p) => [p.date, p])),
-    };
-  }
-  return cache;
+function load(): PackedCorpus {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  if (!corpus) corpus = require('./corpus.json') as PackedCorpus;
+  return corpus;
 }
 
-/** First and last dates the corpus covers. */
+/** First and last dates the corpus covers. Every day between has a puzzle. */
 export function puzzleDateRange(): { first: string; last: string } {
-  const { corpus } = load();
-  return { first: corpus.anchor, last: corpus.lastDate };
-}
-
-export function hasPuzzleFor(date: string): boolean {
-  return load().byDate.has(date);
+  const { anchor, puzzles } = load();
+  return { first: anchor, last: addDays(anchor, puzzles.length - 1) };
 }
 
 /**
  * The date whose puzzle counts as "today's". Normally just today, but the
  * corpus is finite: once the calendar runs past the last published puzzle
- * this holds at the newest one rather than showing an empty screen. Shipping
- * more puzzles is a content update, not a code change.
+ * this holds at the newest one rather than showing an empty screen.
  */
 export function currentPuzzleDate(today: string = localISODate()): string {
   const { first, last } = puzzleDateRange();
   if (today < first) return first;
   if (today > last) return last;
-  // Every date in range has a puzzle: publish assigns them consecutively.
   return today;
 }
 
-/** Puzzle for a date, falling back to the nearest published one. */
+/**
+ * Puzzle for a date. Dates come from the URL as well as from the app, so
+ * anything malformed, out of range or still in the future resolves to today.
+ */
 export function getPuzzle(date: string): Puzzle {
-  const { byDate } = load();
-  return byDate.get(date) ?? byDate.get(currentPuzzleDate(date))!;
+  const c = load();
+  const today = currentPuzzleDate();
+  const wanted =
+    /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= c.anchor && date <= today ? date : today;
+  const i = daysBetween(c.anchor, wanted);
+  let puzzle = unpacked.get(i);
+  if (!puzzle) {
+    puzzle = unpackPuzzle(c, i);
+    unpacked.set(i, puzzle);
+  }
+  return puzzle;
 }
 
-export function wordCells(word: PuzzleWord): { row: number; col: number }[] {
-  return Array.from({ length: word.length }, (_, i) =>
-    word.direction === 'across'
-      ? { row: word.row, col: word.col + i }
-      : { row: word.row + i, col: word.col },
-  );
+/** Sundays are the big grid, the way newspapers pace a week. */
+export function puzzleTitle(p: Puzzle): string {
+  return p.size.cols > 11 ? 'Sunday Challenge' : 'Daily Puzzle';
 }
 
-export function wordAt(
-  puzzle: Puzzle,
-  row: number,
-  col: number,
-  direction: 'across' | 'down',
-): PuzzleWord | null {
-  return (
-    puzzle.words.find(
-      (w) =>
-        w.direction === direction &&
-        wordCells(w).some((c) => c.row === row && c.col === col),
-    ) ?? null
-  );
-}
-
-export function isWordComplete(
-  word: PuzzleWord,
-  letters: Record<string, string>,
-): boolean {
-  return wordCells(word).every(
-    (c, i) => letters[`${c.row},${c.col}`] === word.answer[i],
-  );
+export function satCount(p: Puzzle): number {
+  return p.words.filter((w) => w.isSATVocab).length;
 }

@@ -1,13 +1,15 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Cell } from './Cell';
-import { colors, radius } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 export interface CellRenderState {
   letter: string;
   isBlack: boolean;
   isSelected: boolean;
   isWordHighlight: boolean;
+  isWrong: boolean;
+  isRevealed: boolean;
   number?: number;
   popKey: number;
   rippleKey: number;
@@ -15,8 +17,10 @@ export interface CellRenderState {
   rippleVocab: boolean;
 }
 
-const GRID_GAP = 2;
-const GRID_PADDING = 5;
+/** Big grids give up their gutters: on a phone every point goes to the cells. */
+const gapFor = (cols: number) => (cols > 11 ? 1 : 2);
+const padFor = (cols: number) => (cols > 11 ? 2 : 5);
+const BORDER = 1;
 
 interface GridProps {
   rows: number;
@@ -26,52 +30,47 @@ interface GridProps {
   onCellPress: (row: number, col: number) => void;
 }
 
-export function Grid({ rows, cols, cellSize, states, onCellPress }: GridProps) {
+export const Grid = React.memo(function Grid({
+  rows,
+  cols,
+  cellSize,
+  states,
+  onCellPress,
+}: GridProps) {
+  const gap = gapFor(cols);
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { gap, padding: padFor(cols) }]}>
       {Array.from({ length: rows }, (_, r) => (
-        <View key={r} style={[styles.row, { gap: GRID_GAP }]}>
-          {Array.from({ length: cols }, (_, c) => {
-            const s = states[`${r},${c}`];
-            return (
-              <Cell
-                key={c}
-                row={r}
-                col={c}
-                size={cellSize}
-                letter={s.letter}
-                isBlack={s.isBlack}
-                isSelected={s.isSelected}
-                isWordHighlight={s.isWordHighlight}
-                number={s.number}
-                popKey={s.popKey}
-                rippleKey={s.rippleKey}
-                rippleDelay={s.rippleDelay}
-                rippleVocab={s.rippleVocab}
-                onPress={onCellPress}
-              />
-            );
-          })}
+        <View key={r} style={[styles.row, { gap }]}>
+          {Array.from({ length: cols }, (_, c) => (
+            <Cell
+              key={c}
+              row={r}
+              col={c}
+              size={cellSize}
+              onPress={onCellPress}
+              {...states[`${r},${c}`]}
+            />
+          ))}
         </View>
       ))}
     </View>
   );
-}
+});
 
 export function computeCellSize(containerWidth: number, cols: number): number {
-  return (containerWidth - GRID_PADDING * 2 - GRID_GAP * (cols - 1)) / cols;
+  const chrome = (padFor(cols) + BORDER) * 2 + gapFor(cols) * (cols - 1);
+  // Half-point steps keep cell edges on the pixel grid of 2x and 3x screens.
+  return Math.floor(((containerWidth - chrome) / cols) * 2) / 2;
 }
 
 const styles = StyleSheet.create({
   container: {
+    alignSelf: 'center',
     backgroundColor: '#0A1420',
-    borderRadius: 10,
-    padding: GRID_PADDING,
-    gap: GRID_GAP,
-    borderWidth: 1,
+    borderRadius: 8,
+    borderWidth: BORDER,
     borderColor: colors.border,
   },
-  row: {
-    flexDirection: 'row',
-  },
+  row: { flexDirection: 'row' },
 });

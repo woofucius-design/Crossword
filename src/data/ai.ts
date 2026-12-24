@@ -15,6 +15,14 @@ const SUPABASE_ANON_KEY: string | undefined =
 
 const backendConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
+/**
+ * Whether the AI features can do what they say. Without a backend the story
+ * tab can only show one of eight canned passages, which almost never contain
+ * the player's own words, and grading is a word count dressed up as a score.
+ * Rather than ship that, the screens that depend on it stay hidden.
+ */
+export const aiAvailable = backendConfigured;
+
 export type Absurdity = 'low' | 'medium' | 'high';
 
 async function callEdgeFunction<T>(name: string, body: unknown): Promise<T> {

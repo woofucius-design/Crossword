@@ -46,11 +46,11 @@ const styles = StyleSheet.create({
   },
   text: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11,
+    fontSize: 12.5,
     letterSpacing: 0.6,
   },
   check: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11,
+    fontSize: 12.5,
   },
 });

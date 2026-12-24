@@ -1,0 +1,94 @@
+import type { Puzzle, PuzzleWord } from '@/types/models';
+
+/**
+ * The bundled puzzles, packed. A puzzle is just its filled grid; numbering,
+ * word positions and clues all follow from that plus one shared clue table,
+ * so nothing is stored twice and two copies can never disagree. Written by
+ * puzzle-pipeline/publish_puzzles.py.
+ */
+export interface PackedCorpus {
+  /** Date of puzzle 1. Puzzle n falls n-1 days later, with no gaps. */
+  anchor: string;
+  clues: Record<string, string>;
+  /** SAT words only: [definition, alternate clue]. */
+  sat: Record<string, [string, string]>;
+  puzzles: PackedPuzzle[];
+}
+
+export interface PackedPuzzle {
+  /** Square grid, row by row, '#' for black. */
+  g: string;
+  /** Answers in the symmetric theme slots. */
+  f: string[];
+}
+
+const DAY = 86_400_000;
+
+/** Calendar arithmetic on date strings, done in UTC so DST can't bend it. */
+export function addDays(iso: string, n: number): string {
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+}
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY,
+  );
+}
+
+export function unpackPuzzle(corpus: PackedCorpus, index: number): Puzzle {
+  const { g, f } = corpus.puzzles[index];
+  const n = Math.sqrt(g.length);
+  const at = (r: number, c: number) =>
+    r < 0 || c < 0 || r >= n || c >= n ? '#' : g[r * n + c];
+
+  const words: PuzzleWord[] = [];
+  const cells: Puzzle['cells'] = {};
+  const theme = new Set(f);
+  let number = 0;
+
+  const read = (r: number, c: number, dr: number, dc: number) => {
+    let s = '';
+    for (; at(r, c) !== '#'; r += dr, c += dc) s += at(r, c);
+    return s;
+  };
+
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (at(r, c) === '#') continue;
+      const across = at(r, c - 1) === '#' && at(r, c + 1) !== '#';
+      const down = at(r - 1, c) === '#' && at(r + 1, c) !== '#';
+      if (!across && !down) continue;
+      number += 1;
+      cells[`${r},${c}`] = { number };
+      for (const direction of ['across', 'down'] as const) {
+        if (direction === 'across' ? !across : !down) continue;
+        const answer =
+          direction === 'across' ? read(r, c, 0, 1) : read(r, c, 1, 0);
+        const sat = corpus.sat[answer];
+        words.push({
+          id: `${number}${direction === 'across' ? 'A' : 'D'}`,
+          number,
+          direction,
+          row: r,
+          col: c,
+          length: answer.length,
+          answer,
+          clue: corpus.clues[answer],
+          isSATVocab: !!sat,
+          definition: sat?.[0],
+          altClue: sat?.[1],
+          isMarquee: theme.has(answer),
+        });
+      }
+    }
+  }
+
+  return {
+    date: addDays(corpus.anchor, index),
+    number: index + 1,
+    size: { rows: n, cols: n },
+    solution: Array.from({ length: n }, (_, r) => g.slice(r * n, (r + 1) * n).split('')),
+    cells,
+    words,
+  };
+}

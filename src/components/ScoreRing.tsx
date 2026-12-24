@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9.5,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.5,
     textTransform: 'uppercase',

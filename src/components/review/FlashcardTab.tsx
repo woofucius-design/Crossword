@@ -14,7 +14,7 @@ import type { CollectedWord } from '@/types/models';
 
 interface FlashcardTabProps {
   words: CollectedWord[];
-  onReview: (wordId: number, gotIt: boolean) => void;
+  onReview: (word: string, gotIt: boolean) => void;
 }
 
 export function FlashcardTab({ words, onReview }: FlashcardTabProps) {
@@ -50,7 +50,7 @@ export function FlashcardTab({ words, onReview }: FlashcardTabProps) {
   };
 
   const answer = (gotIt: boolean) => {
-    if (card) onReview(card.wordId, gotIt);
+    if (card) onReview(card.word, gotIt);
     if (gotIt) setGotCount((c) => c + 1);
     if (index + 1 >= words.length) {
       setDone(true);
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   },
   counter: {
     fontFamily: fonts.bodyBold,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 8,
     textAlign: 'center',
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   },
   tapHint: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textDim,
     marginTop: 14,
   },

@@ -1,129 +1,131 @@
 """
-Publishes generated puzzles into the app bundle.
+Schedules puzzles and packs them into the app as src/data/corpus.json.
 
-For a free v1 the whole corpus ships inside the binary: no backend, no
-per-request cost, and every puzzle is playable on a plane. 300 puzzles cost
-a few MB, which is noise next to a React Native bundle.
+  python3 publish_puzzles.py --add output/v2_pool/*.jsonl [--until 2027-12-31]
+  python3 publish_puzzles.py            repack, e.g. after editing a clue
 
-Two decisions are baked in here rather than in the app:
+data/calendar.json is the schedule: one filled grid per day from ANCHOR, in
+order. It is append-only. A date must keep its puzzle once the app has
+shipped, or saved games and shared results would point at a different grid,
+so --add only ever extends the end.
 
-  Calendar shape. Sundays get a 15x15, every other day an 11x11 or smaller.
-  A daily that is always the same size gets monotonous, and a 15x15 every
-  day is too much for a student on a bus — this mirrors how newspaper
-  crosswords pace a week.
-
-  Determinism. A date maps to a puzzle by counting days from a fixed anchor,
-  so every player sees the same grid on the same day with no server telling
-  them so. That is what makes a shared result meaningful.
-
-  python3 publish_puzzles.py [--anchor-back 90]
+Sundays get a 15x15 and other days an 11x11, the way newspapers pace a week.
+Nothing is written unless every puzzle passes validate().
 """
 from __future__ import annotations
 
 import argparse
-import glob
 import json
-import os
+from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
+from curate import load_curated, problems, sat_set
+from make_puzzles import answers
+
 HERE = Path(__file__).parent
+CALENDAR = HERE / "data" / "calendar.json"
 OUT = HERE.parent / "src" / "data" / "corpus.json"
 
-# Fields the app actually reads. Everything else is pipeline bookkeeping
-# (clueSource, isSATSynonym, per-word altClues) and is dropped.
-WORD_KEYS = (
-    "id", "number", "direction", "row", "col", "length",
-    "answer", "clue", "isSATVocab", "definition", "isMarquee",
-)
-FEATURED_KEYS = ("word", "clue", "definition")
+ANCHOR = date(2026, 10, 1)  # never change after the first release
+THEME_GAP = 60              # days before a theme word may headline again
 
 
-def load(path: str) -> dict:
-    d = json.loads(Path(path).read_text())
-    return {
-        "number": d["number"],
-        "size": d["size"],
-        "solution": d["solution"],
-        "cells": d["cells"],
-        "words": [
-            {k: w[k] for k in WORD_KEYS if k in w} for w in d["words"]
-        ],
-        "featured": [
-            {k: f[k] for k in FEATURED_KEYS if k in f}
-            for f in d.get("featured", [])
-        ],
-    }
+def side(p: dict) -> int:
+    return round(len(p["g"]) ** 0.5)
 
 
-def collect(dirname: str) -> list[dict]:
-    paths = sorted(
-        p for p in glob.glob(str(HERE / "output" / dirname / "*.json"))
-        if not os.path.basename(p).startswith("_")
-    )
-    return [load(p) for p in paths]
+def day_of(i: int) -> date:
+    return ANCHOR + timedelta(days=i)
+
+
+def validate(p: dict, cur: dict) -> list[str]:
+    g, n = p["g"], side(p)
+    errs = []
+    if n * n != len(g) or any((x == "#") != (y == "#") for x, y in zip(g, reversed(g))):
+        errs.append("not symmetric")
+    cap = {11: 20, 15: 42}[n]
+    if g.count("#") > cap:
+        errs.append(f"{g.count('#')} black squares (max {cap})")
+    ws = answers(g, n)
+    if len(set(ws)) != len(ws):
+        errs.append("repeated answer")
+    for w in ws:
+        if len(w) < 3:
+            errs.append(f"short entry {w}")
+        elif w not in cur:
+            errs.append(f"{w} has no written clue")
+        elif cur[w]["rating"] == "X":
+            errs.append(f"{w} is banned")
+    if not p["f"] or any(w not in ws for w in p["f"]):
+        errs.append("theme words missing")
+    return errs
+
+
+def extend(cal: list[dict], pool: list[dict], until: date) -> None:
+    """Greedy: each day takes the spare puzzle that repeats least of what the
+    last weeks used, then the one richest in vocabulary."""
+    have = {p["g"] for p in cal}
+    pool = [p for p in pool if p["g"] not in have]
+    while day_of(len(cal)) <= until:
+        size = 15 if day_of(len(cal)).weekday() == 6 else 11
+        themed = Counter(w for p in cal[-THEME_GAP:] for w in p["f"])
+        week = Counter(w for p in cal[-10:] for w in answers(p["g"], side(p)))
+        best = min(
+            (p for p in pool if side(p) == size),
+            key=lambda p: (
+                sum(themed[w] for w in p["f"]),
+                sum(week[w] for w in answers(p["g"], size)),
+                -p["sat"] / p["n"],
+            ),
+            default=None,
+        )
+        if best is None:
+            print(f"out of {size}x{size} puzzles at {day_of(len(cal))}")
+            break
+        pool.remove(best)
+        cal.append({"g": best["g"], "f": best["f"]})
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument(
-        "--anchor-back", type=int, default=90,
-        help="Days of back-catalogue before today, so the archive isn't "
-             "empty on launch day.",
-    )
-    args = ap.parse_args()
+    ap.add_argument("--add", nargs="*", default=[], help="jsonl from make_puzzles.py")
+    ap.add_argument("--until", type=date.fromisoformat, default=date(2027, 12, 31))
+    a = ap.parse_args()
 
-    # Marquee only. The old factory sets were retired when cluability became
-    # a hard constraint on the fill pool: every puzzle is now generated with
-    # its SAT words deliberately placed in the long symmetric slots, so they
-    # read as constructed rather than incidental.
-    small = collect("marquee_11x11")
-    large = collect("marquee_15x15")
+    cur, sat = load_curated(), sat_set()
+    cal = json.loads(CALENDAR.read_text()) if CALENDAR.exists() else []
+    if a.add:
+        pool = [json.loads(l) for f in a.add for l in Path(f).read_text().splitlines()]
+        pool = [p for p in pool if not validate(p, cur)]
+        extend(cal, pool, a.until)
 
-    anchor = date.today() - timedelta(days=args.anchor_back)
-    by_date: dict[str, dict] = {}
-    si = li = 0
-    day = anchor
-    while si < len(small) or li < len(large):
-        # Sunday is the big one.
-        want_large = day.weekday() == 6
-        pool, idx = (large, li) if want_large else (small, si)
-        if idx >= len(pool):  # that pool is exhausted; fall back to the other
-            pool, idx = (small, si) if want_large else (large, li)
-            want_large = not want_large
-            if idx >= len(pool):
-                break
-        puzzle = dict(pool[idx])
-        iso = day.isoformat()
-        puzzle["date"] = iso
-        # Renumber sequentially by date: the pipeline's own numbers restart
-        # per output directory, so raw they collide across sets.
-        puzzle["number"] = len(by_date) + 1
-        by_date[iso] = puzzle
-        if want_large:
-            li += 1
-        else:
-            si += 1
-        day += timedelta(days=1)
+    bad = [f"{day_of(i)}: {e}" for i, p in enumerate(cal) for e in validate(p, cur)]
+    used = sorted({w for p in cal for w in answers(p["g"], side(p))})
+    for w in used:
+        r = cur.get(w)
+        if r:
+            row = [w, r["rating"], r["clue"]] + ([r["definition"], r["alt"]] if "alt" in r else [])
+            bad += [f"{w}: {e}" for e in problems("\t".join(row), w in sat)]
+    if bad:
+        raise SystemExit("not published:\n  " + "\n  ".join(bad[:40]))
 
-    dates = sorted(by_date)
-    payload = {
-        "anchor": dates[0],
-        "lastDate": dates[-1],
-        "count": len(dates),
-        "puzzles": [by_date[d] for d in dates],
-    }
-    OUT.write_text(json.dumps(payload, separators=(",", ":")))
+    CALENDAR.write_text("[\n" + ",\n".join(json.dumps(p) for p in cal) + "\n]\n")
+    OUT.write_text(json.dumps({
+        "anchor": ANCHOR.isoformat(),
+        "clues": {w: cur[w]["clue"] for w in used},
+        "sat": {w: [cur[w]["definition"], cur[w]["alt"]] for w in used if w in sat},
+        "puzzles": cal,
+    }, separators=(",", ":"), ensure_ascii=False))
 
-    size_mb = OUT.stat().st_size / 1e6
-    sundays = sum(1 for d in dates if date.fromisoformat(d).weekday() == 6)
-    print(f"wrote {OUT.relative_to(HERE.parent)}  {size_mb:.2f} MB")
-    print(f"  {len(dates)} puzzles  {dates[0]} -> {dates[-1]}")
-    print(f"  {sundays} Sundays (15x15), {len(dates) - sundays} weekdays")
-    sat = sum(
-        1 for p in payload["puzzles"] for w in p["words"] if w.get("isSATVocab")
-    )
-    print(f"  {sat:,} SAT entries, {sat / len(dates):.1f} per puzzle")
+    entries = [w for p in cal for w in answers(p["g"], side(p))]
+    n_sat = sum(w in sat for w in entries)
+    n_weak = sum(cur[w]["rating"] == "W" for w in entries)
+    print(f"{len(cal)} puzzles, {day_of(0)} to {day_of(len(cal) - 1)}, "
+          f"{OUT.stat().st_size / 1e6:.2f} MB")
+    print(f"{len(entries):,} entries, {len(used):,} distinct answers")
+    print(f"{n_sat / len(entries):.1%} SAT, {n_weak / len(entries):.1%} weak, "
+          f"{len({w for w in used if w in sat}):,} different SAT words")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
-  Easing,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -20,167 +19,72 @@ interface CollectionToastProps {
   onDismiss: () => void;
 }
 
-const STAR_COUNT = 7;
-/** How far a star rises; also the headroom the wrapper reserves for it. */
-const STAR_TRAVEL = 54;
+const HIDDEN = -120;
 
-function Star({ index }: { index: number }) {
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.value = withDelay(
-      index * 70,
-      withTiming(1, { duration: 1000, easing: Easing.out(Easing.ease) }),
-    );
-  }, [index, progress]);
-
-  const style = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: -progress.value * STAR_TRAVEL },
-      { translateX: (index - STAR_COUNT / 2) * 16 },
-      { scale: 1 - progress.value * 0.5 },
-    ],
-    opacity: 1 - progress.value,
-  }));
-
-  return <Animated.Text style={[styles.star, style]}>⭐</Animated.Text>;
-}
-
-/** Auto-triggered toast when a SAT vocab word is collected from the grid. */
+/**
+ * Announces a newly collected SAT word. A puzzle has a dozen of these, so it
+ * must never get in the way: it slides over the header, away from both grid
+ * and keyboard, and lets touches through.
+ */
 export function CollectionToast({ word, onDismiss }: CollectionToastProps) {
   const insets = useSafeAreaInsets();
-  const translateY = useSharedValue(140);
-  const drain = useSharedValue(1);
+  const y = useSharedValue(HIDDEN);
 
   useEffect(() => {
-    translateY.value = withSequence(
-      withTiming(-4, { duration: durations.toastIn, easing: easing.swift }),
-      withTiming(0, { duration: 120, easing: easing.swift }),
+    y.value = withSequence(
+      withTiming(0, { duration: durations.toastIn, easing: easing.swift }),
+      withDelay(
+        durations.toastDismiss,
+        withTiming(HIDDEN, { duration: 240 }, (done) => {
+          if (done) runOnJS(onDismiss)();
+        }),
+      ),
     );
-    drain.value = withTiming(0, { duration: durations.toastDismiss }, (done) => {
-      if (done) runOnJS(onDismiss)();
-    });
-  }, [translateY, drain, onDismiss]);
+  }, [y, onDismiss]);
 
-  const containerStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
-  // scaleX, not an animated width percentage: a percentage string can't be
-  // driven natively, so it forced a JS-thread layout pass every frame.
-  const drainStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: drain.value }],
-  }));
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
 
-  // The stars fly up out of the card. Android clips children to their
-  // parent's bounds, so they live in a taller transparent wrapper that is
-  // a sibling of the card rather than inside it.
   return (
     <Animated.View
-      style={[styles.wrap, { bottom: Math.max(insets.bottom, 16) }, containerStyle]}
-      pointerEvents="box-none"
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      style={[styles.toast, shadows.toast, { top: insets.top + 2 }, slide]}
     >
-      <View style={styles.starField} pointerEvents="none">
-        {Array.from({ length: STAR_COUNT }, (_, i) => (
-          <Star key={i} index={i} />
-        ))}
-      </View>
-
-      <View style={[styles.toast, shadows.toast]}>
-        <Pressable
-          style={styles.close}
-          onPress={onDismiss}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss"
-        >
-          <Text style={styles.closeText}>×</Text>
-        </Pressable>
-
-        <Text style={styles.header}>⭐ Added to Collection!</Text>
-        <Text style={styles.word}>{word.answer}</Text>
-        <Text style={styles.definition} numberOfLines={3}>
+      <Text style={styles.star}>⭐</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.word}>
+          {word.answer} <Text style={styles.added}>collected</Text>
+        </Text>
+        <Text style={styles.definition} numberOfLines={1}>
           {word.definition}
         </Text>
-
-        <View style={styles.drainTrack}>
-          <Animated.View style={[styles.drainFill, drainStyle]} />
-        </View>
       </View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    position: 'absolute',
-    left: 14,
-    right: 14,
-    paddingTop: STAR_TRAVEL,
-  },
   toast: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     backgroundColor: colors.card,
-    borderRadius: radius.modal,
+    borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.3)',
-    padding: 18,
-    paddingTop: 22,
+    borderColor: 'rgba(255,229,102,0.4)',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  starField: {
-    position: 'absolute',
-    top: STAR_TRAVEL, // the card's top edge; stars rise into the padding
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  star: {
-    position: 'absolute',
-    fontSize: 16,
-  },
-  close: {
-    position: 'absolute',
-    top: 10,
-    right: 12,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeText: {
-    fontSize: 20,
-    color: colors.textMuted,
-    lineHeight: 22,
-  },
-  header: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 12,
-    color: colors.yellow,
-    letterSpacing: 0.4,
-  },
-  word: {
-    fontFamily: fonts.display,
-    fontSize: 28,
-    color: colors.text,
-    marginTop: 6,
-    letterSpacing: 0.5,
-  },
+  star: { fontSize: 18 },
+  word: { fontFamily: fonts.display, fontSize: 16, color: colors.yellow },
+  added: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
   definition: {
     fontFamily: fonts.serifItalic,
-    fontSize: 13.5,
-    color: colors.textMuted,
-    marginTop: 4,
-    lineHeight: 19,
-  },
-  drainTrack: {
-    height: 3,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 2,
-    marginTop: 14,
-    overflow: 'hidden',
-  },
-  drainFill: {
-    height: 3,
-    width: '100%',
-    transformOrigin: 'left',
-    backgroundColor: colors.yellow,
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(255,255,255,0.8)',
   },
 });

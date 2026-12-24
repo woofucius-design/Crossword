@@ -9,13 +9,15 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
+import { Button } from '@/components/Button';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
 import { RetentionArc } from '@/components/RetentionArc';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { daysSince, focusReason, isDue, urgencyScore } from '@/data/retention';
+import { currentPuzzleDate } from '@/data/puzzles';
+import { focusReason, isDue, urgencyScore } from '@/data/retention';
 import type { CollectedWord } from '@/types/models';
 
 type Tab = 'all' | 'review' | 'mastered';
@@ -41,7 +43,6 @@ export default function CollectionScreen() {
   const focusQueue = useMemo(
     () =>
       [...collectedWords]
-        .filter((w) => w.mastery !== 'mastered')
         .sort((a, b) => urgencyScore(b) - urgencyScore(a))
         .slice(0, 6),
     [collectedWords],
@@ -103,16 +104,19 @@ export default function CollectionScreen() {
           </View>
         </View>
 
-        {/* Class rank banner */}
-        <View style={styles.rankBanner}>
-          <Text style={styles.rankTrophy}>🏆</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rankTitle}>#3 in English Honors — Period 2</Text>
-            <Text style={styles.rankSub}>Collect 3 more words to reach #2</Text>
+        {/* Nothing to shelve yet: say how it fills up instead of showing
+            empty shelves. */}
+        {collectedWords.length === 0 ? (
+          <View style={styles.blank}>
+            <Text style={styles.blankTitle}>Your words will live here</Text>
+            <Text style={styles.blankBody}>
+              Every SAT word you solve in a puzzle is added automatically, with its
+              definition, and comes back for review just before you'd forget it.
+            </Text>
+            <Button label="Play today's puzzle" onPress={() => router.push(`/puzzle/${currentPuzzleDate()}`)} />
           </View>
-          <Text style={styles.rankArrow}>View →</Text>
-        </View>
-
+        ) : (
+          <>
         {/* Just collected */}
         <Text style={styles.sectionLabel}>● JUST COLLECTED</Text>
         <ScrollView
@@ -137,10 +141,10 @@ export default function CollectionScreen() {
           ))}
         </ScrollView>
 
-        {/* AI Focus Queue */}
+        {/* Most faded first */}
         <View style={styles.focusHeader}>
-          <Text style={styles.sectionLabel}>🤖 AI FOCUS QUEUE</Text>
-          <Text style={styles.focusCount}>{focusQueue.length} prioritized ↘</Text>
+          <Text style={styles.sectionLabel}>REVIEW NEXT</Text>
+          <Text style={styles.focusCount}>most faded first</Text>
         </View>
         <ScrollView
           horizontal
@@ -199,6 +203,8 @@ export default function CollectionScreen() {
             </View>
           ))
         )}
+          </>
+        )}
       </ScrollView>
 
       <WordDetailSheet
@@ -240,6 +246,22 @@ function TabButton({
 }
 
 const styles = StyleSheet.create({
+  blank: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 20,
+    gap: 12,
+    marginTop: 4,
+  },
+  blankTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
+  blankBody: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+    color: 'rgba(255,255,255,0.7)',
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -273,7 +295,7 @@ const styles = StyleSheet.create({
   },
   heroLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 2,
   },
@@ -296,41 +318,13 @@ const styles = StyleSheet.create({
   },
   smallLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 9,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 1,
   },
-  rankBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(99,102,241,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(99,102,241,0.3)',
-    borderRadius: radius.card,
-    padding: 12,
-    marginBottom: spacing.sectionGap,
-  },
-  rankTrophy: { fontSize: 20 },
-  rankTitle: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
-    color: colors.text,
-  },
-  rankSub: {
-    fontFamily: fonts.body,
-    fontSize: 10.5,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  rankArrow: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: '#A5B4FC',
-  },
   sectionLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9.5,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.9,
     marginTop: 14,
@@ -353,7 +347,7 @@ const styles = StyleSheet.create({
   },
   justNewText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 7.5,
+    fontSize: 11,
     color: '#3A2A00',
     letterSpacing: 0.5,
   },
@@ -365,7 +359,7 @@ const styles = StyleSheet.create({
   },
   justDef: {
     fontFamily: fonts.serif,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 3,
     lineHeight: 14,
@@ -377,8 +371,9 @@ const styles = StyleSheet.create({
   },
   focusCount: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 10,
-    color: colors.red,
+    fontSize: 11,
+    color: colors.textMuted,
+    marginBottom: 8,
   },
   focusCard: {
     width: 210,
@@ -396,7 +391,7 @@ const styles = StyleSheet.create({
   },
   reasonText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 8.5,
+    fontSize: 11,
     letterSpacing: 0.3,
   },
   focusBody: {
@@ -412,7 +407,7 @@ const styles = StyleSheet.create({
   },
   focusDef: {
     fontFamily: fonts.serif,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 2,
     lineHeight: 14,
@@ -428,7 +423,7 @@ const styles = StyleSheet.create({
   },
   reviewBtnText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.yellow,
   },
   tabBar: {
@@ -454,7 +449,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textMuted,
   },
   tabCount: {
@@ -467,7 +462,7 @@ const styles = StyleSheet.create({
   },
   tabCountText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9.5,
+    fontSize: 11,
     color: colors.textMuted,
   },
   gridRow: {

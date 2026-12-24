@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TextStyle } from 'react-native';
+import { Platform, Text, TextStyle } from 'react-native';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -15,6 +15,17 @@ export function GradientText({
   style,
   colors = ['#FFFFFF', '#FFE566'],
 }: GradientTextProps) {
+  if (Platform.OS === 'web') {
+    // MaskedView has no web version; CSS clips a gradient to text natively.
+    const clip = {
+      backgroundImage: `linear-gradient(135deg, ${colors.join(', ')})`,
+      backgroundClip: 'text',
+      WebkitBackgroundClip: 'text',
+      color: 'transparent',
+      alignSelf: 'flex-start',
+    } as unknown as TextStyle;
+    return <Text style={[style, clip]}>{children}</Text>;
+  }
   return (
     <MaskedView
       maskElement={

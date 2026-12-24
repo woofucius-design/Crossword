@@ -1,18 +1,22 @@
-import React, { useMemo } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Avatar } from '@/components/Avatar';
 import { colors, masteryColor, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-
-// Placeholder host: these must resolve to real pages before submission —
-// App Review follows the privacy link.
-const LEGAL_BASE = 'https://lexicon.app';
-const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 import { useApp } from '@/stores/AppStore';
 import type { MasteryTier } from '@/types/models';
+import { aiAvailable } from '@/data/ai';
+import { remindersSupported, setDailyReminder } from '@/notifications';
+
+const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+
+/** Before school, after school, evening. */
+const REMINDER_HOURS = [7, 16, 19];
+const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 
 const TIERS: { key: MasteryTier; label: string }[] = [
   { key: 'new', label: 'New' },
@@ -24,7 +28,17 @@ const TIERS: { key: MasteryTier; label: string }[] = [
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, collectedWords, submissions } = useApp();
+  const router = useRouter();
+  const { profile, collectedWords, submissions, completions, onboarded, settings, updateSettings } =
+    useApp();
+  const [reminderDenied, setReminderDenied] = useState(false);
+
+  // Only record a reminder the system actually agreed to.
+  const setReminder = async (hour: number | null) => {
+    const ok = await setDailyReminder(hour).catch(() => false);
+    setReminderDenied(!ok);
+    updateSettings({ reminderHour: ok ? hour : null });
+  };
 
   const tierCounts = useMemo(() => {
     const counts: Record<MasteryTier, number> = {
@@ -58,19 +72,21 @@ export default function ProfileScreen() {
       >
         {/* Identity */}
         <View style={styles.identity}>
-          <Avatar avatar={profile?.avatar ?? 'fox'} size={72} glow />
-          <Text style={styles.username}>{profile?.username ?? 'Player'}</Text>
+          <Avatar avatar={profile.avatar} size={72} glow />
+          <Text style={styles.username}>{profile.username}</Text>
           <Text style={styles.meta}>
-            {profile?.level ?? 'Developing'} · Goal {profile?.goal ?? '1400+'}
+            {onboarded
+              ? `${profile.level} · Goal ${profile.goal}`
+              : `${completions.length} ${completions.length === 1 ? 'puzzle' : 'puzzles'} solved`}
           </Text>
         </View>
 
         {/* Headline stats */}
         <View style={styles.statsRow}>
-          <Stat value={String(profile?.streak ?? 0)} label="Day Streak" tint={colors.orange} />
+          <Stat value={String(profile.streak)} label="Day Streak" tint={colors.orange} />
           <Stat value={String(collectedWords.length)} label="Collected" tint={colors.yellow} />
-          <Stat value={`${avgRetention}%`} label="Avg Retention" tint={colors.mint} />
-          <Stat value={String(submissions.length)} label="Passages" tint={colors.masteryNew} />
+          <Stat value={collectedWords.length ? `${avgRetention}%` : '–'} label="Avg recall" tint={colors.mint} />
+          <Stat value={String(completions.length)} label="Solved" tint={colors.masteryNew} />
         </View>
 
         {/* Mastery breakdown */}
@@ -98,40 +114,77 @@ export default function ProfileScreen() {
         {/* Achievements */}
         <Text style={styles.sectionLabel}>ACHIEVEMENTS</Text>
         <View style={styles.badgeRow}>
-          <Badge emoji="🔥" label="7-Day Streak" earned={(profile?.streak ?? 0) >= 7} />
+          <Badge emoji="🔥" label="7-Day Streak" earned={profile.streak >= 7} />
           <Badge emoji="📚" label="20 Words" earned={collectedWords.length >= 20} />
           <Badge emoji="◆" label="First Mastery" earned={tierCounts.mastered > 0} />
-          <Badge emoji="✍️" label="First Passage" earned={submissions.length > 0} />
+          {aiAvailable ? (
+            <Badge emoji="✍️" label="First Passage" earned={submissions.length > 0} />
+          ) : (
+            <Badge emoji="💡" label="No-Hint Solve" earned={completions.some((c) => c.hints === 0)} />
+          )}
         </View>
 
         {/* Settings */}
         <Text style={styles.sectionLabel}>SETTINGS</Text>
         <View style={styles.settingsCard}>
-          <SettingRow label="Daily puzzle reminder" value="9:00 AM" />
-          <SettingRow label="Review nudges" value="On" />
-          <SettingRow label="Class" value="English Honors · P2" last />
+          <Pressable
+            style={styles.settingRow}
+            onPress={() => router.push('/(auth)/onboarding')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.settingLabel}>Name, avatar and goal</Text>
+            <Text style={styles.settingValue}>Edit →</Text>
+          </Pressable>
+          {remindersSupported && (
+            <View style={[styles.settingRow, { flexWrap: 'wrap', gap: 10 }]}>
+              <Text style={styles.settingLabel}>Daily reminder</Text>
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {[null, ...REMINDER_HOURS].map((h) => {
+                  const on = settings.reminderHour === h;
+                  return (
+                    <Pressable
+                      key={String(h)}
+                      onPress={() => void setReminder(h)}
+                      style={[styles.choice, on && styles.choiceOn]}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                    >
+                      <Text style={[styles.choiceText, on && { color: colors.yellow }]}>
+                        {h === null ? 'Off' : hourLabel(h)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {reminderDenied && (
+                <Text style={styles.settingNote}>
+                  Notifications are off for LEXICON. Turn them on in your device settings first.
+                </Text>
+              )}
+            </View>
+          )}
+          {remindersSupported && (
+            <View style={styles.settingRow}>
+              <Text style={styles.settingLabel}>Vibration</Text>
+              <Switch
+                value={settings.haptics}
+                onValueChange={(haptics) => updateSettings({ haptics })}
+                trackColor={{ true: colors.yellowDark, false: 'rgba(255,255,255,0.15)' }}
+                accessibilityLabel="Vibration"
+              />
+            </View>
+          )}
+          <Pressable
+            style={[styles.settingRow, { borderBottomWidth: 0 }]}
+            onPress={() => router.push('/privacy')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.settingLabel}>Privacy</Text>
+            <Text style={styles.settingValue}>No data collected →</Text>
+          </Pressable>
         </View>
 
-        {/* App Review requires a reachable in-app privacy policy link, so
-            these must be tappable rather than decorative text. */}
-        <View style={styles.legalRow}>
-          <Text style={styles.legal}>LEXICON v{appVersion} · </Text>
-          <Pressable
-            onPress={() => Linking.openURL(`${LEGAL_BASE}/privacy`)}
-            accessibilityRole="link"
-            hitSlop={8}
-          >
-            <Text style={[styles.legal, styles.legalLink]}>Privacy Policy</Text>
-          </Pressable>
-          <Text style={styles.legal}> · </Text>
-          <Pressable
-            onPress={() => Linking.openURL(`${LEGAL_BASE}/terms`)}
-            accessibilityRole="link"
-            hitSlop={8}
-          >
-            <Text style={[styles.legal, styles.legalLink]}>Terms of Service</Text>
-          </Pressable>
-        </View>
+        <Text style={styles.legal}>LEXICON v{appVersion}</Text>
       </ScrollView>
     </ScreenBackground>
   );
@@ -148,26 +201,9 @@ function Stat({ value, label, tint }: { value: string; label: string; tint: stri
 
 function Badge({ emoji, label, earned }: { emoji: string; label: string; earned: boolean }) {
   return (
-    <View style={[styles.badge, { opacity: earned ? 1 : 0.35 }]}>
+    <View style={[styles.badge, { opacity: earned ? 1 : 0.5 }]}>
       <Text style={styles.badgeEmoji}>{emoji}</Text>
       <Text style={styles.badgeLabel}>{label}</Text>
-    </View>
-  );
-}
-
-function SettingRow({
-  label,
-  value,
-  last,
-}: {
-  label: string;
-  value: string;
-  last?: boolean;
-}) {
-  return (
-    <View style={[styles.settingRow, last && { borderBottomWidth: 0 }]}>
-      <Text style={styles.settingLabel}>{label}</Text>
-      <Text style={styles.settingValue}>{value}</Text>
     </View>
   );
 }
@@ -185,7 +221,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     fontFamily: fonts.body,
-    fontSize: 11.5,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 3,
   },
@@ -209,7 +245,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 8,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.3,
     textTransform: 'uppercase',
@@ -218,7 +254,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9.5,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.9,
     marginTop: 20,
@@ -239,7 +275,7 @@ const styles = StyleSheet.create({
   },
   masteryLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
     width: 60,
   },
@@ -257,7 +293,7 @@ const styles = StyleSheet.create({
   },
   masteryCount: {
     fontFamily: fonts.display,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.text,
     width: 22,
     textAlign: 'right',
@@ -276,10 +312,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
   },
-  badgeEmoji: { fontSize: 20 },
+  badgeEmoji: { fontSize: 20, color: colors.masteryMastered },
   badgeLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 8,
+    fontSize: 11,
     color: colors.textMuted,
     textAlign: 'center',
   },
@@ -294,35 +330,45 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 13,
+    minHeight: 50,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   settingLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.text,
   },
   settingValue: {
     fontFamily: fonts.body,
-    fontSize: 11.5,
+    fontSize: 13,
     color: colors.textMuted,
   },
-  legalRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
+  settingNote: {
+    width: '100%',
+    fontFamily: fonts.body,
+    fontSize: 12.5,
+    color: colors.orange,
+  },
+  choice: {
+    minWidth: 48,
+    minHeight: 36,
+    paddingHorizontal: 9,
     alignItems: 'center',
-    marginTop: 26,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  legalLink: {
-    color: colors.textMuted,
-    textDecorationLine: 'underline',
-  },
+  choiceOn: { borderColor: 'rgba(255,229,102,0.5)', backgroundColor: 'rgba(255,229,102,0.1)' },
+  choiceText: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
   legal: {
     fontFamily: fonts.body,
-    fontSize: 10,
-    color: colors.textDim,
+    fontSize: 11,
+    color: colors.textMuted,
     textAlign: 'center',
+    marginTop: 24,
   },
 });

@@ -1,48 +1,41 @@
 import type { RecapWord } from '@/components/crossword/CompletionSheet';
-
-export const APP_SHARE_URL = 'https://lexicon.app';
-
-function fmtClock(total: number): string {
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
+import { fmtClock } from './dates';
 
 /**
- * The shareable result.
- *
- * Two rules, both learned from how daily puzzle games actually spread:
- *
- * 1. No spoilers. Never the answers, never the clues — a result someone
- *    can't post until their friends have played doesn't get posted.
- * 2. It has to say something about *you*. Everyone gets the same grid on a
- *    given day, so the grid shape carries no information; the squares encode
- *    which words were new to the sharer, which differs per player and is the
- *    part worth bragging about.
+ * Where a shared result should send people. Set EXPO_PUBLIC_SHARE_URL once
+ * there is a real page or store listing; until then the link is left out,
+ * because a made-up address would send every shared result to a stranger.
+ */
+const SHARE_URL = process.env.EXPO_PUBLIC_SHARE_URL;
+
+/**
+ * The shareable result. No answers and no clues, so it can be posted before
+ * friends have played, and it says something about the player rather than the
+ * puzzle: the squares show which words were new to them.
  */
 export function buildShareText(opts: {
+  title: string;
   puzzleNumber: number;
   durationSeconds: number;
-  words: RecapWord[];
+  hints: number;
+  words: Pick<RecapWord, 'isNew'>[];
   streak: number;
+  url?: string;
 }): string {
-  const { puzzleNumber, durationSeconds, words, streak } = opts;
-  const newCount = words.filter((w) => w.isNew).length;
+  const { title, puzzleNumber, durationSeconds, hints, words, streak } = opts;
+  const url = opts.url ?? SHARE_URL;
+  const fresh = words.filter((w) => w.isNew).length;
 
-  // Gold = new to this player, green = already collected.
-  const squares = words.map((w) => (w.isNew ? '🟨' : '🟩')).join('');
-
-  const lines = [`LEXICON #${puzzleNumber} — ${fmtClock(durationSeconds)}`];
-  if (squares) {
-    lines.push(squares);
-    lines.push(
-      newCount > 0
-        ? `${words.length} SAT words · ${newCount} new`
-        : `${words.length} SAT words`,
-    );
+  const lines = [
+    `LEXICON ${title} #${puzzleNumber}`,
+    `⏱ ${fmtClock(durationSeconds)}` +
+      (hints === 0 ? ' · no hints' : ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}`),
+  ];
+  if (words.length > 0) {
+    lines.push(words.map((w) => (w.isNew ? '🟨' : '🟩')).join(''));
+    lines.push(`${words.length} SAT words${fresh > 0 ? `, ${fresh} new to me` : ''}`);
   }
   if (streak > 1) lines.push(`🔥 ${streak}-day streak`);
-  lines.push(APP_SHARE_URL);
-
+  if (url) lines.push(url);
   return lines.join('\n');
 }

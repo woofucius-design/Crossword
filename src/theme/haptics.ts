@@ -9,8 +9,15 @@ import { Platform } from 'react-native';
  * disabled system haptics. None of that should ever break a key press.
  */
 
+let enabled = true;
+
+/** Mirrors the player's setting. Module state so call sites stay one-liners. */
+export const setHapticsEnabled = (on: boolean) => {
+  enabled = on;
+};
+
 const fire = (run: () => Promise<void>) => {
-  if (Platform.OS === 'web') return;
+  if (!enabled || Platform.OS === 'web') return;
   void run().catch(() => {});
 };
 

@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { unpackPuzzle, type PackedCorpus } from '@/data/corpus';
+import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
+import { isSolved, stepClue, wordAt } from '@/game/logic';
+
+// C A T S .
+// O . O . B      with a black square turning every corner that matters
+// D O G . E
+// . . . . .
+const corpus: PackedCorpus = {
+  anchor: '2026-10-01',
+  clues: { CAT: 'c', COD: 'c', TOG: 't', DOG: 'd', ARE: 'a' },
+  sat: { DOG: ['a definition', 'an alt'] },
+  puzzles: [{ g: 'CATO#ODOG', f: ['DOG'] }],
+};
+// 3x3 ring: CAT / O#O / DOG
+const p = unpackPuzzle(corpus, 0);
+const run = gameReducer(p);
+const play = (s: GameState, ...as: GameAction[]) => as.reduce(run, s);
+const type = (word: string): GameAction[] =>
+  [...word].map((letter) => ({ type: 'type', letter }) as const);
+const fresh = () => initialGame(p, null);
+
+test('unpacks numbering, words and SAT data from the grid alone', () => {
+  assert.deepEqual(
+    p.words.map((w) => [w.id, w.answer, w.row, w.col]),
+    [['1A', 'CAT', 0, 0], ['1D', 'COD', 0, 0], ['2D', 'TOG', 0, 2], ['3A', 'DOG', 2, 0]],
+  );
+  const dog = p.words[3];
+  assert.equal(dog.isSATVocab && dog.isMarquee, true);
+  assert.deepEqual([dog.definition, dog.altClue], ['a definition', 'an alt']);
+});
+
+test('typing every clue in order solves the grid', () => {
+  const s = play(fresh(), ...type('CAT'), ...type('DOG'), ...type('O'), ...type('O'));
+  assert.equal(s.solved, true);
+});
+
+test('finishing a word moves to the next clue with gaps', () => {
+  const s = play(fresh(), ...type('CAT'));
+  assert.deepEqual(s.cursor, { row: 2, col: 0, direction: 'across' });
+});
+
+test('typing jumps over letters already filled from crossings', () => {
+  const s = play(fresh(), { type: 'select', word: p.words[1] }, ...type('COD'));
+  // Down word done; next gap-bearing clue is 2D, starting at the T.
+  assert.deepEqual(s.cursor, { row: 0, col: 2, direction: 'down' });
+});
+
+test('a full but wrong grid is not solved, and check marks only the wrong cell', () => {
+  let s = play(fresh(), ...type('CAT'), ...type('DOG'), ...type('O'), ...type('X'));
+  assert.equal(s.solved, false);
+  s = play(s, { type: 'check' });
+  assert.deepEqual(s.wrong, ['1,2']);
+  assert.equal(s.hints, 1);
+  s = play(s, { type: 'tap', pos: { row: 1, col: 2 } }, ...type('O'));
+  assert.deepEqual([s.solved, s.wrong.length], [true, 0]);
+});
+
+test('clearing a letter and refilling the rest cannot fake a solve', () => {
+  let s = play(fresh(), ...type('CAT'), ...type('DOG'), ...type('O'));
+  s = play(s, { type: 'tap', pos: { row: 0, col: 1 } }, { type: 'erase' });
+  s = play(s, { type: 'tap', pos: { row: 1, col: 2 } }, ...type('O'));
+  assert.equal(s.solved, false);
+  assert.equal(isSolved(p, s.letters), false);
+});
+
+test('backspace clears here first, then steps back', () => {
+  let s = play(fresh(), ...type('CA'));
+  s = play(s, { type: 'erase' });
+  assert.deepEqual([s.cursor.col, s.letters['0,1']], [1, undefined]);
+  s = play(s, { type: 'erase' }, { type: 'erase' }, { type: 'erase' });
+  assert.deepEqual([s.cursor.col, Object.keys(s.letters).length], [0, 0]);
+});
+
+test('revealed letters are locked against typing and erasing', () => {
+  let s = play(fresh(), { type: 'reveal', scope: 'word' });
+  assert.deepEqual(['0,0', '0,1', '0,2'].map((k) => s.letters[k]), ['C', 'A', 'T']);
+  s = play(s, { type: 'tap', pos: { row: 0, col: 1 } }, ...type('Z'), {
+    type: 'tap',
+    pos: { row: 0, col: 1 },
+  }, { type: 'erase' });
+  assert.equal(s.letters['0,1'], 'A');
+  assert.equal(s.hints, 1);
+});
+
+test('nothing changes after the solve', () => {
+  const s = play(fresh(), ...type('CAT'), ...type('DOG'), ...type('O'), ...type('O'));
+  const after = play(s, { type: 'erase' }, ...type('Z'), { type: 'check' });
+  assert.deepEqual(after.letters, s.letters);
+  assert.equal(after.hints, 0);
+});
+
+test('arrows turn first, then travel over black squares', () => {
+  let s = play(fresh(), { type: 'move', dRow: 1, dCol: 0 });
+  assert.deepEqual(s.cursor, { row: 0, col: 0, direction: 'down' });
+  s = play(s, { type: 'move', dRow: 1, dCol: 0 }, { type: 'move', dRow: 0, dCol: 1 });
+  assert.deepEqual([s.cursor.row, s.cursor.col], [1, 2], 'hops the black square');
+  s = play(s, { type: 'move', dRow: 0, dCol: 1 });
+  assert.deepEqual([s.cursor.row, s.cursor.col], [1, 2], 'stops at the edge');
+  assert.ok(wordAt(p, s.cursor, s.cursor.direction), 'cursor always sits in a word');
+});
+
+test('clue stepping wraps both ways', () => {
+  const first = p.words[0];
+  assert.deepEqual(stepClue(p, {}, first, -1), { row: 0, col: 2, direction: 'down' });
+  assert.deepEqual(stepClue(p, {}, p.words[2], 1), { row: 0, col: 0, direction: 'across' });
+});
+
+test('a saved game resumes with letters, hints and the next gap', () => {
+  const s = initialGame(p, {
+    letters: { '0,0': 'C', '0,1': 'A', '0,2': 'T' }, seconds: 40, hints: 2, revealed: [], fresh: [],
+  });
+  assert.deepEqual([s.cursor.row, s.hints], [2, 2]);
+});

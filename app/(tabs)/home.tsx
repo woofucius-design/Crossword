@@ -16,9 +16,10 @@ import { WordChip } from '@/components/WordChip';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { localISODate } from '@/data/dates';
-import { currentPuzzleDate, getPuzzle } from '@/data/puzzles';
-import { isSlipping, isDue } from '@/data/retention';
+import { currentPuzzleDate, getPuzzle, puzzleTitle, satCount } from '@/data/puzzles';
+import { isDue } from '@/data/retention';
+import { aiAvailable } from '@/data/ai';
+import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 
 const DATE_FMT = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',
@@ -38,14 +39,12 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { profile, collectedWords, completions, onboarded, completionFor } = useApp();
-  // Keyed on today's date rather than the bundled sample's baked-in date:
-  // getPuzzle() currently serves that one sample for every date, so using it
-  // would record a single completion for all time and pin Home to "Solved".
   // The corpus is finite, so "today's puzzle" holds at the newest published
   // one once the calendar runs past the end.
   const today = currentPuzzleDate();
   const todayPuzzle = getPuzzle(today);
   const todayDone = completionFor(today);
+  const started = useGamesInProgress().has(today);
 
   const [tickerIndex, setTickerIndex] = useState(0);
   useEffect(() => {
@@ -63,18 +62,18 @@ export default function HomeScreen() {
   }, [collectedWords]);
 
   const slipping = useMemo(
-    () => collectedWords.filter(isSlipping).slice(0, 3),
+    () => collectedWords.filter(isDue).sort((a, b) => a.retention - b.retention),
     [collectedWords],
   );
 
-  const featured = todayPuzzle.words.filter((w) => w.isSATVocab).slice(0, 4);
+  const featured = todayPuzzle.words.filter((w) => w.isMarquee && w.isSATVocab).slice(0, 4);
 
   // Class features are real but unbuilt: no backend, no roster, no rank. Until
   // a player actually belongs to a class, showing a rank, a named teacher's
   // "LIVE" challenge and a ticker of classmate activity is just fiction on the
   // home screen. Gated rather than deleted — the schema supports classes and
   // the demo profile still exercises this path.
-  const inClass = !!profile?.classId;
+  const inClass = !!profile.classId;
 
   return (
     <ScreenBackground floatingOpacity={0.7}>
@@ -92,14 +91,17 @@ export default function HomeScreen() {
             <GradientText style={styles.logo}>LEXICON</GradientText>
             <Text style={styles.subtitle}>SAT Vocabulary · {DATE_FMT.format(new Date())}</Text>
           </View>
-          <Pressable onPress={() => router.push('/(tabs)/profile')}>
-            <Avatar avatar={profile?.avatar ?? 'fox'} size={38} showDot />
+          <Pressable onPress={() => router.push('/(tabs)/profile')}
+            accessibilityRole="button"
+            accessibilityLabel="Profile"
+          >
+            <Avatar avatar={profile.avatar} size={38} />
           </Pressable>
         </View>
 
         {/* Stats row */}
         <View style={styles.statsRow}>
-          <StatTile icon="🔥" value={String(profile?.streak ?? 0)} label="Streak" tint={colors.orange} />
+          <StatTile icon="🔥" value={String(profile.streak)} label="Streak" tint={colors.orange} />
           <StatTile icon="📚" value={String(stats.collected)} label="Collected" tint={colors.yellow} />
           <StatTile icon="◆" value={String(stats.mastered)} label="Mastered" tint={colors.masteryMastered} />
           {inClass ? (
@@ -134,24 +136,29 @@ export default function HomeScreen() {
                     </View>
                   ) : (
                     <View style={styles.newBadge}>
-                      <Text style={styles.newBadgeText}>New Today</Text>
+                      <Text style={styles.newBadgeText}>{started ? 'In progress' : 'New today'}</Text>
                     </View>
                   )}
                 </View>
-                <Text style={styles.puzzleTitle}>Puzzle #{todayPuzzle.number}</Text>
+                <Text style={styles.puzzleTitle}>
+                  {puzzleTitle(todayPuzzle)} #{todayPuzzle.number}
+                </Text>
                 <Text style={styles.puzzleMeta}>
                   {todayDone
                     ? `Solved in ${fmtDuration(todayDone.durationSeconds)}`
-                    : `${todayPuzzle.words.filter((w) => w.isSATVocab).length} SAT words · ${todayPuzzle.size.cols}×${todayPuzzle.size.rows}`}
+                    : `${satCount(todayPuzzle)} SAT words · ${todayPuzzle.size.cols}×${todayPuzzle.size.rows}`}
                 </Text>
               </View>
               <MiniGrid solution={todayPuzzle.solution} />
             </View>
 
-            <Text style={styles.sectionMicro}>TODAY'S FEATURED WORDS INCLUDE</Text>
+            {/* These are answers. Before the solve, show only their length. */}
+            <Text style={styles.sectionMicro}>
+              {todayDone ? "TODAY'S THEME WORDS" : "TODAY'S THEME WORDS, STILL HIDDEN"}
+            </Text>
             <View style={styles.chipRow}>
               {featured.map((w) => (
-                <WordChip key={w.id} word={w.answer} />
+                <WordChip key={w.id} word={todayDone ? w.answer : '•'.repeat(w.length)} />
               ))}
             </View>
 
@@ -162,7 +169,7 @@ export default function HomeScreen() {
               style={[styles.playButton, shadows.gold]}
             >
               <Text style={styles.playButtonText}>
-                {todayDone ? '↻  Play Again' : "▶  Play Today's Puzzle"}
+                {todayDone ? '↻  Play again' : started ? '▶  Keep going' : "▶  Play today's puzzle"}
               </Text>
             </LinearGradient>
           </LinearGradient>
@@ -181,7 +188,7 @@ export default function HomeScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.aiTitle}>Make it yours</Text>
               <Text style={styles.aiBody}>
-                Set a score goal and test date to tune your review schedule.
+                Pick an avatar and a name, and set your score goal.
               </Text>
             </View>
             <View style={styles.aiCta}>
@@ -190,17 +197,18 @@ export default function HomeScreen() {
           </Pressable>
         )}
 
-        {/* AI notice banner */}
+        {/* Slipping words */}
         {slipping.length > 0 && (
           <Pressable style={styles.aiBanner} onPress={() => router.push('/(tabs)/review')}>
             <Text style={styles.aiIcon}>🧠</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.aiTitle}>AI Notice: {slipping.length} words slipping</Text>
+              <Text style={styles.aiTitle}>{slipping.length} {slipping.length === 1 ? 'word is' : 'words are'} slipping</Text>
               <Text style={styles.aiBody}>
+                A quick review of{' '}
                 <Text style={styles.aiWords}>
-                  {slipping.map((w) => w.word).join(', ')}
+                  {slipping.slice(0, 3).map((w) => w.word).join(', ')}
                 </Text>{' '}
-                near the forgetting threshold.
+                will lock {slipping.length === 1 ? 'it' : 'them'} in.
               </Text>
             </View>
             <View style={styles.aiCta}>
@@ -227,13 +235,23 @@ export default function HomeScreen() {
             badge={stats.due > 0}
             onPress={() => router.push('/(tabs)/review')}
           />
-          <QuickAction
-            icon="✎"
-            tint={colors.mint}
-            title="Write"
-            sub="Passage mode"
-            onPress={() => router.push('/write')}
-          />
+          {aiAvailable ? (
+            <QuickAction
+              icon="✎"
+              tint={colors.mint}
+              title="Write"
+              sub="Passage mode"
+              onPress={() => router.push('/write')}
+            />
+          ) : (
+            <QuickAction
+              icon="⊞"
+              tint={colors.mint}
+              title="Archive"
+              sub="Past puzzles"
+              onPress={() => router.push('/(tabs)/puzzles')}
+            />
+          )}
           <QuickAction
             icon="🏆"
             tint={colors.orange}
@@ -371,7 +389,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontFamily: fonts.body,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 2,
   },
@@ -390,11 +408,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
-  statIcon: { fontSize: 15 },
+  statIcon: { fontSize: 15, color: colors.masteryMastered },
   statValue: { fontFamily: fonts.display, fontSize: 18 },
   statLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 8,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
@@ -419,7 +437,7 @@ const styles = StyleSheet.create({
   },
   dailyBadgeText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 8.5,
+    fontSize: 11,
     color: '#3A2A00',
     letterSpacing: 0.6,
   },
@@ -433,7 +451,7 @@ const styles = StyleSheet.create({
   },
   solvedBadgeText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9,
+    fontSize: 11,
     color: colors.mint,
     letterSpacing: 0.3,
   },
@@ -445,7 +463,7 @@ const styles = StyleSheet.create({
   },
   newBadgeText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 8.5,
+    fontSize: 11,
     color: colors.mint,
     letterSpacing: 0.4,
   },
@@ -456,7 +474,7 @@ const styles = StyleSheet.create({
   },
   puzzleMeta: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 2,
   },
@@ -474,7 +492,7 @@ const styles = StyleSheet.create({
   },
   sectionMicro: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 8.5,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.8,
     marginTop: 14,
@@ -498,6 +516,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   setupBanner: {
+    marginBottom: spacing.sectionGap,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -527,7 +546,7 @@ const styles = StyleSheet.create({
   },
   aiBody: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 2,
     lineHeight: 15,
@@ -544,12 +563,12 @@ const styles = StyleSheet.create({
   },
   aiCtaText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.text,
   },
   sectionLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9.5,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.9,
     marginBottom: 8,
@@ -561,7 +580,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sectionGap,
   },
   quickCard: {
-    width: '48.4%',
+    flexBasis: '47%',
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
@@ -586,7 +606,7 @@ const styles = StyleSheet.create({
   },
   quickSub: {
     fontFamily: fonts.body,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 1,
   },
@@ -630,13 +650,13 @@ const styles = StyleSheet.create({
   },
   liveText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 7.5,
+    fontSize: 11,
     color: colors.text,
     letterSpacing: 0.5,
   },
   classSub: {
     fontFamily: fonts.body,
-    fontSize: 10,
+    fontSize: 11,
     color: 'rgba(255,255,255,0.7)',
     marginTop: 2,
   },
@@ -648,7 +668,7 @@ const styles = StyleSheet.create({
   },
   joinText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11.5,
+    fontSize: 12.5,
     color: '#4338CA',
   },
   ticker: {
@@ -670,7 +690,7 @@ const styles = StyleSheet.create({
   },
   tickerText: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
   },
   tickerWord: {

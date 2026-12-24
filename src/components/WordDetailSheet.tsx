@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   },
   tierText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 9.5,
+    fontSize: 11,
     letterSpacing: 0.5,
   },
   definition: {
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   insightText: {
     flex: 1,
     fontFamily: fonts.body,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textMuted,
     lineHeight: 17,
   },
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 8.5,
+    fontSize: 11,
     color: colors.textMuted,
     letterSpacing: 0.4,
     textTransform: 'uppercase',

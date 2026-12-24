@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,8 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { urgencyScore } from '@/data/retention';
+import { aiAvailable } from '@/data/ai';
+import type { CollectedWord } from '@/types/models';
 
 type Tab = 'story' | 'cards' | 'quiz';
 
@@ -18,15 +20,17 @@ function parseFocus(raw?: string): string[] {
 }
 
 const TABS: { key: Tab; icon: string; label: string }[] = [
-  { key: 'story', icon: '✨', label: 'Story' },
   { key: 'cards', icon: '⟳', label: 'Cards' },
   { key: 'quiz', icon: '◉', label: 'Quiz' },
+  ...(aiAvailable ? [{ key: 'story' as const, icon: '✨', label: 'Story' }] : []),
 ];
+
+const SESSION = 8;
 
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
-  const { collectedWords, profile, reviewWord } = useApp();
-  const [tab, setTab] = useState<Tab>('story');
+  const { collectedWords, profile, reviewWord, hydrated } = useApp();
+  const [tab, setTab] = useState<Tab>('cards');
   // Set when arriving from a solved puzzle, so "Review These Words" actually
   // reviews those words. They'd otherwise sink to the bottom: urgencyScore
   // ranks by decay, and a word collected seconds ago is the least urgent
@@ -55,16 +59,31 @@ export default function ReviewScreen() {
   // Review later should give the normal urgency ordering.
   useFocusEffect(useCallback(() => () => setPinned([]), []));
 
-  const reviewWords = useMemo(() => {
+  const pick = (): CollectedWord[] => {
     const byUrgency = [...collectedWords].sort(
       (a, b) => urgencyScore(b) - urgencyScore(a),
     );
-    if (pinned.length === 0) return byUrgency.slice(0, 8);
+    if (pinned.length === 0) return byUrgency.slice(0, SESSION);
     const wanted = new Set(pinned);
     const first = byUrgency.filter((w) => wanted.has(w.word));
     const rest = byUrgency.filter((w) => !wanted.has(w.word));
-    return [...first, ...rest].slice(0, 8);
-  }, [collectedWords, pinned]);
+    return [...first, ...rest].slice(0, Math.max(SESSION, first.length));
+  };
+
+  // A session is a fixed list, dealt when the screen gains focus or the mode
+  // changes. It must not follow `collectedWords` live: every answer changes a
+  // word's retention, and re-sorting under a running quiz or card deck swaps
+  // the current question and skips others.
+  const [reviewWords, setReviewWords] = useState<CollectedWord[]>([]);
+  const latestPick = useRef(pick);
+  latestPick.current = pick;
+  const [session, setSession] = useState(0);
+  const deal = useCallback(() => {
+    setReviewWords(latestPick.current());
+    setSession((n) => n + 1);
+  }, []);
+  useFocusEffect(deal);
+  useEffect(deal, [deal, tab, pinned, hydrated]);
 
   const focused = pinned.length > 0;
   const highlight = reviewWords.slice(0, 2).map((w) => w.word);
@@ -83,11 +102,11 @@ export default function ReviewScreen() {
           <View>
             <Text style={styles.title}>Review Session</Text>
             <Text style={styles.subtitle}>
-              {reviewWords.length} words · AI-selected
+              {reviewWords.length} {reviewWords.length === 1 ? 'word' : 'words'}, most faded first
             </Text>
           </View>
           <View style={styles.streakChip}>
-            <Text style={styles.streakText}>🔥 {profile?.streak ?? 0}</Text>
+            <Text style={styles.streakText}>🔥 {profile.streak}</Text>
           </View>
         </View>
 
@@ -121,11 +140,11 @@ export default function ReviewScreen() {
         </View>
 
         <View style={{ marginTop: 16 }}>
-          {tab === 'story' && <StoryTab words={reviewWords} />}
+          {tab === 'story' && <StoryTab key={session} words={reviewWords} />}
           {tab === 'cards' && (
-            <FlashcardTab words={reviewWords} onReview={reviewWord} />
+            <FlashcardTab key={session} words={reviewWords} onReview={reviewWord} />
           )}
-          {tab === 'quiz' && <QuizTab words={reviewWords} onReview={reviewWord} />}
+          {tab === 'quiz' && <QuizTab key={session} words={reviewWords} onReview={reviewWord} />}
         </View>
       </ScrollView>
     </ScreenBackground>
@@ -146,7 +165,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 2,
   },
@@ -158,7 +177,7 @@ const styles = StyleSheet.create({
   },
   streakText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.orange,
   },
   contextBanner: {
@@ -175,7 +194,7 @@ const styles = StyleSheet.create({
   contextText: {
     flex: 1,
     fontFamily: fonts.body,
-    fontSize: 11.5,
+    fontSize: 12.5,
     color: colors.textMuted,
   },
   contextWords: {
@@ -203,10 +222,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,229,102,0.1)',
     borderColor: 'rgba(255,229,102,0.4)',
   },
-  tabIcon: { fontSize: 13 },
+  tabIcon: { fontSize: 13, color: colors.yellow },
   tabLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textMuted,
   },
 });

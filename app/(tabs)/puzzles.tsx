@@ -1,74 +1,54 @@
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-import { daysAgoISO } from '@/data/dates';
-import { currentPuzzleDate, getPuzzle, hasPuzzleFor } from '@/data/puzzles';
+import { addDays, daysBetween } from '@/data/corpus';
+import {
+  currentPuzzleDate,
+  getPuzzle,
+  puzzleDateRange,
+  puzzleTitle,
+  satCount,
+} from '@/data/puzzles';
+import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
 
-interface ArchiveItem {
-  date: string;
-  number: number;
-  label: string;
-  solved: boolean;
-  satWords: number;
-  size: number;
-}
+const label = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 
 export default function PuzzlesScreen() {
   const router = useRouter();
   const { completions } = useApp();
   const insets = useSafeAreaInsets();
+  const started = useGamesInProgress();
 
-  const archive = useMemo<ArchiveItem[]>(() => {
-    const done = new Set(completions.map((c) => c.puzzleDate));
-    // Anchored on the newest published puzzle rather than the wall clock, so
-    // the list never shows days the corpus has no puzzle for.
-    const newest = currentPuzzleDate();
-    const rows: ArchiveItem[] = [];
-    for (let i = 0; rows.length < 14; i++) {
-      const iso = daysAgoISO(i, new Date(`${newest}T12:00:00`));
-      if (!hasPuzzleFor(iso)) break;
-      const puzzle = getPuzzle(iso);
-      rows.push({
-        date: iso,
-        number: puzzle.number,
-        label: new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-        }),
-        solved: done.has(iso),
-        satWords: puzzle.words.filter((w) => w.isSATVocab).length,
-        size: puzzle.size.cols,
-      });
-    }
-    return rows;
-  }, [completions]);
+  const newest = currentPuzzleDate();
+  // Every puzzle published so far, newest first. Dates only: each row unpacks
+  // its own puzzle, and the list renders rows as they scroll into view.
+  const dates = useMemo(() => {
+    const { first } = puzzleDateRange();
+    return Array.from({ length: daysBetween(first, newest) + 1 }, (_, i) =>
+      addDays(newest, -i),
+    );
+  }, [newest]);
+  const done = useMemo(() => new Set(completions.map((c) => c.puzzleDate)), [completions]);
 
-  return (
-    <ScreenBackground floatingWords={false}>
-      <ScrollView
-        contentContainerStyle={{
-          paddingTop: insets.top + 8,
-          paddingHorizontal: spacing.screen,
-          paddingBottom: 28,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={styles.title}>Puzzle Archive</Text>
-        <Text style={styles.subtitle}>Replay any past Daily Mini</Text>
-
-        {archive.map((item, i) => {
-          const today = i === 0;
-          return (
+  const renderItem = ({ item: date, index }: { item: string; index: number }) => {
+    const today = index === 0;
+    const puzzle = getPuzzle(date);
+    const solved = done.has(date);
+    const status = solved ? '✓ Solved' : started.has(date) ? 'Resume →' : 'Play →';
+    return (
             <Pressable
-              key={item.date}
               style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
-              onPress={() => router.push(`/puzzle/${item.date}`)}
+              onPress={() => router.push(`/puzzle/${date}`)}
             >
               <View
                 style={[
@@ -82,12 +62,12 @@ export default function PuzzlesScreen() {
                     { color: today ? '#3A2A00' : colors.textMuted },
                   ]}
                 >
-                  #{item.number}
+                  #{puzzle.number}
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
                 <View style={styles.cardTitleRow}>
-                  <Text style={styles.cardTitle}>Daily Mini</Text>
+                  <Text style={styles.cardTitle}>{puzzleTitle(puzzle)}</Text>
                   {today && (
                     <View style={styles.todayBadge}>
                       <Text style={styles.todayText}>TODAY</Text>
@@ -95,21 +75,43 @@ export default function PuzzlesScreen() {
                   )}
                 </View>
                 <Text style={styles.cardMeta}>
-                  {item.label} · {item.satWords} SAT words · {item.size}×{item.size}
+                  {label(date)} · {satCount(puzzle)} SAT words · {puzzle.size.cols}×{puzzle.size.rows}
                 </Text>
               </View>
               <Text
                 style={[
                   styles.status,
-                  { color: item.solved ? colors.mint : colors.textDim },
+                  { color: solved ? colors.mint : started.has(date) ? colors.yellow : colors.textMuted },
                 ]}
               >
-                {item.solved ? '✓ Solved' : 'Play →'}
+                {status}
               </Text>
             </Pressable>
-          );
-        })}
-      </ScrollView>
+    );
+  };
+
+  return (
+    <ScreenBackground floatingWords={false}>
+      <FlatList
+        data={dates}
+        keyExtractor={(d) => d}
+        renderItem={renderItem}
+        initialNumToRender={12}
+        contentContainerStyle={{
+          paddingTop: insets.top + 8,
+          paddingHorizontal: spacing.screen,
+          paddingBottom: 28,
+        }}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <>
+            <Text style={styles.title}>Puzzle Archive</Text>
+            <Text style={styles.subtitle}>
+              {completions.length} of {dates.length} solved. All free, all offline.
+            </Text>
+          </>
+        }
+      />
     </ScreenBackground>
   );
 }
@@ -122,7 +124,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 2,
     marginBottom: 16,
@@ -167,18 +169,18 @@ const styles = StyleSheet.create({
   },
   todayText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 7.5,
+    fontSize: 11,
     color: colors.mint,
     letterSpacing: 0.5,
   },
   cardMeta: {
     fontFamily: fonts.body,
-    fontSize: 10.5,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 2,
   },
   status: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11.5,
+    fontSize: 12.5,
   },
 });
