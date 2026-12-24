@@ -187,5 +187,5 @@ Known and deliberately left:
   value.
 - `FloatingWords` reseeds on width change, which restarts it on every iPad
   Split View resize.
-- Nothing syncs between devices, and deleting the app deletes the collection.
-  That is the price of having no backend.
+- The phone apps have no login yet, so nothing syncs and deleting the app
+  deletes the collection. The website can have it (`docs/LOGIN_SETUP.md`).

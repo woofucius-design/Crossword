@@ -88,6 +88,8 @@ export interface UserProfile {
   streak: number;
   classId?: string;
   createdAt: string;
+  /** When the player last edited it. Decides between two devices. */
+  updatedAt?: string;
 }
 
 export interface PassageSubmission {
@@ -139,4 +141,6 @@ export interface Settings {
   reminderAsked: boolean;
   /** First day of the last weekly recap opened. */
   recapSeen: string | null;
+  /** The offer to save progress with an account was turned down. */
+  accountOfferDismissed: boolean;
 }

@@ -23,6 +23,8 @@ import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { StarterCard } from '@/components/StarterCard';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { addDays } from '@/data/corpus';
+import { useAccount } from '@/account/AccountProvider';
+import { accountsAvailable } from '@/account/config';
 import { recapOf, weekStart } from '@/data/recap';
 import { localISODate, untilTomorrow } from '@/data/dates';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
@@ -45,7 +47,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const insets = useSafeAreaInsets();
-  const { profile, collectedWords, completions, streak, reviewLog, settings, onboarded, completionFor } = useApp();
+  const { profile, collectedWords, completions, streak, reviewLog, settings, updateSettings, onboarded, completionFor } = useApp();
   // The corpus is finite, so "today's puzzle" holds at the newest published
   // one once the calendar runs past the end.
   const today = dailyId();
@@ -54,6 +56,7 @@ export default function HomeScreen() {
     () => recapOf(addDays(monday, -7), completions, collectedWords, reviewLog),
     [monday, completions, collectedWords, reviewLog],
   );
+  const account = useAccount();
   const newcomer = completions.length === 0;
   const todayPuzzle = getPuzzle(today);
   const todayDone = completionFor(today);
@@ -258,6 +261,37 @@ export default function HomeScreen() {
           </Pressable>
         )}
 
+        {/* Offered once there is something worth keeping. */}
+        {accountsAvailable &&
+          account.status === 'out' &&
+          !settings.accountOfferDismissed &&
+          (streak.count >= 3 || collectedWords.length >= 20) && (
+            <View style={styles.saveOffer}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.recapTitle}>Don't lose this</Text>
+                <Text style={styles.recapBody}>
+                  Save {streak.count >= 2 ? `your ${streak.count}-day streak and ` : ''}
+                  {collectedWords.length} words, and play on any device.
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => router.push('/account')}
+                style={styles.saveYes}
+                accessibilityRole="button"
+              >
+                <Text style={styles.saveYesText}>Save</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => updateSettings({ accountOfferDismissed: true })}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Not now"
+              >
+                <Ionicons name="close" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
+          )}
+
         {/* Slipping words */}
         {slipping.length > 0 && (
           <Pressable
@@ -460,6 +494,26 @@ const styles = StyleSheet.create({
   recapNumber: { fontFamily: fonts.display, fontSize: 34, color: colors.yellow },
   recapTitle: { fontFamily: fonts.display, fontSize: 16, color: colors.text },
   recapBody: { fontFamily: fonts.body, fontSize: 13.5, color: 'rgba(255,255,255,0.75)' },
+  saveOffer: {
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    marginTop: 12,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: 'rgba(96,165,250,0.4)',
+    backgroundColor: 'rgba(96,165,250,0.1)',
+  },
+  saveYes: {
+    minHeight: 40,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+    borderRadius: radius.button,
+    backgroundColor: colors.masteryNew,
+  },
+  saveYesText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: '#0A1B33' },
   savedBanner: {
     flexDirection: 'row',
     alignItems: 'center',

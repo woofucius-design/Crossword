@@ -18,9 +18,10 @@ The app runs fully offline and v1 has **no backend by design**: the puzzles
 ship inside the binary, progress lives on the device, and there is no signup,
 no ads and no analytics.
 
-Two AI features (story passages and passage grading) need the Supabase backend
-and stay hidden without it. To turn them on, copy `.env.example` to `.env` and
-fill in your credentials.
+Optional login on the website (Google or an emailed code) saves progress and
+combines it across devices. It stays hidden until it is set up: see
+[`docs/LOGIN_SETUP.md`](docs/LOGIN_SETUP.md). Two AI features (story passages
+and passage grading) are likewise hidden until switched on in `.env`.
 
 Puzzles are generated offline and committed as `src/data/corpus.json`; see
 [`puzzle-pipeline/README.md`](puzzle-pipeline/README.md).
@@ -44,6 +45,7 @@ app/                       expo-router screens
   (tabs)/write.tsx          Passage Writing (hidden from tab bar)
   puzzle/[id].tsx           Full-screen crossword game
 src/
+  account/                  Optional login: merging and saving progress
   game/                     Crossword rules, state and clock (no UI)
   components/               UI primitives, crossword pieces, backgrounds
   theme/                    Design tokens, typography, animation curves
@@ -51,7 +53,7 @@ src/
   stores/                   AppStore — global state with AsyncStorage
   types/                    Shared TypeScript models
 supabase/
-  migrations/               Postgres schema + Row-Level Security
+  migrations/               Saved progress, readable only by its owner
   functions/                Edge Functions (Claude proxy for AI features)
 design/                     Original design handoff + HTML references
 ```
@@ -104,4 +106,5 @@ daily for a week; after that it leads to the current one.
 | Variable | Effect when set |
 |---|---|
 | `EXPO_PUBLIC_SHARE_URL` | The website's address, for links shared from the phone apps. The website itself doesn't need it. |
-| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Turns on the AI story and passage-writing features. `ANTHROPIC_API_KEY` stays in the edge functions, never in the app. |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Turns on login on the website. |
+| `EXPO_PUBLIC_AI` | `on` also shows the AI story and writing features. `ANTHROPIC_API_KEY` stays in the edge functions, never in the app. |

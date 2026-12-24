@@ -35,3 +35,13 @@ export async function gamesInProgress(): Promise<Set<string>> {
     return new Set();
   }
 }
+
+/** For logging out of a shared computer. */
+export async function clearAllGames(): Promise<void> {
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(PREFIX)));
+  } catch {
+    // nothing to clear
+  }
+}

@@ -101,7 +101,7 @@ const PITCH = 'Solve a crossword, collect the SAT words. Free, with nothing to i
 const home = page({ title: 'LEXICON', description: PITCH, at: '/' });
 write('index.html', home);
 write('404.html', home); // the app sorts out addresses that don't exist
-for (const p of ['home', 'puzzles', 'collection', 'review', 'profile', 'privacy', 'recap', 'onboarding']) {
+for (const p of ['home', 'puzzles', 'collection', 'review', 'profile', 'privacy', 'account', 'recap', 'onboarding']) {
   write(`${p}.html`, home);
 }
 

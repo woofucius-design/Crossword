@@ -12,6 +12,8 @@ import type { MasteryTier } from '@/types/models';
 import { aiAvailable } from '@/data/ai';
 import { hourLabel } from '@/data/reminders';
 import { allowReminders, remindersSupported } from '@/notifications';
+import { useAccount } from '@/account/AccountProvider';
+import { accountsAvailable } from '@/account/config';
 import { StreakStrip } from '@/components/StreakStrip';
 
 const appVersion = Constants.expoConfig?.version ?? '1.0.0';
@@ -32,6 +34,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { profile, collectedWords, submissions, completions, streak, onboarded, settings, updateSettings } =
     useApp();
+  const account = useAccount();
   const [reminderDenied, setReminderDenied] = useState(false);
 
   // The hour offered after a solve can be any hour, so keep it choosable.
@@ -155,6 +158,20 @@ export default function ProfileScreen() {
             <Text style={styles.settingLabel}>Name, avatar and goal</Text>
             <Text style={styles.settingValue}>Edit →</Text>
           </Pressable>
+          {accountsAvailable && (
+            <Pressable
+              style={styles.settingRow}
+              onPress={() => router.push('/account')}
+              accessibilityRole="button"
+            >
+              <Text style={styles.settingLabel}>
+                {account.status === 'in' ? 'Account' : 'Save my progress'}
+              </Text>
+              <Text style={[styles.settingValue, { flexShrink: 1 }]} numberOfLines={1}>
+                {account.status === 'in' ? account.email : 'Log in'} →
+              </Text>
+            </Pressable>
+          )}
           {remindersSupported && (
             <View style={[styles.settingRow, { flexWrap: 'wrap', gap: 10 }]}>
               <Text style={styles.settingLabel}>Daily reminder</Text>
@@ -214,7 +231,7 @@ export default function ProfileScreen() {
             accessibilityRole="button"
           >
             <Text style={styles.settingLabel}>Privacy</Text>
-            <Text style={styles.settingValue}>No data collected →</Text>
+            <Text style={styles.settingValue}>{accountsAvailable ? 'What we keep →' : 'No data collected →'}</Text>
           </Pressable>
         </View>
 

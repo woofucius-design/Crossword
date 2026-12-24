@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { fontAssets } from '@/theme/fonts';
 import { colors } from '@/theme/tokens';
+import { AccountProvider } from '@/account/AccountProvider';
 import { AppProvider } from '@/stores/AppStore';
 
 // Hold the native splash until the fonts are ready. Without this it hides as
@@ -35,6 +36,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AppProvider>
+          <AccountProvider>
           <StatusBar style="light" translucent backgroundColor="transparent" />
           <Stack
             screenOptions={{
@@ -47,9 +49,11 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)/onboarding" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="privacy" />
+            <Stack.Screen name="account" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="recap" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="puzzle/[id]" options={{ animation: 'slide_from_right' }} />
           </Stack>
+          </AccountProvider>
         </AppProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

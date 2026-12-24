@@ -20,8 +20,9 @@ const backendConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
  * tab can only show one of eight canned passages, which almost never contain
  * the player's own words, and grading is a word count dressed up as a score.
  * Rather than ship that, the screens that depend on it stay hidden.
+ * Accounts use the same backend, so this has its own switch.
  */
-export const aiAvailable = backendConfigured;
+export const aiAvailable = backendConfigured && process.env.EXPO_PUBLIC_AI === 'on';
 
 export type Absurdity = 'low' | 'medium' | 'high';
 
@@ -42,7 +43,7 @@ export async function generatePassage(
   words: string[],
   absurdity: Absurdity,
 ): Promise<{ text: string; fromAI: boolean }> {
-  if (backendConfigured) {
+  if (aiAvailable) {
     try {
       const data = await callEdgeFunction<{ passage: string }>('generate-passage', {
         words,
@@ -62,7 +63,7 @@ export async function gradePassage(
   passage: string,
   targetWords: string[],
 ): Promise<{ result: GradeResult; fromAI: boolean }> {
-  if (backendConfigured) {
+  if (aiAvailable) {
     try {
       const data = await callEdgeFunction<GradeResult>('grade-passage', {
         passage,

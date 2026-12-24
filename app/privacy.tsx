@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { accountsAvailable } from '@/account/config';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -12,7 +13,7 @@ import { fonts } from '@/theme/typography';
  * the version installed. Keep it true: adding analytics, accounts, ads or the
  * AI backend means changing this text in the same release.
  */
-const SECTIONS: [string, string][] = [
+const GUEST: [string, string][] = [
   [
     'What we collect',
     'Nothing. LEXICON has no accounts, no ads and no analytics, and it does not send your information anywhere.',
@@ -31,6 +32,36 @@ const SECTIONS: [string, string][] = [
   ],
   ['Deleting your data', 'Deleting the app deletes everything it stored on this device.'],
 ];
+
+/** With accounts switched on, logging in is the one thing that sends data. */
+const WITH_ACCOUNTS: [string, string][] = [
+  [
+    'What we collect',
+    'Without an account, nothing: your progress stays in this browser. If you choose to log in, we keep your email address and your game progress (words, reviews, solved puzzles and times, streak, and the name, avatar, goal, test date and level you set). We have no ads and no analytics, and we never sell or share your information for marketing.',
+  ],
+  [
+    'Logging in',
+    "With Google, we receive your email address and basic profile, which includes your name and a link to your photo. We don't use or show the name or photo, and we never see your password or contacts. With an email code, we use your address only to send the codes you ask for. Accounts are run by Supabase, which stores this information for us.",
+  ],
+  [
+    'Age',
+    "Accounts are for people 13 and over. We ask for your month and year of birth to check that, and don't store them.",
+  ],
+  [
+    'Deleting your account',
+    'Open Profile, then Account, then Delete my account. This erases your email and saved progress from our database. Security logs at our provider can hold a record of logins for a short time after that.',
+  ],
+];
+const ON_DEVICE =
+  'Puzzles you have started, your settings, and a copy of your progress. If you log out, the progress is cleared from this browser.';
+const SECTIONS: [string, string][] = accountsAvailable
+  ? [
+      ...WITH_ACCOUNTS,
+      ...GUEST.slice(1).map(([h, b]): [string, string] =>
+        h === 'What stays on your device' ? [h, ON_DEVICE] : [h, b],
+      ),
+    ]
+  : GUEST;
 
 export default function PrivacyScreen() {
   const router = useRouter();

@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   CollectedWord,
@@ -16,6 +16,8 @@ import type {
   Settings,
   UserProfile,
 } from '@/types/models';
+import { canonical, mergeProgress, parseProgress, type Progress } from '@/account/progress';
+import { clearAllGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
 import { applyReview, retentionNow } from '@/data/retention';
 import { dailyId } from '@/data/puzzles';
@@ -40,6 +42,8 @@ interface PersistedState {
   reviewLog: Record<string, number>;
   settings: Settings;
   onboarded: boolean;
+  /** Account this progress belongs to, or null for a guest. */
+  owner: string | null;
 }
 
 interface AppStore extends PersistedState {
@@ -62,6 +66,18 @@ interface AppStore extends PersistedState {
   /** Keep a daily that a friend's link opened. */
   addToBank: (puzzleId: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
+  /** The part of the state an account keeps, exactly as stored. */
+  progress: Progress;
+  /** Fold in progress from an account. Ignored unless it still owns what is
+   *  here: a slow save can finish after someone has logged out. */
+  mergeIn: (userId: string, remote: Progress) => void;
+  /** Give this browser's progress to an account, or with `fresh` set it aside
+   *  and start from what the account has. */
+  adopt: (userId: string, fresh?: boolean) => void;
+  /** Hand the progress back to the guest, without touching it. */
+  disown: () => void;
+  /** Back to a new player, keeping this device's settings. */
+  startOver: () => void;
 }
 
 const AppContext = createContext<AppStore | null>(null);
@@ -75,8 +91,9 @@ function defaultState(): PersistedState {
     completions: [],
     bank: [],
     reviewLog: {},
-    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null },
+    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false },
     onboarded: false,
+    owner: null,
   };
 }
 
@@ -131,6 +148,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
   }, [state, hydrated]);
 
+  // The same game open in two tabs. Each holds everything in memory and writes
+  // all of it, so without this the last to write would erase the other's work,
+  // and an old tab would bring back what a logout had just cleared.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try {
+        const other = JSON.parse(e.newValue) as PersistedState;
+        setState((s) => {
+          // Someone logged in or out over there: that tab's word is final.
+          if ((other.owner ?? null) !== s.owner) return { ...defaultState(), ...other };
+          const merged = mergeProgress(s, parseProgress(other, s));
+          return canonical(merged) === canonical(mergeProgress(s, s)) ? s : { ...s, ...merged };
+        });
+      } catch {
+        // not ours to read
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const addToBank = useCallback((id: string) => {
     setState((s) => (s.bank.includes(id) ? s : { ...s, bank: [id, ...s.bank] }));
   }, []);
@@ -144,7 +184,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => setHapticsEnabled(state.settings.haptics), [state.settings.haptics]);
 
   const completeOnboarding = useCallback<AppStore['completeOnboarding']>((choices) => {
-    setState((s) => ({ ...s, profile: { ...s.profile, ...choices }, onboarded: true }));
+    setState((s) => ({
+      ...s,
+      profile: { ...s.profile, ...choices, updatedAt: new Date().toISOString() },
+      onboarded: true,
+    }));
   }, []);
 
   const recordCompletion = useCallback((c: PuzzleCompletion) => {
@@ -194,6 +238,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
   }, []);
 
+  const { profile, onboarded, collectedWords, completions, bank, reviewLog } = state;
+  const progress = useMemo<Progress>(
+    () => ({ profile, onboarded, collectedWords, completions, bank, reviewLog }),
+    [profile, onboarded, collectedWords, completions, bank, reviewLog],
+  );
+
+  const mergeIn = useCallback((userId: string, remote: Progress) => {
+    setState((s) => {
+      if (s.owner !== userId) return s;
+      const merged = mergeProgress(s, remote);
+      // Nothing new must mean no new state, or each sync would cause another.
+      return canonical(merged) === canonical(mergeProgress(s, s)) ? s : { ...s, ...merged };
+    });
+  }, []);
+
+  const adopt = useCallback((userId: string, fresh = false) => {
+    if (fresh) void clearAllGames();
+    setState((s) =>
+      fresh ? { ...defaultState(), settings: s.settings, owner: userId } : { ...s, owner: userId },
+    );
+  }, []);
+  const disown = useCallback(() => setState((s) => ({ ...s, owner: null })), []);
+  const startOver = useCallback(() => {
+    void clearAllGames();
+    setState((s) => ({ ...defaultState(), settings: s.settings, bank: [dailyId()] }));
+  }, []);
+
   // Also recomputed when `foregrounded` ticks: a new day changes the streak.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const streak = useMemo(() => streakOf(state.completions), [state.completions, foregrounded]);
@@ -240,8 +311,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       solvedIds: new Set(state.completions.map((c) => c.puzzleId)),
       addToBank,
       updateSettings,
+      progress,
+      mergeIn,
+      adopt,
+      disown,
+      startOver,
     };
-  }, [state, streak, hydrated, foregrounded, completeOnboarding, collectWord, reviewWord,
+  }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, reviewWord,
       addSubmission, recordCompletion, completionFor, addToBank, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
