@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { untilTomorrow } from '@/data/dates';
+import { dailyId, getPuzzle, nextStarter, starterIds } from '@/data/puzzles';
+import corpus from '../src/data/corpus.json';
+
+test('the daily is the calendar day, held at the ends of the calendar', () => {
+  assert.equal(dailyId('2000-01-01'), corpus.anchor);
+  assert.equal(dailyId(corpus.anchor), corpus.anchor);
+  const last = dailyId('2999-01-01');
+  assert.equal(getPuzzle(corpus.anchor).id, corpus.anchor);
+  assert.ok(last > corpus.anchor && last < '2999');
+});
+
+test('starters open by id; nonsense and future ids fall back to today', () => {
+  assert.equal(getPuzzle('starter-1').name, 'Starter 1');
+  assert.equal(getPuzzle('starter-12').kind, 'starter');
+  const today = getPuzzle(dailyId()).id;
+  for (const id of ['starter-13', 'starter-0', '', 'undefined', '2026-12-45', '2999-01-01']) {
+    assert.equal(getPuzzle(id).id, today, id);
+  }
+});
+
+test('the pack leads through its unsolved puzzles and then ends', () => {
+  const ids = starterIds();
+  assert.equal(nextStarter(new Set()), ids[0]);
+  assert.equal(nextStarter(new Set([ids[0], ids[2]])), ids[1]);
+  assert.equal(nextStarter(new Set(ids)), undefined);
+});
+
+test('countdown to the next daily', () => {
+  assert.equal(untilTomorrow(new Date(2026, 11, 24, 18, 48)), '5h 12m');
+  assert.equal(untilTomorrow(new Date(2026, 11, 24, 23, 59, 30)), '1m');
+});

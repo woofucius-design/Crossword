@@ -25,7 +25,7 @@ function sampleState() {
   const ago = (d) => new Date(Date.now() - d * DAY).toISOString();
   const tiers = ['new', 'learning', 'familiar', 'strong', 'mastered', 'learning', 'familiar', 'new'];
   const age = { new: 0.2, learning: 1, familiar: 3, strong: 9, mastered: 12 };
-  const words = corpus.puzzles.slice(0, 12).flatMap((p) => p.f);
+  const words = corpus.puzzles.slice(0, 12).flatMap((p) => p.f).filter((w) => corpus.sat[w]);
   return {
     onboarded: true,
     profile: {
@@ -37,7 +37,7 @@ function sampleState() {
       return {
         id: word, userId: 'local', word, definition: corpus.sat[word][0], mastery, retention: 100,
         reviewCount: tiers.indexOf(mastery), collectedAt: ago(age[mastery] + i / 50),
-        lastReviewAt: mastery === 'new' ? null : ago(age[mastery]), puzzleDate: corpus.anchor,
+        lastReviewAt: mastery === 'new' ? null : ago(age[mastery]), puzzleId: corpus.anchor,
       };
     }),
     completions: Array.from({ length: 12 }, (_, i) => {
@@ -45,7 +45,7 @@ function sampleState() {
       const p = (n) => String(n).padStart(2, '0');
       const day = `${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}`;
       return {
-        puzzleDate: day, puzzleNumber: 1, durationSeconds: 400, wordsCollected: 6, hints: 0,
+        puzzleId: day, durationSeconds: 400, wordsCollected: 6, hints: 0, assisted: false,
         completedAt: at.toISOString(), days: [day],
       };
     }),
@@ -73,10 +73,9 @@ function sampleState() {
     await page.waitForTimeout(1300);
   };
 
-  // A weekday puzzle, solved clue by clue with the on-screen keys.
+  // A classic starter, solved clue by clue with the on-screen keys.
   const index = 7;
-  const date = new Date(Date.parse(`${corpus.anchor}T00:00:00Z`) + index * DAY).toISOString().slice(0, 10);
-  const { g } = corpus.puzzles[index];
+  const { g } = corpus.starters[index];
   const n = Math.sqrt(g.length);
   const across = g.match(new RegExp(`.{${n}}`, 'g')).flatMap((row) => row.split('#').filter(Boolean));
   const type = async (words) => {
@@ -85,7 +84,7 @@ function sampleState() {
 
   await open('/home');
   await shot('1-home');
-  await open(`/puzzle/${date}`);
+  await open(`/puzzle/starter-${index + 1}`);
   const part = Math.floor(across.length * 0.6);
   await type(across.slice(0, part));
   await page.waitForTimeout(3400);

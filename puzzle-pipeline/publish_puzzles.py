@@ -9,6 +9,9 @@ order. It is append-only. A date must keep its puzzle once the app has
 shipped, or saved games and shared results would point at a different grid,
 so --add only ever extends the end.
 
+data/starters.json is the starter pack (see pick_starters.py): puzzles with no
+date that every player has from day one.
+
 Sundays get a 15x15 and other days an 11x11, the way newspapers pace a week.
 Nothing is written unless every puzzle passes validate().
 """
@@ -25,9 +28,15 @@ from make_puzzles import answers
 
 HERE = Path(__file__).parent
 CALENDAR = HERE / "data" / "calendar.json"
+STARTERS = HERE / "data" / "starters.json"
 OUT = HERE.parent / "src" / "data" / "corpus.json"
 
-ANCHOR = date(2026, 10, 1)  # never change after the first release
+SAT = sat_set()
+
+# Day one. Players only ever get dailies from the day they first open the app,
+# so nothing before launch is reachable: move this to launch week before the
+# first release, by whole weeks to keep the 15x15s on Sundays. Never after.
+ANCHOR = date(2026, 12, 17)
 THEME_GAP = 60              # days before a theme word may headline again
 
 
@@ -44,7 +53,7 @@ def validate(p: dict, cur: dict) -> list[str]:
     errs = []
     if n * n != len(g) or any((x == "#") != (y == "#") for x, y in zip(g, reversed(g))):
         errs.append("not symmetric")
-    cap = {11: 20, 15: 42}[n]
+    cap = {7: 8, 9: 13, 11: 20, 15: 42}[n]
     if g.count("#") > cap:
         errs.append(f"{g.count('#')} black squares (max {cap})")
     ws = answers(g, n)
@@ -59,6 +68,10 @@ def validate(p: dict, cur: dict) -> list[str]:
             errs.append(f"{w} is banned")
     if not p["f"] or any(w not in ws for w in p["f"]):
         errs.append("theme words missing")
+    if sum(w in SAT for w in ws) < 4:
+        errs.append("fewer than 4 SAT words")
+    if not any(w in SAT for w in p["f"]):
+        errs.append("no SAT word in a theme slot")
     return errs
 
 
@@ -99,8 +112,12 @@ def main() -> None:
         pool = [p for p in pool if not validate(p, cur)]
         extend(cal, pool, a.until)
 
+    starters = json.loads(STARTERS.read_text())
     bad = [f"{day_of(i)}: {e}" for i, p in enumerate(cal) for e in validate(p, cur)]
-    used = sorted({w for p in cal for w in answers(p["g"], side(p))})
+    bad += [f"starter {i}: {e}" for i, p in enumerate(starters, 1) for e in validate(p, cur)]
+    bad += [f"{day_of(i)}: wrong size for the day" for i, p in enumerate(cal)
+            if (side(p) == 15) != (day_of(i).weekday() == 6)]
+    used = sorted({w for p in cal + starters for w in answers(p["g"], side(p))})
     for w in used:
         r = cur.get(w)
         if r:
@@ -115,12 +132,13 @@ def main() -> None:
         "clues": {w: cur[w]["clue"] for w in used},
         "sat": {w: [cur[w]["definition"], cur[w]["alt"]] for w in used if w in sat},
         "puzzles": cal,
+        "starters": starters,
     }, separators=(",", ":"), ensure_ascii=False))
 
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)
     n_weak = sum(cur[w]["rating"] == "W" for w in entries)
-    print(f"{len(cal)} puzzles, {day_of(0)} to {day_of(len(cal) - 1)}, "
+    print(f"{len(starters)} starters, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
           f"{OUT.stat().st_size / 1e6:.2f} MB")
     print(f"{len(entries):,} entries, {len(used):,} distinct answers")
     print(f"{n_sat / len(entries):.1%} SAT, {n_weak / len(entries):.1%} weak, "

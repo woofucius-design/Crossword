@@ -10,7 +10,7 @@ const DAY = 86_400_000;
 const T0 = Date.parse('2026-10-01T15:00:00Z');
 const word: CollectedWord = {
   id: 'LUCID', userId: 'u', word: 'LUCID', definition: 'clear', mastery: 'new', retention: 100,
-  reviewCount: 0, collectedAt: new Date(T0).toISOString(), lastReviewAt: null, puzzleDate: '2026-10-01',
+  reviewCount: 0, collectedAt: new Date(T0).toISOString(), lastReviewAt: null, puzzleId: '2026-10-01',
 };
 const dueAfter = (w: CollectedWord, days: number, from: number) =>
   isDue({ ...w, retention: retentionNow(w, from + days * DAY) });
@@ -98,7 +98,7 @@ test('a miss drops a tier and comes straight back', () => {
 });
 
 const solved = (iso: string): PuzzleCompletion => ({
-  puzzleDate: iso, puzzleNumber: 1, durationSeconds: 1, wordsCollected: 0, hints: 0, assisted: false, completedAt: `${iso}T18:00:00Z`, days: [iso],
+  puzzleId: iso, durationSeconds: 1, wordsCollected: 0, hints: 0, assisted: false, completedAt: `${iso}T18:00:00Z`, days: [iso],
 });
 
 test('streak counts back from today or yesterday and dies after a gap', () => {
@@ -129,7 +129,7 @@ test('calendar arithmetic survives DST and leap days', () => {
 });
 
 test('shared text has no answers, and no link unless one is configured', () => {
-  const base = { title: 'Daily Puzzle', puzzleNumber: 7, durationSeconds: 185, hints: 0, assisted: false, streak: 1 };
+  const base = { name: 'Daily Puzzle #7', durationSeconds: 185, hints: 0, assisted: false, streak: 1 };
   const text = buildShareText({ ...base, words: [{ isNew: true }, { isNew: false }] });
   assert.equal(text, 'LEXICON Daily Puzzle #7\n⏱ 3:05 · no hints\n🟨🟩\n2 SAT words, 1 new to me');
   assert.doesNotMatch(buildShareText({ ...base, assisted: true, words: [] }), /no hints/);

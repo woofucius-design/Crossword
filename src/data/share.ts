@@ -14,8 +14,7 @@ const SHARE_URL = process.env.EXPO_PUBLIC_SHARE_URL;
  * puzzle: the squares show which words were new to them.
  */
 export function buildShareText(opts: {
-  title: string;
-  puzzleNumber: number;
+  name: string;
   durationSeconds: number;
   hints: number;
   assisted: boolean;
@@ -23,12 +22,12 @@ export function buildShareText(opts: {
   streak: number;
   url?: string;
 }): string {
-  const { title, puzzleNumber, durationSeconds, hints, assisted, words, streak } = opts;
+  const { name, durationSeconds, hints, assisted, words, streak } = opts;
   const url = opts.url ?? SHARE_URL;
   const fresh = words.filter((w) => w.isNew).length;
 
   const lines = [
-    `LEXICON ${title} #${puzzleNumber}`,
+    `LEXICON ${name}`,
     `⏱ ${fmtClock(durationSeconds)}` +
       (hints > 0 ? ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}` : assisted ? '' : ' · no hints'),
   ];

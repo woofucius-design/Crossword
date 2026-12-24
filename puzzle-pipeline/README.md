@@ -44,6 +44,11 @@ day. It is **append-only**: once the app has shipped, a date must keep its
 puzzle or saved games and shared results will point at a different one.
 Publishing refuses to write anything if a puzzle breaks a rule.
 
+**`pick_starters.py`, the starter pack.** Twelve undated puzzles in
+`data/starters.json`, chosen for common words. Also fixed once shipped.
+`data/not_sat.txt` lists everyday words from the source SAT list that don't
+count as SAT words.
+
 ## Older scripts
 
 `generator.py`, `marquee_15.py`, `puzzle_factory.py`, `seed_15.py` and the

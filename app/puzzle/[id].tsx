@@ -22,7 +22,7 @@ import { CompletionSheet, type RecapWord } from '@/components/crossword/Completi
 import { colors, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
-import { getPuzzle, puzzleTitle } from '@/data/puzzles';
+import { dailyId, getPuzzle, nextStarter, sizeLabel } from '@/data/puzzles';
 import { clearGame, loadGame, saveGame } from '@/data/savedGames';
 import {
   clueOrder,
@@ -34,15 +34,15 @@ import {
 } from '@/game/logic';
 import { activeWordOf, isWordKnown, useGame } from '@/game/useGame';
 import { useClock } from '@/game/useClock';
-import { fmtClock, localISODate } from '@/data/dates';
+import { fmtClock, localISODate, untilTomorrow } from '@/data/dates';
 import { useApp } from '@/stores/AppStore';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
 import type { Puzzle, PuzzleWord, SavedGame } from '@/types/models';
 
-/** Cells stop growing past a comfortable thumb target. */
-const MAX_CELL = 44;
+/** Cells stop growing past a comfortable thumb target; minis get roomier ones. */
+const maxCell = (cols: number) => (cols < 11 ? 52 : 44);
 /** From here up the clue list sits beside the grid instead of under it. */
 const WIDE = 860;
 
@@ -77,33 +77,35 @@ function useWordSet(puzzle: Puzzle, test: (w: PuzzleWord) => boolean): Set<strin
 /** Loads any unfinished game before mounting the board, so play resumes
  *  exactly where it stopped. */
 export default function PuzzleScreen() {
-  const { date } = useLocalSearchParams<{ date: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const { hydrated } = useApp();
-  const puzzle = useMemo(() => getPuzzle(date ?? ''), [date]);
-  const [loaded, setLoaded] = useState<{ date: string; game: SavedGame | null }>();
+  const puzzle = useMemo(() => getPuzzle(id ?? ''), [id]);
+  const [loaded, setLoaded] = useState<{ id: string; game: SavedGame | null }>();
 
   useEffect(() => {
     let live = true;
-    void loadGame(puzzle.date).then((game) => {
-      if (live) setLoaded({ date: puzzle.date, game });
+    void loadGame(puzzle.id).then((game) => {
+      if (live) setLoaded({ id: puzzle.id, game });
     });
     return () => {
       live = false;
     };
-  }, [puzzle.date]);
+  }, [puzzle.id]);
 
-  if (!hydrated || loaded?.date !== puzzle.date) {
+  if (!hydrated || loaded?.id !== puzzle.id) {
     return <ScreenBackground floatingWords={false}>{null}</ScreenBackground>;
   }
-  return <Board key={puzzle.date} puzzle={puzzle} saved={loaded.game} />;
+  return <Board key={puzzle.id} puzzle={puzzle} saved={loaded.game} />;
 }
 
 function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const { profile, collectWord, collectedWords, recordCompletion, settings, updateSettings } =
-    useApp();
+  const {
+    profile, collectWord, collectedWords, recordCompletion, completions, solvedIds, settings,
+    updateSettings,
+  } = useApp();
   const { confirmWords } = settings;
 
   const [game, dispatch] = useGame(puzzle, saved);
@@ -143,8 +145,8 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const cellSize = Math.min(
     computeCellSize(Math.min(width, maxContentWidth) - gutter * 2, puzzle.size.cols),
     // Beside the clues the grid can only be as tall as the window.
-    wide ? computeCellSize(height - (HAS_KEYBOARD ? 190 : 360), puzzle.size.rows) : MAX_CELL,
-    MAX_CELL,
+    wide ? computeCellSize(height - (HAS_KEYBOARD ? 190 : 360), puzzle.size.rows) : maxCell(puzzle.size.cols),
+    maxCell(puzzle.size.cols),
   );
 
   // Keep the cursor's row on screen: on small phones the bottom of a big
@@ -175,7 +177,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
         !freshNow.current.includes(w.answer) &&
         !collectedWords.some((c) => c.word === w.answer),
     );
-    for (const w of added) collectWord(w, puzzle.date);
+    for (const w of added) collectWord(w, puzzle.id);
     if (added.length > 0) {
       freshNow.current = [...freshNow.current, ...added.map((w) => w.answer)];
       setFresh(freshNow.current);
@@ -225,11 +227,11 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     // A board nobody has touched has nothing to say about the saved game.
     const was = opened.current;
     if (letters === was.letters && hints === was.hints && assisted === was.assisted) return;
-    if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.date);
-    saveGame(puzzle.date, {
+    if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.id);
+    saveGame(puzzle.id, {
       letters, seconds: clock.current, hints, revealed, known, assisted, offBy, fresh,
     });
-  }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, puzzle.date, clock]);
+  }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, puzzle.id, clock]);
   useEffect(save, [save]);
 
   // Leaving mid-thought still has to bank the seconds since the last letter.
@@ -256,8 +258,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     // Recorded now rather than when the sheet closes, so a solve survives
     // the app being killed on the summary.
     recordCompletion({
-      puzzleDate: puzzle.date,
-      puzzleNumber: puzzle.number,
+      puzzleId: puzzle.id,
       durationSeconds: clock.current,
       wordsCollected: freshNow.current.length,
       hints,
@@ -283,6 +284,19 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
         })),
     [puzzle, fresh],
   );
+
+  // ── What next ───────────────────────────────────────────────
+  // Minis lead into each other, then into today's puzzle. Once the day is
+  // done, say when there will be another.
+  const today = dailyId();
+  const starter = nextStarter(solvedIds);
+  const nextId =
+    puzzle.kind === 'starter' && starter
+      ? starter
+      : !solvedIds.has(today)
+      ? today
+      : starter;
+  const upNext = nextId && nextId !== puzzle.id ? getPuzzle(nextId) : undefined;
 
   // ── Input ───────────────────────────────────────────────────
   const onCellPress = useCallback(
@@ -438,7 +452,18 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     />
   );
 
-  const status = solved ? null : stuck ? (
+  // Only for someone's very first puzzle, and gone with the first letter.
+  const firstTime = completions.length === 0 && Object.keys(letters).length === 0;
+  const status = solved ? null : firstTime ? (
+    <View style={[styles.stuck, styles.tip]}>
+      <Text style={styles.statusText}>
+        {HAS_KEYBOARD
+          ? 'Just start typing. Arrow keys move, Space switches between across and down.'
+          : 'Type the answer below. Tap a square twice to switch between across and down.'}
+        {' '}Clues marked ★ are SAT words you collect.
+      </Text>
+    </View>
+  ) : stuck ? (
     <Pressable
       style={styles.stuck}
       onPress={() => dispatch({ type: 'check' })}
@@ -471,7 +496,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.headerTitle} numberOfLines={1}>
-              {puzzleTitle(puzzle)} #{puzzle.number}
+              {puzzle.name}
             </Text>
             <Text style={styles.headerDate}>
               {counted} of {puzzle.words.length} {confirmWords || solved ? 'words' : 'filled in'}
@@ -558,13 +583,27 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
 
         <CompletionSheet
           visible={showSummary}
-          title={puzzleTitle(puzzle)}
-          puzzleNumber={puzzle.number}
+          name={puzzle.name}
           durationSeconds={clock.current}
           hints={hints}
           assisted={assisted}
           words={recapWords}
           streak={profile.streak}
+          next={
+            upNext && {
+              label:
+                upNext.kind === 'daily'
+                  ? "Next: today's puzzle"
+                  : `Next: ${upNext.name}, ${sizeLabel(upNext)}`,
+              onPress: () => {
+                setShowSummary(false);
+                router.replace(`/puzzle/${upNext.id}`);
+              },
+            }
+          }
+          tomorrow={
+            solvedIds.has(today) ? `Your next daily arrives in ${untilTomorrow()}.` : undefined
+          }
           onReview={() => {
             setShowSummary(false);
             // Back down to the tabs already underneath; replace would stack a
@@ -727,6 +766,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     marginBottom: 8,
   },
+  tip: { backgroundColor: 'rgba(255,229,102,0.1)', borderColor: 'rgba(255,229,102,0.35)' },
   allClear: { backgroundColor: 'rgba(52,211,153,0.12)', borderColor: 'rgba(52,211,153,0.4)' },
   statusText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.text },
   stuckCta: { fontFamily: fonts.bodyExtra, fontSize: 13.5, color: colors.yellow },

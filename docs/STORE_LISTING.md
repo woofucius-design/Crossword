@@ -37,8 +37,13 @@ vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word g
 > than reading it off a list.
 >
 > A NEW PUZZLE EVERY DAY
-> Quick 11x11 grids through the week and a big 15x15 on Sundays. Miss a day?
-> The whole archive is there.
+> The same puzzle for everyone: quick 11x11 grids through the week and a big
+> 15x15 on Sundays. Every day you show up, that day's puzzle is yours to keep
+> and replay.
+>
+> NEW TO CROSSWORDS?
+> Twelve starter puzzles are ready from the first minute, from 3-minute minis
+> up to a full-size grid.
 >
 > THE WORDS YOU SOLVE ARE YOURS
 > Each SAT word you solve joins your collection with a clear, modern

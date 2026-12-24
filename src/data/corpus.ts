@@ -13,6 +13,8 @@ export interface PackedCorpus {
   /** SAT words only: [definition, alternate clue]. */
   sat: Record<string, [string, string]>;
   puzzles: PackedPuzzle[];
+  /** The starter pack, in playing order. */
+  starters: PackedPuzzle[];
 }
 
 export interface PackedPuzzle {
@@ -42,8 +44,35 @@ export function daysBetween(from: string, to: string): number {
   );
 }
 
-export function unpackPuzzle(corpus: PackedCorpus, index: number): Puzzle {
-  const { g, f } = corpus.puzzles[index];
+export const starterId = (index: number) => `starter-${index + 1}`;
+
+export function unpackDaily(corpus: PackedCorpus, index: number): Puzzle {
+  const packed = corpus.puzzles[index];
+  // Sundays are the big grid, the way newspapers pace a week.
+  const title = packed.g.length > 121 ? 'Sunday Challenge' : 'Daily Puzzle';
+  return {
+    id: addDays(corpus.anchor, index),
+    kind: 'daily',
+    number: index + 1,
+    name: `${title} #${index + 1}`,
+    ...unpackGrid(corpus, packed),
+  };
+}
+
+export function unpackStarter(corpus: PackedCorpus, index: number): Puzzle {
+  return {
+    id: starterId(index),
+    kind: 'starter',
+    number: index + 1,
+    name: `Starter ${index + 1}`,
+    ...unpackGrid(corpus, corpus.starters[index]),
+  };
+}
+
+function unpackGrid(
+  corpus: PackedCorpus,
+  { g, f }: PackedPuzzle,
+): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words'> {
   const n = Math.sqrt(g.length);
   const at = (r: number, c: number) =>
     r < 0 || c < 0 || r >= n || c >= n ? '#' : g[r * n + c];
@@ -91,8 +120,6 @@ export function unpackPuzzle(corpus: PackedCorpus, index: number): Puzzle {
   }
 
   return {
-    date: addDays(corpus.anchor, index),
-    number: index + 1,
     size: { rows: n, cols: n },
     solution: Array.from({ length: n }, (_, r) => g.slice(r * n, (r + 1) * n).split('')),
     cells,

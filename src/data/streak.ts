@@ -13,7 +13,7 @@ export function currentStreak(
   completions: PuzzleCompletion[],
   today: string = localISODate(),
 ): number {
-  const days = new Set(completions.flatMap((c) => c.days));
+  const days = new Set(completions.flatMap((c) => c.days ?? []));
   let day = days.has(today) ? today : addDays(today, -1);
   let n = 0;
   while (days.has(day)) {

@@ -1,5 +1,13 @@
 import type { Puzzle } from '@/types/models';
-import { addDays, daysBetween, isDate, unpackPuzzle, type PackedCorpus } from './corpus';
+import {
+  addDays,
+  daysBetween,
+  isDate,
+  starterId,
+  unpackDaily,
+  unpackStarter,
+  type PackedCorpus,
+} from './corpus';
 import { localISODate } from './dates';
 
 /**
@@ -8,7 +16,7 @@ import { localISODate } from './dates';
  * delays startup, and each puzzle is unpacked only when something asks for it.
  */
 let corpus: PackedCorpus | null = null;
-const unpacked = new Map<number, Puzzle>();
+const unpacked = new Map<string, Puzzle>();
 
 function load(): PackedCorpus {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -16,46 +24,54 @@ function load(): PackedCorpus {
   return corpus;
 }
 
-/** First and last dates the corpus covers. Every day between has a puzzle. */
-export function puzzleDateRange(): { first: string; last: string } {
+/**
+ * Id of the puzzle of the day, the same for every player. The corpus is
+ * finite: once the calendar runs past the last puzzle this holds at the
+ * newest one rather than showing an empty screen.
+ */
+export function dailyId(today: string = localISODate()): string {
   const { anchor, puzzles } = load();
-  return { first: anchor, last: addDays(anchor, puzzles.length - 1) };
+  const last = addDays(anchor, puzzles.length - 1);
+  if (today < anchor) return anchor;
+  return today > last ? last : today;
+}
+
+export function starterIds(): string[] {
+  return load().starters.map((_, i) => starterId(i));
 }
 
 /**
- * The date whose puzzle counts as "today's". Normally just today, but the
- * corpus is finite: once the calendar runs past the last published puzzle
- * this holds at the newest one rather than showing an empty screen.
+ * Ids come from the URL as well as from the app, so anything malformed, out
+ * of range or still in the future resolves to today's puzzle.
  */
-export function currentPuzzleDate(today: string = localISODate()): string {
-  const { first, last } = puzzleDateRange();
-  if (today < first) return first;
-  if (today > last) return last;
-  return today;
-}
-
-/**
- * Puzzle for a date. Dates come from the URL as well as from the app, so
- * anything malformed, out of range or still in the future resolves to today.
- */
-export function getPuzzle(date: string): Puzzle {
+export function getPuzzle(id: string): Puzzle {
   const c = load();
-  const today = currentPuzzleDate();
-  const wanted = isDate(date) && date >= c.anchor && date <= today ? date : today;
-  const i = daysBetween(c.anchor, wanted);
-  let puzzle = unpacked.get(i);
+  const starter = starterIds().indexOf(id);
+  const today = dailyId();
+  const known = starter >= 0 || (isDate(id) && id >= c.anchor && id <= today);
+  const key = known ? id : today;
+  let puzzle = unpacked.get(key);
   if (!puzzle) {
-    puzzle = unpackPuzzle(c, i);
-    unpacked.set(i, puzzle);
+    puzzle =
+      starter >= 0 ? unpackStarter(c, starter) : unpackDaily(c, daysBetween(c.anchor, key));
+    unpacked.set(key, puzzle);
   }
   return puzzle;
 }
 
-/** Sundays are the big grid, the way newspapers pace a week. */
-export function puzzleTitle(p: Puzzle): string {
-  return p.size.cols > 11 ? 'Sunday Challenge' : 'Daily Puzzle';
+const SIZE_NAMES: Record<number, string> = { 7: 'Mini', 9: 'Quick', 11: 'Classic', 15: 'Big' };
+
+/** "Mini 7×7". */
+export function sizeLabel(p: Puzzle): string {
+  const n = p.size.cols;
+  return `${SIZE_NAMES[n] ?? ''} ${n}×${n}`.trim();
 }
 
 export function satCount(p: Puzzle): number {
   return p.words.filter((w) => w.isSATVocab).length;
+}
+
+/** The starter to offer next: the first one not solved yet. */
+export function nextStarter(solved: Set<string>): string | undefined {
+  return starterIds().find((id) => !solved.has(id));
 }

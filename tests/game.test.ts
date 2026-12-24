@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { unpackPuzzle, type PackedCorpus } from '@/data/corpus';
+import { unpackDaily, type PackedCorpus } from '@/data/corpus';
 import { gameReducer, initialGame, isWordKnown, type GameAction, type GameState } from '@/game/useGame';
 import { isSolved, stepClue } from '@/game/logic';
 
@@ -13,9 +13,10 @@ const corpus: PackedCorpus = {
   clues: { CAT: 'c', COD: 'c', TOG: 't', DOG: 'd', ARE: 'a' },
   sat: { DOG: ['a definition', 'an alt'] },
   puzzles: [{ g: 'CATO#ODOG', f: ['DOG'] }],
+  starters: [],
 };
 // 3x3 ring: CAT / O#O / DOG
-const p = unpackPuzzle(corpus, 0);
+const p = unpackDaily(corpus, 0);
 const run = gameReducer(p);
 const play = (s: GameState, ...as: GameAction[]) => as.reduce(run, s);
 const type = (word: string): GameAction[] =>

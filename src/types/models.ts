@@ -20,12 +20,20 @@ export interface CollectedWord {
   reviewCount: number;
   collectedAt: string; // ISO timestamp
   lastReviewAt: string | null;
-  puzzleDate: string; // YYYY-MM-DD
+  puzzleId: string;
 }
 
+/**
+ * `starter` puzzles are a fixed pack everyone has from the first launch.
+ * `daily` ones are the same for everyone on a given day.
+ */
 export interface Puzzle {
-  date: string; // YYYY-MM-DD
+  /** The calendar date for a daily, "starter-3" for a starter. */
+  id: string;
+  kind: 'daily' | 'starter';
   number: number;
+  /** "Daily Puzzle #8", "Starter 3". */
+  name: string;
   size: { rows: number; cols: number };
   solution: string[][]; // '#' = black square
   cells: Record<string, { number?: number }>;
@@ -51,8 +59,7 @@ export interface PuzzleWord {
 }
 
 export interface PuzzleCompletion {
-  puzzleDate: string; // YYYY-MM-DD
-  puzzleNumber: number;
+  puzzleId: string;
   durationSeconds: number;
   wordsCollected: number;
   /** Checks and reveals used. */

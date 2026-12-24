@@ -37,13 +37,16 @@ export interface RecapWord {
 
 interface CompletionSheetProps {
   visible: boolean;
-  title: string;
-  puzzleNumber: number;
+  name: string;
   durationSeconds: number;
   hints: number;
   assisted: boolean;
   words: RecapWord[];
   streak: number;
+  /** What to play after this, if anything is waiting. */
+  next?: { label: string; onPress: () => void };
+  /** When the next daily arrives, once there is none left to play today. */
+  tomorrow?: string;
   onReview: () => void;
   onDone: () => void;
   onDismiss: () => void;
@@ -70,13 +73,14 @@ function fmtDuration(total: number): string {
  */
 export function CompletionSheet({
   visible,
-  title,
-  puzzleNumber,
+  name,
   durationSeconds,
   hints,
   assisted,
   words,
   streak,
+  next,
+  tomorrow,
   onReview,
   onDone,
   onDismiss,
@@ -117,7 +121,7 @@ export function CompletionSheet({
 
   const onShare = async () => {
     select();
-    const message = buildShareText({ title, puzzleNumber, durationSeconds, hints, assisted, words, streak });
+    const message = buildShareText({ name, durationSeconds, hints, assisted, words, streak });
     if (Platform.OS !== 'web') {
       // Dismissing the sheet rejects on some versions; that is not an error.
       await Share.share({ message }).catch(() => {});
@@ -169,7 +173,7 @@ export function CompletionSheet({
             </Animated.View>
             <Text style={styles.title}>Solved</Text>
             <Text style={styles.subtitle}>
-              {title} #{puzzleNumber}
+              {name}
               {hints === 0 && !assisted ? ' · no hints' : ''}
             </Text>
           </View>
@@ -189,6 +193,19 @@ export function CompletionSheet({
             <Ionicons name="share-outline" size={17} color={colors.yellow} />
             <Text style={styles.shareText}>{copied ? 'Copied' : 'Share result'}</Text>
           </Pressable>
+
+          {next && (
+            <Pressable
+              style={({ pressed }) => [styles.nextRow, pressed && { opacity: 0.8 }]}
+              onPress={next.onPress}
+              accessibilityRole="button"
+            >
+              <Ionicons name="play-circle" size={22} color={colors.mint} />
+              <Text style={styles.nextText}>{next.label}</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          )}
+          {tomorrow && <Text style={styles.tomorrow}>{tomorrow}</Text>}
 
           {words.length > 0 && (
             <>
@@ -348,6 +365,26 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyExtra,
     fontSize: 14,
     color: colors.yellow,
+  },
+  nextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(52,211,153,0.35)',
+    backgroundColor: 'rgba(52,211,153,0.1)',
+  },
+  nextText: { flex: 1, fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.text },
+  tomorrow: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: 12,
   },
   recapHeader: {
     flexDirection: 'row',

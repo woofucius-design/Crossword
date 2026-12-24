@@ -42,7 +42,7 @@ app/                       expo-router screens
   (auth)/onboarding.tsx     Optional setup, offered after a first solve
   (tabs)/                   Home · Puzzles · Collection · Review · Profile
   (tabs)/write.tsx          Passage Writing (hidden from tab bar)
-  puzzle/[date].tsx         Full-screen crossword game
+  puzzle/[id].tsx           Full-screen crossword game
 src/
   game/                     Crossword rules, state and clock (no UI)
   components/               UI primitives, crossword pieces, backgrounds
@@ -58,7 +58,12 @@ design/                     Original design handoff + HTML references
 
 ## What's implemented
 
-- **Crossword.** 11x11 daily, 15x15 on Sundays. Saves as you go, clue
+- **Starter pack.** Twelve fixed puzzles, 7x7 to 15x15, open to everyone from
+  the first launch.
+- **Puzzle of the day.** The same for everyone: 11x11, or 15x15 on Sundays.
+  Opening the app that day adds it to the player's bank to replay for good;
+  missed days are not offered.
+- **Crossword.** Saves as you go, clue
   stepping, check, reveal, a second clue for SAT words, on-screen and physical
   keyboards, two-column layout on large screens.
 - **No giveaways.** Words are confirmed and collected when the grid is solved, or
@@ -68,7 +73,6 @@ design/                     Original design handoff + HTML references
   and a spoiler-free result to share.
 - **Collection and review.** Solved SAT words are kept and scheduled by a
   forgetting curve; flashcards and a two-way quiz bring back what is fading.
-- **Archive.** Every past puzzle, free.
 - **Daily reminder.** A local notification, no push service.
 
 ## Configuration

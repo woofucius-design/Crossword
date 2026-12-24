@@ -28,7 +28,7 @@ word positions from the grid.
 
 A date maps to a puzzle deterministically, so everyone gets the same grid on
 the same day with no server involved. The corpus is finite: past the last day,
-`currentPuzzleDate()` holds at the newest puzzle. Extend it before then.
+`dailyId()` holds at the newest puzzle. Extend it before then.
 
 ## Build and run
 
@@ -157,6 +157,10 @@ where the existing opacity press styles are the convention.
 
 ## Before a store release
 
+0. **Set the calendar's first day.** Players only get dailies from the day they
+   first open the app, so anything before launch is wasted. Move `ANCHOR` in
+   `puzzle-pipeline/publish_puzzles.py` to launch week, by whole weeks, and
+   republish. Never move it after release.
 1. **Run it on real phones.** Specifically unproven on hardware: `MaskedView`
    (the wordmark) under the new architecture, gradient banding in `MeshBg`,
    Reanimated layout animations in setup, `Intl` formatting under Hermes, and

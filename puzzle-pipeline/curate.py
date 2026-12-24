@@ -85,7 +85,13 @@ def problems(line: str, is_sat: bool) -> list[str]:
 
 
 def sat_set() -> set[str]:
-    return {e["word"] for e in json.loads((HERE / "data/sat_words.json").read_text())}
+    """SAT words worth a student's time: the source list minus everyday words."""
+    everyday = {
+        w for line in (HERE / "data/not_sat.txt").read_text().splitlines()
+        if not line.startswith("#") for w in line.split()
+    }
+    words = json.loads((HERE / "data/sat_words.json").read_text())
+    return {e["word"] for e in words} - everyday
 
 
 def main() -> None:

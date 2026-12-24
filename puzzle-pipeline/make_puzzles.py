@@ -33,6 +33,8 @@ HERE = Path(__file__).parent
 
 # Black-square targets; the grid builder may overshoot by one.
 SPEC = {
+    7: dict(blacks=(6, 8), min_len=5, theme=(2, 4), weak=0),
+    9: dict(blacks=(10, 12), min_len=6, theme=(2, 4), weak=0),
     11: dict(blacks=(17, 19), min_len=7, theme=(2, 4), weak=2),
     15: dict(blacks=(37, 41), min_len=7, theme=(4, 6), weak=6),
 }
@@ -51,6 +53,13 @@ def answers(g: str, n: int) -> list[str]:
     rows = [g[i * n:(i + 1) * n] for i in range(n)]
     cols = ["".join(r[c] for r in rows) for c in range(n)]
     return [w for line in rows + cols for w in line.split("#") if w]
+
+
+def frequency_rank() -> dict[str, int]:
+    rank: dict[str, int] = {}
+    for i, w in enumerate((HERE / "data" / "english_frequency.txt").open(), 1):
+        rank.setdefault(w.strip().upper(), i)
+    return rank
 
 
 def openness(grid: list[list[str]]) -> int:
@@ -80,9 +89,14 @@ def main() -> None:
     ap.add_argument("--minutes", type=float, default=30)
     ap.add_argument("--avoid", nargs="*", default=[],
                     help="earlier jsonl files whose words should be used less")
+    ap.add_argument("--weak", type=int, help="cap on weak entries, overriding the default")
+    ap.add_argument("--max-rank", type=int, default=0,
+                    help="only words this common (frequency rank), for beginner puzzles")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     spec = SPEC[a.size]
+    if a.weak is not None:
+        spec["weak"] = a.weak
     rng = random.Random(a.seed)
 
     # Spread vocabulary across runs, headline words most of all.
@@ -92,12 +106,15 @@ def main() -> None:
             x = json.loads(line)
             used.update(answers(x["g"], round(len(x["g"]) ** 0.5)) + x["f"] * 3)
 
+    rank = frequency_rank() if a.max_rank else {}
     sat = sat_set()
     kind: dict[str, int] = {}
     roots: dict[str, int] = {}
     with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tf:
         for w, r in load_curated().items():
             if r["rating"] == "X" or len(w) > a.size:
+                continue
+            if a.max_rank and rank.get(w, 1 << 30) > a.max_rank:
                 continue
             kind[w] = 2 if r["rating"] == "W" else 0 if w in sat else 1
             tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(w), len(roots))}\t{used[w]}\n")

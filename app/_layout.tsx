@@ -47,7 +47,7 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)/onboarding" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="privacy" />
-            <Stack.Screen name="puzzle/[date]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="puzzle/[id]" options={{ animation: 'slide_from_right' }} />
           </Stack>
         </AppProvider>
       </SafeAreaProvider>

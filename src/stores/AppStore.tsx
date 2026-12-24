@@ -18,6 +18,7 @@ import type {
 } from '@/types/models';
 import { guestProfile } from '@/data/profile';
 import { applyReview, retentionNow } from '@/data/retention';
+import { dailyId } from '@/data/puzzles';
 import { currentStreak } from '@/data/streak';
 import { setHapticsEnabled } from '@/theme/haptics';
 
@@ -28,6 +29,8 @@ interface PersistedState {
   collectedWords: CollectedWord[];
   submissions: PassageSubmission[];
   completions: PuzzleCompletion[];
+  /** Dailies this player showed up for, which are theirs to replay. */
+  bank: string[];
   settings: Settings;
   onboarded: boolean;
 }
@@ -39,13 +42,15 @@ interface AppStore extends PersistedState {
   completeOnboarding: (
     choices: Pick<UserProfile, 'username' | 'avatar' | 'goal' | 'testDate' | 'level'>,
   ) => void;
-  collectWord: (word: PuzzleWord, puzzleDate: string) => void;
+  collectWord: (word: PuzzleWord, puzzleId: string) => void;
   reviewWord: (word: string, gotIt: boolean) => void;
   addSubmission: (submission: PassageSubmission) => void;
-  /** Records a solve. Idempotent per puzzle date: a replay keeps the
+  /** Records a solve. Idempotent per puzzle: a replay keeps the
    *  original result. */
   recordCompletion: (c: PuzzleCompletion) => void;
-  completionFor: (puzzleDate: string) => PuzzleCompletion | undefined;
+  completionFor: (puzzleId: string) => PuzzleCompletion | undefined;
+  /** Ids of every puzzle solved at least once. */
+  solvedIds: Set<string>;
   updateSettings: (patch: Partial<Settings>) => void;
 }
 
@@ -58,13 +63,14 @@ function defaultState(): PersistedState {
     collectedWords: [],
     submissions: [],
     completions: [],
+    bank: [],
     settings: { haptics: true, confirmWords: false, reminderHour: null },
     onboarded: false,
   };
 }
 
-/** Re-renders when the app returns to the foreground, so decayed retention,
- *  the streak and "today" are right after a night in the background. */
+/** Re-renders when the app returns to the foreground and at midnight, so
+ *  "today", the streak and decayed retention are never left on yesterday. */
 function useForegroundClock(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -73,6 +79,12 @@ function useForegroundClock(): number {
     });
     return () => sub.remove();
   }, []);
+  useEffect(() => {
+    const d = new Date(now);
+    const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+    const id = setTimeout(() => setNow(Date.now()), midnight - Date.now() + 1000);
+    return () => clearTimeout(id);
+  }, [now]);
   return now;
 }
 
@@ -108,6 +120,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
   }, [state, hydrated]);
 
+  // Showing up is what earns a daily: opening the app on the day puts that
+  // day's puzzle in the bank for good, finished or not.
+  useEffect(() => {
+    if (!hydrated) return;
+    const today = dailyId();
+    setState((s) => (s.bank.includes(today) ? s : { ...s, bank: [today, ...s.bank] }));
+  }, [hydrated, foregrounded]);
+
   useEffect(() => setHapticsEnabled(state.settings.haptics), [state.settings.haptics]);
 
   const completeOnboarding = useCallback<AppStore['completeOnboarding']>((choices) => {
@@ -116,13 +136,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const recordCompletion = useCallback((c: PuzzleCompletion) => {
     setState((s) =>
-      s.completions.some((x) => x.puzzleDate === c.puzzleDate)
+      s.completions.some((x) => x.puzzleId === c.puzzleId)
         ? s
         : { ...s, completions: [c, ...s.completions] },
     );
   }, []);
 
-  const collectWord = useCallback((word: PuzzleWord, puzzleDate: string) => {
+  const collectWord = useCallback((word: PuzzleWord, puzzleId: string) => {
     setState((s) => {
       // Keyed on the word itself. Clue numbers repeat in every puzzle.
       if (!word.isSATVocab || s.collectedWords.some((w) => w.word === word.answer)) return s;
@@ -136,7 +156,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         reviewCount: 0,
         collectedAt: new Date().toISOString(),
         lastReviewAt: null,
-        puzzleDate,
+        puzzleId,
       };
       return { ...s, collectedWords: [collected, ...s.collectedWords] };
     });
@@ -160,7 +180,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const completionFor = useCallback(
-    (puzzleDate: string) => state.completions.find((c) => c.puzzleDate === puzzleDate),
+    (puzzleId: string) => state.completions.find((c) => c.puzzleId === puzzleId),
     [state.completions],
   );
 
@@ -182,6 +202,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addSubmission,
       recordCompletion,
       completionFor,
+      solvedIds: new Set(state.completions.map((c) => c.puzzleId)),
       updateSettings,
     };
   }, [state, hydrated, foregrounded, completeOnboarding, collectWord, reviewWord,

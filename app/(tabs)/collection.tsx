@@ -17,7 +17,7 @@ import { RetentionArc } from '@/components/RetentionArc';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { currentPuzzleDate } from '@/data/puzzles';
+import { dailyId, nextStarter } from '@/data/puzzles';
 import { focusReason, isDue, reviewOrder } from '@/data/retention';
 import type { CollectedWord } from '@/types/models';
 
@@ -29,7 +29,7 @@ export default function CollectionScreen() {
   const practise = (word: string) =>
     router.navigate({ pathname: '/(tabs)/review', params: { focus: word } });
   const insets = useSafeAreaInsets();
-  const { collectedWords } = useApp();
+  const { collectedWords, solvedIds } = useApp();
   const [tab, setTab] = useState<Tab>('all');
   const [detail, setDetail] = useState<CollectedWord | null>(null);
 
@@ -115,7 +115,10 @@ export default function CollectionScreen() {
               Every SAT word you solve in a puzzle is added automatically, with its
               definition, and comes back for review just before you'd forget it.
             </Text>
-            <Button label="Play today's puzzle" onPress={() => openPuzzle(currentPuzzleDate())} />
+            <Button
+              label="Play a puzzle"
+              onPress={() => openPuzzle(nextStarter(solvedIds) ?? dailyId())}
+            />
           </View>
         ) : (
           <>

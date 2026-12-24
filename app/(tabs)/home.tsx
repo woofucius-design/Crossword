@@ -16,10 +16,12 @@ import { WordChip } from '@/components/WordChip';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { currentPuzzleDate, getPuzzle, puzzleTitle, satCount } from '@/data/puzzles';
+import { dailyId, getPuzzle, satCount, sizeLabel } from '@/data/puzzles';
 import { isDue } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
+import { StarterCard } from '@/components/StarterCard';
+import { untilTomorrow } from '@/data/dates';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 
 const DATE_FMT = new Intl.DateTimeFormat('en-US', {
@@ -43,7 +45,8 @@ export default function HomeScreen() {
   const { profile, collectedWords, completions, onboarded, completionFor } = useApp();
   // The corpus is finite, so "today's puzzle" holds at the newest published
   // one once the calendar runs past the end.
-  const today = currentPuzzleDate();
+  const today = dailyId();
+  const newcomer = completions.length === 0;
   const todayPuzzle = getPuzzle(today);
   const todayDone = completionFor(today);
   const started = useGamesInProgress().has(today);
@@ -101,7 +104,19 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        {/* A row of zeros is no welcome. Say what this is instead, and open
+            with something small enough to finish. */}
+        {newcomer && (
+          <>
+            <Text style={styles.pitch}>
+              Solve crosswords. Collect the SAT words. Come back for a new puzzle every day.
+            </Text>
+            <StarterCard />
+          </>
+        )}
+
         {/* Stats row */}
+        {!newcomer && (
         <View style={styles.statsRow}>
           <StatTile icon="🔥" value={String(profile.streak)} label="Streak" tint={colors.orange} />
           <StatTile icon="📚" value={String(stats.collected)} label="Collected" tint={colors.yellow} />
@@ -117,6 +132,7 @@ export default function HomeScreen() {
             />
           )}
         </View>
+        )}
 
         {/* Daily puzzle card */}
         <Pressable onPress={() => openPuzzle(today)}>
@@ -138,17 +154,17 @@ export default function HomeScreen() {
                     </View>
                   ) : (
                     <View style={styles.newBadge}>
-                      <Text style={styles.newBadgeText}>{started ? 'In progress' : 'New today'}</Text>
+                      <Text style={styles.newBadgeText}>{started ? 'In progress' : 'Same for everyone'}</Text>
                     </View>
                   )}
                 </View>
                 <Text style={styles.puzzleTitle}>
-                  {puzzleTitle(todayPuzzle)} #{todayPuzzle.number}
+                  {todayPuzzle.name}
                 </Text>
                 <Text style={styles.puzzleMeta}>
                   {todayDone
-                    ? `Solved in ${fmtDuration(todayDone.durationSeconds)}`
-                    : `${satCount(todayPuzzle)} SAT words · ${todayPuzzle.size.cols}×${todayPuzzle.size.rows}`}
+                    ? `Solved in ${fmtDuration(todayDone.durationSeconds)} · next in ${untilTomorrow()}`
+                    : `${satCount(todayPuzzle)} SAT words · ${sizeLabel(todayPuzzle)}`}
                 </Text>
               </View>
               <MiniGrid solution={todayPuzzle.solution} />
@@ -176,6 +192,12 @@ export default function HomeScreen() {
             </LinearGradient>
           </LinearGradient>
         </Pressable>
+
+        {!newcomer && (
+          <View style={{ marginTop: 12 }}>
+            <StarterCard />
+          </View>
+        )}
 
         {/* Offered only after a first solve: personalising is worth something
             once you've seen what the app does, and is pure friction before. */}
@@ -257,8 +279,8 @@ export default function HomeScreen() {
             <QuickAction
               icon="⊞"
               tint={colors.mint}
-              title="Archive"
-              sub="Past puzzles"
+              title="My Puzzles"
+              sub="Replay any time"
               onPress={() => router.push('/(tabs)/puzzles')}
             />
           )}
@@ -386,6 +408,13 @@ function QuickAction({
 }
 
 const styles = StyleSheet.create({
+  pitch: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 21,
+    color: 'rgba(255,255,255,0.8)',
+    marginBottom: 14,
+  },
   logoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

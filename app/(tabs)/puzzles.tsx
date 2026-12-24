@@ -1,134 +1,185 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-import { addDays, daysBetween } from '@/data/corpus';
-import {
-  currentPuzzleDate,
-  getPuzzle,
-  puzzleDateRange,
-  puzzleTitle,
-  satCount,
-} from '@/data/puzzles';
+import { fmtClock, untilTomorrow } from '@/data/dates';
+import { dailyId, getPuzzle, satCount, sizeLabel, starterIds } from '@/data/puzzles';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
 
-const label = (iso: string) =>
+const dayLabel = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
   });
 
+/** Everything this player can play: today's puzzle, the starter pack, and
+ *  the dailies they showed up for. */
 export default function PuzzlesScreen() {
   const openPuzzle = useOpenPuzzle();
-  const { completions } = useApp();
+  const { bank, solvedIds, completionFor } = useApp();
   const insets = useSafeAreaInsets();
   const started = useGamesInProgress();
 
-  const newest = currentPuzzleDate();
-  // Every puzzle published so far, newest first. Dates only: each row unpacks
-  // its own puzzle, and the list renders rows as they scroll into view.
-  const dates = useMemo(() => {
-    const { first } = puzzleDateRange();
-    return Array.from({ length: daysBetween(first, newest) + 1 }, (_, i) =>
-      addDays(newest, -i),
-    );
-  }, [newest]);
-  const done = useMemo(() => new Set(completions.map((c) => c.puzzleDate)), [completions]);
+  const today = dailyId();
+  const starters = starterIds();
+  const earlier = bank.filter((id) => id < today).sort().reverse();
 
-  const renderItem = ({ item: date, index }: { item: string; index: number }) => {
-    const today = index === 0;
-    const puzzle = getPuzzle(date);
-    const solved = done.has(date);
-    const status = solved ? '✓ Solved' : started.has(date) ? 'Resume →' : 'Play →';
+  const daily = (id: string) => {
+    const puzzle = getPuzzle(id);
+    const isToday = id === today;
+    const done = completionFor(id);
     return (
-            <Pressable
-              style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
-              onPress={() => openPuzzle(date)}
-            >
-              <View
-                style={[
-                  styles.numberBox,
-                  { backgroundColor: today ? colors.yellow : colors.card },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.numberText,
-                    { color: today ? '#3A2A00' : colors.textMuted },
-                  ]}
-                >
-                  #{puzzle.number}
-                </Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <View style={styles.cardTitleRow}>
-                  <Text style={styles.cardTitle}>{puzzleTitle(puzzle)}</Text>
-                  {today && (
-                    <View style={styles.todayBadge}>
-                      <Text style={styles.todayText}>TODAY</Text>
-                    </View>
-                  )}
-                </View>
-                <Text style={styles.cardMeta}>
-                  {label(date)} · {satCount(puzzle)} SAT words · {puzzle.size.cols}×{puzzle.size.rows}
-                </Text>
-              </View>
-              <Text
-                style={[
-                  styles.status,
-                  { color: solved ? colors.mint : started.has(date) ? colors.yellow : colors.textMuted },
-                ]}
-              >
-                {status}
-              </Text>
-            </Pressable>
+      <Pressable
+        style={({ pressed }) => [
+          styles.card,
+          isToday && styles.cardToday,
+          pressed && { opacity: 0.85 },
+        ]}
+        onPress={() => openPuzzle(id)}
+        accessibilityRole="button"
+      >
+        <View style={[styles.numberBox, isToday && { backgroundColor: colors.yellow }]}>
+          <Text style={[styles.numberText, isToday && { color: '#3A2A00' }]}>#{puzzle.number}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.cardTitle}>{isToday ? "Today's puzzle" : dayLabel(id)}</Text>
+          <Text style={styles.cardMeta}>
+            {sizeLabel(puzzle)} · {satCount(puzzle)} SAT words
+          </Text>
+        </View>
+        <Text
+          style={[
+            styles.status,
+            done && { color: colors.mint },
+            started.has(id) && { color: colors.yellow },
+          ]}
+        >
+          {started.has(id) ? 'Resume →' : done ? `✓ ${fmtClock(done.durationSeconds)}` : 'Play →'}
+        </Text>
+      </Pressable>
     );
   };
+
+  const header = (
+    <>
+      <Text style={styles.title}>My Puzzles</Text>
+      <Text style={styles.subtitle}>
+        {solvedIds.has(today)
+          ? `Next daily in ${untilTomorrow()}. Replay anything below.`
+          : 'Everyone gets the same puzzle each day.'}
+      </Text>
+      {daily(today)}
+
+      <View style={styles.sectionRow}>
+        <Text style={styles.section}>Starter pack</Text>
+        <Text style={styles.sectionNote}>
+          {starters.filter((id) => solvedIds.has(id)).length} of {starters.length} solved
+        </Text>
+      </View>
+      <View style={styles.tiles}>
+        {starters.map((id) => {
+          const puzzle = getPuzzle(id);
+          const done = completionFor(id);
+          const open = started.has(id);
+          return (
+            <Pressable
+              key={id}
+              style={({ pressed }) => [
+                styles.tile,
+                done && styles.tileDone,
+                open && styles.tileOpen,
+                pressed && { opacity: 0.8 },
+              ]}
+              onPress={() => openPuzzle(id)}
+              accessibilityRole="button"
+              accessibilityLabel={`${puzzle.name}, ${sizeLabel(puzzle)}, ${
+                open ? 'in progress' : done ? 'solved' : 'not solved yet'
+              }`}
+            >
+              <View style={styles.tileTop}>
+                <Text style={styles.tileNumber}>{puzzle.number}</Text>
+                {done && <Ionicons name="checkmark-circle" size={18} color={colors.mint} />}
+              </View>
+              <Text style={styles.tileSize}>{sizeLabel(puzzle)}</Text>
+              <Text style={[styles.tileState, open && { color: colors.yellow }]}>
+                {open ? 'Resume' : done ? fmtClock(done.durationSeconds) : `${satCount(puzzle)} SAT words`}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.sectionRow}>
+        <Text style={styles.section}>Your dailies</Text>
+        {earlier.length > 0 && <Text style={styles.sectionNote}>{earlier.length} to keep</Text>}
+      </View>
+      {earlier.length === 0 && (
+        <Text style={styles.empty}>
+          Every day you open the app, that day's puzzle is yours to keep. Come back tomorrow and
+          today's will be here.
+        </Text>
+      )}
+    </>
+  );
 
   return (
     <ScreenBackground floatingWords={false}>
       <FlatList
-        data={dates}
-        keyExtractor={(d) => d}
-        renderItem={renderItem}
-        initialNumToRender={12}
+        data={earlier}
+        keyExtractor={(id) => id}
+        renderItem={({ item }) => daily(item)}
+        ListHeaderComponent={header}
         contentContainerStyle={{
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
           paddingBottom: 28,
         }}
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <>
-            <Text style={styles.title}>Puzzle Archive</Text>
-            <Text style={styles.subtitle}>
-              {completions.length} of {dates.length} solved. All free, all offline.
-            </Text>
-          </>
-        }
       />
     </ScreenBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 22,
-    color: colors.text,
-  },
+  title: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
   subtitle: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 13.5,
     color: colors.textMuted,
     marginTop: 2,
-    marginBottom: 16,
+    marginBottom: 14,
   },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginTop: 18,
+    marginBottom: 10,
+  },
+  section: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
+  sectionNote: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: {
+    flexBasis: '30%',
+    flexGrow: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 12,
+  },
+  tileDone: { borderColor: 'rgba(52,211,153,0.35)', backgroundColor: 'rgba(52,211,153,0.08)' },
+  tileOpen: { borderColor: 'rgba(255,229,102,0.45)' },
+  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tileNumber: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
+  tileSize: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text, marginTop: 4 },
+  tileState: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 1 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -140,47 +191,23 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8,
   },
+  cardToday: { borderColor: 'rgba(255,229,102,0.4)' },
   numberBox: {
     width: 46,
     height: 46,
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.card,
   },
-  numberText: {
-    fontFamily: fonts.display,
-    fontSize: 13,
-  },
-  cardTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  cardTitle: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 13.5,
-    color: colors.text,
-  },
-  todayBadge: {
-    backgroundColor: 'rgba(52,211,153,0.16)',
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  todayText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.mint,
-    letterSpacing: 0.5,
-  },
-  cardMeta: {
+  numberText: { fontFamily: fonts.display, fontSize: 13, color: colors.textMuted },
+  cardTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
+  cardMeta: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
+  status: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.text },
+  empty: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textMuted,
-    marginTop: 2,
-  },
-  status: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
   },
 });

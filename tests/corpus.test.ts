@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { unpackPuzzle, type PackedCorpus } from '@/data/corpus';
+import { unpackDaily, unpackStarter, type PackedCorpus } from '@/data/corpus';
 import corpusJson from '../src/data/corpus.json';
 
 // The contract between the Python pipeline and the app. If this fails, a
 // player would have hit it.
 const corpus = corpusJson as unknown as PackedCorpus;
-const puzzles = corpus.puzzles.map((_, i) => unpackPuzzle(corpus, i));
+const dailies = corpus.puzzles.map((_, i) => unpackDaily(corpus, i));
+const starters = corpus.starters.map((_, i) => unpackStarter(corpus, i));
+const puzzles = [...starters, ...dailies];
 const each = (f: (p: (typeof puzzles)[number]) => void) => puzzles.forEach(f);
 
 test('every entry has a clue, and every SAT entry a definition and second clue', () => {
   each((p) =>
     p.words.forEach((w) => {
-      assert.ok(w.clue?.trim(), `${p.date} ${w.id} ${w.answer} has no clue`);
+      assert.ok(w.clue?.trim(), `${p.id} ${w.id} ${w.answer} has no clue`);
       if (w.isSATVocab) assert.ok(w.definition && w.altClue, `${w.answer} is missing SAT data`);
     }),
   );
@@ -29,10 +31,10 @@ test('no clue contains its own answer', () => {
 test('grids are symmetric, fully crossed and have no short or repeated entries', () => {
   each((p) => {
     const n = p.size.cols;
-    assert.ok(n === 11 || n === 15);
+    assert.ok([7, 9, 11, 15].includes(n));
     const crossed = new Map<string, number>();
     p.words.forEach((w) => {
-      assert.ok(w.length >= 3, `${p.date} ${w.answer}`);
+      assert.ok(w.length >= 3, `${p.id} ${w.answer}`);
       for (let i = 0; i < w.length; i++) {
         const k = w.direction === 'across' ? `${w.row},${w.col + i}` : `${w.row + i},${w.col}`;
         crossed.set(k, (crossed.get(k) ?? 0) + 1);
@@ -40,18 +42,26 @@ test('grids are symmetric, fully crossed and have no short or repeated entries',
     });
     p.solution.forEach((row, r) =>
       row.forEach((ch, c) => {
-        assert.equal(ch === '#', p.solution[n - 1 - r][n - 1 - c] === '#', `${p.date} symmetry`);
-        if (ch !== '#') assert.equal(crossed.get(`${r},${c}`), 2, `${p.date} ${r},${c} uncrossed`);
+        assert.equal(ch === '#', p.solution[n - 1 - r][n - 1 - c] === '#', `${p.id} symmetry`);
+        if (ch !== '#') assert.equal(crossed.get(`${r},${c}`), 2, `${p.id} ${r},${c} uncrossed`);
       }),
     );
-    assert.equal(new Set(p.words.map((w) => w.answer)).size, p.words.length, `${p.date} repeats`);
+    assert.equal(new Set(p.words.map((w) => w.answer)).size, p.words.length, `${p.id} repeats`);
   });
 });
 
 test('Sundays are the big grid and every puzzle teaches something', () => {
-  each((p) => {
-    const sunday = new Date(`${p.date}T00:00:00Z`).getUTCDay() === 0;
-    assert.equal(p.size.cols, sunday ? 15 : 11, p.date);
-    assert.ok(p.words.filter((w) => w.isSATVocab).length >= 4, `${p.date} has too few SAT words`);
+  dailies.forEach((p) => {
+    const sunday = new Date(`${p.id}T00:00:00Z`).getUTCDay() === 0;
+    assert.equal(p.size.cols, sunday ? 15 : 11, p.id);
   });
+  each((p) => assert.ok(p.words.filter((w) => w.isSATVocab).length >= 4, `${p.id} has too few SAT words`));
+});
+
+test('the starter pack ramps up in size and shares no grid with the dailies', () => {
+  const sizes = starters.map((p) => p.size.cols);
+  assert.deepEqual(sizes, [7, 7, 7, 7, 9, 9, 9, 11, 11, 11, 11, 15]);
+  const grids = corpus.puzzles.map((p) => p.g);
+  corpus.starters.forEach((p) => assert.ok(!grids.includes(p.g)));
+  assert.equal(new Set(puzzles.map((p) => p.id)).size, puzzles.length, 'ids are unique');
 });
