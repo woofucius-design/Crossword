@@ -93,10 +93,17 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
   const [reclued, setReclued] = useState<string[]>([]);
 
   const active = activeWordOf(puzzle, cursor);
-  const correct = useMemo(
-    () => new Set(puzzle.words.filter((w) => isWordCorrect(w, letters)).map((w) => w.id)),
-    [puzzle, letters],
-  );
+  // Most keystrokes finish no word. Keeping the same Set then lets the clue
+  // lists skip rendering, which is most of the cost of a key press.
+  const correctRef = useRef<Set<string>>(new Set());
+  const correct = useMemo(() => {
+    const now = puzzle.words.filter((w) => isWordCorrect(w, letters)).map((w) => w.id);
+    const before = correctRef.current;
+    if (now.length !== before.size || now.some((id) => !before.has(id))) {
+      correctRef.current = new Set(now);
+    }
+    return correctRef.current;
+  }, [puzzle, letters]);
   const progress = correct.size / puzzle.words.length;
   const stuck = !solved && isFull(puzzle, letters);
 
@@ -236,6 +243,11 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     (word: PuzzleWord) => dispatch({ type: 'select', word }),
     [dispatch],
   );
+  const onKey = useCallback(
+    (letter: string) => dispatch({ type: 'type', letter }),
+    [dispatch],
+  );
+  const onDelete = useCallback(() => dispatch({ type: 'erase' }), [dispatch]);
   const dismissToast = useCallback(() => setToastWord(null), []);
 
   const onHint = (hint: Hint) => {
@@ -318,14 +330,20 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
     return states;
   }, [puzzle, letters, cursor, active, wrong, revealed, game.pops, ripples]);
 
-  const order = useMemo(() => clueOrder(puzzle), [puzzle]);
+  const columns = useMemo(() => {
+    const order = clueOrder(puzzle);
+    return (['across', 'down'] as const).map((d) => ({
+      title: d.toUpperCase(),
+      words: order.filter((w) => w.direction === d),
+    }));
+  }, [puzzle]);
   const clueLists = (
     <View style={styles.clueColumns}>
-      {(['across', 'down'] as const).map((d) => (
+      {columns.map((col) => (
         <ClueColumn
-          key={d}
-          title={d.toUpperCase()}
-          words={order.filter((w) => w.direction === d)}
+          key={col.title}
+          title={col.title}
+          words={col.words}
           activeId={active.id}
           correct={correct}
           onSelect={onSelectWord}
@@ -451,10 +469,7 @@ function Board({ puzzle, saved }: { puzzle: Puzzle; saved: SavedGame | null }) {
 
         {!HAS_KEYBOARD && !solved && (
           <View style={[styles.keyboardWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-            <Keyboard
-              onKey={(letter) => dispatch({ type: 'type', letter })}
-              onDelete={() => dispatch({ type: 'erase' })}
-            />
+            <Keyboard onKey={onKey} onDelete={onDelete} />
           </View>
         )}
 
@@ -523,31 +538,49 @@ const ClueColumn = React.memo(function ClueColumn({
   return (
     <View style={{ flex: 1 }}>
       <Text style={styles.clueColTitle}>{title}</Text>
-      {words.map((w) => {
-        const isActive = w.id === activeId;
-        return (
-          <Pressable
-            key={w.id}
-            onPress={() => onSelect(w)}
-            android_ripple={rippleLight()}
-            style={[styles.clueRow, isActive && styles.clueRowActive]}
-          >
-            <Text style={[styles.clueNum, w.isSATVocab && { color: colors.yellow }]}>
-              {w.number}
-            </Text>
-            <Text
-              style={[
-                styles.clueText,
-                isActive && { color: colors.text },
-                correct.has(w.id) && styles.clueTextDone,
-              ]}
-            >
-              {w.clue}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {words.map((w) => (
+        <ClueRow
+          key={w.id}
+          word={w}
+          active={w.id === activeId}
+          done={correct.has(w.id)}
+          onSelect={onSelect}
+        />
+      ))}
     </View>
+  );
+});
+
+const ClueRow = React.memo(function ClueRow({
+  word,
+  active,
+  done,
+  onSelect,
+}: {
+  word: PuzzleWord;
+  active: boolean;
+  done: boolean;
+  onSelect: (w: PuzzleWord) => void;
+}) {
+  return (
+    <Pressable
+      onPress={() => onSelect(word)}
+      android_ripple={rippleLight()}
+      style={[styles.clueRow, active && styles.clueRowActive]}
+    >
+      <Text style={[styles.clueNum, word.isSATVocab && { color: colors.yellow }]}>
+        {word.number}
+      </Text>
+      <Text
+        style={[
+          styles.clueText,
+          active && { color: colors.text },
+          done && styles.clueTextDone,
+        ]}
+      >
+        {word.clue}
+      </Text>
+    </Pressable>
   );
 });
 

@@ -1,4 +1,4 @@
-import { useReducer } from 'react';
+import { useMemo, useReducer } from 'react';
 import type { Puzzle, PuzzleWord, SavedGame } from '@/types/models';
 import {
   afterType,
@@ -141,5 +141,6 @@ export function gameReducer(p: Puzzle) {
 }
 
 export function useGame(p: Puzzle, saved: SavedGame | null) {
-  return useReducer(gameReducer(p), null, () => initialGame(p, saved));
+  const reducer = useMemo(() => gameReducer(p), [p]);
+  return useReducer(reducer, null, () => initialGame(p, saved));
 }

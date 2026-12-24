@@ -184,7 +184,11 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
 
-        <Text style={styles.legal}>LEXICON v{appVersion}</Text>
+        <Text style={styles.legal}>
+          LEXICON v{appVersion}
+          {'\n'}SAT® is a trademark of the College Board, which is not affiliated with and does
+          not endorse this app.
+        </Text>
       </ScrollView>
     </ScreenBackground>
   );
@@ -370,5 +374,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
     marginTop: 24,
+    lineHeight: 17,
   },
 });

@@ -167,8 +167,8 @@ where the existing opacity press styles are the convention.
    answer to all of them today is "no data collected". Decide whether
    under-13s are in scope before filling them in.
 3. **A share link.** Set `EXPO_PUBLIC_SHARE_URL` to the store or landing page.
-4. **Store listings.** Screenshots per device class, description, support
-   contact.
+4. **Store listings.** Draft text, form answers and screenshots are in
+   `docs/STORE_LISTING.md`.
 
 Adding accounts later makes in-app account deletion mandatory (Apple
 5.1.1(v)), and it has to delete server rows, not just local state. Adding

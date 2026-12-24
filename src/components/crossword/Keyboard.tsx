@@ -14,7 +14,7 @@ interface KeyboardProps {
 }
 
 /** Custom on-screen keyboard — the system keyboard is never used for the grid. */
-export function Keyboard({ onKey, onDelete }: KeyboardProps) {
+export const Keyboard = React.memo(function Keyboard({ onKey, onDelete }: KeyboardProps) {
   return (
     <View style={styles.keyboard}>
       {ROWS.map((row, i) => (
@@ -61,7 +61,7 @@ export function Keyboard({ onKey, onDelete }: KeyboardProps) {
       ))}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   keyboard: {
