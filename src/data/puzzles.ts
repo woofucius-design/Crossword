@@ -3,10 +3,12 @@ import {
   addDays,
   bonusId,
   daysBetween,
+  expertId,
   isDate,
   starterId,
   unpackBonus,
   unpackDaily,
+  unpackExpert,
   unpackStarter,
   type PackedCorpus,
 } from './corpus';
@@ -47,6 +49,10 @@ export function packs(): string[][] {
   return load().bonus.map((pack, p) => pack.map((_, i) => bonusId(p, i)));
 }
 
+export function expertIds(): string[] {
+  return (load().experts ?? []).map((_, i) => expertId(i));
+}
+
 /** Where a bonus puzzle sits, or undefined for any other id. */
 function bonusAt(id: string): { pack: number; index: number } | undefined {
   const pack = packs().findIndex((ids) => ids.includes(id));
@@ -67,7 +73,9 @@ export function openableId(
   bank: string[],
   today: string = dailyId(),
 ): { id: string; expired: boolean } {
-  if (starterIds().includes(id) || bonusAt(id) || bank.includes(id)) return { id, expired: false };
+  if (starterIds().includes(id) || bonusAt(id) || expertIds().includes(id) || bank.includes(id)) {
+    return { id, expired: false };
+  }
   const { anchor } = load();
   if (!isDate(id) || id < anchor) return { id: today, expired: false };
   const recent = id >= addDays(today, -LINK_DAYS) && id <= addDays(today, 1);
@@ -82,15 +90,18 @@ export function getPuzzle(id: string): Puzzle {
   const c = load();
   const starter = starterIds().indexOf(id);
   const bonus = bonusAt(id);
+  const expert = expertIds().indexOf(id);
   const today = dailyId();
   // A friend whose clock is ahead can share tomorrow's.
   const lastOpen = dailyId(addDays(today, 1));
   const known =
-    starter >= 0 || !!bonus || (isDate(id) && id >= c.anchor && id <= lastOpen);
+    starter >= 0 || !!bonus || expert >= 0 || (isDate(id) && id >= c.anchor && id <= lastOpen);
   const key = known ? id : today;
   let puzzle = unpacked.get(key);
   if (!puzzle) {
-    puzzle = bonus
+    puzzle = expert >= 0
+      ? unpackExpert(c, expert)
+      : bonus
       ? unpackBonus(c, bonus.pack, bonus.index)
       : starter >= 0
       ? unpackStarter(c, starter)

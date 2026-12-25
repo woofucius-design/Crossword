@@ -53,7 +53,7 @@ export function CollectionToast({ words: [word, ...more], onDismiss }: Collectio
       <Text style={styles.star}>⭐</Text>
       <View style={{ flex: 1 }}>
         <Text style={styles.word}>
-          {word.answer} <Text style={styles.added}>
+          {word.vocab} <Text style={styles.added}>
             {more.length > 0 ? `and ${more.length} more collected` : 'collected'}
           </Text>
         </Text>

@@ -35,6 +35,8 @@ import type { Solve } from '@/types/models';
 export interface RecapWord {
   word: string;
   definition: string;
+  /** The phrase it clued, when the word was the clue rather than the answer. */
+  phrase?: string;
   /** Collected for the first time in this solve, rather than already owned. */
   isNew: boolean;
   /** How it was solved, or undefined on a replay. */
@@ -311,6 +313,7 @@ export function CompletionSheet({
                       </Text>
                     )}
                   </View>
+                  {w.phrase && <Text style={styles.phrase}>= {w.phrase.toLowerCase()}</Text>}
                   <Text style={styles.definition}>{w.definition}</Text>
                   {/* Only where we gave credit, and only for a first meeting. */}
                   {w.isNew && (w.how === 'sight' || w.how === 'cold' || w.how === 'partly') && !guessed.includes(w.word) && (
@@ -559,6 +562,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: colors.textMuted,
   },
+  phrase: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text, marginTop: 4 },
   definition: {
     fontFamily: fonts.serifItalic,
     fontSize: 14,

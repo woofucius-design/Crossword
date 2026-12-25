@@ -1,14 +1,15 @@
 // Crossword filler. Maintained arc consistency over bitset domains, with the
 // editorial rules as hard constraints instead of after-the-fact filters:
-//   - theme slots take SAT words only
+//   - theme slots take SAT words only, some of them phrases clued by one
 //   - at most `maxWeak` weak entries
 //   - no two answers sharing a root
 //
 //   g++ -O3 -march=native -std=c++17 -o fill fill.cpp
 //   ./fill words.tsv SEED < jobs
 //
-// words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak) <tab> root id <tab> times used already
-// job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts
+// words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak, 3 phrase) <tab> root id <tab> times used already
+// job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts phrases
+//            (phrases = how many theme slots must hold one)
 //            (grid is size*size chars of . and #)
 // reply:     filled grid, or "-" when nothing was found
 #include <algorithm>
@@ -30,7 +31,7 @@ struct Len {
   vector<int> kind, root, used;
   size_t blocks = 0;
   vector<array<Bits, 26>> at;  // [position][letter]
-  Bits sat, strong;            // SAT only; SAT or good
+  Bits sat, strong, phrase;    // SAT or phrase; those or good; phrases
 };
 map<int, Len> L;
 struct Slot { vector<int> cells; int n; vector<pair<int, int>> cross; };  // cross[i] = slot, idx
@@ -113,7 +114,7 @@ struct Solver {
     uniform_real_distribution<double> U(0, 1);
     for (size_t k = 0; k < l.blocks; k++) for (uint64_t b = dom[i][k]; b; b &= b - 1) {
       int w = k * 64 + __builtin_ctzll(b);
-      double v = U(rng) * 2.5 - 2.0 * log2(1.0 + l.used[w]) + (l.kind[w] == 0 ? satBonus : l.kind[w] == 2 ? -6 : 0);
+      double v = U(rng) * 2.5 - 2.0 * log2(1.0 + l.used[w]) + (l.kind[w] == 0 || l.kind[w] == 3 ? satBonus : l.kind[w] == 2 ? -6 : 0);
       for (int p = 0; p < s[i].n; p++) v += room[p][l.w[w][p] - 'A'] * 0.6;
       cand.push_back({-v, w});
     }
@@ -170,19 +171,20 @@ int main(int argc, char** argv) {
     l.blocks = (l.w.size() + 63) / 64;
     l.at.resize(n);
     for (auto& a : l.at) for (auto& b : a) b.assign(l.blocks, 0);
-    l.sat.assign(l.blocks, 0); l.strong.assign(l.blocks, 0);
+    l.sat.assign(l.blocks, 0); l.strong.assign(l.blocks, 0); l.phrase.assign(l.blocks, 0);
     for (size_t i = 0; i < l.w.size(); i++) {
       uint64_t bit = 1ull << (i % 64);
       for (int p = 0; p < n; p++) l.at[p][l.w[i][p] - 'A'][i / 64] |= bit;
-      if (l.kind[i] == 0) l.sat[i / 64] |= bit;
-      if (l.kind[i] <= 1) l.strong[i / 64] |= bit;
+      if (l.kind[i] == 3) l.phrase[i / 64] |= bit;
+      if (l.kind[i] == 0 || l.kind[i] == 3) l.sat[i / 64] |= bit;
+      if (l.kind[i] != 2) l.strong[i / 64] |= bit;
     }
   }
   string line;
   while (getline(cin, line)) {
     istringstream in(line);
-    int N, maxWeak, minLen, tMin, tMax, restarts = 1; long limit; string g;
-    in >> N >> g >> maxWeak >> limit >> minLen >> tMin >> tMax >> restarts;
+    int N, maxWeak, minLen, tMin, tMax, restarts = 1, phrases = 0; long limit; string g;
+    in >> N >> g >> maxWeak >> limit >> minLen >> tMin >> tMax >> restarts >> phrases;
     Solver S; S.maxWeak = maxWeak; S.limit = limit;
     vector<array<pair<int, int>, 2>> own(N * N);
     bool ok = true;
@@ -222,6 +224,13 @@ int main(int argc, char** argv) {
       }
       if ((int)theme.size() < tMin) ok = false;
       for (int i : theme) { S.dom[i] = L[S.s[i].n].sat; S.cnt[i] = popc(S.dom[i]); if (!S.cnt[i]) ok = false; }
+      // Pairs stay together in `theme`, so phrases come in mirrored pairs.
+      int left = phrases;
+      for (size_t x = 0; x < theme.size() && left > 0; x++) {
+        int i = theme[x], n = popc(L[S.s[i].n].phrase);
+        if (n >= 3) { S.dom[i] = L[S.s[i].n].phrase; S.cnt[i] = n; left--; }
+      }
+      if (left > 0) ok = false;
     }
     vector<int> all; for (size_t i = 0; i < S.s.size(); i++) all.push_back(i);
     bool done = false;

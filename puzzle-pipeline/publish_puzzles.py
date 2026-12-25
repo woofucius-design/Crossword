@@ -11,7 +11,8 @@ so --add only ever extends the end.
 
 data/starters.json is the starter pack (see make_sets.py): puzzles with no
 date that every player has from day one. data/bonus.json holds the packs that
-open as a player masters words (see make_sets.py).
+open as a player masters words (see make_sets.py). data/experts.json is a shelf
+for strong solvers, open to all, where every puzzle has Expert clues.
 
 Sundays get a 15x15 and other days an 11x11, the way newspapers pace a week.
 Nothing is written unless every puzzle passes validate().
@@ -24,13 +25,14 @@ from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
-from curate import expert_problems, load_curated, load_expert, problems, sat_set
+from curate import expert_problems, load_curated, load_expert, load_extra, problems, sat_set
 from make_puzzles import alike, answers
 
 HERE = Path(__file__).parent
 CALENDAR = HERE / "data" / "calendar.json"
 STARTERS = HERE / "data" / "starters.json"
 BONUS = HERE / "data" / "bonus.json"
+EXPERTS = HERE / "data" / "experts.json"
 OUT = HERE.parent / "src" / "data" / "corpus.json"
 
 SAT = sat_set()
@@ -44,6 +46,10 @@ THEME_GAP = 60              # days before a theme word may headline again
 
 def side(p: dict) -> int:
     return round(len(p["g"]) ** 0.5)
+
+
+def alt_of(word: str, cur: dict) -> str:
+    return cur[word]["alt"] if "alt" in cur.get(word, {}) else load_extra()[word][1]
 
 
 def day_of(i: int) -> date:
@@ -120,10 +126,13 @@ def main() -> None:
     starters = json.loads(STARTERS.read_text())
     packs = json.loads(BONUS.read_text()) if BONUS.exists() else []
     bonus = [p for pack in packs for p in pack]
+    experts = json.loads(EXPERTS.read_text()) if EXPERTS.exists() else []
+    everything = cal + starters + bonus + experts
     bad = [f"{day_of(i)}: {e}" for i, p in enumerate(cal) for e in validate(p, cur)]
     bad += [f"starter {i}: {e}" for i, p in enumerate(starters, 1) for e in validate(p, cur)]
     bad += [f"bonus {i}: {e}" for i, p in enumerate(bonus, 1) for e in validate(p, cur)]
-    grids = [p["g"] for p in cal + starters + bonus]
+    bad += [f"expert {i}: {e}" for i, p in enumerate(experts, 1) for e in validate(p, cur)]
+    grids = [p["g"] for p in everything]
     bad += [f"used twice: {g}" for g in set(grids) if grids.count(g) > 1]
     bad += [f"{day_of(i)}: wrong size for the day" for i, p in enumerate(cal)
             if (side(p) == 15) != (day_of(i).weekday() == 6)]
@@ -136,19 +145,22 @@ def main() -> None:
             now = {k for w in answers(p["g"], side(p)) for k in alike(w, cur)}
             bad += [f"{name} repeats {k}" for k in now & met]
             met |= now
-    used = sorted({w for p in cal + starters + bonus for w in answers(p["g"], side(p))})
+    used = sorted({w for p in everything for w in answers(p["g"], side(p))})
     for w in used:
         r = cur.get(w)
-        if r:
+        if r and "phrase" not in r:
             row = [w, r["rating"], r["clue"]] + ([r["definition"], r["alt"]] if "alt" in r else [])
             bad += [f"{w}: {e}" for e in problems("\t".join(row), w in sat)]
     expert = load_expert()
     for w in expert:
-        bad += [f"{w} (expert): {e}" for e in expert_problems(w, expert[w], cur[w]["clue"])]
+        if "phrase" not in cur[w]:
+            bad += [f"{w} (expert): {e}" for e in expert_problems(w, expert[w], cur[w]["clue"])]
     # Expert mode needs every clue of a puzzle, each different from the others.
     ready = set()
-    for p in cal + starters + bonus:
+    for p in everything:
         ws = answers(p["g"], side(p))
+        if p in experts and not all(w in expert for w in ws):
+            bad.append(f"no Expert clue: {[w for w in ws if w not in expert]}")
         if all(w in expert for w in ws):
             ready |= set(ws)
             if len({expert[w].lower() for w in ws}) != len(ws):
@@ -160,18 +172,24 @@ def main() -> None:
     OUT.write_text(json.dumps({
         "anchor": ANCHOR.isoformat(),
         "clues": {w: cur[w]["clue"] for w in used},
-        "sat": {w: [cur[w]["definition"], cur[w]["alt"]] for w in used if w in sat},
+        # Including words met only as the clue to a phrase.
+        "sat": {**{w: [cur[w]["definition"], cur[w]["alt"]]
+                   for w in used if w in sat and "phrase" not in cur[w]},
+                **{cur[w]["teaches"]: [cur[w]["definition"], alt_of(cur[w]["teaches"], cur)]
+                   for w in used if "phrase" in cur[w]}},
+        "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
         "puzzles": cal,
         "starters": starters,
         "bonus": packs,
+        "experts": experts,
     }, separators=(",", ":"), ensure_ascii=False))
 
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)
     n_weak = sum(cur[w]["rating"] == "W" for w in entries)
     print(f"{len(starters)} starters, {len(packs)} bonus packs, "
-          f"{sum(all(w in expert for w in answers(p['g'], side(p))) for p in cal + starters + bonus)} with Expert clues, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
+          f"{sum(all(w in expert for w in answers(p['g'], side(p))) for p in everything)} with Expert clues, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
           f"{OUT.stat().st_size / 1e6:.2f} MB")
     print(f"{len(entries):,} entries, {len(used):,} distinct answers")
     print(f"{n_sat / len(entries):.1%} SAT, {n_weak / len(entries):.1%} weak, "

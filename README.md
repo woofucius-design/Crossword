@@ -60,6 +60,8 @@ design/                     Original design handoff + HTML references
 
 ## What's implemented
 
+- **Phrases.** Some answers are whole phrases clued by the SAT word they mean, and
+  solving one collects that word: Euphoric, OVER THE MOON.
 - **Expert clues.** The same puzzle and answers with trickier clues, chosen before
   the first letter. An easier clue costs a hint; switching back ends the Expert
   solve. Offered wherever every clue of a puzzle has one.

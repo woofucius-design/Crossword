@@ -52,6 +52,17 @@ avoids the starters too. Publishing checks this. The script keeps puzzles that
 don't clash and remakes the rest. Fixed once shipped; add new packs at the end,
 with a threshold.
 
+**`data/phrases.txt`, answers that are phrases.** Each is clued by the SAT word it
+means: "Retaliate" for GET EVEN. Only things people really say, and only where
+one could replace the other in a sentence. Solving one collects the SAT word.
+`make_puzzles.py --phrases 4` puts them in the theme slots. `data/extra_sat.tsv`
+holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
+
+**`data/experts.json`, the Expert shelf.** Puzzles with phrases and Expert clues,
+open to everyone. Grids of 72 words, the usual limit for a hard newspaper
+puzzle, can't be filled from the current list (650 tries, none): they need far
+more phrases.
+
 **`data/expert/*.tsv`, the Expert clues.** `ANSWER<TAB>CLUE`. A puzzle offers
 Expert mode once every answer in it has one; publishing works that out. What
 makes a good one: a familiar word seen from an odd side (NAME, "Handle"), not

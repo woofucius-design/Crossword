@@ -209,6 +209,7 @@ const styles = StyleSheet.create({
     color: colors.orange,
   },
   contextBanner: {
+    marginTop: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

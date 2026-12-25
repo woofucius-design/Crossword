@@ -18,6 +18,9 @@ interface ClueBarProps {
 export function ClueBar({ word, expert, extraClue, onTurn, onStep }: ClueBarProps) {
   const vocab = word.isSATVocab;
   const clue = (expert && word.expertClue) || word.clue;
+  // Experts work out for themselves that an answer is more than one word.
+  const parts = word.phrase?.split(' ').length ?? 1;
+  const size = parts > 1 && !expert ? `${word.length}, ${parts} words` : `${word.length}`;
   return (
     <View style={styles.bar}>
       <StepButton icon="chevron-back" label="Previous clue" onPress={() => onStep(-1)} />
@@ -25,7 +28,7 @@ export function ClueBar({ word, expert, extraClue, onTurn, onStep }: ClueBarProp
         style={styles.clueWrap}
         onPress={onTurn}
         accessibilityRole="button"
-        accessibilityLabel={`${word.number} ${word.direction}. ${clue}. ${word.length} letters.`}
+        accessibilityLabel={`${word.number} ${word.direction}. ${clue}. ${word.length} letters${parts > 1 && !expert ? `, ${parts} words` : ''}.`}
         accessibilityHint="Switches between across and down"
       >
         <View style={styles.metaRow}>
@@ -35,7 +38,7 @@ export function ClueBar({ word, expert, extraClue, onTurn, onStep }: ClueBarProp
           {vocab && <Text style={styles.vocabTag}>★ SAT WORD</Text>}
         </View>
         <Text style={styles.clue} numberOfLines={3}>
-          {clue} <Text style={styles.count}>({word.length})</Text>
+          {clue} <Text style={styles.count}>({size})</Text>
         </Text>
         {extraClue && <Text style={styles.extra}>Also: {extraClue}</Text>}
       </Pressable>

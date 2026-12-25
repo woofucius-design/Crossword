@@ -109,7 +109,8 @@ const satWords = ({ g }) => {
   const n = Math.sqrt(g.length);
   const rows = Array.from({ length: n }, (_, r) => g.slice(r * n, (r + 1) * n));
   const cols = Array.from({ length: n }, (_, c) => rows.map((r) => r[c]).join(''));
-  return [...rows, ...cols].flatMap((l) => l.split('#')).filter((w) => corpus.sat[w]).length;
+  return [...rows, ...cols].flatMap((l) => l.split('#'))
+    .filter((w) => corpus.sat[w] || corpus.phrases[w]).length;
 };
 const puzzlePage = (id, title, p) =>
   write(`puzzle/${id}.html`, page({
@@ -122,8 +123,9 @@ corpus.puzzles.forEach((p, i) => {
   puzzlePage(id, `${p.g.length > 121 ? 'Sunday Challenge' : 'Daily Puzzle'} #${i + 1}`, p);
 });
 corpus.starters.forEach((p, i) => puzzlePage(`starter-${i + 1}`, `Starter ${i + 1}`, p));
+corpus.experts.forEach((p, i) => puzzlePage(`expert-${i + 1}`, `Expert ${i + 1}`, p));
 corpus.bonus.forEach((pack, n) => pack.forEach((p, i) =>
   puzzlePage(`pack-${n + 1}-${i + 1}`, `Pack ${n + 1} · Puzzle ${i + 1}`, p)));
 
-console.log(`dist/ is ready: ${corpus.puzzles.length + corpus.starters.length + corpus.bonus.flat().length} puzzle pages` +
+console.log(`dist/ is ready: ${corpus.puzzles.length + corpus.starters.length + corpus.bonus.flat().length + corpus.experts.length} puzzle pages` +
   (ORIGIN ? ` for ${ORIGIN}${BASE}` : '. Set WEB_ORIGIN to add link previews.'));

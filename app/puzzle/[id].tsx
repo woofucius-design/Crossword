@@ -164,7 +164,9 @@ function Board({
   // go by the last choice.
   const canExpert = hasExpert(puzzle);
   const [expert, setExpert] = useState(
-    canExpert && (saved ? !!saved.expert : rival ? rivalExpert : settings.expertClues),
+    canExpert && (saved ? !!saved.expert : rival
+        ? rivalExpert
+        : puzzle.kind === 'expert' || settings.expertClues),
   );
 
   const active = activeWordOf(puzzle, cursor);
@@ -225,12 +227,12 @@ function Board({
       (w) =>
         w.isSATVocab &&
         confirmed.has(w.id) &&
-        !freshNow.current.includes(w.answer) &&
-        !collectedWords.some((c) => c.word === w.answer),
+        !freshNow.current.includes(w.vocab!) &&
+        !collectedWords.some((c) => c.word === w.vocab!),
     );
     for (const w of added) collectWord(w, puzzle.id, howSolved(w, evidence, assisted || confirmWords));
     if (added.length > 0) {
-      freshNow.current = [...freshNow.current, ...added.map((w) => w.answer)];
+      freshNow.current = [...freshNow.current, ...added.map((w) => w.vocab!)];
       setFresh(freshNow.current);
     }
 
@@ -315,7 +317,7 @@ function Board({
     // the app being killed on the summary.
     const solves = puzzle.words
       .filter((w) => w.isSATVocab)
-      .map((w) => [w.answer, howSolved(w, evidence, assisted || confirmWords)] as const);
+      .map((w) => [w.vocab!, howSolved(w, evidence, assisted || confirmWords)] as const);
     recordCompletion({
       puzzleId: puzzle.id,
       durationSeconds: clock.current,
@@ -343,9 +345,10 @@ function Board({
         .filter((w) => w.isSATVocab)
         .sort((a, b) => Number(!!b.isMarquee) - Number(!!a.isMarquee))
         .map((w) => ({
-          word: w.answer,
+          word: w.vocab!,
+          phrase: w.phrase,
           definition: w.definition || w.clue,
-          isNew: fresh.includes(w.answer),
+          isNew: fresh.includes(w.vocab!),
           how: solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined,
         })),
     [puzzle, fresh, solved, firstSolve, evidence, assisted, confirmWords],

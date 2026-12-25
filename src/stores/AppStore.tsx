@@ -244,11 +244,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const collectWord = useCallback<AppStore['collectWord']>((word, puzzleId, how) => {
     setState((s) => {
       // Keyed on the word itself. Clue numbers repeat in every puzzle.
-      if (!word.isSATVocab || s.collectedWords.some((w) => w.word === word.answer)) return s;
+      if (!word.vocab || s.collectedWords.some((w) => w.word === word.vocab)) return s;
       const collected: CollectedWord = {
-        id: word.answer,
+        id: word.vocab,
         userId: s.profile.id,
-        word: word.answer,
+        word: word.vocab,
         definition: word.definition ?? word.clue,
         ...STARTS_AT[how],
         reviewCount: 0,

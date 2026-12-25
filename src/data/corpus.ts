@@ -19,6 +19,10 @@ export interface PackedCorpus {
   starters: PackedPuzzle[];
   /** Bonus packs, in the order they open. */
   bonus: PackedPuzzle[][];
+  /** Puzzles for strong solvers, open to all. */
+  experts?: PackedPuzzle[];
+  /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
+  phrases?: Record<string, [string, string]>;
 }
 
 export interface PackedPuzzle {
@@ -85,6 +89,18 @@ export function unpackBonus(corpus: PackedCorpus, pack: number, index: number): 
   };
 }
 
+export const expertId = (index: number) => `expert-${index + 1}`;
+
+export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
+  return {
+    id: expertId(index),
+    kind: 'expert',
+    number: index + 1,
+    name: `Expert ${index + 1}`,
+    ...unpackGrid(corpus, corpus.experts![index]),
+  };
+}
+
 function unpackGrid(
   corpus: PackedCorpus,
   { g, f }: PackedPuzzle,
@@ -116,7 +132,9 @@ function unpackGrid(
         if (direction === 'across' ? !across : !down) continue;
         const answer =
           direction === 'across' ? read(r, c, 0, 1) : read(r, c, 1, 0);
-        const sat = corpus.sat[answer];
+        const [phrase, clueWord] = corpus.phrases?.[answer] ?? [];
+        const vocab = clueWord ?? (corpus.sat[answer] ? answer : undefined);
+        const sat = vocab ? corpus.sat[vocab] : undefined;
         words.push({
           id: `${number}${direction === 'across' ? 'A' : 'D'}`,
           number,
@@ -127,8 +145,11 @@ function unpackGrid(
           answer,
           clue: corpus.clues[answer],
           isSATVocab: !!sat,
+          vocab,
+          phrase,
           definition: sat?.[0],
-          altClue: sat?.[1],
+          // For a phrase the clue is the vocabulary, so its meaning is the hint.
+          altClue: phrase ? sat?.[0] : sat?.[1],
           expertClue: corpus.expert?.[answer],
           isMarquee: theme.has(answer),
         });

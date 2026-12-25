@@ -7,7 +7,7 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
-import { dailyId, getPuzzle, hasExpert, packs as allPacks, satCount, sizeLabel, starterIds } from '@/data/puzzles';
+import { dailyId, expertIds, getPuzzle, hasExpert, packs as allPacks, satCount, sizeLabel, starterIds } from '@/data/puzzles';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
@@ -30,6 +30,7 @@ export default function PuzzlesScreen() {
   const today = dailyId();
   const starters = starterIds();
   const packIds = allPacks();
+  const experts = expertIds();
   const earlier = bank.filter((id) => id < today).sort().reverse();
 
   const daily = (id: string) => {
@@ -148,6 +149,16 @@ export default function PuzzlesScreen() {
             <Text style={styles.sectionNote}>{packIds.length - packs} to open</Text>
           </View>
           <PackGoal />
+        </>
+      )}
+
+      {experts.length > 0 && (
+        <>
+          <View style={styles.sectionRow}>
+            <Text style={styles.section}>For experts</Text>
+            <Text style={styles.sectionNote}>Tricky clues, whole phrases</Text>
+          </View>
+          {tiles(experts)}
         </>
       )}
 

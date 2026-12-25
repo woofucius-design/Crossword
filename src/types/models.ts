@@ -27,11 +27,12 @@ export interface CollectedWord {
  * `starter` puzzles are a fixed pack everyone has from the first launch.
  * `daily` ones are the same for everyone on a given day.
  * `bonus` packs open as a player masters words.
+ * `expert` puzzles are open to all and made for strong solvers.
  */
 export interface Puzzle {
   /** The calendar date for a daily, "starter-3" for a starter. */
   id: string;
-  kind: 'daily' | 'starter' | 'bonus';
+  kind: 'daily' | 'starter' | 'bonus' | 'expert';
   number: number;
   /** "Daily Puzzle #8", "Starter 3". */
   name: string;
@@ -51,6 +52,11 @@ export interface PuzzleWord {
   answer: string; // ALL CAPS
   clue: string;
   isSATVocab: boolean;
+  /** The SAT word this entry teaches: usually the answer itself, but for a
+   *  phrase it is the clue. RETALIATE clues GET EVEN. */
+  vocab?: string;
+  /** The answer with its spaces, when it is a phrase. */
+  phrase?: string;
   definition?: string;
   /** Sits in one of the long symmetric theme slots. */
   isMarquee?: boolean;

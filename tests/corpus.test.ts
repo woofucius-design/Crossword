@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { unpackBonus, unpackDaily, unpackStarter, type PackedCorpus } from '@/data/corpus';
+import { unpackBonus, unpackDaily, unpackExpert, unpackStarter, type PackedCorpus } from '@/data/corpus';
 import { hasExpert } from '@/data/puzzles';
 import corpusJson from '../src/data/corpus.json';
 
@@ -10,7 +10,8 @@ const corpus = corpusJson as unknown as PackedCorpus;
 const dailies = corpus.puzzles.map((_, i) => unpackDaily(corpus, i));
 const starters = corpus.starters.map((_, i) => unpackStarter(corpus, i));
 const bonus = corpus.bonus.flatMap((pack, p) => pack.map((_, i) => unpackBonus(corpus, p, i)));
-const puzzles = [...starters, ...bonus, ...dailies];
+const experts = (corpus.experts ?? []).map((_, i) => unpackExpert(corpus, i));
+const puzzles = [...starters, ...bonus, ...experts, ...dailies];
 const each = (f: (p: (typeof puzzles)[number]) => void) => puzzles.forEach(f);
 
 test('every entry has a clue, and every SAT entry a definition and second clue', () => {
@@ -93,8 +94,24 @@ test('Expert clues come for whole puzzles, never repeat or give the answer away'
     const clues = p.words.map((w) => w.expertClue!.toLowerCase());
     assert.equal(new Set(clues).size, clues.length, p.id);
     p.words.forEach((w) => {
-      assert.notEqual(w.expertClue, w.clue, w.answer);
+      if (!w.phrase) assert.notEqual(w.expertClue, w.clue, w.answer);
       assert.ok(!new RegExp(`\\b${w.answer}`, 'i').test(w.expertClue!), w.answer);
     });
+  });
+});
+
+test('a phrase is clued by the SAT word it means, and teaches that word', () => {
+  const phrases = experts.flatMap((p) => p.words.filter((w) => w.phrase));
+  assert.ok(phrases.length > 0);
+  phrases.forEach((w) => {
+    assert.equal(w.phrase!.replace(/ /g, ''), w.answer);
+    assert.equal(w.clue.toUpperCase(), w.vocab);
+    assert.ok(w.isSATVocab && w.definition);
+  });
+  // Never the word itself as an answer beside its own phrase.
+  experts.forEach((p) => {
+    const answers = p.words.map((w) => w.answer);
+    p.words.filter((w) => w.phrase).forEach((w) => assert.ok(!answers.includes(w.vocab!), w.vocab));
+    assert.ok(hasExpert(p), `${p.name} has every Expert clue`);
   });
 });

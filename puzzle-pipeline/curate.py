@@ -46,7 +46,31 @@ def load_curated() -> dict[str, dict]:
             if len(f) > 4:
                 row["definition"], row["alt"] = f[3], f[4]
             out[f[0]] = row
+    vocab = load_extra()
+    for w, (definition, alt) in vocab.items():
+        if w in out:
+            out[w].update(definition=definition, alt=alt)
+    # Phrases join the list as answers whose clue is the SAT word they mean.
+    for display, word in load_phrases():
+        definition = out[word]["definition"] if "definition" in out.get(word, {}) else vocab[word][0]
+        out[display.replace(" ", "")] = {
+            "rating": "G", "clue": word.capitalize(), "phrase": display, "teaches": word,
+            "definition": definition, "alt": definition,
+        }
     return out
+
+
+def load_extra() -> dict[str, tuple[str, str]]:
+    """SAT words missing from the source list: {word: (definition, alt clue)}."""
+    rows = (HERE / "data/extra_sat.tsv").read_text().splitlines()
+    return {w: (d, a) for w, d, a in (r.split("\t") for r in rows)}
+
+
+def load_phrases() -> list[tuple[str, str]]:
+    """(phrase, SAT word that means it)."""
+    return [tuple(x.strip() for x in line.split("|"))
+            for line in (HERE / "data/phrases.txt").read_text().splitlines()
+            if "|" in line and not line.startswith("#")]
 
 
 def problems(line: str, is_sat: bool) -> list[str]:
@@ -91,6 +115,10 @@ def load_expert() -> dict[str, str]:
         for line in f.read_text().splitlines():
             ans, clue = line.split("\t")
             out[ans] = clue
+    # A phrase keeps its SAT word: that is the point of it, and with no word
+    # count shown it is hard enough.
+    for display, word in load_phrases():
+        out.setdefault(display.replace(" ", ""), word.capitalize())
     return out
 
 
@@ -108,7 +136,8 @@ def sat_set() -> set[str]:
         if not line.startswith("#") for w in line.split()
     }
     words = json.loads((HERE / "data/sat_words.json").read_text())
-    return {e["word"] for e in words} - everyday
+    phrases = {p.replace(" ", "") for p, _ in load_phrases()}
+    return ({e["word"] for e in words} - everyday) | set(load_extra()) | phrases
 
 
 def main() -> None:

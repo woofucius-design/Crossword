@@ -55,11 +55,30 @@ def answers(g: str, n: int) -> list[str]:
     return [w for line in rows + cols for w in line.split("#") if w]
 
 
+# Too common inside phrases to count as repeating.
+SMALL = set("A AT IN OF ON TO UP OUT OFF THE AND FOR ALL YOUR WITH DOWN".split())
+
+
 def alike(w: str, cur: dict) -> set[str]:
-    """What makes two answers feel like a repeat: one root, or one clue."""
+    """What makes two answers feel like a repeat: one root, or one clue. A phrase
+    also counts as its main words and as the SAT word that clues it."""
+    if "phrase" in cur.get(w, {}):
+        parts = [cur[w]["teaches"]] + [x for x in cur[w]["phrase"].split() if x not in SMALL]
+        return {k for x in parts for k in (_stem(x), "one:" + x)}
     # The stemmer leaves short words alone, so PROS needs help to match PRO.
     single = w[:-1] if len(w) > 3 and w[-1] == "S" and w[-2] != "S" else w
     return {_stem(w), "one:" + single, "clue:" + cur[w]["clue"].lower()}
+
+
+def clash(ws: list[str], cur: dict) -> bool:
+    """Whether any two answers in one puzzle repeat each other (EVEN, GET EVEN)."""
+    seen: set[str] = set()
+    for w in ws:
+        k = alike(w, cur)
+        if k & seen:
+            return True
+        seen |= k
+    return False
 
 
 def frequency_rank() -> dict[str, int]:
@@ -78,8 +97,11 @@ def openness(grid: list[list[str]]) -> int:
         for r in range(n - 2) for c in range(n - 2))
 
 
-def pick_grid(size: int, blacks: tuple[int, int], rng: random.Random, of: int):
+def pick_grid(size: int, blacks: tuple[int, int], rng: random.Random, of: int, max_words: int = 0):
     grids = (make_nyt_grid(size, rng, rng.randint(*blacks)) for _ in range(of))
+    if max_words:
+        grids = (g for g in grids
+                 if g and len(answers("".join("".join(r) for r in g), size)) <= max_words)
     return min((g for g in grids if g), key=openness, default=None)
 
 
@@ -96,6 +118,10 @@ def main() -> None:
     ap.add_argument("--minutes", type=float, default=30)
     ap.add_argument("--avoid", nargs="*", default=[],
                     help="earlier jsonl files whose words should be used less")
+    ap.add_argument("--max-words", type=int, default=0,
+                    help="only grids with this few answers: more open, and harder to solve")
+    ap.add_argument("--phrases", type=int, default=0,
+                    help="at least this many phrase answers in each puzzle")
     ap.add_argument("--ban", help="file of answers not to use, nor their roots or clues")
     ap.add_argument("--weak", type=int, help="cap on weak entries, overriding the default")
     ap.add_argument("--max-rank", type=int, default=0,
@@ -122,14 +148,16 @@ def main() -> None:
     roots: dict[str, int] = {}
     with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tf:
         for w, r in cur.items():
+            if "phrase" in r and not a.phrases:
+                continue
             if r["rating"] == "X" or len(w) > a.size or alike(w, cur) & banned:
                 continue
             if a.max_rank and rank.get(w, 1 << 30) > a.max_rank:
                 continue
-            kind[w] = 2 if r["rating"] == "W" else 0 if w in sat else 1
-            tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(w), len(roots))}\t{used[w]}\n")
-    counts = [sum(k == i for k in kind.values()) for i in range(3)]
-    print(f"pool: {counts[0]} SAT, {counts[1]} good, {counts[2]} weak", flush=True)
+            kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else 0 if w in sat else 1
+            tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{used[w]}\n")
+    counts = [sum(k == i for k in kind.values()) for i in range(4)]
+    print(f"pool: {counts[0]} SAT, {counts[1]} good, {counts[2]} weak, {counts[3]} phrases", flush=True)
 
     p = subprocess.Popen([solver(), tf.name, str(a.seed), str(a.sat_bonus)], text=True,
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -137,18 +165,20 @@ def main() -> None:
     t0 = time.time()
     with open(a.out, "a") as out:
         while made < a.count and time.time() - t0 < a.minutes * 60:
-            grid = pick_grid(a.size, spec["blacks"], rng, a.grids)
+            grid = pick_grid(a.size, spec["blacks"], rng, a.grids, a.max_words)
             if grid is None:
                 continue
             tries += 1
             flat = "".join("".join(r) for r in grid)
             p.stdin.write(f"{a.size} {flat} {spec['weak']} {a.node_limit} "
-                          f"{spec['min_len']} {spec['theme'][0]} {spec['theme'][1]} {a.restarts}\n")
+                          f"{spec['min_len']} {spec['theme'][0]} {spec['theme'][1]} {a.restarts} {a.phrases}\n")
             p.stdin.flush()
             g, *theme = p.stdout.readline().split()
             if g == "-":
                 continue
             ws = answers(g, a.size)
+            if a.phrases and clash(ws, cur):
+                continue
             made += 1
             out.write(json.dumps({
                 "g": g, "f": theme, "sat": sum(w in sat for w in ws),
