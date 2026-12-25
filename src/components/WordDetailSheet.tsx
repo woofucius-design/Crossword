@@ -8,7 +8,7 @@ import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
 import { localISODate } from '@/data/dates';
-import { canProve, daysSince } from '@/data/retention';
+import { canProve, daysSince, readyTomorrow } from '@/data/retention';
 import { useApp } from '@/stores/AppStore';
 
 interface WordDetailSheetProps {
@@ -97,6 +97,9 @@ export function WordDetailSheet({ word, onClose, onPractice, onProve }: WordDeta
               onPress={() => onProve(word)}
               style={{ marginTop: 14 }}
             />
+          )}
+          {readyTomorrow([word], proofMisses, localISODate()) > 0 && (
+            <Text style={styles.tomorrow}>◆ You can master this one tomorrow.</Text>
           )}
           <View style={styles.actions}>
             <Button
@@ -205,6 +208,13 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     textTransform: 'uppercase',
     marginTop: 3,
+  },
+  tomorrow: {
+    marginTop: 14,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13.5,
+    color: colors.masteryMasteredLight,
+    textAlign: 'center',
   },
   actions: {
     flexDirection: 'row',

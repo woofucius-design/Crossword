@@ -12,8 +12,8 @@ import type { CollectedWord } from '@/types/models';
 
 interface MasteryTabProps {
   words: CollectedWord[];
-  /** Words missed today, which can be tried again tomorrow. */
-  resting: number;
+  /** Words that will be ready tomorrow: seen or missed today. */
+  tomorrow: number;
   onProve: (word: string, right: boolean) => void;
   onAgain: () => void;
   onNeedRoom?: () => void;
@@ -28,7 +28,7 @@ const GAP = 3;
  *
  * `words` must be a fixed list for the session, as in QuizTab.
  */
-export function MasteryTab({ words, resting, onProve, onAgain, onNeedRoom }: MasteryTabProps) {
+export function MasteryTab({ words, tomorrow, onProve, onAgain, onNeedRoom }: MasteryTabProps) {
   const { width } = useWindowDimensions();
   const focused = useIsFocused();
   const [index, setIndex] = useState(0);
@@ -99,11 +99,13 @@ export function MasteryTab({ words, resting, onProve, onAgain, onNeedRoom }: Mas
       <View style={styles.center}>
         <Text style={styles.mark}>◆</Text>
         <Text style={styles.title}>
-          {resting > 0 ? "That's all for today" : 'Nothing to master yet'}
+          {tomorrow > 0
+            ? `${tomorrow} ${tomorrow === 1 ? 'word' : 'words'} ready tomorrow`
+            : 'Nothing to master yet'}
         </Text>
         <Text style={styles.body}>
-          {resting > 0
-            ? `${resting === 1 ? 'The word you missed is' : 'The words you missed are'} ready to try again tomorrow.`
+          {tomorrow > 0
+            ? "You've seen them today, so they're still fresh. Come back and name them tomorrow, when it proves something."
             : 'Words show up here once you know them fairly well. Solve a puzzle, or take a quiz to move yours up.'}
         </Text>
       </View>

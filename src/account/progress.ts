@@ -46,8 +46,10 @@ function pick<T>(a: T, b: T, when: (x: T) => number, look: (x: T) => unknown): T
 function joinWord(a: CollectedWord, b: CollectedWord): CollectedWord {
   const reviewed = pick(a, b, (w) => time(w.lastReviewAt), (w) => [w.mastery, w.retention]);
   const met = pick(a, b, (w) => -time(w.collectedAt), (w) => w.puzzleId);
+  const seen = pick(a, b, (w) => time(w.seenAt), (w) => w.seenAt);
   return {
     ...reviewed,
+    seenAt: seen.seenAt,
     collectedAt: met.collectedAt,
     puzzleId: met.puzzleId,
     reviewCount: Math.max(a.reviewCount, b.reviewCount),

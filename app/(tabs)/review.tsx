@@ -11,7 +11,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { localISODate } from '@/data/dates';
-import { pickMastery, pickSession } from '@/data/retention';
+import { pickMastery, pickSession, readyTomorrow } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
@@ -157,7 +157,7 @@ export default function ReviewScreen() {
             <MasteryTab
               key={session}
               words={dealt.master}
-              resting={Object.values(proofMisses).filter((d) => d === localISODate()).length}
+              tomorrow={readyTomorrow(collectedWords, proofMisses, localISODate())}
               onProve={proveWord}
               onAgain={deal}
               onNeedRoom={() => scroller.current?.scrollToEnd()}

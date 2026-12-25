@@ -117,6 +117,12 @@ function defaultState(): PersistedState {
   };
 }
 
+/** Notes that these words were just on screen. */
+function met(words: CollectedWord[], solves: Record<string, Solve>): CollectedWord[] {
+  const seenAt = new Date().toISOString();
+  return words.map((w) => (solves[w.word] ? { ...w, seenAt } : w));
+}
+
 /** Re-renders when the app returns to the foreground and at midnight, so
  *  "today", the streak and decayed retention are never left on yesterday. */
 function useForegroundClock(): number {
@@ -224,6 +230,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       s.completions.some((x) => x.puzzleId === c.puzzleId)
         ? {
             ...s,
+            collectedWords: met(s.collectedWords, solves),
             completions: s.completions.map((x) =>
               x.puzzleId === c.puzzleId && c.expertSeconds && !x.expertSeconds
                 ? { ...x, expertSeconds: c.expertSeconds }
@@ -233,7 +240,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         : {
             ...s,
             completions: [c, ...s.completions],
-            collectedWords: s.collectedWords.map((w) => {
+            collectedWords: met(s.collectedWords, solves).map((w) => {
               const how = solves[w.word];
               return how && w.puzzleId !== c.puzzleId ? applySolve(w, how) : w;
             }),

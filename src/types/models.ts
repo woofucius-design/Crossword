@@ -20,6 +20,8 @@ export interface CollectedWord {
   reviewCount: number;
   collectedAt: string; // ISO timestamp
   lastReviewAt: string | null;
+  /** Last met again in a puzzle, whatever that did for its level. */
+  seenAt?: string;
   puzzleId: string;
 }
 

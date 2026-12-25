@@ -1,4 +1,5 @@
 import type { CollectedWord, MasteryTier, Solve } from '@/types/models';
+import { localISODate } from './dates';
 import type { Speed } from './pace';
 
 const DAY = 86_400_000;
@@ -43,9 +44,6 @@ export const TIERS: MasteryTier[] = ['new', 'learning', 'familiar', 'strong', 'm
  * A quick right answer can skip a tier, though never straight to mastered. A
  * slow one keeps the tier: they got there, but the word isn't ready for a
  * longer gap. Being slow never costs anything already earned.
- *
- * Waiting is for words being learned. One solved cold and then answered
- * quickly was known all along, and is mastered there and then.
  */
 export function applyReview(
   w: CollectedWord,
@@ -66,10 +64,8 @@ export function applyReview(
       : speed === 'slow'
       ? Math.max(tier, 1)
       : up;
-  const knewIt =
-    speed === 'quick' && w.mastery === 'strong' && w.reviewCount === 0 && !w.lastReviewAt;
   const next = gotIt
-    ? knewIt ? TIERS.length - 1 : spaced ? earned : tier
+    ? spaced ? earned : tier
     : Math.min(tier, Math.max(tier - 1, 1));
   return {
     ...w,
@@ -173,9 +169,26 @@ export function pickSession(
 
 const ROUND = 10;
 
-/** Known well enough to try for mastery, and not already missed today. */
+const wellKnown = (w: CollectedWord) => w.mastery === 'strong' || w.mastery === 'familiar';
+
+/** When the word and its meaning were last in front of the player. */
+const lastSeen = (w: CollectedWord) =>
+  Math.max(...[w.collectedAt, w.lastReviewAt, w.seenAt].map((t) => (t ? Date.parse(t) : 0)));
+
+/**
+ * Ready for a mastery round: known fairly well, and not seen since yesterday.
+ * Naming a word minutes after reading its definition shows nothing. Doing it
+ * the next day does. A word missed today has been seen, so it waits as well.
+ */
 export const canProve = (w: CollectedWord, misses: Record<string, string>, today: string) =>
-  (w.mastery === 'strong' || w.mastery === 'familiar') && misses[w.word] !== today;
+  wellKnown(w) && misses[w.word] !== today && localISODate(new Date(lastSeen(w))) < today;
+
+/** How many more will be ready tomorrow. */
+export const readyTomorrow = (
+  words: CollectedWord[],
+  misses: Record<string, string>,
+  today: string,
+): number => words.filter((w) => wellKnown(w) && !canProve(w, misses, today)).length;
 
 /** A mastery round: words asked for by name, then the best known. */
 export function pickMastery(

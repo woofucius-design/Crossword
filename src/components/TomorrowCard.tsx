@@ -5,6 +5,7 @@ import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { localISODate, untilTomorrow } from '@/data/dates';
 import { dailyId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
+import { readyTomorrow } from '@/data/retention';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
 
@@ -14,7 +15,7 @@ import { useApp } from '@/stores/AppStore';
  */
 export function TomorrowCard() {
   const openPuzzle = useOpenPuzzle();
-  const { completions, collectedWords, streak } = useApp();
+  const { completions, collectedWords, proofMisses, streak } = useApp();
   const [left, setLeft] = useState(() => untilTomorrow());
   useEffect(() => {
     const id = setInterval(() => setLeft(untilTomorrow()), 30_000);
@@ -25,6 +26,7 @@ export function TomorrowCard() {
   const solved = completions.filter((c) => c.days?.includes(today)).length;
   const words = collectedWords.filter((w) => localISODate(new Date(w.collectedAt)) === today);
   const mastered = words.filter((w) => w.mastery === 'mastered').length;
+  const toMaster = readyTomorrow(collectedWords, proofMisses, today);
   const next = tomorrowsPuzzle();
   // Their lengths are a tease; the words themselves would be answers.
   const theme = next?.words.filter((w) => w.isMarquee && w.isSATVocab).slice(0, 4) ?? [];
@@ -60,6 +62,11 @@ export function TomorrowCard() {
               </View>
             ))}
           </View>
+          {toMaster > 0 && (
+            <Text style={styles.toMaster}>
+              ◆ {toMaster} {toMaster === 1 ? 'word' : 'words'} ready to master
+            </Text>
+          )}
           <Text style={styles.promise}>
             Come back for {/^(8|11$|18$|8\d)/.test(String(streak.count + 1)) ? 'an' : 'a'}{' '}
             {streak.count + 1}-day streak.
@@ -122,6 +129,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,229,102,0.35)',
   },
   chipText: { fontFamily: fonts.display, fontSize: 14, letterSpacing: 1, color: colors.yellow },
+  toMaster: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+    color: colors.masteryMasteredLight,
+    marginTop: 11,
+  },
   promise: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text, marginTop: 11 },
   again: { alignSelf: 'center', minHeight: 32, justifyContent: 'flex-end', marginTop: 6 },
   againText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },

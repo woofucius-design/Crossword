@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { applySolve, pickMastery, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { applySolve, canProve, pickMastery, readyTomorrow, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved } from '@/game/evidence';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
 import type { CollectedWord, Evidence, PuzzleWord, SavedGame, Solve } from '@/types/models';
@@ -132,13 +132,9 @@ test('a cold solve starts strong, and a quiz the same day cannot master it', () 
   assert.equal(applyReview(w, true, T0 + 12 * DAY).mastery, 'mastered');
 });
 
-test('two signs of knowing a word beat the wait, one does not', () => {
-  const soon = T0 + 60_000;
-  assert.equal(applyReview(collected('A', 'cold'), true, soon, 'quick').mastery, 'mastered');
-  assert.equal(applyReview(collected('A', 'cold'), true, soon, 'steady').mastery, 'strong');
-  assert.equal(applyReview(collected('A', 'partly'), true, soon, 'quick').mastery, 'familiar');
-  const guessed = { ...collected('A', 'cold'), ...STARTS_AT.revealed, lastReviewAt: new Date(T0).toISOString() };
-  assert.equal(applyReview(guessed, true, soon, 'quick').mastery, 'learning');
+test('however quick, a quiz straight after the puzzle cannot master a word', () => {
+  assert.equal(applyReview(collected('A', 'cold'), true, T0 + 60_000, 'quick').mastery, 'strong');
+  assert.equal(applyReview(collected('A', 'cold'), true, T0 + DAY, 'quick').mastery, 'mastered');
 });
 
 test('known on sight is mastered at once, whether new or met before', () => {
@@ -146,15 +142,30 @@ test('known on sight is mastered at once, whether new or met before', () => {
   assert.equal(applySolve(collected('A', 'struggled'), 'sight', T0 + DAY).mastery, 'mastered');
 });
 
-test('a mastery round takes well-known words, best first, and rests misses for a day', () => {
+test('a mastery round waits a day after a word was last seen', () => {
+  const at = (day: number) => new Date(T0 + day * DAY).toISOString();
+  const [today, next] = ['2026-10-01', '2026-10-02'];
+  const w = collected('A', 'cold');
+  const can = (o: Partial<CollectedWord>, day: string, misses = {}) => canProve({ ...w, ...o }, misses, day);
+  assert.deepEqual([can({}, today), can({}, next)], [false, true], 'solved today');
+  assert.equal(can({ lastReviewAt: at(1) }, next), false, 'quizzed today');
+  assert.equal(can({ seenAt: at(1) }, next), false, 'met again in a puzzle today');
+  assert.equal(can({}, next, { A: next }), false, 'missed today');
+  assert.equal(can({ mastery: 'learning' }, next), false, 'not known well enough');
+  assert.equal(readyTomorrow([w, collected('B', 'partly'), collected('C', 'struggled')], {}, today), 2);
+  assert.equal(readyTomorrow([w], {}, next), 0, 'ready now');
+});
+
+test('it takes the best known first, or those asked for', () => {
   const words = [collected('NEAR', 'partly'), collected('HARD', 'struggled'), collected('KNEW', 'cold'),
     collected('DONE', 'sight'), collected('MISS', 'cold')];
   const names = (misses: Record<string, string>, day: string, asked?: string[]) =>
     pickMastery(words, misses, day, asked).map((w) => w.word);
-  assert.deepEqual(names({ MISS: '2026-10-01' }, '2026-10-01'), ['KNEW', 'NEAR']);
-  assert.deepEqual(names({ MISS: '2026-10-01' }, '2026-10-02'), ['KNEW', 'MISS', 'NEAR']);
+  assert.deepEqual(names({ MISS: '2026-10-02' }, '2026-10-02'), ['KNEW', 'NEAR']);
+  assert.deepEqual(names({ MISS: '2026-10-02' }, '2026-10-03'), ['KNEW', 'MISS', 'NEAR']);
   assert.deepEqual(names({}, '2026-10-02', ['NEAR', 'HARD']), ['NEAR', 'KNEW', 'MISS']);
-  assert.equal(pickMastery(Array.from({ length: 25 }, (_, i) => collected(`W${i}`, 'cold')), {}, 'x').length, 10);
+  const many = Array.from({ length: 25 }, (_, i) => collected(`W${i}`, 'cold'));
+  assert.equal(pickMastery(many, {}, '2026-10-02').length, 10);
 });
 
 test('review starts with what gave trouble and leaves known words for later', () => {

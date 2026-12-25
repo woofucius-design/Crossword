@@ -7,7 +7,7 @@ import { fonts } from '@/theme/typography';
 import { localISODate } from '@/data/dates';
 import { PACK_AT } from '@/data/packs';
 import { getPuzzle, nextBonus, packs, sizeLabel } from '@/data/puzzles';
-import { canProve } from '@/data/retention';
+import { canProve, readyTomorrow } from '@/data/retention';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
 
@@ -65,6 +65,7 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
   const left = goal - mastered;
   const today = localISODate();
   const ready = collectedWords.some((w) => canProve(w, proofMisses, today));
+  const waiting = readyTomorrow(collectedWords, proofMisses, today);
   return (
     <View style={styles.card}>
       <View style={styles.row}>
@@ -74,6 +75,9 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
           </Text>
           <Text style={styles.body}>
             Master {left} more to open Pack {open + 1}, with {packs()[open].length} new puzzles.
+            {!ready && waiting > 0
+              ? ` ${waiting} ${waiting === 1 ? 'word is' : 'words are'} ready to try tomorrow.`
+              : ''}
           </Text>
         </View>
         {!quiet && collectedWords.length > 0 && (
