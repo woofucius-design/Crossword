@@ -186,8 +186,6 @@ function Board({
     solved || confirmWords ? isWordCorrect(w, letters) : isWordKnown(w, known),
   );
   const filled = useWordSet(puzzle, (w) => isWordFilled(w, letters));
-  const counted = confirmWords ? confirmed.size : filled.size;
-  const progress = counted / puzzle.words.length;
   const stuck = !solved && isFull(puzzle, letters);
 
   // A finished grid shows no cursor. Left glowing, the last square looks like
@@ -591,9 +589,6 @@ function Board({
             <Text style={styles.headerTitle} numberOfLines={1}>
               {puzzle.name}
             </Text>
-            <Text style={styles.headerDate}>
-              {counted} of {puzzle.words.length} {confirmWords || solved ? 'words' : 'filled in'}
-            </Text>
           </View>
           {solved ? (
             <Pressable
@@ -619,10 +614,6 @@ function Board({
               </Pressable>
             </>
           )}
-        </View>
-
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
         </View>
 
         {wide ? (
@@ -849,7 +840,6 @@ const styles = StyleSheet.create({
   },
   iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontFamily: fonts.display, fontSize: 16, color: colors.text },
-  headerDate: { fontFamily: fonts.body, fontSize: 12.5, color: 'rgba(255,255,255,0.6)' },
   clock: {
     fontFamily: fonts.displayMedium,
     fontSize: 15,
@@ -866,15 +856,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   solvedText: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.mint },
-  progressTrack: {
-    height: 3,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    marginHorizontal: spacing.screen,
-    borderRadius: 2,
-    overflow: 'hidden',
-    marginBottom: 8,
-  },
-  progressFill: { height: 3, backgroundColor: colors.mint },
   stuck: {
     flexDirection: 'row',
     alignItems: 'center',
