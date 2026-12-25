@@ -54,6 +54,9 @@ const WIDE = 860;
 /** Delay per diagonal of the wave that crosses the grid on a solve. */
 const WAVE_STEP = 30;
 
+/** Border and padding around the squares. */
+const GRID_EDGE = 8;
+
 /** Long enough to read a clue. */
 const LOOK_AFTER = 1500;
 
@@ -206,14 +209,15 @@ function Board({
   // grid sits behind the keyboard.
   const scroller = useRef<ScrollView>(null);
   const view = useRef({ top: 0, height: 0, grid: 0 });
-  useEffect(() => {
+  const follow = useCallback(() => {
     const { top, height: visible, grid: gridTop } = view.current;
     if (!visible) return;
     const rowTop = gridTop + cursor.row * (cellSize + 2);
-    const rowBottom = rowTop + cellSize * 1.5;
+    const rowBottom = rowTop + cellSize * 1.5 + GRID_EDGE;
     if (rowTop < top) scroller.current?.scrollTo({ y: Math.max(0, rowTop - cellSize) });
     else if (rowBottom > top + visible) scroller.current?.scrollTo({ y: rowBottom - visible });
   }, [cursor.row, cellSize]);
+  useEffect(follow, [follow]);
 
   // ── Confirmed words ─────────────────────────────────────────
   const [ripples, setRipples] = useState<
@@ -644,11 +648,20 @@ function Board({
               contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: 16 }}
               showsVerticalScrollIndicator={false}
             >
-              {status}
-              {clueChoice && (
-                <View style={{ paddingHorizontal: big ? 10 : 0, marginBottom: 10 }}>{clueChoice}</View>
-              )}
-              <View onLayout={(e) => (view.current.grid = e.nativeEvent.layout.y)}>{grid}</View>
+              {/* What is above the grid comes and goes. Its height is what tells where
+                  the grid is: browsers report a change of size, never of place. */}
+              <View
+                onLayout={(e) => {
+                  view.current.grid = e.nativeEvent.layout.height;
+                  follow();
+                }}
+              >
+                {status}
+                {clueChoice && (
+                  <View style={{ paddingHorizontal: big ? 10 : 0, marginBottom: 10 }}>{clueChoice}</View>
+                )}
+              </View>
+              {grid}
               <View style={{ paddingHorizontal: big ? 10 : 0 }}>{clueLists}</View>
             </ScrollView>
           </>
