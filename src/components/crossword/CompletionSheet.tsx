@@ -351,8 +351,11 @@ export function CompletionSheet({
                       </Text>
                     )}
                   </View>
-                  {w.phrase && <Text style={styles.phrase}>= {w.phrase.toLowerCase()}</Text>}
-                  <Text style={styles.definition}>{w.definition}</Text>
+                  {/* For a phrase, their own answer is the first part of the meaning. */}
+                  <Text style={styles.definition}>
+                    {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
+                    {w.definition}
+                  </Text>
                   {/* Only where we gave credit, and only for a first meeting. */}
                   {w.isNew && (w.how === 'sight' || w.how === 'cold' || w.how === 'partly') && !guessed.includes(w.word) && (
                     <Pressable
@@ -635,7 +638,6 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: colors.textMuted,
   },
-  phrase: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text, marginTop: 4 },
   definition: {
     fontFamily: fonts.serifItalic,
     fontSize: 14,
