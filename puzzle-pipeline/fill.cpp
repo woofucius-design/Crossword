@@ -1,6 +1,7 @@
 // Crossword filler. Maintained arc consistency over bitset domains, with the
 // editorial rules as hard constraints instead of after-the-fact filters:
-//   - theme slots take SAT words only, some of them phrases clued by one
+//   - theme slots take SAT words only
+//   - a set number of slots take a phrase clued by an SAT word
 //   - at most `maxWeak` weak entries
 //   - no two answers sharing a root
 //
@@ -8,8 +9,8 @@
 //   ./fill words.tsv SEED < jobs
 //
 // words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak, 3 phrase) <tab> root id <tab> times used already
-// job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts phrases
-//            (phrases = how many theme slots must hold one)
+// job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts phrases cap
+//            (phrases = how many slots must hold one, each at most cap times a run)
 //            (grid is size*size chars of . and #)
 // reply:     filled grid, or "-" when nothing was found
 #include <algorithm>
@@ -183,8 +184,8 @@ int main(int argc, char** argv) {
   string line;
   while (getline(cin, line)) {
     istringstream in(line);
-    int N, maxWeak, minLen, tMin, tMax, restarts = 1, phrases = 0; long limit; string g;
-    in >> N >> g >> maxWeak >> limit >> minLen >> tMin >> tMax >> restarts >> phrases;
+    int N, maxWeak, minLen, tMin, tMax, restarts = 1, phrases = 0, cap = 1; long limit; string g;
+    in >> N >> g >> maxWeak >> limit >> minLen >> tMin >> tMax >> restarts >> phrases >> cap;
     Solver S; S.maxWeak = maxWeak; S.limit = limit;
     vector<array<pair<int, int>, 2>> own(N * N);
     bool ok = true;
@@ -224,11 +225,27 @@ int main(int argc, char** argv) {
       }
       if ((int)theme.size() < tMin) ok = false;
       for (int i : theme) { S.dom[i] = L[S.s[i].n].sat; S.cnt[i] = popc(S.dom[i]); if (!S.cnt[i]) ok = false; }
-      // Pairs stay together in `theme`, so phrases come in mirrored pairs.
+      // Phrases go anywhere they fit, not only in the longest slots, or the
+      // few phrases of that length would come up again and again. Each is
+      // used at most `cap` times in a run.
       int left = phrases;
-      for (size_t x = 0; x < theme.size() && left > 0; x++) {
-        int i = theme[x], n = popc(L[S.s[i].n].phrase);
-        if (n >= 3) { S.dom[i] = L[S.s[i].n].phrase; S.cnt[i] = n; left--; }
+      vector<int> any(S.s.size()); for (size_t i = 0; i < any.size(); i++) any[i] = i;
+      shuffle(any.begin(), any.end(), rng);
+      for (int i : any) {
+        if (left <= 0) break;
+        const Len& l = L[S.s[i].n];
+        if (S.s[i].n < 6) continue;
+        Bits b(l.blocks, 0); int n = 0;
+        for (size_t w = 0; w < l.w.size(); w++)
+          if (l.kind[w] == 3 && l.used[w] < cap) { b[w / 64] |= 1ull << (w % 64); n++; }
+        if (n >= 5) { S.dom[i] = b; S.cnt[i] = n; left--; }
+      }
+      // Everywhere else, no phrase that has had its turn.
+      for (size_t i = 0; i < S.s.size(); i++) {
+        const Len& l = L[S.s[i].n];
+        for (size_t w = 0; w < l.w.size(); w++)
+          if (l.kind[w] == 3 && l.used[w] >= cap) S.dom[i][w / 64] &= ~(1ull << (w % 64));
+        S.cnt[i] = popc(S.dom[i]); if (!S.cnt[i]) ok = false;
       }
       if (left > 0) ok = false;
     }

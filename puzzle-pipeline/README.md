@@ -4,15 +4,18 @@ Produces `src/data/corpus.json`, the puzzles bundled into the app.
 
 ```bash
 pip install -r requirements.txt        # plus g++ for the solver
-python3 make_puzzles.py --size 11 --count 100 --seed 1 --out output/v2_pool/new.jsonl \
-        --avoid output/v2_pool/*.jsonl
-python3 make_puzzles.py --size 15 --count 20  --seed 2 --out output/v2_pool/new15.jsonl \
-        --grids 14 --node-limit 400 --restarts 10
-python3 publish_puzzles.py --add output/v2_pool/*.jsonl --until 2028-06-30
+python3 make_puzzles.py --size 11 --count 45 --seed 1 --weak 1 --phrases 2 \
+        --phrase-cap 2 --avoid output/pool/*.jsonl --out output/pool/new.jsonl
+python3 make_puzzles.py --size 15 --count 15 --seed 2 --weak 4 --phrases 3 \
+        --phrase-cap 3 --grids 12 --node-limit 400 --restarts 8 \
+        --avoid output/pool/*.jsonl --out output/pool/new15.jsonl
+python3 publish_puzzles.py --add output/pool/*.jsonl --until 2028-06-30
 ```
 
-Use a new `--seed` for each run; `--avoid` keeps recent words from repeating. One core makes roughly six 11x11s or two to
-three 15x15s a minute, so run several at once.
+Use a new `--seed` for each run. Work in rounds of about 45, with `--avoid` on
+everything made so far, or the same words and phrases win every time. One core
+makes about eight 11x11s a minute, or one 15x15 every three or four. Publishing
+then orders the days so that phrases and theme words stay far apart.
 
 ## The pieces
 
@@ -55,7 +58,8 @@ with a threshold.
 **`data/phrases.txt`, answers that are phrases.** Each is clued by the SAT word it
 means: "Retaliate" for GET EVEN. Only things people really say, and only where
 one could replace the other in a sentence. Solving one collects the SAT word.
-`make_puzzles.py --phrases 4` puts them in the theme slots. `data/extra_sat.tsv`
+`make_puzzles.py --phrases` says how many a puzzle must have. Every pair was
+checked by someone else for meaning: a loose one teaches something wrong. `data/extra_sat.tsv`
 holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
 
 **`data/experts.json`, the Expert shelf.** Puzzles with phrases and Expert clues,

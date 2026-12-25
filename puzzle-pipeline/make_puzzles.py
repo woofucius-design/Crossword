@@ -118,6 +118,8 @@ def main() -> None:
     ap.add_argument("--minutes", type=float, default=30)
     ap.add_argument("--avoid", nargs="*", default=[],
                     help="earlier jsonl files whose words should be used less")
+    ap.add_argument("--phrase-cap", type=int, default=1,
+                    help="how often one phrase may be used in this run")
     ap.add_argument("--max-words", type=int, default=0,
                     help="only grids with this few answers: more open, and harder to solve")
     ap.add_argument("--phrases", type=int, default=0,
@@ -171,7 +173,7 @@ def main() -> None:
             tries += 1
             flat = "".join("".join(r) for r in grid)
             p.stdin.write(f"{a.size} {flat} {spec['weak']} {a.node_limit} "
-                          f"{spec['min_len']} {spec['theme'][0]} {spec['theme'][1]} {a.restarts} {a.phrases}\n")
+                          f"{spec['min_len']} {spec['theme'][0]} {spec['theme'][1]} {a.restarts} {a.phrases} {a.phrase_cap}\n")
             p.stdin.flush()
             g, *theme = p.stdout.readline().split()
             if g == "-":

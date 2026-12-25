@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
@@ -86,7 +87,7 @@ def validate(p: dict, cur: dict) -> list[str]:
     return errs
 
 
-def extend(cal: list[dict], pool: list[dict], until: date) -> None:
+def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
     """Greedy: each day takes the spare puzzle that repeats least of what the
     last weeks used, then the one richest in vocabulary."""
     have = {p["g"] for p in cal}
@@ -94,11 +95,15 @@ def extend(cal: list[dict], pool: list[dict], until: date) -> None:
     while day_of(len(cal)) <= until:
         size = 15 if day_of(len(cal)).weekday() == 6 else 11
         themed = Counter(w for p in cal[-THEME_GAP:] for w in p["f"])
+        met = Counter(k for p in cal[-THEME_GAP:] for w in answers(p["g"], side(p))
+                      if "phrase" in cur[w] for k in alike(w, cur))
         week = Counter(w for p in cal[-10:] for w in answers(p["g"], side(p)))
         best = min(
             (p for p in pool if side(p) == size),
             key=lambda p: (
-                sum(themed[w] for w in p["f"]),
+                sum(themed[w] for w in p["f"])
+                + sum(met[k] for w in answers(p["g"], size) if "phrase" in cur[w]
+                      for k in alike(w, cur)),
                 sum(week[w] for w in answers(p["g"], size)) - 40 * p["sat"] / p["n"],
             ),
             default=None,
@@ -110,18 +115,59 @@ def extend(cal: list[dict], pool: list[dict], until: date) -> None:
         cal.append({"g": best["g"], "f": best["f"]})
 
 
+def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None:
+    """Swaps days from `first` on until phrases, theme words and everything else
+    a player would recognise are as far apart as they will go."""
+    rng = random.Random(1)
+    marks = []
+    for p in cal:
+        ws = answers(p["g"], side(p))
+        big = {w for w in ws if "phrase" in cur[w]} | set(p["f"])
+        marks.append((big, set(ws) - big))
+
+    def near(i: int, j: int) -> float:
+        """How much days i and j, holding these puzzles, get in each other's way."""
+        gap = abs(i - j)
+        if gap == 0 or gap > THEME_GAP:
+            return 0
+        (big, small), (big2, small2) = marks[i], marks[j]
+        cost = len(big & big2) * (THEME_GAP - gap)
+        return cost + (len(small & small2) * (7 - gap) if gap < 7 else 0)
+
+    def around(i: int) -> float:
+        return sum(near(i, j) for j in range(max(0, i - THEME_GAP),
+                                             min(len(cal), i + THEME_GAP + 1)))
+
+    for _ in range(rounds):
+        i, j = rng.randrange(first, len(cal)), rng.randrange(first, len(cal))
+        if i == j or side(cal[i]) != side(cal[j]):
+            continue
+        before = around(i) + around(j)
+        marks[i], marks[j] = marks[j], marks[i]
+        if around(i) + around(j) < before:
+            cal[i], cal[j] = cal[j], cal[i]
+        else:
+            marks[i], marks[j] = marks[j], marks[i]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--add", nargs="*", default=[], help="jsonl from make_puzzles.py")
+    ap.add_argument("--replace-from", type=date.fromisoformat,
+                    help="drop the schedule from this day on first. Before release only")
     ap.add_argument("--until", type=date.fromisoformat, default=date(2027, 12, 31))
     a = ap.parse_args()
 
     cur, sat = load_curated(), sat_set()
     cal = json.loads(CALENDAR.read_text()) if CALENDAR.exists() else []
+    if a.replace_from:
+        cal = cal[:(a.replace_from - ANCHOR).days]
     if a.add:
         pool = [json.loads(l) for f in a.add for l in Path(f).read_text().splitlines()]
         pool = [p for p in pool if not validate(p, cur)]
-        extend(cal, pool, a.until)
+        first = len(cal)
+        extend(cal, pool, a.until, cur)
+        spread(cal, first, cur)
 
     starters = json.loads(STARTERS.read_text())
     packs = json.loads(BONUS.read_text()) if BONUS.exists() else []
