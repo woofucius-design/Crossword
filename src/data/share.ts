@@ -1,4 +1,5 @@
 import type { RecapWord } from '@/components/crossword/CompletionSheet';
+import { helpGiven, LEVEL_NAME, type BestWord } from '@/game/bestWord';
 import { fmtClock } from './dates';
 
 /**
@@ -54,16 +55,23 @@ export function buildShareText(opts: {
   expert?: boolean;
   words: Pick<RecapWord, 'isNew'>[];
   streak: number;
+  difficulty?: string;
+  /** The proudest answer. Only what kind of word it was, never which. */
+  best?: Pick<BestWord, 'length' | 'given' | 'level'>;
   link?: string;
 }): string {
   const { name, durationSeconds, hints, assisted, words, streak } = opts;
   const fresh = words.filter((w) => w.isNew).length;
 
   const lines = [
-    `LEXICON ${name}${opts.expert ? ' · Expert 🎓' : ''}`,
+    `LEXICON ${name}${opts.expert ? ' · Expert 🎓' : opts.difficulty ? ` · ${opts.difficulty}` : ''}`,
     `⏱ ${fmtClock(durationSeconds)}` +
       (hints > 0 ? ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}` : assisted ? '' : ' · no hints'),
   ];
+  if (opts.best) {
+    const { length, given, level } = opts.best;
+    lines.push(`🎯 Got a ${LEVEL_NAME[level]} ${length}-letter word ${helpGiven(given)}`);
+  }
   if (words.length > 0) {
     lines.push(words.map((w) => (w.isNew ? '🟨' : '🟩')).join(''));
     lines.push(`${words.length} SAT words${fresh > 0 ? `, ${fresh} new to me` : ''}`);

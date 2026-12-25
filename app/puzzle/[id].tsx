@@ -42,6 +42,7 @@ import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
 import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
+import { bestWords } from '@/game/bestWord';
 import { howSolved } from '@/game/evidence';
 import { closeTo } from '@/navigation';
 import { HAS_KEYBOARD } from '@/theme/platform';
@@ -372,6 +373,11 @@ function Board({
           how: solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined,
         })),
     [puzzle, fresh, solved, firstSolve, evidence, assisted, confirmWords],
+  );
+
+  const best = useMemo(
+    () => (solved && firstSolve ? bestWords(puzzle.words, evidence, assisted || confirmWords) : []),
+    [solved, firstSolve, puzzle, evidence, assisted, confirmWords],
   );
 
   // ── What next ───────────────────────────────────────────────
@@ -715,6 +721,8 @@ function Board({
           puzzleId={puzzle.id}
           name={puzzle.name}
           theme={puzzle.theme}
+          difficulty={puzzle.difficulty}
+          best={best}
           // Times only compare when the clues were the same.
           result={
             rival && expert === (rivalExpert && canExpert) ? versus(clock.current, rival) : undefined

@@ -160,8 +160,20 @@ test('clues get more playful through the week, and the plain one is a free hint'
   // Whole weeks only: the first days were out before this began.
   dailies.forEach((d, i) => {
     if (new Date(`${d.id}T00:00:00Z`).getUTCDay() !== 1 || !corpus.puzzles[i].k) return;
+    const names = dailies.slice(i, i + 6).map((x) => ['Easy', 'Medium', 'Hard'].indexOf(x.difficulty));
+    assert.equal(names[0], 0, `${d.id}: Mondays are Easy`);
+    if (names.length === 6) assert.ok(names[5] === 2 && names[4] >= 1, `${d.id}: the week ends Hard`);
     const week = playful.slice(i, i + 6).map((x) => x.length);
     assert.deepEqual(week, [...week].sort((a, b) => a - b), `week of ${d.id}`);
     assert.ok(week[0] >= 4 && (week.length < 6 || week[5] >= 12), `week of ${d.id}: ${week}`);
   });
+});
+
+test('every puzzle says how hard it is, and starters start easy', () => {
+  each((p) => assert.ok(['Easy', 'Medium', 'Hard', 'Expert'].includes(p.difficulty), p.id));
+  assert.ok(experts.every((p) => p.difficulty === 'Expert'));
+  assert.ok(starters.slice(0, 6).every((p) => p.difficulty === 'Easy'));
+  assert.ok(starters.every((p) => p.difficulty !== 'Hard'));
+  const seen = new Set(dailies.map((p) => p.difficulty));
+  assert.equal(seen.size, 3, 'the dailies cover the range');
 });

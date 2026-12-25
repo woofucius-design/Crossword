@@ -16,6 +16,7 @@ import { WordChip } from '@/components/WordChip';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
+import { Difficulty } from '@/components/Difficulty';
 import { dailyId, getPuzzle, satCount, sizeLabel, hasExpert } from '@/data/puzzles';
 import { isDue } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
@@ -198,7 +199,7 @@ export default function HomeScreen() {
                   {todayPuzzle.name}
                 </Text>
                 <Text style={styles.puzzleMeta}>
-                  {satCount(todayPuzzle)} SAT words · {sizeLabel(todayPuzzle)}
+                  <Difficulty of={todayPuzzle} /> · {sizeLabel(todayPuzzle)} · {satCount(todayPuzzle)} SAT words
                   {hasExpert(todayPuzzle) ? ' · Expert clues available' : ''}
                 </Text>
               </View>

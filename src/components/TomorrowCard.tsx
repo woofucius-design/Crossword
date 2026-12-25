@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { localISODate, untilTomorrow } from '@/data/dates';
+import { Difficulty } from '@/components/Difficulty';
 import { dailyId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
 import { readyTomorrow } from '@/data/retention';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
@@ -53,7 +54,7 @@ export function TomorrowCard() {
           </View>
           <Text style={styles.name}>{next.name}</Text>
           <Text style={styles.meta}>
-            {sizeLabel(next)} · {satCount(next)} SAT words
+            <Difficulty of={next} /> · {sizeLabel(next)} · {satCount(next)} SAT words
           </Text>
           <View style={styles.chips}>
             {theme.map((w) => (

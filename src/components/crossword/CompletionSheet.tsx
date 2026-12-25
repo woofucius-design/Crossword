@@ -28,6 +28,7 @@ import { ReminderOffer } from '@/components/ReminderOffer';
 import { PackCard } from '@/components/PackCard';
 import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
+import { helpGiven, LEVEL_NAME, type BestWord } from '@/game/bestWord';
 import { shareMessage } from '@/shareMessage';
 import { select } from '@/theme/haptics';
 import type { Puzzle, Solve } from '@/types/models';
@@ -69,6 +70,9 @@ interface CompletionSheetProps {
   assisted: boolean;
   expert: boolean;
   words: RecapWord[];
+  difficulty: Puzzle['difficulty'];
+  /** Answers to be proud of, best first. */
+  best: BestWord[];
   /** On a synonym Sunday, the answers that shared a clue. */
   theme?: Puzzle['theme'];
   streak: number;
@@ -113,6 +117,8 @@ export function CompletionSheet({
   assisted,
   expert,
   words,
+  difficulty,
+  best,
   theme,
   streak,
   result,
@@ -157,6 +163,8 @@ export function CompletionSheet({
     opacity: mark.value === 0 ? 0 : 1,
   }));
 
+  // Not one they have just owned up to guessing.
+  const top = best.find((b) => !b.vocab || !guessed.includes(b.vocab));
   const newCount = words.filter((w) => w.isNew).length;
   // Theme words lead within each group; sorting keeps their order.
   const ordered = [...words].sort((a, b) => (a.how && b.how ? HOW[a.how].order - HOW[b.how].order : 0));
@@ -169,7 +177,7 @@ export function CompletionSheet({
   const onShare = async () => {
     select();
     const message = buildShareText({
-      name, durationSeconds, hints, assisted, expert, words, streak,
+      name, durationSeconds, hints, assisted, expert, words, streak, difficulty, best: top,
       link: challengeLink(puzzleId, durationSeconds, expert),
     });
     if (!(await shareMessage(message))) return;
@@ -209,10 +217,22 @@ export function CompletionSheet({
             <Text style={styles.title}>Solved</Text>
             <Text style={styles.subtitle}>
               {name}
-              {expert ? ' · Expert clues' : ''}
+              {expert ? ' · Expert clues' : ` · ${difficulty}`}
               {hints === 0 && !assisted ? ' · no hints' : ''}
             </Text>
           </View>
+
+          {top && (
+            <View style={styles.best} accessible>
+              <Text style={styles.bestLabel}>
+                YOUR BEST WORD · {LEVEL_NAME[top.level].toUpperCase()}
+              </Text>
+              <Text style={styles.bestWord} adjustsFontSizeToFit numberOfLines={1}>
+                {top.word}
+              </Text>
+              <Text style={styles.bestFeat}>{top.length} letters, {helpGiven(top.given)}</Text>
+            </View>
+          )}
 
           {result && <Text style={styles.versus}>{result}</Text>}
           {earnedToday && (
@@ -445,6 +465,24 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: 2,
   },
+  best: {
+    alignItems: 'center',
+    marginTop: 14,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: 'rgba(216,180,254,0.45)',
+    backgroundColor: 'rgba(168,85,247,0.14)',
+  },
+  bestLabel: {
+    fontFamily: fonts.bodyExtra,
+    fontSize: 11.5,
+    letterSpacing: 0.8,
+    color: colors.masteryMasteredLight,
+  },
+  bestWord: { fontFamily: fonts.display, fontSize: 27, color: colors.text, marginTop: 4, letterSpacing: 1 },
+  bestFeat: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
   versus: {
     fontFamily: fonts.bodyExtra,
     fontSize: 16,

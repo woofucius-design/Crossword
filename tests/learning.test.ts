@@ -190,6 +190,9 @@ test('shared text has no answers, and no link unless one is configured', () => {
   assert.equal(text, 'LEXICON Daily Puzzle #7\n⏱ 3:05 · no hints\n🟨🟩\n2 SAT words, 1 new to me');
   assert.doesNotMatch(buildShareText({ ...base, assisted: true, words: [] }), /no hints/);
   assert.match(buildShareText({ ...base, expert: true, words: [] }), /^LEXICON Daily Puzzle #7 · Expert/);
+  const proud = buildShareText({ ...base, words: [], difficulty: 'Hard', best: { length: 10, given: 0, level: 4 } });
+  assert.match(proud, /^LEXICON Daily Puzzle #7 · Hard\n/);
+  assert.match(proud, /Got a hard 10-letter word straight from the clue/);
   assert.match(buildShareText({ ...base, words: [], link: 'https://x.test/puzzle/a?beat=9' }), /Can you beat me\? https:\/\/x\.test\/puzzle\/a\?beat=9$/);
 });
 

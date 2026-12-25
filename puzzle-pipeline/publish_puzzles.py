@@ -25,15 +25,14 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import random
 import re
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
-from curate import expert_problems, load_curated, load_expert, load_extra, load_lively, problems, sat_set
-from make_puzzles import alike, answers, frequency_rank
+from curate import expert_problems, load_curated, load_expert, load_extra, load_levels, load_lively, problems, sat_set
+from make_puzzles import alike, answers
 
 HERE = Path(__file__).parent
 CALENDAR = HERE / "data" / "calendar.json"
@@ -46,7 +45,7 @@ SYNONYMS = HERE / "data" / "synonyms.txt"
 OUT = HERE.parent / "src" / "data" / "corpus.json"
 
 SAT = sat_set()
-RANK = frequency_rank()
+LEVELS = load_levels()
 
 # Day one. Players only ever get dailies from the day they first open the app,
 # so nothing before launch is reachable: move this to launch week before the
@@ -104,12 +103,56 @@ def share(p: dict) -> float:
     return sum(w in SAT for w in ws) / len(ws)
 
 
+POINTS = {1: 0, 2: 0.5, 3: 1.5, 4: 3, 5: 4}
+
+
+def crossings(g: str) -> list[tuple[str, str]]:
+    """Every across and down answer that share a square."""
+    n = round(len(g) ** 0.5)
+    at: list[dict[int, str]] = [{}, {}]
+    for d in (0, 1):
+        for a in range(n):
+            cells = [a * n + b if d == 0 else b * n + a for b in range(n)]
+            b = 0
+            while b < n:
+                e = b
+                while e < n and g[cells[e]] != "#":
+                    e += 1
+                word = "".join(g[c] for c in cells[b:e])
+                at[d] |= {c: word for c in cells[b:e]}
+                b = max(e, b + 1)
+    return [(at[0][c], at[1][c]) for c in at[0]]
+
+
+def effort(p: dict) -> float:
+    """How hard a puzzle is per answer: its words, hard words that cross each
+    other so neither helps with the other, and its playful clues."""
+    ws = answers(p["g"], side(p))
+    stuck = sum(LEVELS[a] >= 4 and LEVELS[b] >= 4 for a, b in crossings(p["g"]))
+    return (sum(POINTS[LEVELS[w]] for w in ws) + 2 * stuck + 0.6 * len(p.get("k", []))) / len(ws)
+
+
+# The effort to aim for, Monday to Sunday, spread over what the generator makes
+# so that no day's kind runs out first. Playful clues come on top.
+AIM = [0.43, 0.56, 0.64, 0.72, 0.82, 1.02, 0.68]
+
+# Where Medium and Hard begin. Nothing is capped: a puzzle may be as hard as it
+# likes, as long as it says so.
+MEDIUM, HARD = 0.66, 0.95
+
+
+def rating(p: dict) -> int:
+    e = effort(p)
+    return 3 if e >= HARD else 2 if e >= MEDIUM else 1
+
+
 def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
-    """Greedy: each day takes the spare puzzle that repeats least of what the
-    last weeks used, then the one richest in vocabulary."""
+    """Greedy: each day takes the spare puzzle nearest its weekday's difficulty
+    that repeats least of what the last weeks used."""
     have = {p["g"] for p in cal}
     pool = [p for p in pool if p["g"] not in have]
     while day_of(len(cal)) <= until:
+        aim = AIM[day_of(len(cal)).weekday()]
         size = 15 if day_of(len(cal)).weekday() == 6 else 11
         themed = Counter(w for p in cal[-THEME_GAP:] for w in p["f"])
         met = Counter(k for p in cal[-THEME_GAP:] for w in answers(p["g"], side(p))
@@ -117,12 +160,11 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
         week = Counter(w for p in cal[-10:] for w in answers(p["g"], side(p)))
         best = min(
             (p for p in pool if side(p) == size),
-            key=lambda p: (
-                sum(themed[w] for w in p["f"])
-                + sum(met[k] for w in answers(p["g"], size) if "phrase" in cur[w]
-                      for k in alike(w, cur)),
-                sum(week[w] for w in answers(p["g"], size)) - 40 * share(p),
-            ),
+            key=lambda p: 40 * abs(effort(p) - aim)
+            + 3 * sum(themed[w] for w in p["f"])
+            + 3 * sum(met[k] for w in answers(p["g"], size) if "phrase" in cur[w]
+                      for k in alike(w, cur))
+            + 0.4 * sum(week[w] for w in answers(p["g"], size)) - 10 * share(p),
             default=None,
         )
         if best is None:
@@ -132,8 +174,10 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
         cal.append({"g": best["g"], "f": best["f"]})
 
 
-def with_theme(p: dict) -> dict:
-    """A synonym Sunday as the app gets it: the shared clue and the notes."""
+def packed(p: dict) -> dict:
+    """A puzzle as the app gets it: rated, and with a synonym Sunday's shared
+    clue and notes."""
+    p = {**p, "d": rating(p)}
     if "t" not in p:
         return p
     t = next(t for t in json.loads(THEMES.read_text()) if t["title"] == p["t"])
@@ -150,6 +194,7 @@ def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None
     """Swaps days from `first` on until phrases, theme words and everything else
     a player would recognise are as far apart as they will go."""
     rng = random.Random(1)
+    hard = [effort(p) for p in cal]
     marks = []
     for p in cal:
         ws = answers(p["g"], side(p))
@@ -171,28 +216,16 @@ def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None
 
     for _ in range(rounds):
         i, j = rng.randrange(first, len(cal)), rng.randrange(first, len(cal))
-        if i == j or side(cal[i]) != side(cal[j]):
+        # Only days of about the same difficulty may trade places.
+        if i == j or side(cal[i]) != side(cal[j]) or abs(hard[i] - hard[j]) > 0.06:
             continue
         before = around(i) + around(j)
         marks[i], marks[j] = marks[j], marks[i]
         if around(i) + around(j) < before:
             cal[i], cal[j] = cal[j], cal[i]
+            hard[i], hard[j] = hard[j], hard[i]
         else:
             marks[i], marks[j] = marks[j], marks[i]
-
-
-def effort(p: dict, cur: dict) -> float:
-    """How hard the answers are: rarer words, and more weak ones, are harder."""
-    ws = answers(p["g"], side(p))
-    return sum(math.log10(RANK.get(w, 60_000)) + 0.5 * (cur[w]["rating"] == "W")
-               for w in ws) / len(ws)
-
-
-def build_weeks(cal: list[dict], first: int, cur: dict) -> None:
-    """Orders each whole Monday to Saturday from `first` on, easiest first."""
-    for i in range(first, len(cal) - 5):
-        if day_of(i).weekday() == 0:
-            cal[i:i + 6] = sorted(cal[i:i + 6], key=lambda p: effort(p, cur))
 
 
 # How many clues in a puzzle are playful rather than plain, Monday to Sunday.
@@ -261,7 +294,6 @@ def main() -> None:
         # Whole weeks, so each can build from Monday to Saturday.
         extend(cal, pool, a.until + timedelta(days=6 - a.until.weekday()), cur)
         spread(cal, first, cur)
-        build_weeks(cal, first, cur)
 
     lively, expert = load_lively(), load_expert()
     enliven(cal, cur, lively, expert)
@@ -327,15 +359,17 @@ def main() -> None:
         "lively": {w: lively.get(w) or expert[w] for w in sorted({w for p in cal for w in p.get("k", [])})},
         "expert": {w: expert[w] for w in used if w in ready},
         "synonyms": synonyms(sat),
-        "puzzles": [with_theme(p) for p in cal],
-        "starters": starters,
-        "bonus": packs,
-        "experts": experts,
+        "levels": {w: LEVELS[w] for w in used if LEVELS[w] > 2},
+        "puzzles": [packed(p) for p in cal],
+        "starters": [packed(p) for p in starters],
+        "bonus": [[packed(p) for p in pack] for pack in packs],
+        "experts": [packed(p) for p in experts],
     }, separators=(",", ":"), ensure_ascii=False))
 
     short = [f"{day_of(i):%b %d} {len(p['k'])}/{LIVELY[day_of(i).weekday()]}" for i, p in enumerate(cal)
              if "k" in p and len(p["k"]) < LIVELY[day_of(i).weekday()]]
     print(f"playful clues: {sum(len(p.get('k', [])) for p in cal)}. Days wanting more: {short or 'none'}")
+    print("difficulty from " + f"{day_of(0):%b %d}: " + "".join(" EMH"[rating(p)] + (" " if day_of(i).weekday() == 6 else "") for i, p in enumerate(cal)))
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)
     n_weak = sum(cur[w]["rating"] == "W" for w in entries)

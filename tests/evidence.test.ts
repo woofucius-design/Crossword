@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
 import { applySolve, canProve, pickMastery, readyTomorrow, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved } from '@/game/evidence';
+import { bestWords } from '@/game/bestWord';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
 import type { CollectedWord, Evidence, PuzzleWord, SavedGame, Solve } from '@/types/models';
 
@@ -184,4 +185,44 @@ test('meeting an old word again counts, in proportion to what it shows', () => {
   assert.equal(applySolve(old, 'crossings', now), old);
   assert.equal(applySolve({ ...old, mastery: 'strong' }, 'revealed', now).mastery, 'familiar');
   assert.equal(applySolve({ ...old, mastery: 'mastered' }, 'partly', now).mastery, 'mastered', 'never lowered by a good solve');
+});
+
+// ── The word to be proud of ────────────────────────────────────
+/** Words side by side with nothing crossing them, each solved as told. */
+function solved(...list: [answer: string, level: number, given: number, looks?: number][]) {
+  const e: Evidence = { via: {}, looks: {}, missed: [], helped: [] };
+  const words = list.map(([answer, level, given, looks = 1], row) => {
+    const id = `${row + 1}A`;
+    [...answer].forEach((_, col) => (e.via[`${row},${col}`] = col < given ? 'down' : 'across'));
+    e.looks[id] = looks;
+    return {
+      id, number: row + 1, direction: 'across', row, col: 0, length: answer.length,
+      answer, clue: 'c', level, isSATVocab: true, vocab: answer,
+    } as PuzzleWord;
+  });
+  return { words, e };
+}
+const proud = (...list: Parameters<typeof solved>) => {
+  const { words, e } = solved(...list);
+  return bestWords(words, e, false).map((b) => b.word);
+};
+
+test('a hard word beats an easy one, however long', () => {
+  assert.deepEqual(proud(['BASKETBALL', 1, 0], ['PREHENSILE', 4, 0], ['ENIGMA', 3, 0]), ['PREHENSILE', 'ENIGMA']);
+  assert.deepEqual(proud(['INTERPRETERS', 2, 0], ['UNDERSTANDING', 1, 0]), [], 'no feat, just long');
+  assert.deepEqual(proud(['ENIGMA', 3, 0], ['TIRADE', 4, 0], ['ODIUM', 5, 0]), ['ODIUM', 'TIRADE', 'ENIGMA']);
+});
+
+test('length and help settle words that are equally hard', () => {
+  assert.deepEqual(proud(['FETID', 4, 0], ['MUNIFICENT', 4, 0]), ['MUNIFICENT', 'FETID']);
+  assert.deepEqual(proud(['MUNIFICENT', 4, 3], ['CLANDESTIN', 4, 1])[0], 'CLANDESTIN');
+});
+
+test('short, struggled or aided words are nothing to announce', () => {
+  assert.deepEqual(proud(['IRE', 3, 0]), []);
+  assert.deepEqual(proud(['PREHENSILE', 4, 6], ['CAPITULATE', 4, 0, 5]), []);
+  const { words, e } = solved(['PREHENSILE', 4, 0]);
+  assert.deepEqual(bestWords(words, e, true), []);
+  assert.equal(bestWords(words, e, false)[0].given, 0);
+  assert.equal(bestWords(words, { ...e, helped: ['1A'] }, false).length, 0, 'revealed');
 });

@@ -75,10 +75,17 @@ one could replace the other in a sentence. Solving one collects the SAT word.
 checked by someone else for meaning: a loose one teaches something wrong. `data/extra_sat.tsv`
 holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
 
+**`data/levels.txt`, how hard each answer is.** Judged by hand, from 3 (met in
+books) to 5 (obscure). How common a word is in print turned out to be a poor
+guide: it rates SLEET as hard. Publishing rates each puzzle from its words, the
+places where two hard ones cross, and its playful clues, and labels it Easy,
+Medium or Hard. Nothing is capped. Weekdays aim for a difficulty (`AIM`) and take
+the nearest puzzle in reserve. The app also uses the levels to pick a player's
+best word (`src/game/bestWord.ts`). Judge new words when you add them.
+
 **`data/lively/*.tsv`, playful clues.** `ANSWER<TAB>CLUE`, for everyday words
 only: SAT words keep their tested meaning. Publishing gives Monday 5 of them,
-rising to 17 on Saturday and 22 on Sunday, and orders each week's grids easiest
-first. It says which days want more. The plain clue stays as a free hint. A
+rising to 17 on Saturday and 22 on Sunday. It says which days want more. The plain clue stays as a free hint. A
 playful clue should surprise and then be obvious; if it is only another
 definition, leave the word out. Test each batch blind, like Expert clues.
 

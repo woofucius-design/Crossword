@@ -23,6 +23,8 @@ export interface PackedCorpus {
   experts?: PackedPuzzle[];
   /** Playful clues, for the answers a day lists in `k`. */
   lively?: Record<string, string>;
+  /** How hard the harder answers are, 3 to 5. */
+  levels?: Record<string, number>;
   /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
   phrases?: Record<string, [string, string]>;
   /** SAT words too close in meaning to tell apart in a quiz. */
@@ -34,6 +36,8 @@ export interface PackedPuzzle {
   g: string;
   /** Answers in the symmetric theme slots. */
   f: string[];
+  /** Difficulty: 1 easy, 2 medium, 3 hard. */
+  d?: number;
   /** Answers given a playful clue: more of them as the week goes on. */
   k?: string[];
   /** On a synonym Sunday, the one clue all of `f` share... */
@@ -111,13 +115,14 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
     number: index + 1,
     name: `Expert ${index + 1}`,
     ...unpackGrid(corpus, corpus.experts![index]),
+    difficulty: 'Expert',
   };
 }
 
 function unpackGrid(
   corpus: PackedCorpus,
-  { g, f, k = [], c: sharedClue, n: notes = [] }: PackedPuzzle,
-): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme'> {
+  { g, f, d = 1, k = [], c: sharedClue, n: notes = [] }: PackedPuzzle,
+): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty'> {
   const n = Math.sqrt(g.length);
   const at = (r: number, c: number) =>
     r < 0 || c < 0 || r >= n || c >= n ? '#' : g[r * n + c];
@@ -160,6 +165,7 @@ function unpackGrid(
           length: answer.length,
           answer,
           clue: shared ?? playful ?? corpus.clues[answer],
+          level: corpus.levels?.[answer] ?? (sat ? 2 : 1),
           isSATVocab: !!sat,
           vocab,
           phrase,
@@ -179,6 +185,7 @@ function unpackGrid(
     solution: Array.from({ length: n }, (_, r) => g.slice(r * n, (r + 1) * n).split('')),
     cells,
     words,
+    difficulty: (['Easy', 'Medium', 'Hard'] as const)[d - 1],
     theme: sharedClue
       ? {
           clue: sharedClue,

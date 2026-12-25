@@ -7,6 +7,7 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
+import { Difficulty } from '@/components/Difficulty';
 import { dailyId, expertIds, getPuzzle, hasExpert, packs as allPacks, satCount, sizeLabel, starterIds } from '@/data/puzzles';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
@@ -53,7 +54,7 @@ export default function PuzzlesScreen() {
         <View style={{ flex: 1 }}>
           <Text style={styles.cardTitle}>{isToday ? "Today's puzzle" : dayLabel(id)}</Text>
           <Text style={styles.cardMeta}>
-            {sizeLabel(puzzle)} · {satCount(puzzle)} SAT words
+            <Difficulty of={puzzle} /> · {sizeLabel(puzzle)} · {satCount(puzzle)} SAT words
             {hasExpert(puzzle) ? ' · Expert' : ''}
           </Text>
         </View>
@@ -87,7 +88,7 @@ export default function PuzzlesScreen() {
             ]}
             onPress={() => openPuzzle(id)}
             accessibilityRole="button"
-            accessibilityLabel={`${puzzle.name}, ${sizeLabel(puzzle)}, ${
+            accessibilityLabel={`${puzzle.name}, ${sizeLabel(puzzle)}, ${puzzle.difficulty}, ${
               open ? 'in progress' : done ? 'solved' : 'not solved yet'
             }`}
           >
@@ -96,6 +97,9 @@ export default function PuzzlesScreen() {
               {done && <Ionicons name="checkmark-circle" size={18} color={colors.mint} />}
             </View>
             <Text style={styles.tileSize}>{sizeLabel(puzzle)}</Text>
+            {puzzle.kind !== 'expert' && (
+              <Text style={styles.tileState}><Difficulty of={puzzle} /></Text>
+            )}
             {hasExpert(puzzle) && (
               <Text style={[styles.expert, !!done?.expertSeconds && styles.expertDone]}>
                 {done?.expertSeconds ? `Expert ✓ ${fmtClock(done.expertSeconds)}` : 'Expert clues'}

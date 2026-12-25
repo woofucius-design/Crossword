@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { rippleLight } from '@/theme/platform';
+import { Difficulty } from '@/components/Difficulty';
 import { getPuzzle, nextStarter, satCount, sizeLabel, starterIds } from '@/data/puzzles';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
@@ -37,7 +38,8 @@ export function StarterCard() {
           <Text style={styles.body}>
             {newcomer
               ? `A 3-minute mini with ${satCount(puzzle)} SAT words to collect.`
-              : `Next: ${puzzle.name}, ${sizeLabel(puzzle)}`}
+              : `Next: ${puzzle.name}, ${sizeLabel(puzzle)}, `}
+            {!newcomer && <Difficulty of={puzzle} />}
           </Text>
         </View>
         <View style={styles.go}>

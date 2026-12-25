@@ -122,6 +122,20 @@ def load_expert() -> dict[str, str]:
     return out
 
 
+def load_levels() -> dict[str, int]:
+    """How hard each answer is, 1 to 5, as judged in data/levels.txt. A phrase is
+    as hard as the SAT word that clues it."""
+    listed, level = {}, 0
+    for line in (HERE / "data/levels.txt").read_text().splitlines():
+        if line.startswith("["):
+            level = int(line[1])
+        elif line and line[0] != "#":
+            listed |= {w: level for w in line.split()}
+    cur, sat = load_curated(), sat_set()
+    out = {w: listed.get(w, 2 if w in sat else 1) for w in cur.keys() | sat}
+    return out | {w: max(2, listed.get(r["teaches"], 2)) for w, r in cur.items() if "phrase" in r}
+
+
 def load_lively() -> dict[str, str]:
     """Playful clues for everyday words, used more as the week goes on."""
     return dict(line.split("\t") for f in sorted((HERE / "data/lively").glob("*.tsv"))

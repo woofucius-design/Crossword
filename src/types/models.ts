@@ -42,6 +42,8 @@ export interface Puzzle {
   solution: string[][]; // '#' = black square
   cells: Record<string, { number?: number }>;
   words: PuzzleWord[];
+  /** Judged from its words, how they cross and its clues. */
+  difficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert';
   /** A synonym Sunday: several answers share this clue. */
   theme?: { clue: string; words: { word: string; note: string }[] };
 }
@@ -55,6 +57,9 @@ export interface PuzzleWord {
   length: number;
   answer: string; // ALL CAPS
   clue: string;
+  /** How hard the word itself is: 1 everyday, 2 known, 3 met in books,
+   *  4 hard, 5 obscure. */
+  level: number;
   isSATVocab: boolean;
   /** The SAT word this entry teaches: usually the answer itself, but for a
    *  phrase it is the clue. RETALIATE clues GET EVEN. */
