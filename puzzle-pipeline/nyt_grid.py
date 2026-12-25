@@ -98,11 +98,14 @@ def _clump_ok(grid: list[list[str]], size: int, max_clump: int) -> bool:
 
 
 def make_nyt_grid(size: int, rng: random.Random, target_blacks: int,
-                  max_clump: int = 3, tries: int = 400) -> list[list[str]] | None:
+                  max_clump: int = 3, tries: int = 400,
+                  start: list[list[str]] | None = None) -> list[list[str]] | None:
     """One attempt: stamp symmetric black units until target reached.
-    Returns None if the attempt stalls before reaching a valid pattern."""
-    grid = [["." for _ in range(size)] for _ in range(size)]
-    blacks = 0
+    Returns None if the attempt stalls before reaching a valid pattern.
+    `start` may already hold letters and their blacks; letters stay put."""
+    grid = ([row[:] for row in start] if start
+            else [["." for _ in range(size)] for _ in range(size)])
+    blacks = sum(row.count("#") for row in grid)
     stall = 0
     while blacks < target_blacks and stall < tries:
         stall += 1
@@ -121,7 +124,7 @@ def make_nyt_grid(size: int, rng: random.Random, target_blacks: int,
         if not ok:
             continue
         add = [c for c in cells if grid[c[0]][c[1]] == "."]
-        if not add:
+        if not add or any(grid[r][c].isalpha() for r, c in cells):
             continue
         if blacks + len(add) > target_blacks + 1:
             continue

@@ -1,13 +1,17 @@
 """
 Schedules puzzles and packs them into the app as src/data/corpus.json.
 
-  python3 publish_puzzles.py --add output/v2_pool/*.jsonl [--until 2027-12-31]
+  python3 publish_puzzles.py --top-up   schedule up to a month ahead
   python3 publish_puzzles.py            repack, e.g. after editing a clue
+  python3 publish_puzzles.py --theme 2027-01-03 FILE.jsonl    a synonym Sunday
+
+Only about a month is scheduled at a time, so later puzzles can still change.
+data/reserve.jsonl holds the ones waiting for a date. --add puts more there.
 
 data/calendar.json is the schedule: one filled grid per day from ANCHOR, in
 order. It is append-only. A date must keep its puzzle once the app has
 shipped, or saved games and shared results would point at a different grid,
-so --add only ever extends the end.
+so topping up only ever extends the end.
 
 data/starters.json is the starter pack (see make_sets.py): puzzles with no
 date that every player has from day one. data/bonus.json holds the packs that
@@ -34,6 +38,9 @@ CALENDAR = HERE / "data" / "calendar.json"
 STARTERS = HERE / "data" / "starters.json"
 BONUS = HERE / "data" / "bonus.json"
 EXPERTS = HERE / "data" / "experts.json"
+RESERVE = HERE / "data" / "reserve.jsonl"
+THEMES = HERE / "data" / "themes.json"
+SYNONYMS = HERE / "data" / "synonyms.txt"
 OUT = HERE.parent / "src" / "data" / "corpus.json"
 
 SAT = sat_set()
@@ -75,7 +82,8 @@ def validate(p: dict, cur: dict) -> list[str]:
             errs.append(f"{w} has no written clue")
         elif cur[w]["rating"] == "X":
             errs.append(f"{w} is banned")
-    clues = [cur[w]["clue"].lower() for w in ws if w in cur]
+    # In a synonym Sunday the theme answers share a clue on purpose.
+    clues = [cur[w]["clue"].lower() for w in ws if w in cur and not ("t" in p and w in p["f"])]
     if len(set(clues)) != len(clues):
         errs.append("two answers share a clue")
     if not p["f"] or any(w not in ws for w in p["f"]):
@@ -85,6 +93,12 @@ def validate(p: dict, cur: dict) -> list[str]:
     if not any(w in SAT for w in p["f"]):
         errs.append("no SAT word in a theme slot")
     return errs
+
+
+def share(p: dict) -> float:
+    """How much of a puzzle is SAT words."""
+    ws = answers(p["g"], side(p))
+    return sum(w in SAT for w in ws) / len(ws)
 
 
 def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
@@ -104,7 +118,7 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
                 sum(themed[w] for w in p["f"])
                 + sum(met[k] for w in answers(p["g"], size) if "phrase" in cur[w]
                       for k in alike(w, cur)),
-                sum(week[w] for w in answers(p["g"], size)) - 40 * p["sat"] / p["n"],
+                sum(week[w] for w in answers(p["g"], size)) - 40 * share(p),
             ),
             default=None,
         )
@@ -113,6 +127,19 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
             break
         pool.remove(best)
         cal.append({"g": best["g"], "f": best["f"]})
+
+
+def with_theme(p: dict) -> dict:
+    """A synonym Sunday as the app gets it: the shared clue and the notes."""
+    if "t" not in p:
+        return p
+    t = next(t for t in json.loads(THEMES.read_text()) if t["title"] == p["t"])
+    return {"g": p["g"], "f": p["f"], "c": t["clue"], "n": [t["notes"][w] for w in p["f"]]}
+
+
+def synonyms(sat: set[str]) -> list[list[str]]:
+    rows = [l.split() for l in SYNONYMS.read_text().splitlines() if l and l[0] != "#"]
+    return [g for g in ([w for w in row if w in sat] for row in rows) if len(g) > 1]
 
 
 def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None:
@@ -152,19 +179,33 @@ def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--add", nargs="*", default=[], help="jsonl from make_puzzles.py")
+    ap.add_argument("--add", nargs="*", default=[],
+                    help="jsonl from make_puzzles.py, to put in reserve")
+    ap.add_argument("--top-up", action="store_true", help="schedule from the reserve")
+    ap.add_argument("--theme", nargs=2, metavar=("DATE", "FILE"),
+                    help="put the first puzzle of a make_theme.py file on a day not played yet")
     ap.add_argument("--replace-from", type=date.fromisoformat,
                     help="drop the schedule from this day on first. Before release only")
-    ap.add_argument("--until", type=date.fromisoformat, default=date(2027, 12, 31))
+    ap.add_argument("--until", type=date.fromisoformat, 
+                    default=date.today() + timedelta(days=31))
     a = ap.parse_args()
 
     cur, sat = load_curated(), sat_set()
     cal = json.loads(CALENDAR.read_text()) if CALENDAR.exists() else []
     if a.replace_from:
         cal = cal[:(a.replace_from - ANCHOR).days]
-    if a.add:
-        pool = [json.loads(l) for f in a.add for l in Path(f).read_text().splitlines()]
-        pool = [p for p in pool if not validate(p, cur)]
+    reserve = {p["g"]: p for f in [RESERVE, *map(Path, a.add)] if f.exists()
+               for p in map(json.loads, f.read_text().splitlines())}
+    if a.theme:
+        day = date.fromisoformat(a.theme[0])
+        if day <= date.today():
+            raise SystemExit("that day has been played")
+        p = json.loads(Path(a.theme[1]).read_text().splitlines()[0])
+        i = (day - ANCHOR).days
+        reserve[cal[i]["g"]] = cal[i]
+        cal[i] = {k: p[k] for k in "gft"}
+    if a.top_up:
+        pool = [p for p in reserve.values() if not validate(p, cur)]
         first = len(cal)
         extend(cal, pool, a.until, cur)
         spread(cal, first, cur)
@@ -214,6 +255,9 @@ def main() -> None:
     if bad:
         raise SystemExit("not published:\n  " + "\n  ".join(bad[:40]))
 
+    taken = {p["g"] for p in everything}
+    reserve = [{"g": g, "f": p["f"]} for g, p in reserve.items() if g not in taken]
+    RESERVE.write_text("".join(json.dumps(p) + "\n" for p in reserve))
     CALENDAR.write_text("[\n" + ",\n".join(json.dumps(p) for p in cal) + "\n]\n")
     OUT.write_text(json.dumps({
         "anchor": ANCHOR.isoformat(),
@@ -225,7 +269,8 @@ def main() -> None:
                    for w in used if "phrase" in cur[w]}},
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
-        "puzzles": cal,
+        "synonyms": synonyms(sat),
+        "puzzles": [with_theme(p) for p in cal],
         "starters": starters,
         "bonus": packs,
         "experts": experts,
@@ -237,6 +282,7 @@ def main() -> None:
     print(f"{len(starters)} starters, {len(packs)} bonus packs, "
           f"{sum(all(w in expert for w in answers(p['g'], side(p))) for p in everything)} with Expert clues, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
           f"{OUT.stat().st_size / 1e6:.2f} MB")
+    print(f"{len(reserve)} in reserve, {sum(side(p) == 15 for p in reserve)} of them Sundays")
     print(f"{len(entries):,} entries, {len(used):,} distinct answers")
     print(f"{n_sat / len(entries):.1%} SAT, {n_weak / len(entries):.1%} weak, "
           f"{len({w for w in used if w in sat}):,} different SAT words")

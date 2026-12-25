@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackBonus, unpackDaily, unpackExpert, unpackStarter, type PackedCorpus } from '@/data/corpus';
-import { hasExpert } from '@/data/puzzles';
+import { hasExpert, nearSynonyms } from '@/data/puzzles';
 import corpusJson from '../src/data/corpus.json';
 
 // The contract between the Python pipeline and the app. If this fails, a
@@ -21,6 +21,28 @@ test('every entry has a clue, and every SAT entry a definition and second clue',
       if (w.isSATVocab) assert.ok(w.definition && w.altClue, `${w.answer} is missing SAT data`);
     }),
   );
+});
+
+test('a synonym Sunday shares one clue among its theme words, and only them', () => {
+  // A made-up grid: the real ones come and go with the calendar.
+  const square = { c: 'Brief', g: 'CATAPETAR', f: ['CAT', 'TAR'], n: ['one', 'two'] };
+  const tiny: PackedCorpus = {
+    ...corpus, puzzles: [square], phrases: { TAR: ['T AR', 'CAT'] },
+    clues: { ...corpus.clues, CAT: 'x', APE: 'y', TAR: 'z' }, sat: { CAT: ['d', 'a'] }, expert: { CAT: 'e' },
+  };
+  const p = unpackDaily(tiny, 0);
+  assert.equal(p.name, 'In Other Words #1');
+  const of = (w: string) => p.words.find((x) => x.answer === w)!;
+  assert.deepEqual([of('CAT').clue, of('TAR').clue, of('APE').clue], ['Brief', 'Brief', 'y']);
+  assert.equal(of('CAT').expertClue, undefined, 'Expert mode keeps the shared clue');
+  assert.ok(!of('TAR').isSATVocab, 'a phrase stands for no one word here');
+  assert.deepEqual(p.theme!.words, [{ word: 'CAT', note: 'one' }, { word: 'T AR', note: 'two' }]);
+  dailies.filter((d) => d.theme).forEach((d) => {
+    const same = d.words.filter((w) => w.clue === d.theme!.clue);
+    assert.deepEqual(same.filter((w) => !w.isMarquee), [], d.id);
+    assert.equal(same.length, d.theme!.words.length);
+    assert.ok(d.theme!.words.every((w) => w.note), d.id);
+  });
 });
 
 test('no clue contains its own answer', () => {
@@ -114,4 +136,10 @@ test('a phrase is clued by the SAT word it means, and teaches that word', () => 
     p.words.filter((w) => w.phrase).forEach((w) => assert.ok(!answers.includes(w.vocab!), w.vocab));
     assert.ok(hasExpert(p), `${p.name} has every Expert clue`);
   });
+});
+
+test('the quiz knows which words are too close to choose between', () => {
+  assert.ok(nearSynonyms('LOQUACIOUS', 'GARRULOUS') && nearSynonyms('GARRULOUS', 'LOQUACIOUS'));
+  assert.ok(!nearSynonyms('LOQUACIOUS', 'TACITURN'));
+  corpus.synonyms!.forEach((g) => assert.equal(new Set(g).size, g.length));
 });

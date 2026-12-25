@@ -29,7 +29,7 @@ export function TomorrowCard() {
   const toMaster = readyTomorrow(collectedWords, proofMisses, today);
   const next = tomorrowsPuzzle();
   // Their lengths are a tease; the words themselves would be answers.
-  const theme = next?.words.filter((w) => w.isMarquee && w.isSATVocab).slice(0, 4) ?? [];
+  const theme = next?.words.filter((w) => w.isMarquee && (w.isSATVocab || next.theme)).slice(0, 4) ?? [];
 
   return (
     <LinearGradient

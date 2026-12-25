@@ -5,6 +5,7 @@ import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { paceOf, speedOf, type Speed } from '@/data/pace';
 import { applyReview } from '@/data/retention';
+import { nearSynonyms } from '@/data/puzzles';
 import { satWords } from '@/data/satWords';
 import { useApp } from '@/stores/AppStore';
 import { answerCorrect, answerWrong } from '@/theme/haptics';
@@ -48,7 +49,7 @@ function buildQuestions(words: CollectedWord[]): Question[] {
     const ask = i % 2 === 0 ? 'meaning' : 'word';
     const face = (x: { word: string; definition: string }) =>
       ask === 'meaning' ? x.definition : x.word;
-    const wrong = [...new Set(shuffle(pool).filter((x) => x.word !== w.word).map(face))]
+    const wrong = [...new Set(shuffle(pool).filter((x) => x.word !== w.word && !nearSynonyms(x.word, w.word)).map(face))]
       .filter((o) => o !== face(w))
       .slice(0, 3);
     const options = shuffle([...wrong, face(w)]);

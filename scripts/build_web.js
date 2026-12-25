@@ -120,12 +120,15 @@ const puzzlePage = (id, title, p) =>
   }));
 corpus.puzzles.forEach((p, i) => {
   const id = new Date(Date.parse(`${corpus.anchor}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10);
-  puzzlePage(id, `${p.g.length > 121 ? 'Sunday Challenge' : 'Daily Puzzle'} #${i + 1}`, p);
+  puzzlePage(id, `${p.c ? 'In Other Words' : p.g.length > 121 ? 'Sunday Challenge' : 'Daily Puzzle'} #${i + 1}`, p);
 });
 corpus.starters.forEach((p, i) => puzzlePage(`starter-${i + 1}`, `Starter ${i + 1}`, p));
 corpus.experts.forEach((p, i) => puzzlePage(`expert-${i + 1}`, `Expert ${i + 1}`, p));
 corpus.bonus.forEach((pack, n) => pack.forEach((p, i) =>
   puzzlePage(`pack-${n + 1}-${i + 1}`, `Pack ${n + 1} · Puzzle ${i + 1}`, p)));
 
+// Only about a month is scheduled at a time. Say so before it runs out.
+const daysLeft = Math.floor((Date.parse(`${corpus.anchor}T00:00:00Z`) - Date.now()) / 86_400_000) + corpus.puzzles.length;
+console.log(`${daysLeft < 14 ? '::warning::' : ''}Dailies are scheduled for ${daysLeft} more days.`);
 console.log(`dist/ is ready: ${corpus.puzzles.length + corpus.starters.length + corpus.bonus.flat().length + corpus.experts.length} puzzle pages` +
   (ORIGIN ? ` for ${ORIGIN}${BASE}` : '. Set WEB_ORIGIN to add link previews.'));

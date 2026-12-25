@@ -81,7 +81,7 @@ export default function HomeScreen() {
     [collectedWords],
   );
 
-  const featured = todayPuzzle.words.filter((w) => w.isMarquee && w.isSATVocab).slice(0, 4);
+  const featured = todayPuzzle.words.filter((w) => w.isMarquee && (w.isSATVocab || todayPuzzle.theme)).slice(0, 4);
 
   // Class features are real but unbuilt: no backend, no roster, no rank. Until
   // a player actually belongs to a class, showing a rank, a named teacher's

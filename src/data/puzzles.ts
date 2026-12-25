@@ -111,6 +111,11 @@ export function getPuzzle(id: string): Puzzle {
   return puzzle;
 }
 
+/** Whether two SAT words mean nearly the same, so a quiz can't ask which. */
+export function nearSynonyms(a: string, b: string): boolean {
+  return (load().synonyms ?? []).some((group) => group.includes(a) && group.includes(b));
+}
+
 const SIZE_NAMES: Record<number, string> = { 7: 'Mini', 9: 'Quick', 11: 'Classic', 15: 'Big' };
 
 /** "Mini 7×7". */

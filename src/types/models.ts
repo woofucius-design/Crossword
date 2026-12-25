@@ -42,6 +42,8 @@ export interface Puzzle {
   solution: string[][]; // '#' = black square
   cells: Record<string, { number?: number }>;
   words: PuzzleWord[];
+  /** A synonym Sunday: several answers share this clue. */
+  theme?: { clue: string; words: { word: string; note: string }[] };
 }
 
 export interface PuzzleWord {

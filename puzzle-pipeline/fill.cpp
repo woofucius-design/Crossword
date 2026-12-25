@@ -11,8 +11,9 @@
 // words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak, 3 phrase) <tab> root id <tab> times used already
 // job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts phrases cap
 //            (phrases = how many slots must hold one, each at most cap times a run)
-//            (grid is size*size chars of . and #)
-// reply:     filled grid, or "-" when nothing was found
+//            (grid is size*size chars of . and #, and letters already fixed)
+// reply:     filled grid, or "-" when nothing was found, and whether it was
+//            plainly impossible or came close enough to try
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -203,7 +204,12 @@ int main(int argc, char** argv) {
       const Len& l = L[S.s[i].n];
       Bits b(l.blocks, ~0ull);
       if (l.w.size() % 64) b.back() = (1ull << (l.w.size() % 64)) - 1;
-      S.dom.push_back(b); S.cnt.push_back(l.w.size()); S.pick.push_back(-1); S.pain.push_back(1);
+      for (int p = 0; p < S.s[i].n; p++) {
+        char ch = g[S.s[i].cells[p]];
+        if (ch >= 'A' && ch <= 'Z') for (size_t k = 0; k < l.blocks; k++) b[k] &= l.at[p][ch - 'A'][k];
+      }
+      if (!popc(b)) ok = false;
+      S.dom.push_back(b); S.cnt.push_back(popc(b)); S.pick.push_back(-1); S.pain.push_back(1);
     }
     vector<int> theme;
     if (ok) {
@@ -250,18 +256,19 @@ int main(int argc, char** argv) {
       if (left > 0) ok = false;
     }
     vector<int> all; for (size_t i = 0; i < S.s.size(); i++) all.push_back(i);
-    bool done = false;
+    bool done = false, tried = false;
     if (ok && S.propagate(all)) {
       // Many short tries beat one long one: each starts at the slots that
       // have caused the most dead ends so far.
       auto dom = S.dom; auto cnt = S.cnt; auto pick = S.pick;
+      tried = true;
       for (int r = 0; r < restarts && !done; r++) {
         S.dom = dom; S.cnt = cnt; S.pick = pick; S.weak = 0; S.nodes = 0;
         done = S.solve();
         if (S.nodes <= limit && !done) break;  // proved impossible
       }
     }
-    if (!done) { cout << "-" << endl; continue; }
+    if (!done) { cout << (tried ? "- close" : "- impossible") << endl; continue; }
     string out(N * N, '#');
     for (size_t i = 0; i < S.s.size(); i++) {
       Len& l = L[S.s[i].n]; l.used[S.pick[i]]++;

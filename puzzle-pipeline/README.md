@@ -9,7 +9,8 @@ python3 make_puzzles.py --size 11 --count 45 --seed 1 --weak 1 --phrases 2 \
 python3 make_puzzles.py --size 15 --count 15 --seed 2 --weak 4 --phrases 3 \
         --phrase-cap 3 --grids 12 --node-limit 400 --restarts 8 \
         --avoid output/pool/*.jsonl --out output/pool/new15.jsonl
-python3 publish_puzzles.py --add output/pool/*.jsonl --until 2028-06-30
+python3 publish_puzzles.py --add output/pool/*.jsonl    # into the reserve
+python3 publish_puzzles.py --top-up                     # schedule a month ahead
 ```
 
 Use a new `--seed` for each run. Work in rounds of about 45, with `--avoid` on
@@ -41,6 +42,18 @@ symmetry, black squares up to about a sixth of the area, no clump over three.
 **`fill.cpp`, the solver.** Called by `make_puzzles.py`. The editorial rules
 are constraints inside the search: SAT words in the long symmetric theme
 slots, a cap on weak entries, never two answers from one root.
+
+**About a month at a time.** Only the next month or so is scheduled; the rest
+wait in `data/reserve.jsonl`, where they can still change. Once a month, run
+`publish_puzzles.py --top-up`, commit and deploy. The web build says how many
+days are left, with a warning under 14. If the calendar ever runs out, the app
+stays on the last puzzle.
+
+**`make_theme.py`, synonym Sundays.** Four long answers share one clue.
+`data/themes.json` has each group, its clue, and a note on what sets each word
+apart, shown after the solve. `publish_puzzles.py --theme DATE FILE` puts one on
+a Sunday that hasn't been played. `data/synonyms.txt` keeps near-synonyms out of
+the same quiz question.
 
 **`publish_puzzles.py`, the calendar.** `data/calendar.json` holds one grid per
 day. It is **append-only**: once the app has shipped, a date must keep its

@@ -23,6 +23,8 @@ export interface PackedCorpus {
   experts?: PackedPuzzle[];
   /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
   phrases?: Record<string, [string, string]>;
+  /** SAT words too close in meaning to tell apart in a quiz. */
+  synonyms?: string[][];
 }
 
 export interface PackedPuzzle {
@@ -30,6 +32,10 @@ export interface PackedPuzzle {
   g: string;
   /** Answers in the symmetric theme slots. */
   f: string[];
+  /** On a synonym Sunday, the one clue all of `f` share... */
+  c?: string;
+  /** ...and what sets each of them apart, in the order of `f`. */
+  n?: string[];
 }
 
 const DAY = 86_400_000;
@@ -57,7 +63,10 @@ export const starterId = (index: number) => `starter-${index + 1}`;
 export function unpackDaily(corpus: PackedCorpus, index: number): Puzzle {
   const packed = corpus.puzzles[index];
   // Sundays are the big grid, the way newspapers pace a week.
-  const title = packed.g.length > 121 ? 'Sunday Challenge' : 'Daily Puzzle';
+  // A synonym Sunday has its own name: a sign that something is afoot.
+  const title = packed.c
+    ? 'In Other Words'
+    : packed.g.length > 121 ? 'Sunday Challenge' : 'Daily Puzzle';
   return {
     id: addDays(corpus.anchor, index),
     kind: 'daily',
@@ -103,8 +112,8 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
 
 function unpackGrid(
   corpus: PackedCorpus,
-  { g, f }: PackedPuzzle,
-): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words'> {
+  { g, f, c: sharedClue, n: notes = [] }: PackedPuzzle,
+): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme'> {
   const n = Math.sqrt(g.length);
   const at = (r: number, c: number) =>
     r < 0 || c < 0 || r >= n || c >= n ? '#' : g[r * n + c];
@@ -132,7 +141,9 @@ function unpackGrid(
         if (direction === 'across' ? !across : !down) continue;
         const answer =
           direction === 'across' ? read(r, c, 0, 1) : read(r, c, 1, 0);
-        const [phrase, clueWord] = corpus.phrases?.[answer] ?? [];
+        const shared = sharedClue && theme.has(answer) ? sharedClue : undefined;
+        // Under a shared clue, a phrase no longer stands for its SAT word.
+        const [phrase, clueWord] = shared ? [] : corpus.phrases?.[answer] ?? [];
         const vocab = clueWord ?? (corpus.sat[answer] ? answer : undefined);
         const sat = vocab ? corpus.sat[vocab] : undefined;
         words.push({
@@ -143,14 +154,14 @@ function unpackGrid(
           col: c,
           length: answer.length,
           answer,
-          clue: corpus.clues[answer],
+          clue: shared ?? corpus.clues[answer],
           isSATVocab: !!sat,
           vocab,
           phrase,
           definition: sat?.[0],
           // For a phrase the clue is the vocabulary, so its meaning is the hint.
           altClue: phrase ? sat?.[0] : sat?.[1],
-          expertClue: corpus.expert?.[answer],
+          expertClue: shared ? undefined : corpus.expert?.[answer],
           isMarquee: theme.has(answer),
         });
       }
@@ -162,5 +173,11 @@ function unpackGrid(
     solution: Array.from({ length: n }, (_, r) => g.slice(r * n, (r + 1) * n).split('')),
     cells,
     words,
+    theme: sharedClue
+      ? {
+          clue: sharedClue,
+          words: f.map((w, i) => ({ word: corpus.phrases?.[w]?.[0] ?? w, note: notes[i] })),
+        }
+      : undefined,
   };
 }

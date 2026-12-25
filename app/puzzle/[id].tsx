@@ -692,6 +692,7 @@ function Board({
           visible={showSummary}
           puzzleId={puzzle.id}
           name={puzzle.name}
+          theme={puzzle.theme}
           // Times only compare when the clues were the same.
           result={
             rival && expert === (rivalExpert && canExpert) ? versus(clock.current, rival) : undefined

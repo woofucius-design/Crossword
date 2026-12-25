@@ -30,7 +30,7 @@ import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
 import { shareMessage } from '@/shareMessage';
 import { select } from '@/theme/haptics';
-import type { Solve } from '@/types/models';
+import type { Puzzle, Solve } from '@/types/models';
 
 export interface RecapWord {
   word: string;
@@ -69,6 +69,8 @@ interface CompletionSheetProps {
   assisted: boolean;
   expert: boolean;
   words: RecapWord[];
+  /** On a synonym Sunday, the answers that shared a clue. */
+  theme?: Puzzle['theme'];
   streak: number;
   /** How it went against the friend whose link opened this puzzle. */
   result?: string;
@@ -111,6 +113,7 @@ export function CompletionSheet({
   assisted,
   expert,
   words,
+  theme,
   streak,
   result,
   next,
@@ -255,6 +258,21 @@ export function CompletionSheet({
           <View style={{ marginTop: 14 }}>
             <PackCard quiet />
           </View>
+
+          {theme && (
+            <View style={styles.theme}>
+              <Text style={styles.themeTitle}>
+                One clue, {['', '', 'two', 'three', 'four', 'five', 'six'][theme.words.length]} answers:{' '}
+                "{theme.clue}"
+              </Text>
+              <Text style={styles.readWhy}>They all fit it, but they aren't the same:</Text>
+              {theme.words.map((w) => (
+                <Text key={w.word} style={styles.themeLine}>
+                  <Text style={styles.themeWord}>{w.word}</Text>  {w.note}
+                </Text>
+              ))}
+            </View>
+          )}
 
           {words.length > 0 && (
             <>
@@ -550,6 +568,23 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   read: { gap: 5, marginBottom: 12 },
+  theme: {
+    marginTop: 16,
+    padding: 14,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: 'rgba(255,230,109,0.35)',
+    backgroundColor: 'rgba(255,230,109,0.07)',
+  },
+  themeTitle: { fontFamily: fonts.bodyExtra, fontSize: 16, color: colors.yellow },
+  themeLine: {
+    marginTop: 9,
+    fontFamily: fonts.body,
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: 'rgba(255,255,255,0.85)',
+  },
+  themeWord: { fontFamily: fonts.bodyExtra, color: colors.text },
   readLine: {
     fontFamily: fonts.bodyBold,
     fontSize: 14.5,
