@@ -124,10 +124,11 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
   sheet: {
+    marginTop: 'auto',
     width: '100%',
     maxWidth: maxContentWidth,
     alignSelf: 'center',
