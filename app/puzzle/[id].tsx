@@ -23,7 +23,7 @@ import { colors, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
 import { parseChallenge, versus } from '@/data/share';
-import { dailyId, getPuzzle, nextStarter, openableId, sizeLabel } from '@/data/puzzles';
+import { dailyId, getPuzzle, nextUp, openableId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
 import { clearGame, loadGame, saveGame } from '@/data/savedGames';
 import {
   clueOrder,
@@ -136,7 +136,7 @@ function Board({
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const {
-    profile, collectWord, collectedWords, recordCompletion, completions, solvedIds, settings,
+    profile, collectWord, collectedWords, recordCompletion, completions, solvedIds, packs, settings,
     updateSettings,
   } = useApp();
   const { confirmWords } = settings;
@@ -336,16 +336,10 @@ function Board({
   );
 
   // ── What next ───────────────────────────────────────────────
-  // Minis lead into each other, then into today's puzzle. Once the day is
+  // A pack leads into its own next puzzle, then to today's. Once the day is
   // done, say when there will be another.
   const today = dailyId();
-  const starter = nextStarter(solvedIds);
-  const nextId =
-    puzzle.kind === 'starter' && starter
-      ? starter
-      : !solvedIds.has(today)
-      ? today
-      : starter;
+  const nextId = nextUp(solvedIds, packs, puzzle.kind);
   const upNext = nextId && nextId !== puzzle.id ? getPuzzle(nextId) : undefined;
 
   // ── Input ───────────────────────────────────────────────────
@@ -665,7 +659,9 @@ function Board({
             }
           }
           tomorrow={
-            solvedIds.has(today) ? `Your next daily arrives in ${untilTomorrow()}.` : undefined
+            solvedIds.has(today)
+              ? `Your next daily, with ${satCount(tomorrowsPuzzle() ?? puzzle)} SAT words, arrives in ${untilTomorrow()}.`
+              : undefined
           }
           offerReminder={puzzle.kind === 'daily'}
           onReview={() => {

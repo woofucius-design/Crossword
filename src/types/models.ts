@@ -26,11 +26,12 @@ export interface CollectedWord {
 /**
  * `starter` puzzles are a fixed pack everyone has from the first launch.
  * `daily` ones are the same for everyone on a given day.
+ * `bonus` packs open as a player masters words.
  */
 export interface Puzzle {
   /** The calendar date for a daily, "starter-3" for a starter. */
   id: string;
-  kind: 'daily' | 'starter';
+  kind: 'daily' | 'starter' | 'bonus';
   number: number;
   /** "Daily Puzzle #8", "Starter 3". */
   name: string;
@@ -161,4 +162,6 @@ export interface Settings {
   recapSeen: string | null;
   /** The offer to save progress with an account was turned down. */
   accountOfferDismissed: boolean;
+  /** The offer to add the website to the home screen was answered. */
+  installAsked: boolean;
 }

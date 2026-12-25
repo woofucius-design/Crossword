@@ -10,7 +10,8 @@ shipped, or saved games and shared results would point at a different grid,
 so --add only ever extends the end.
 
 data/starters.json is the starter pack (see pick_starters.py): puzzles with no
-date that every player has from day one.
+date that every player has from day one. data/bonus.json holds the packs that
+open as a player masters words (see pick_bonus.py).
 
 Sundays get a 15x15 and other days an 11x11, the way newspapers pace a week.
 Nothing is written unless every puzzle passes validate().
@@ -29,6 +30,7 @@ from make_puzzles import answers
 HERE = Path(__file__).parent
 CALENDAR = HERE / "data" / "calendar.json"
 STARTERS = HERE / "data" / "starters.json"
+BONUS = HERE / "data" / "bonus.json"
 OUT = HERE.parent / "src" / "data" / "corpus.json"
 
 SAT = sat_set()
@@ -113,11 +115,16 @@ def main() -> None:
         extend(cal, pool, a.until)
 
     starters = json.loads(STARTERS.read_text())
+    packs = json.loads(BONUS.read_text()) if BONUS.exists() else []
+    bonus = [p for pack in packs for p in pack]
     bad = [f"{day_of(i)}: {e}" for i, p in enumerate(cal) for e in validate(p, cur)]
     bad += [f"starter {i}: {e}" for i, p in enumerate(starters, 1) for e in validate(p, cur)]
+    bad += [f"bonus {i}: {e}" for i, p in enumerate(bonus, 1) for e in validate(p, cur)]
+    grids = [p["g"] for p in cal + starters + bonus]
+    bad += [f"used twice: {g}" for g in set(grids) if grids.count(g) > 1]
     bad += [f"{day_of(i)}: wrong size for the day" for i, p in enumerate(cal)
             if (side(p) == 15) != (day_of(i).weekday() == 6)]
-    used = sorted({w for p in cal + starters for w in answers(p["g"], side(p))})
+    used = sorted({w for p in cal + starters + bonus for w in answers(p["g"], side(p))})
     for w in used:
         r = cur.get(w)
         if r:
@@ -133,12 +140,13 @@ def main() -> None:
         "sat": {w: [cur[w]["definition"], cur[w]["alt"]] for w in used if w in sat},
         "puzzles": cal,
         "starters": starters,
+        "bonus": packs,
     }, separators=(",", ":"), ensure_ascii=False))
 
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)
     n_weak = sum(cur[w]["rating"] == "W" for w in entries)
-    print(f"{len(starters)} starters, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
+    print(f"{len(starters)} starters, {len(packs)} bonus packs, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
           f"{OUT.stat().st_size / 1e6:.2f} MB")
     print(f"{len(entries):,} entries, {len(used):,} distinct answers")
     print(f"{n_sat / len(entries):.1%} SAT, {n_weak / len(entries):.1%} weak, "

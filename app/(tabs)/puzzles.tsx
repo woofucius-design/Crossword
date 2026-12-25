@@ -2,11 +2,12 @@ import React from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { PackGoal } from '@/components/PackCard';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
-import { dailyId, getPuzzle, satCount, sizeLabel, starterIds } from '@/data/puzzles';
+import { dailyId, getPuzzle, packs as allPacks, satCount, sizeLabel, starterIds } from '@/data/puzzles';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
@@ -18,16 +19,17 @@ const dayLabel = (iso: string) =>
     day: 'numeric',
   });
 
-/** Everything this player can play: today's puzzle, the starter pack, and
- *  the dailies they showed up for. */
+/** Everything this player can play: today's puzzle, the starter pack, the
+ *  bonus packs they've opened, and the dailies they showed up for. */
 export default function PuzzlesScreen() {
   const openPuzzle = useOpenPuzzle();
-  const { bank, solvedIds, completionFor } = useApp();
+  const { bank, solvedIds, completionFor, packs } = useApp();
   const insets = useSafeAreaInsets();
   const started = useGamesInProgress();
 
   const today = dailyId();
   const starters = starterIds();
+  const packIds = allPacks();
   const earlier = bank.filter((id) => id < today).sort().reverse();
 
   const daily = (id: string) => {
@@ -66,6 +68,41 @@ export default function PuzzlesScreen() {
     );
   };
 
+  const tiles = (ids: string[]) => (
+    <View style={styles.tiles}>
+      {ids.map((id) => {
+        const puzzle = getPuzzle(id);
+        const done = completionFor(id);
+        const open = started.has(id);
+        return (
+          <Pressable
+            key={id}
+            style={({ pressed }) => [
+              styles.tile,
+              done && styles.tileDone,
+              open && styles.tileOpen,
+              pressed && { opacity: 0.8 },
+            ]}
+            onPress={() => openPuzzle(id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${puzzle.name}, ${sizeLabel(puzzle)}, ${
+              open ? 'in progress' : done ? 'solved' : 'not solved yet'
+            }`}
+          >
+            <View style={styles.tileTop}>
+              <Text style={styles.tileNumber}>{puzzle.number}</Text>
+              {done && <Ionicons name="checkmark-circle" size={18} color={colors.mint} />}
+            </View>
+            <Text style={styles.tileSize}>{sizeLabel(puzzle)}</Text>
+            <Text style={[styles.tileState, open && { color: colors.yellow }]}>
+              {open ? 'Resume' : done ? fmtClock(done.durationSeconds) : `${satCount(puzzle)} SAT words`}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
   const header = (
     <>
       <Text style={styles.title}>My Puzzles</Text>
@@ -82,38 +119,28 @@ export default function PuzzlesScreen() {
           {starters.filter((id) => solvedIds.has(id)).length} of {starters.length} solved
         </Text>
       </View>
-      <View style={styles.tiles}>
-        {starters.map((id) => {
-          const puzzle = getPuzzle(id);
-          const done = completionFor(id);
-          const open = started.has(id);
-          return (
-            <Pressable
-              key={id}
-              style={({ pressed }) => [
-                styles.tile,
-                done && styles.tileDone,
-                open && styles.tileOpen,
-                pressed && { opacity: 0.8 },
-              ]}
-              onPress={() => openPuzzle(id)}
-              accessibilityRole="button"
-              accessibilityLabel={`${puzzle.name}, ${sizeLabel(puzzle)}, ${
-                open ? 'in progress' : done ? 'solved' : 'not solved yet'
-              }`}
-            >
-              <View style={styles.tileTop}>
-                <Text style={styles.tileNumber}>{puzzle.number}</Text>
-                {done && <Ionicons name="checkmark-circle" size={18} color={colors.mint} />}
-              </View>
-              <Text style={styles.tileSize}>{sizeLabel(puzzle)}</Text>
-              <Text style={[styles.tileState, open && { color: colors.yellow }]}>
-                {open ? 'Resume' : done ? fmtClock(done.durationSeconds) : `${satCount(puzzle)} SAT words`}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {tiles(starters)}
+
+      {packIds.slice(0, packs).map((ids, i) => (
+        <React.Fragment key={i}>
+          <View style={styles.sectionRow}>
+            <Text style={styles.section}>Pack {i + 1}</Text>
+            <Text style={styles.sectionNote}>
+              {ids.filter((id) => solvedIds.has(id)).length} of {ids.length} solved
+            </Text>
+          </View>
+          {tiles(ids)}
+        </React.Fragment>
+      ))}
+      {packs < packIds.length && (
+        <>
+          <View style={styles.sectionRow}>
+            <Text style={styles.section}>{packs === 0 ? 'Bonus packs' : 'Next pack'}</Text>
+            <Text style={styles.sectionNote}>{packIds.length - packs} to open</Text>
+          </View>
+          <PackGoal />
+        </>
+      )}
 
       <View style={styles.sectionRow}>
         <Text style={styles.section}>Your dailies</Text>

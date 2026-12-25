@@ -46,6 +46,12 @@ Publishing refuses to write anything if a puzzle breaks a rule.
 
 **`pick_starters.py`, the starter pack.** Twelve undated puzzles in
 `data/starters.json`, chosen for common words. Also fixed once shipped.
+
+**`pick_bonus.py`, the bonus packs.** Six sets of five in `data/bonus.json`
+that open as a player masters words (thresholds in `src/data/packs.ts`). Made
+with `--weak 0` for 11x11 and `--weak 2` for 15x15, since they are a reward.
+Existing packs are never changed; add new ones after them, with a threshold.
+
 `data/not_sat.txt` lists everyday words from the source SAT list that don't
 count as SAT words.
 

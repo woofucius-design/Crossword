@@ -13,6 +13,7 @@ const corpus: PackedCorpus = {
   sat: {},
   puzzles: [{ g: 'BATAREDEN', f: [] }],
   starters: [],
+  bonus: [],
 };
 const p = unpackDaily(corpus, 0);
 const run = gameReducer(p);

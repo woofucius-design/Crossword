@@ -1,9 +1,11 @@
 import type { Puzzle } from '@/types/models';
 import {
   addDays,
+  bonusId,
   daysBetween,
   isDate,
   starterId,
+  unpackBonus,
   unpackDaily,
   unpackStarter,
   type PackedCorpus,
@@ -40,12 +42,24 @@ export function starterIds(): string[] {
   return load().starters.map((_, i) => starterId(i));
 }
 
+/** Every bonus pack, as the ids of its puzzles. */
+export function packs(): string[][] {
+  return load().bonus.map((pack, p) => pack.map((_, i) => bonusId(p, i)));
+}
+
+/** Where a bonus puzzle sits, or undefined for any other id. */
+function bonusAt(id: string): { pack: number; index: number } | undefined {
+  const pack = packs().findIndex((ids) => ids.includes(id));
+  return pack < 0 ? undefined : { pack, index: packs()[pack].indexOf(id) };
+}
+
 /** How long a shared link keeps working after its day. */
 const LINK_DAYS = 7;
 
 /**
  * Which puzzle a link should open. Starters always do, and so does any daily
- * the player owns. Beyond that a link is an invitation to a recent puzzle, or
+ * the player owns. A bonus puzzle does too: a friend sharing one is a gift,
+ * even to someone who hasn't opened that pack. Beyond that a link is an invitation to a recent puzzle, or
  * to tomorrow's when a friend's time zone is ahead, not a way into the archive.
  */
 export function openableId(
@@ -53,7 +67,7 @@ export function openableId(
   bank: string[],
   today: string = dailyId(),
 ): { id: string; expired: boolean } {
-  if (starterIds().includes(id) || bank.includes(id)) return { id, expired: false };
+  if (starterIds().includes(id) || bonusAt(id) || bank.includes(id)) return { id, expired: false };
   const { anchor } = load();
   if (!isDate(id) || id < anchor) return { id: today, expired: false };
   const recent = id >= addDays(today, -LINK_DAYS) && id <= addDays(today, 1);
@@ -67,15 +81,20 @@ export function openableId(
 export function getPuzzle(id: string): Puzzle {
   const c = load();
   const starter = starterIds().indexOf(id);
+  const bonus = bonusAt(id);
   const today = dailyId();
   // A friend whose clock is ahead can share tomorrow's.
   const lastOpen = dailyId(addDays(today, 1));
-  const known = starter >= 0 || (isDate(id) && id >= c.anchor && id <= lastOpen);
+  const known =
+    starter >= 0 || !!bonus || (isDate(id) && id >= c.anchor && id <= lastOpen);
   const key = known ? id : today;
   let puzzle = unpacked.get(key);
   if (!puzzle) {
-    puzzle =
-      starter >= 0 ? unpackStarter(c, starter) : unpackDaily(c, daysBetween(c.anchor, key));
+    puzzle = bonus
+      ? unpackBonus(c, bonus.pack, bonus.index)
+      : starter >= 0
+      ? unpackStarter(c, starter)
+      : unpackDaily(c, daysBetween(c.anchor, key));
     unpacked.set(key, puzzle);
   }
   return puzzle;
@@ -96,4 +115,32 @@ export function satCount(p: Puzzle): number {
 /** The starter to offer next: the first one not solved yet. */
 export function nextStarter(solved: Set<string>): string | undefined {
   return starterIds().find((id) => !solved.has(id));
+}
+
+/** The next bonus puzzle from the packs opened so far. */
+export function nextBonus(solved: Set<string>, open: number): string | undefined {
+  return packs().slice(0, open).flat().find((id) => !solved.has(id));
+}
+
+/**
+ * What to offer after a puzzle. A pack leads into its own next puzzle; then
+ * comes today's daily, then whatever else is open.
+ */
+export function nextUp(
+  solved: Set<string>,
+  open: number,
+  after?: Puzzle['kind'],
+  today: string = dailyId(),
+): string | undefined {
+  const starter = nextStarter(solved);
+  const bonus = nextBonus(solved, open);
+  if (after === 'starter' && starter) return starter;
+  if (after === 'bonus' && bonus) return bonus;
+  return !solved.has(today) ? today : starter ?? bonus;
+}
+
+/** Tomorrow's daily, for a glimpse once today's is done. */
+export function tomorrowsPuzzle(today: string = dailyId()): Puzzle | undefined {
+  const id = dailyId(addDays(today, 1));
+  return id === today ? undefined : getPuzzle(id);
 }

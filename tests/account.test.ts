@@ -20,7 +20,7 @@ const solve = (puzzleId: string, o: Partial<PuzzleCompletion> = {}): PuzzleCompl
 });
 const progress = (o: Partial<Progress> = {}): Progress => ({
   profile: profile('Player'), onboarded: false, collectedWords: [], completions: [], bank: [],
-  reviewLog: {}, ...o,
+  reviewLog: {}, packs: 0, ...o,
 });
 
 test('each device brings what the other lacks', () => {
@@ -70,6 +70,7 @@ const randomProgress = (): Progress =>
       })),
     completions: ['p', 'q', 'r'].filter(() => rnd(2)).map((id) =>
       solve(id, { completedAt: at(1 + rnd(9), rnd(24)), durationSeconds: rnd(900), days: [`2026-10-0${1 + rnd(9)}`] })),
+    packs: rnd(4),
     bank: [1, 2, 3].filter(() => rnd(2)).map((d) => `2026-10-0${d}`),
     reviewLog: Object.fromEntries([1, 2, 3].filter(() => rnd(2)).map((d) => [`2026-10-0${d}`, rnd(20)])),
   });

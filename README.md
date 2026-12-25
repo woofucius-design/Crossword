@@ -60,6 +60,10 @@ design/                     Original design handoff + HTML references
 
 ## What's implemented
 
+- **Bonus packs.** Six sets of five that open as words are mastered (15, 40, 80,
+  130, 200, 300), so the way to more puzzles is learning the words.
+- **The day ends on tomorrow.** Once the daily is solved, Home adds up the day
+  and shows the next one, theme words hidden.
 - **Starter pack.** Twelve fixed puzzles, 7x7 to 15x15, open to everyone from
   the first launch.
 - **Puzzle of the day.** The same for everyone: 11x11, or 15x15 on Sundays.

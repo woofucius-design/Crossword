@@ -25,6 +25,7 @@ import { fonts } from '@/theme/typography';
 import { easing } from '@/theme/animations';
 import { buildShareText, challengeLink } from '@/data/share';
 import { ReminderOffer } from '@/components/ReminderOffer';
+import { PackCard } from '@/components/PackCard';
 import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
 import { shareMessage } from '@/shareMessage';
@@ -245,6 +246,10 @@ export function CompletionSheet({
 
           {/* Shown once ever, so it can afford the good spot. */}
           {offerReminder && <ReminderOffer />}
+
+          <View style={{ marginTop: 14 }}>
+            <PackCard quiet />
+          </View>
 
           {words.length > 0 && (
             <>

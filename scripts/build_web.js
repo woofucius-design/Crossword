@@ -122,6 +122,8 @@ corpus.puzzles.forEach((p, i) => {
   puzzlePage(id, `${p.g.length > 121 ? 'Sunday Challenge' : 'Daily Puzzle'} #${i + 1}`, p);
 });
 corpus.starters.forEach((p, i) => puzzlePage(`starter-${i + 1}`, `Starter ${i + 1}`, p));
+corpus.bonus.forEach((pack, n) => pack.forEach((p, i) =>
+  puzzlePage(`pack-${n + 1}-${i + 1}`, `Pack ${n + 1} · Puzzle ${i + 1}`, p)));
 
-console.log(`dist/ is ready: ${corpus.puzzles.length + corpus.starters.length} puzzle pages` +
+console.log(`dist/ is ready: ${corpus.puzzles.length + corpus.starters.length + corpus.bonus.flat().length} puzzle pages` +
   (ORIGIN ? ` for ${ORIGIN}${BASE}` : '. Set WEB_ORIGIN to add link previews.'));

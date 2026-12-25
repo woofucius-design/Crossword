@@ -21,6 +21,7 @@ import { canonical, mergeProgress, parseProgress, type Progress } from '@/accoun
 import { clearAllGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
 import { applyReview, applySolve, retentionNow, STARTS_AT } from '@/data/retention';
+import { packsFor } from '@/data/packs';
 import { dailyId } from '@/data/puzzles';
 import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
@@ -42,6 +43,8 @@ interface PersistedState {
   bank: string[];
   /** Words reviewed per calendar day. */
   reviewLog: Record<string, number>;
+  /** Bonus packs opened so far. */
+  packs: number;
   /** Recent quiz answers, as time taken over time expected. Stays on this
    *  device: it only tells how fast this player reads. */
   quizPace: number[];
@@ -105,9 +108,10 @@ function defaultState(): PersistedState {
     completions: [],
     bank: [],
     reviewLog: {},
+    packs: 0,
     quizPace: [],
     proofMisses: {},
-    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false },
+    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false, installAsked: false },
     onboarded: false,
     owner: null,
   };
@@ -196,6 +200,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (hydrated) addToBank(dailyId());
   }, [hydrated, foregrounded, addToBank]);
+
+  // Mastering words opens bonus packs, for good.
+  useEffect(() => {
+    const earned = packsFor(state.collectedWords.filter((w) => w.mastery === 'mastered').length);
+    if (hydrated && earned > state.packs) setState((s) => ({ ...s, packs: Math.max(s.packs, earned) }));
+  }, [hydrated, state.collectedWords, state.packs]);
 
   useEffect(() => setHapticsEnabled(state.settings.haptics), [state.settings.haptics]);
 
@@ -300,10 +310,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
   }, []);
 
-  const { profile, onboarded, collectedWords, completions, bank, reviewLog } = state;
+  const { profile, onboarded, collectedWords, completions, bank, reviewLog, packs } = state;
   const progress = useMemo<Progress>(
-    () => ({ profile, onboarded, collectedWords, completions, bank, reviewLog }),
-    [profile, onboarded, collectedWords, completions, bank, reviewLog],
+    () => ({ profile, onboarded, collectedWords, completions, bank, reviewLog, packs }),
+    [profile, onboarded, collectedWords, completions, bank, reviewLog, packs],
   );
 
   const mergeIn = useCallback((userId: string, remote: Progress) => {

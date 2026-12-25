@@ -15,6 +15,8 @@ export interface Progress {
   completions: PuzzleCompletion[];
   bank: string[];
   reviewLog: Record<string, number>;
+  /** Bonus packs opened. They stay open if a mastered word later slips. */
+  packs: number;
 }
 
 const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
@@ -73,6 +75,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   const days = new Set([...Object.keys(a.reviewLog), ...Object.keys(b.reviewLog)]);
   return {
     profile,
+    packs: Math.max(a.packs, b.packs),
     onboarded: a.onboarded || b.onboarded,
     collectedWords: byKey(a.collectedWords, b.collectedWords, (w) => w.word, joinWord).sort(
       (x, y) => time(y.collectedAt) - time(x.collectedAt) || (x.word < y.word ? -1 : 1),
@@ -117,6 +120,7 @@ export function parseProgress(x: unknown, fallback: Progress): Progress {
     completions: list<PuzzleCompletion>(
       o.completions, (c) => typeof c.puzzleId === 'string' && !!time(c.completedAt),
     ),
+    packs: typeof o.packs === 'number' ? o.packs : 0,
     bank: list<string>(o.bank, (d) => typeof d === 'string'),
     reviewLog: Object.fromEntries(
       Object.entries(o.reviewLog ?? {}).filter(([, n]) => typeof n === 'number'),

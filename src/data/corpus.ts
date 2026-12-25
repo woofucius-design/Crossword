@@ -15,6 +15,8 @@ export interface PackedCorpus {
   puzzles: PackedPuzzle[];
   /** The starter pack, in playing order. */
   starters: PackedPuzzle[];
+  /** Bonus packs, in the order they open. */
+  bonus: PackedPuzzle[][];
 }
 
 export interface PackedPuzzle {
@@ -66,6 +68,18 @@ export function unpackStarter(corpus: PackedCorpus, index: number): Puzzle {
     number: index + 1,
     name: `Starter ${index + 1}`,
     ...unpackGrid(corpus, corpus.starters[index]),
+  };
+}
+
+export const bonusId = (pack: number, index: number) => `pack-${pack + 1}-${index + 1}`;
+
+export function unpackBonus(corpus: PackedCorpus, pack: number, index: number): Puzzle {
+  return {
+    id: bonusId(pack, index),
+    kind: 'bonus',
+    number: index + 1,
+    name: `Pack ${pack + 1} · Puzzle ${index + 1}`,
+    ...unpackGrid(corpus, corpus.bonus[pack][index]),
   };
 }
 

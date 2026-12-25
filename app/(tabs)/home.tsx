@@ -20,7 +20,10 @@ import { dailyId, getPuzzle, satCount, sizeLabel } from '@/data/puzzles';
 import { isDue } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
+import { PackCard } from '@/components/PackCard';
 import { StarterCard } from '@/components/StarterCard';
+import { TomorrowCard } from '@/components/TomorrowCard';
+import { useInstall } from '@/install';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { addDays } from '@/data/corpus';
 import { useAccount } from '@/account/AccountProvider';
@@ -37,12 +40,6 @@ const DATE_FMT = new Intl.DateTimeFormat('en-US', {
 
 const TICKER_WORDS = ['ELOQUENT', 'CANDOR', 'ASTUTE', 'NUANCE', 'PRUDENT'];
 
-function fmtDuration(total: number): string {
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return m > 0 ? `${m}m ${s}s` : `${s}s`;
-}
-
 export default function HomeScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
@@ -57,6 +54,7 @@ export default function HomeScreen() {
     [monday, completions, collectedWords, reviewLog],
   );
   const account = useAccount();
+  const install = useInstall();
   const newcomer = completions.length === 0;
   const todayPuzzle = getPuzzle(today);
   const todayDone = completionFor(today);
@@ -175,7 +173,10 @@ export default function HomeScreen() {
         </View>
         )}
 
-        {/* Daily puzzle card */}
+        {/* Daily puzzle card, or once it's solved, the day's sum and tomorrow */}
+        {todayDone ? (
+          <TomorrowCard />
+        ) : (
         <Pressable onPress={() => openPuzzle(today)}>
           <LinearGradient
             colors={['#1B3A5B', '#16293D']}
@@ -189,35 +190,27 @@ export default function HomeScreen() {
                   <View style={styles.dailyBadge}>
                     <Text style={styles.dailyBadgeText}>DAILY</Text>
                   </View>
-                  {todayDone ? (
-                    <View style={styles.solvedBadge}>
-                      <Text style={styles.solvedBadgeText}>✓ Solved</Text>
-                    </View>
-                  ) : (
-                    <View style={styles.newBadge}>
-                      <Text style={styles.newBadgeText}>{started ? 'In progress' : 'Same for everyone'}</Text>
-                    </View>
-                  )}
+                  <View style={styles.newBadge}>
+                    <Text style={styles.newBadgeText}>{started ? 'In progress' : 'Same for everyone'}</Text>
+                  </View>
                 </View>
                 <Text style={styles.puzzleTitle}>
                   {todayPuzzle.name}
                 </Text>
                 <Text style={styles.puzzleMeta}>
-                  {todayDone
-                    ? `Solved in ${fmtDuration(todayDone.durationSeconds)} · next in ${untilTomorrow()}`
-                    : `${satCount(todayPuzzle)} SAT words · ${sizeLabel(todayPuzzle)}`}
+                  {satCount(todayPuzzle)} SAT words · {sizeLabel(todayPuzzle)}
                 </Text>
               </View>
               <MiniGrid solution={todayPuzzle.solution} />
             </View>
 
-            {/* These are answers. Before the solve, show only their length. */}
+            {/* These are answers, so show only their length. */}
             <Text style={styles.sectionMicro}>
-              {todayDone ? "TODAY'S THEME WORDS" : "TODAY'S THEME WORDS, STILL HIDDEN"}
+              TODAY'S THEME WORDS, STILL HIDDEN
             </Text>
             <View style={styles.chipRow}>
               {featured.map((w) => (
-                <WordChip key={w.id} word={todayDone ? w.answer : '•'.repeat(w.length)} />
+                <WordChip key={w.id} word={'•'.repeat(w.length)} />
               ))}
             </View>
 
@@ -228,15 +221,17 @@ export default function HomeScreen() {
               style={[styles.playButton, shadows.gold]}
             >
               <Text style={styles.playButtonText}>
-                {todayDone ? '↻  Play again' : started ? '▶  Keep going' : "▶  Play today's puzzle"}
+                {started ? '▶  Keep going' : "▶  Play today's puzzle"}
               </Text>
             </LinearGradient>
           </LinearGradient>
         </Pressable>
+        )}
 
         {!newcomer && (
-          <View style={{ marginTop: 12 }}>
+          <View style={{ marginTop: todayDone ? 0 : 12 }}>
             <StarterCard />
+            <PackCard />
           </View>
         )}
 
@@ -260,6 +255,30 @@ export default function HomeScreen() {
               <Text style={styles.aiCtaText}>Set up →</Text>
             </View>
           </Pressable>
+        )}
+
+        {install && completions.length >= 2 && !settings.installAsked && (
+          <View style={styles.saveOffer}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.recapTitle}>Keep it one tap away</Text>
+              <Text style={styles.recapBody}>Add LEXICON to your home screen.</Text>
+            </View>
+            <Pressable
+              onPress={() => void install().then(() => updateSettings({ installAsked: true }))}
+              style={styles.saveYes}
+              accessibilityRole="button"
+            >
+              <Text style={styles.saveYesText}>Add</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => updateSettings({ installAsked: true })}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Not now"
+            >
+              <Ionicons name="close" size={20} color={colors.textMuted} />
+            </Pressable>
+          </View>
         )}
 
         {/* Offered once there is something worth keeping. */}
@@ -596,20 +615,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#3A2A00',
     letterSpacing: 0.6,
-  },
-  solvedBadge: {
-    backgroundColor: 'rgba(52,211,153,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(52,211,153,0.4)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  solvedBadgeText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.mint,
-    letterSpacing: 0.3,
   },
   newBadge: {
     backgroundColor: 'rgba(52,211,153,0.16)',

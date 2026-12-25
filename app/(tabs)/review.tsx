@@ -36,7 +36,9 @@ export default function ReviewScreen() {
   // Set when arriving from a solved puzzle, so "Review These Words" actually
   // reviews those words, or from tapping a word to practise it.
   const { focus, mode } = useLocalSearchParams<{ focus?: string; mode?: string }>();
-  const [tab, setTab] = useState<Tab>(mode === 'master' ? 'master' : 'cards');
+  const [tab, setTab] = useState<Tab>(
+    mode === 'master' || mode === 'quiz' ? mode : 'cards',
+  );
   // Screen-scoped, not router.setParams: the latter dispatches without a
   // source, so it lands on the root navigator's focused route rather than
   // this screen's own params, and the focus string would never clear.
@@ -47,10 +49,12 @@ export default function ReviewScreen() {
   // effect covers arriving at an already-mounted tab with new params.
   const [pinned, setPinned] = useState(() => ({ words: parseFocus(focus), at: Date.now() }));
   useEffect(() => {
-    if (!focus) return;
+    if (!focus && !mode) return;
     setPinned({ words: parseFocus(focus), at: Date.now() });
     // Reviewing words means cards or a quiz, whichever was open last.
-    setTab((t) => (mode === 'master' ? 'master' : t === 'master' ? 'cards' : t));
+    setTab((t) =>
+      mode === 'master' ? 'master' : mode === 'quiz' ? 'quiz' : t === 'master' ? 'cards' : t,
+    );
     // Consume it: the param lives on the tab's route, so leaving it set
     // would re-pin these words every later visit. Cleared to '' rather than
     // undefined — expo-router runs values through decodeURIComponent, which

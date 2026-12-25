@@ -14,6 +14,7 @@ const corpus: PackedCorpus = {
   sat: { DOG: ['a definition', 'an alt'] },
   puzzles: [{ g: 'CATO#ODOG', f: ['DOG'] }],
   starters: [],
+  bonus: [],
 };
 // 3x3 ring: CAT / O#O / DOG
 const p = unpackDaily(corpus, 0);

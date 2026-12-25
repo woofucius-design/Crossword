@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { Button } from '@/components/Button';
+import { PackCard } from '@/components/PackCard';
 import { Keyboard } from '@/components/crossword/Keyboard';
 import { answerCorrect, answerWrong } from '@/theme/haptics';
 import { HAS_KEYBOARD } from '@/theme/platform';
@@ -125,6 +126,9 @@ export function MasteryTab({ words, resting, onProve, onAgain, onNeedRoom }: Mas
             Try again tomorrow: {missed.map((w) => w.word).join(', ')}. Nothing lost.
           </Text>
         )}
+        <View style={{ alignSelf: 'stretch', marginTop: 14 }}>
+          <PackCard />
+        </View>
         <Button label="Keep going" onPress={onAgain} style={{ marginTop: 18, alignSelf: 'stretch' }} />
       </View>
     );

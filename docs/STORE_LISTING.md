@@ -45,6 +45,9 @@ vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word g
 > Twelve starter puzzles are ready from the first minute, from 3-minute minis
 > up to a full-size grid.
 >
+> MORE AS YOU LEARN
+> Master words to open bonus packs, 30 extra puzzles in all.
+>
 > THE WORDS YOU SOLVE ARE YOURS
 > Each SAT word you solve joins your collection with a clear, modern
 > definition. Lexicon keeps track of which ones you're about to forget and

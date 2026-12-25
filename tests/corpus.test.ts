@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { unpackDaily, unpackStarter, type PackedCorpus } from '@/data/corpus';
+import { unpackBonus, unpackDaily, unpackStarter, type PackedCorpus } from '@/data/corpus';
 import corpusJson from '../src/data/corpus.json';
 
 // The contract between the Python pipeline and the app. If this fails, a
@@ -8,7 +8,8 @@ import corpusJson from '../src/data/corpus.json';
 const corpus = corpusJson as unknown as PackedCorpus;
 const dailies = corpus.puzzles.map((_, i) => unpackDaily(corpus, i));
 const starters = corpus.starters.map((_, i) => unpackStarter(corpus, i));
-const puzzles = [...starters, ...dailies];
+const bonus = corpus.bonus.flatMap((pack, p) => pack.map((_, i) => unpackBonus(corpus, p, i)));
+const puzzles = [...starters, ...bonus, ...dailies];
 const each = (f: (p: (typeof puzzles)[number]) => void) => puzzles.forEach(f);
 
 test('every entry has a clue, and every SAT entry a definition and second clue', () => {
