@@ -77,17 +77,24 @@ holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
 
 **`data/levels.txt`, how hard each answer is.** Judged by hand, from 3 (met in
 books) to 5 (obscure). How common a word is in print turned out to be a poor
-guide: it rates SLEET as hard. Publishing rates each puzzle from its words, the
-places where two hard ones cross, and its playful clues, and labels it Easy,
-Medium or Hard. Nothing is capped. Weekdays aim for a difficulty (`AIM`) and take
-the nearest puzzle in reserve. The app also uses the levels to pick a player's
+guide: it rates SLEET as hard. The app also uses the levels to pick a player's
 best word (`src/game/bestWord.ts`). Judge new words when you add them.
 
-**`data/lively/*.tsv`, playful clues.** `ANSWER<TAB>CLUE`, for everyday words
-only: SAT words keep their tested meaning. Publishing gives Monday 5 of them,
-rising to 17 on Saturday and 22 on Sunday. It says which days want more. The plain clue stays as a free hint. A
-playful clue should surprise and then be obvious; if it is only another
-definition, leave the word out. Test each batch blind, like Expert clues.
+**`evenness.py`, hard all over.** A few rare words in one corner of an easy grid
+make a bad Hard puzzle. So this plays each puzzle, always taking the easiest
+answer next given the letters already in, and sees which area is hardest. Then
+it gives trickier clues to answers everywhere else until the rest is about as
+hard. The words never change. Each weekday takes the reserve puzzle whose hardest
+area is nearest its `AIM`, and the finished puzzle's middling area decides its
+label. Nothing is capped. Publishing lists any day that stayed uneven, which
+means it wants more clues.
+
+**`data/lively/*.tsv` and `data/expert/*.tsv`, livelier and trickier clues.**
+`ANSWER<TAB>CLUE`. Lively ones are for everyday words. Expert ones serve Expert
+mode, and from Wednesday on the evening-out too; for SAT words they keep the
+tested meaning. The plain clue stays as a free hint. A playful clue should
+surprise and then be obvious; if it is only another definition, leave the word
+out. Test each batch blind.
 
 **`data/experts.json`, the Expert shelf.** Puzzles with phrases and Expert clues,
 open to everyone. Grids of 72 words, the usual limit for a hard newspaper

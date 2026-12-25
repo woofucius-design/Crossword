@@ -32,6 +32,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from curate import expert_problems, load_curated, load_expert, load_extra, load_levels, load_lively, problems, sat_set
+from evenness import level, spread_of
 from make_puzzles import alike, answers
 
 HERE = Path(__file__).parent
@@ -46,6 +47,7 @@ OUT = HERE.parent / "src" / "data" / "corpus.json"
 
 SAT = sat_set()
 LEVELS = load_levels()
+CLUES = {1: load_lively(), 2: load_expert()}      # playful, tricky
 
 # Day one. Players only ever get dailies from the day they first open the app,
 # so nothing before launch is reachable: move this to launch week before the
@@ -103,47 +105,24 @@ def share(p: dict) -> float:
     return sum(w in SAT for w in ws) / len(ws)
 
 
-POINTS = {1: 0, 2: 0.5, 3: 1.5, 4: 3, 5: 4}
+# The hardest area to look for, Monday to Sunday. The clues then bring the rest
+# of the grid up to it, so this sets how hard the whole day is.
+AIM = [0.76, 0.82, 0.87, 0.93, 1.02, 1.12, 0.95]
+
+# Where Medium and Hard begin, for the middling area of a finished puzzle.
+# Nothing is capped: a puzzle may be as hard as it likes, if it says so.
+MEDIUM, HARD = 0.84, 0.98
 
 
-def crossings(g: str) -> list[tuple[str, str]]:
-    """Every across and down answer that share a square."""
-    n = round(len(g) ** 0.5)
-    at: list[dict[int, str]] = [{}, {}]
-    for d in (0, 1):
-        for a in range(n):
-            cells = [a * n + b if d == 0 else b * n + a for b in range(n)]
-            b = 0
-            while b < n:
-                e = b
-                while e < n and g[cells[e]] != "#":
-                    e += 1
-                word = "".join(g[c] for c in cells[b:e])
-                at[d] |= {c: word for c in cells[b:e]}
-                b = max(e, b + 1)
-    return [(at[0][c], at[1][c]) for c in at[0]]
-
-
-def effort(p: dict) -> float:
-    """How hard a puzzle is per answer: its words, hard words that cross each
-    other so neither helps with the other, and its playful clues."""
-    ws = answers(p["g"], side(p))
-    stuck = sum(LEVELS[a] >= 4 and LEVELS[b] >= 4 for a, b in crossings(p["g"]))
-    return (sum(POINTS[LEVELS[w]] for w in ws) + 2 * stuck + 0.6 * len(p.get("k", []))) / len(ws)
-
-
-# The effort to aim for, Monday to Sunday, spread over what the generator makes
-# so that no day's kind runs out first. Playful clues come on top.
-AIM = [0.43, 0.56, 0.64, 0.72, 0.82, 1.02, 0.68]
-
-# Where Medium and Hard begin. Nothing is capped: a puzzle may be as hard as it
-# likes, as long as it says so.
-MEDIUM, HARD = 0.66, 0.95
+def peak(p: dict) -> float:
+    """How hard the hardest area is before any clue is changed."""
+    return spread_of(p["g"], LEVELS)[-1]
 
 
 def rating(p: dict) -> int:
-    e = effort(p)
-    return 3 if e >= HARD else 2 if e >= MEDIUM else 1
+    parts = spread_of(p["g"], LEVELS, p.get("k"))
+    mid = parts[len(parts) // 2]
+    return 3 if mid >= HARD else 2 if mid >= MEDIUM else 1
 
 
 def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
@@ -160,7 +139,7 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
         week = Counter(w for p in cal[-10:] for w in answers(p["g"], side(p)))
         best = min(
             (p for p in pool if side(p) == size),
-            key=lambda p: 40 * abs(effort(p) - aim)
+            key=lambda p: 60 * abs(peak(p) - aim)
             + 3 * sum(themed[w] for w in p["f"])
             + 3 * sum(met[k] for w in answers(p["g"], size) if "phrase" in cur[w]
                       for k in alike(w, cur))
@@ -178,6 +157,8 @@ def packed(p: dict) -> dict:
     """A puzzle as the app gets it: rated, and with a synonym Sunday's shared
     clue and notes."""
     p = {**p, "d": rating(p)}
+    if "k" in p:
+        p["k"] = {w: CLUES[k][w] for w, k in sorted(p["k"].items())}
     if "t" not in p:
         return p
     t = next(t for t in json.loads(THEMES.read_text()) if t["title"] == p["t"])
@@ -194,7 +175,7 @@ def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None
     """Swaps days from `first` on until phrases, theme words and everything else
     a player would recognise are as far apart as they will go."""
     rng = random.Random(1)
-    hard = [effort(p) for p in cal]
+    hard = [peak(p) for p in cal]
     marks = []
     for p in cal:
         ws = answers(p["g"], side(p))
@@ -217,7 +198,7 @@ def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None
     for _ in range(rounds):
         i, j = rng.randrange(first, len(cal)), rng.randrange(first, len(cal))
         # Only days of about the same difficulty may trade places.
-        if i == j or side(cal[i]) != side(cal[j]) or abs(hard[i] - hard[j]) > 0.06:
+        if i == j or side(cal[i]) != side(cal[j]) or abs(hard[i] - hard[j]) > 0.03:
             continue
         before = around(i) + around(j)
         marks[i], marks[j] = marks[j], marks[i]
@@ -228,37 +209,36 @@ def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None
             marks[i], marks[j] = marks[j], marks[i]
 
 
-# How many clues in a puzzle are playful rather than plain, Monday to Sunday.
-LIVELY = [5, 7, 9, 11, 14, 17, 22]
 LIVELY_FROM = date(2026, 12, 28)
 
 
 def enliven(cal: list[dict], cur: dict, lively: dict[str, str], expert: dict[str, str]) -> None:
-    """Picks which answers get a playful clue, for days still to come. The
-    choice is kept with the day, so later clue writing never changes it."""
+    """Chooses clues that make each day about as hard all over as its hardest
+    area, for days still to come. The choice is kept with the day, so later clue
+    writing never changes it."""
     for i, p in enumerate(cal):
         day = day_of(i)
         if day <= date.today() or day < LIVELY_FROM or "k" in p:
             continue
-        recent = Counter(w for q in cal[max(0, i - 14):i] for w in q.get("k", []))
-        ws = answers(p["g"], side(p))
-        own = set(p["f"]) if "t" in p else set()
-        rng = random.Random(day.isoformat())
-        # Expert clues are for the back half of the week.
-        pool = [w for w in ws if w not in own and "phrase" not in cur[w] and w not in SAT
-                and (w in lively or (w in expert and day.weekday() >= 3))]
-        rng.shuffle(pool)
-        pool.sort(key=lambda w: (recent[w], w not in lively))
-        said = {cur[w]["clue"].lower() for w in ws}
-        picks: list[str] = []
-        for w in pool:
-            clue = lively.get(w) or expert[w]
-            hit = {x.upper() for x in re.findall(r"[a-z]+", clue.lower())} & set(ws)
-            if len(picks) < LIVELY[day.weekday()] and clue.lower() not in said \
-                    and not any(len(x) > 3 for x in hit):
-                picks.append(w)
-                said.add(clue.lower())
-        p["k"] = sorted(picks)
+        # Early in the week, playful is as far as it goes.
+        p["k"] = even_out(p, cur, lively, expert, tricky=day.weekday() > 1)
+
+
+def even_out(p: dict, cur: dict, lively: dict[str, str], expert: dict[str, str],
+             tricky: bool = True) -> dict[str, int]:
+    ws = answers(p["g"], side(p))
+    shared = {w: 1 for w in p["f"]} if "t" in p else {}
+    said = {cur[w]["clue"].lower() for w in ws}
+    options: dict[str, set[int]] = {}
+    for w in ws:
+        if w in shared or "phrase" in cur[w]:
+            continue
+        for kind, table in ((1, lively), (2, expert if tricky else {})):
+            clue = table.get(w, "").lower()
+            names = {x.upper() for x in re.findall(r"[a-z]+", clue)} & set(ws)
+            if clue and clue not in said and not any(len(x) > 3 for x in names):
+                options.setdefault(w, set()).add(kind)
+    return {w: k for w, k in level(p["g"], LEVELS, options, peak(p), shared).items() if w not in shared}
 
 
 def main() -> None:
@@ -295,7 +275,7 @@ def main() -> None:
         extend(cal, pool, a.until + timedelta(days=6 - a.until.weekday()), cur)
         spread(cal, first, cur)
 
-    lively, expert = load_lively(), load_expert()
+    lively, expert = CLUES[1], CLUES[2]
     enliven(cal, cur, lively, expert)
     starters = json.loads(STARTERS.read_text())
     packs = json.loads(BONUS.read_text()) if BONUS.exists() else []
@@ -356,7 +336,6 @@ def main() -> None:
                 **{cur[w]["teaches"]: [cur[w]["definition"], alt_of(cur[w]["teaches"], cur)]
                    for w in used if "phrase" in cur[w]}},
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
-        "lively": {w: lively.get(w) or expert[w] for w in sorted({w for p in cal for w in p.get("k", [])})},
         "expert": {w: expert[w] for w in used if w in ready},
         "synonyms": synonyms(sat),
         "levels": {w: LEVELS[w] for w in used if LEVELS[w] > 2},
@@ -366,9 +345,12 @@ def main() -> None:
         "experts": [packed(p) for p in experts],
     }, separators=(",", ":"), ensure_ascii=False))
 
-    short = [f"{day_of(i):%b %d} {len(p['k'])}/{LIVELY[day_of(i).weekday()]}" for i, p in enumerate(cal)
-             if "k" in p and len(p["k"]) < LIVELY[day_of(i).weekday()]]
-    print(f"playful clues: {sum(len(p.get('k', [])) for p in cal)}. Days wanting more: {short or 'none'}")
+    print(f"clues changed to even out: {sum(len(p.get('k', [])) for p in cal)}")
+    for i, p in enumerate(cal):
+        if "k" in p:
+            low, high = (f(spread_of(p["g"], LEVELS, p["k"])) for f in (min, max))
+            if low < 0.72 * high:
+                print(f"  uneven: {day_of(i):%a %b %d}, areas from {low:.2f} to {high:.2f}")
     print("difficulty from " + f"{day_of(0):%b %d}: " + "".join(" EMH"[rating(p)] + (" " if day_of(i).weekday() == 6 else "") for i, p in enumerate(cal)))
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)

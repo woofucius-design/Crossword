@@ -144,28 +144,27 @@ test('the quiz knows which words are too close to choose between', () => {
   corpus.synonyms!.forEach((g) => assert.equal(new Set(g).size, g.length));
 });
 
-test('clues get more playful through the week, and the plain one is a free hint', () => {
-  const plain = corpus.clues;
-  const playful = dailies.map((d) => d.words.filter((w) => corpus.lively?.[w.answer] === w.clue && w.clue !== plain[w.answer]));
+test('livelier clues even out a puzzle, and the plain one is a free hint', () => {
   dailies.forEach((d, i) => {
-    const listed = corpus.puzzles[i].k ?? [];
-    assert.deepEqual(playful[i].map((w) => w.answer).sort(), [...listed].sort(), d.id);
-    playful[i].forEach((w) => {
-      assert.equal(w.altClue, plain[w.answer], w.answer);
-      assert.ok(!w.isSATVocab, `${w.answer} keeps its tested meaning`);
+    const chosen = corpus.puzzles[i].k ?? {};
+    Object.entries(chosen).forEach(([answer, clue]) => {
+      const w = d.words.find((x) => x.answer === answer)!;
+      assert.ok(w && !w.phrase, `${d.id} ${answer}`);
+      assert.equal(w.clue, clue);
+      assert.equal(w.altClue, corpus.clues[answer], `${answer} keeps its plain clue as a hint`);
     });
     const clues = d.words.filter((w) => !(d.theme && w.isMarquee)).map((w) => w.clue.toLowerCase());
     assert.equal(new Set(clues).size, clues.length, `${d.id} says something twice`);
   });
-  // Whole weeks only: the first days were out before this began.
+});
+
+test('each new week runs from Easy to Hard', () => {
   dailies.forEach((d, i) => {
     if (new Date(`${d.id}T00:00:00Z`).getUTCDay() !== 1 || !corpus.puzzles[i].k) return;
-    const names = dailies.slice(i, i + 6).map((x) => ['Easy', 'Medium', 'Hard'].indexOf(x.difficulty));
-    assert.equal(names[0], 0, `${d.id}: Mondays are Easy`);
-    if (names.length === 6) assert.ok(names[5] === 2 && names[4] >= 1, `${d.id}: the week ends Hard`);
-    const week = playful.slice(i, i + 6).map((x) => x.length);
-    assert.deepEqual(week, [...week].sort((a, b) => a - b), `week of ${d.id}`);
-    assert.ok(week[0] >= 4 && (week.length < 6 || week[5] >= 12), `week of ${d.id}: ${week}`);
+    const week = dailies.slice(i, i + 6).map((x) => ['Easy', 'Medium', 'Hard'].indexOf(x.difficulty));
+    assert.equal(week[0], 0, `${d.id}: Mondays are Easy`);
+    if (week.length === 6) assert.equal(week[5], 2, `${d.id}: Saturdays are Hard`);
+    assert.deepEqual(week, [...week].sort(), `week of ${d.id} goes up`);
   });
 });
 

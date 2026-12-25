@@ -21,8 +21,6 @@ export interface PackedCorpus {
   bonus: PackedPuzzle[][];
   /** Puzzles for strong solvers, open to all. */
   experts?: PackedPuzzle[];
-  /** Playful clues, for the answers a day lists in `k`. */
-  lively?: Record<string, string>;
   /** How hard the harder answers are, 3 to 5. */
   levels?: Record<string, number>;
   /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
@@ -38,8 +36,9 @@ export interface PackedPuzzle {
   f: string[];
   /** Difficulty: 1 easy, 2 medium, 3 hard. */
   d?: number;
-  /** Answers given a playful clue: more of them as the week goes on. */
-  k?: string[];
+  /** Livelier or trickier clues for some answers, chosen so that every part of
+   *  the grid is about as hard as the hardest. */
+  k?: Record<string, string>;
   /** On a synonym Sunday, the one clue all of `f` share... */
   c?: string;
   /** ...and what sets each of them apart, in the order of `f`. */
@@ -121,7 +120,7 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
 
 function unpackGrid(
   corpus: PackedCorpus,
-  { g, f, d = 1, k = [], c: sharedClue, n: notes = [] }: PackedPuzzle,
+  { g, f, d = 1, k = {}, c: sharedClue, n: notes = [] }: PackedPuzzle,
 ): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty'> {
   const n = Math.sqrt(g.length);
   const at = (r: number, c: number) =>
@@ -151,7 +150,7 @@ function unpackGrid(
         const answer =
           direction === 'across' ? read(r, c, 0, 1) : read(r, c, 1, 0);
         const shared = sharedClue && theme.has(answer) ? sharedClue : undefined;
-        const playful = k.includes(answer) ? corpus.lively?.[answer] : undefined;
+        const playful: string | undefined = k[answer];
         // Under a shared clue, a phrase no longer stands for its SAT word.
         const [phrase, clueWord] = shared ? [] : corpus.phrases?.[answer] ?? [];
         const vocab = clueWord ?? (corpus.sat[answer] ? answer : undefined);

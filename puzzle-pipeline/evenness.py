@@ -1,0 +1,111 @@
+"""
+Where a puzzle is hard, and how to make it hard evenly.
+
+A puzzle is only as hard as what is left once the easy answers are in, so this
+plays it the way people do: take the easiest answer next, given the letters its
+crossings have already filled in, and note what each one took. Areas that stay
+closed until the end are the hard ones, whatever the average says.
+
+level() then gives trickier clues to answers in the easier areas until the
+whole grid is about as hard as its hardest part. The words never change.
+"""
+from __future__ import annotations
+
+# What an answer takes with no letters in, by how hard the word is (levels.txt).
+WORD = {1: 1.0, 2: 1.5, 3: 2.5, 4: 4.0, 5: 5.5}
+# What a clue adds: plain, playful, tricky.
+CLUE = (0.0, 0.8, 1.6)
+
+
+def slots(g: str) -> list[tuple[str, list[int]]]:
+    """Every answer with its squares."""
+    n = round(len(g) ** 0.5)
+    out = []
+    for d in (0, 1):
+        for a in range(n):
+            cells = [a * n + b if d == 0 else b * n + a for b in range(n)]
+            b = 0
+            while b < n:
+                e = b
+                while e < n and g[cells[e]] != "#":
+                    e += 1
+                if e > b:
+                    out.append(("".join(g[c] for c in cells[b:e]), cells[b:e]))
+                b = max(e, b + 1)
+    return out
+
+
+def play(all_slots: list, levels: dict[str, int], clue: dict[str, int]) -> dict[str, float]:
+    """What each answer took when its turn came."""
+    left = {w: cells for w, cells in all_slots}
+    need = {w: WORD[levels[w]] + CLUE[clue.get(w, 0)] for w in left}
+    known: set[int] = set()
+    took = {}
+    while left:
+        def now(w: str) -> float:
+            f = sum(c in known for c in left[w]) / len(left[w])
+            return need[w] * (1 - f) ** 0.7
+        w = min(left, key=now)
+        took[w] = now(w)
+        known |= set(left.pop(w))
+    return took
+
+
+def areas(all_slots: list, took: dict[str, float], n: int) -> dict[tuple[int, int], float]:
+    """Difficulty of each part of the grid: the mean over a sliding window of
+    about a quarter of it, each square counting the answers that cross there."""
+    at: dict[int, list[float]] = {}
+    for w, cells in all_slots:
+        for c in cells:
+            at.setdefault(c, []).append(took[w])
+    size = 5 if n <= 11 else 6
+    out = {}
+    for r in range(n - size + 1):
+        for c in range(n - size + 1):
+            inside = [sum(at[k]) / 2 for i in range(size) for j in range(size)
+                      if (k := (r + i) * n + c + j) in at]
+            out[r, c] = sum(inside) / len(inside)
+    return out
+
+
+# How close to the hardest area every other one should come.
+EVEN = 0.9
+
+
+def level(g: str, levels: dict[str, int], options: dict[str, set[int]], target: float,
+          start: dict[str, int] | None = None) -> dict[str, int]:
+    """Chooses clues for answers in the easier areas until each is about as hard
+    as `target`. `options` is the kinds of clue on hand for each answer, 1 for
+    playful and 2 for tricky; `start` is any already settled. May fall short
+    when there aren't enough clues to choose from."""
+    n = round(len(g) ** 0.5)
+    all_slots = slots(g)
+    size = 5 if n <= 11 else 6
+    clue = dict(start or {})
+
+    def harder(w: str) -> int | None:
+        return min((k for k in options.get(w, ()) if k > clue.get(w, 0)), default=None)
+
+    while True:
+        by_area = areas(all_slots, play(all_slots, levels, clue), n)
+        # The easiest area first; if nothing in it can change, the next one.
+        for (r, c), hard in sorted(by_area.items(), key=lambda x: x[1]):
+            if hard >= EVEN * target:
+                return clue
+            window = {(r + i) * n + c + j for i in range(size) for j in range(size)}
+            # Whichever answer has most of itself in the area, plain ones first.
+            can = [(sum(k in window for k in cells) * (2 - clue.get(w, 0)), w)
+                   for w, cells in all_slots if harder(w) and window & set(cells)]
+            if can:
+                w = max(can)[1]
+                clue[w] = harder(w)
+                break
+        else:
+            return clue
+
+
+def spread_of(g: str, levels: dict[str, int], clue: dict[str, int] | None = None) -> list[float]:
+    """The difficulty of every area, easiest first."""
+    s = slots(g)
+    n = round(len(g) ** 0.5)
+    return sorted(areas(s, play(s, levels, clue or {}), n).values())
