@@ -15,6 +15,8 @@ interface QuizTabProps {
   onReview: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
   /** Deals a new session, which remounts this. */
   onAgain: () => void;
+  /** Something new appeared at the bottom that has to be seen. */
+  onNeedRoom?: () => void;
 }
 
 interface Question {
@@ -72,7 +74,7 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
+export function QuizTab({ words, onReview, onAgain, onNeedRoom }: QuizTabProps) {
   const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -99,6 +101,16 @@ export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
 
   const q = questions[index];
 
+  const next = () => {
+    if (index + 1 >= questions.length) {
+      setDone(true);
+      return;
+    }
+    setIndex(index + 1);
+    setPicked(null);
+    setNote(undefined);
+  };
+
   const choose = (optionIndex: number) => {
     if (picked !== null) return;
     setPicked(optionIndex);
@@ -113,16 +125,8 @@ export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
     onReview(q.word, correct, pace === undefined ? undefined : { pace, speed });
     const before = words.find((w) => w.word === q.word)!;
     setNote(correct ? noteFor(before, speed) : undefined);
-    // Longer on a miss: that is when there is something to read.
-    timer.current = setTimeout(() => {
-      if (index + 1 >= questions.length) {
-        setDone(true);
-      } else {
-        setIndex((i) => i + 1);
-        setPicked(null);
-        setNote(undefined);
-      }
-    }, correct ? 1100 : 2200);
+    // A miss waits for the player: that is when there is something to read.
+    if (correct) timer.current = setTimeout(next, 1100);
   };
 
   if (done) {
@@ -178,10 +182,19 @@ export function QuizTab({ words, onReview, onAgain }: QuizTabProps) {
           </Pressable>
         );
       })}
-      {/* Always takes its space, so answers don't jump when it fills. */}
-      <Text style={[styles.note, note && { color: note.color }]} accessibilityLiveRegion="polite">
-        {note?.text ?? ' '}
-      </Text>
+      {picked !== null && picked !== q.correctIndex ? (
+        <View onLayout={onNeedRoom}>
+          <Button
+            label={index + 1 < questions.length ? 'Next question' : 'See my score'}
+            onPress={next}
+            style={{ marginTop: 6 }}
+          />
+        </View>
+      ) : (
+        <Text style={[styles.note, note && { color: note.color }]} accessibilityLiveRegion="polite">
+          {note?.text ?? ' '}
+        </Text>
+      )}
     </View>
   );
 }

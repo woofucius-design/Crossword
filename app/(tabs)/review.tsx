@@ -74,11 +74,13 @@ export default function ReviewScreen() {
   useFocusEffect(deal);
   useEffect(deal, [deal, tab, pinned, hydrated]);
 
+  const scroller = useRef<ScrollView>(null);
   const highlight = reviewWords.slice(0, 2).map((w) => w.word);
 
   return (
     <ScreenBackground floatingWords={false}>
       <ScrollView
+        ref={scroller}
         contentContainerStyle={{
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
@@ -97,16 +99,6 @@ export default function ReviewScreen() {
             <Text style={styles.streakText}>🔥 {profile.streak}</Text>
           </View>
         </View>
-
-        {highlight.length > 0 && (
-          <View style={styles.contextBanner}>
-            <Text style={styles.contextIcon}>🧠</Text>
-            <Text style={styles.contextText}>
-              Up next:{' '}
-              <Text style={styles.contextWords}>{highlight.join(', ')}</Text>
-            </Text>
-          </View>
-        )}
 
         {/* Tab selector */}
         <View style={styles.tabSelector}>
@@ -127,12 +119,32 @@ export default function ReviewScreen() {
           })}
         </View>
 
+        {/* Only over the cards: above a quiz it would name the answers. */}
+        {tab === 'cards' && highlight.length > 0 && (
+          <View style={styles.contextBanner}>
+            <Text style={styles.contextIcon}>🧠</Text>
+            <Text style={styles.contextText}>
+              Up next:{' '}
+              <Text style={styles.contextWords}>{highlight.join(', ')}</Text>
+            </Text>
+          </View>
+        )}
+
         <View style={{ marginTop: 16 }}>
           {tab === 'story' && <StoryTab key={session} words={reviewWords} />}
           {tab === 'cards' && (
             <FlashcardTab key={session} words={reviewWords} onReview={reviewWord} onAgain={deal} />
           )}
-          {tab === 'quiz' && <QuizTab key={session} words={reviewWords} onReview={reviewWord} onAgain={deal} />}
+          {tab === 'quiz' && (
+            <QuizTab
+              key={session}
+              words={reviewWords}
+              onReview={reviewWord}
+              onAgain={deal}
+              // On a small phone the button to go on starts below the screen.
+              onNeedRoom={() => scroller.current?.scrollToEnd()}
+            />
+          )}
         </View>
       </ScrollView>
     </ScreenBackground>
@@ -172,9 +184,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(239,68,68,0.1)',
+    backgroundColor: 'rgba(96,165,250,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(239,68,68,0.25)',
+    borderColor: 'rgba(96,165,250,0.3)',
     borderRadius: radius.card,
     padding: 11,
   },
@@ -187,7 +199,7 @@ const styles = StyleSheet.create({
   },
   contextWords: {
     fontFamily: fonts.bodyExtra,
-    color: colors.redLight,
+    color: colors.text,
   },
   tabSelector: {
     flexDirection: 'row',
