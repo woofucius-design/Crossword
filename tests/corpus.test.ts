@@ -143,3 +143,25 @@ test('the quiz knows which words are too close to choose between', () => {
   assert.ok(!nearSynonyms('LOQUACIOUS', 'TACITURN'));
   corpus.synonyms!.forEach((g) => assert.equal(new Set(g).size, g.length));
 });
+
+test('clues get more playful through the week, and the plain one is a free hint', () => {
+  const plain = corpus.clues;
+  const playful = dailies.map((d) => d.words.filter((w) => corpus.lively?.[w.answer] === w.clue && w.clue !== plain[w.answer]));
+  dailies.forEach((d, i) => {
+    const listed = corpus.puzzles[i].k ?? [];
+    assert.deepEqual(playful[i].map((w) => w.answer).sort(), [...listed].sort(), d.id);
+    playful[i].forEach((w) => {
+      assert.equal(w.altClue, plain[w.answer], w.answer);
+      assert.ok(!w.isSATVocab, `${w.answer} keeps its tested meaning`);
+    });
+    const clues = d.words.filter((w) => !(d.theme && w.isMarquee)).map((w) => w.clue.toLowerCase());
+    assert.equal(new Set(clues).size, clues.length, `${d.id} says something twice`);
+  });
+  // Whole weeks only: the first days were out before this began.
+  dailies.forEach((d, i) => {
+    if (new Date(`${d.id}T00:00:00Z`).getUTCDay() !== 1 || !corpus.puzzles[i].k) return;
+    const week = playful.slice(i, i + 6).map((x) => x.length);
+    assert.deepEqual(week, [...week].sort((a, b) => a - b), `week of ${d.id}`);
+    assert.ok(week[0] >= 4 && (week.length < 6 || week[5] >= 12), `week of ${d.id}: ${week}`);
+  });
+});

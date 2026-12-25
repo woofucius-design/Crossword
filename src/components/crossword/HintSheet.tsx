@@ -18,7 +18,7 @@ const OPTIONS: {
     key: 'reclue',
     icon: 'chatbubble-ellipses-outline',
     title: 'Another clue',
-    body: 'A second angle on this SAT word. Free.',
+    body: 'A second angle on this word. Free.',
   },
   {
     key: 'check',

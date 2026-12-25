@@ -21,6 +21,8 @@ export interface PackedCorpus {
   bonus: PackedPuzzle[][];
   /** Puzzles for strong solvers, open to all. */
   experts?: PackedPuzzle[];
+  /** Playful clues, for the answers a day lists in `k`. */
+  lively?: Record<string, string>;
   /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
   phrases?: Record<string, [string, string]>;
   /** SAT words too close in meaning to tell apart in a quiz. */
@@ -32,6 +34,8 @@ export interface PackedPuzzle {
   g: string;
   /** Answers in the symmetric theme slots. */
   f: string[];
+  /** Answers given a playful clue: more of them as the week goes on. */
+  k?: string[];
   /** On a synonym Sunday, the one clue all of `f` share... */
   c?: string;
   /** ...and what sets each of them apart, in the order of `f`. */
@@ -112,7 +116,7 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
 
 function unpackGrid(
   corpus: PackedCorpus,
-  { g, f, c: sharedClue, n: notes = [] }: PackedPuzzle,
+  { g, f, k = [], c: sharedClue, n: notes = [] }: PackedPuzzle,
 ): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme'> {
   const n = Math.sqrt(g.length);
   const at = (r: number, c: number) =>
@@ -142,6 +146,7 @@ function unpackGrid(
         const answer =
           direction === 'across' ? read(r, c, 0, 1) : read(r, c, 1, 0);
         const shared = sharedClue && theme.has(answer) ? sharedClue : undefined;
+        const playful = k.includes(answer) ? corpus.lively?.[answer] : undefined;
         // Under a shared clue, a phrase no longer stands for its SAT word.
         const [phrase, clueWord] = shared ? [] : corpus.phrases?.[answer] ?? [];
         const vocab = clueWord ?? (corpus.sat[answer] ? answer : undefined);
@@ -154,13 +159,14 @@ function unpackGrid(
           col: c,
           length: answer.length,
           answer,
-          clue: shared ?? corpus.clues[answer],
+          clue: shared ?? playful ?? corpus.clues[answer],
           isSATVocab: !!sat,
           vocab,
           phrase,
           definition: sat?.[0],
           // For a phrase the clue is the vocabulary, so its meaning is the hint.
-          altClue: phrase ? sat?.[0] : sat?.[1],
+          // Behind a playful clue, the plain one.
+          altClue: phrase ? sat?.[0] : playful ? corpus.clues[answer] : sat?.[1],
           expertClue: shared ? undefined : corpus.expert?.[answer],
           isMarquee: theme.has(answer),
         });

@@ -25,13 +25,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
+import re
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
-from curate import expert_problems, load_curated, load_expert, load_extra, problems, sat_set
-from make_puzzles import alike, answers
+from curate import expert_problems, load_curated, load_expert, load_extra, load_lively, problems, sat_set
+from make_puzzles import alike, answers, frequency_rank
 
 HERE = Path(__file__).parent
 CALENDAR = HERE / "data" / "calendar.json"
@@ -44,6 +46,7 @@ SYNONYMS = HERE / "data" / "synonyms.txt"
 OUT = HERE.parent / "src" / "data" / "corpus.json"
 
 SAT = sat_set()
+RANK = frequency_rank()
 
 # Day one. Players only ever get dailies from the day they first open the app,
 # so nothing before launch is reachable: move this to launch week before the
@@ -134,7 +137,8 @@ def with_theme(p: dict) -> dict:
     if "t" not in p:
         return p
     t = next(t for t in json.loads(THEMES.read_text()) if t["title"] == p["t"])
-    return {"g": p["g"], "f": p["f"], "c": t["clue"], "n": [t["notes"][w] for w in p["f"]]}
+    rest = {k: v for k, v in p.items() if k != "t"}
+    return {**rest, "c": t["clue"], "n": [t["notes"][w] for w in p["f"]]}
 
 
 def synonyms(sat: set[str]) -> list[list[str]]:
@@ -177,6 +181,53 @@ def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None
             marks[i], marks[j] = marks[j], marks[i]
 
 
+def effort(p: dict, cur: dict) -> float:
+    """How hard the answers are: rarer words, and more weak ones, are harder."""
+    ws = answers(p["g"], side(p))
+    return sum(math.log10(RANK.get(w, 60_000)) + 0.5 * (cur[w]["rating"] == "W")
+               for w in ws) / len(ws)
+
+
+def build_weeks(cal: list[dict], first: int, cur: dict) -> None:
+    """Orders each whole Monday to Saturday from `first` on, easiest first."""
+    for i in range(first, len(cal) - 5):
+        if day_of(i).weekday() == 0:
+            cal[i:i + 6] = sorted(cal[i:i + 6], key=lambda p: effort(p, cur))
+
+
+# How many clues in a puzzle are playful rather than plain, Monday to Sunday.
+LIVELY = [5, 7, 9, 11, 14, 17, 22]
+LIVELY_FROM = date(2026, 12, 28)
+
+
+def enliven(cal: list[dict], cur: dict, lively: dict[str, str], expert: dict[str, str]) -> None:
+    """Picks which answers get a playful clue, for days still to come. The
+    choice is kept with the day, so later clue writing never changes it."""
+    for i, p in enumerate(cal):
+        day = day_of(i)
+        if day <= date.today() or day < LIVELY_FROM or "k" in p:
+            continue
+        recent = Counter(w for q in cal[max(0, i - 14):i] for w in q.get("k", []))
+        ws = answers(p["g"], side(p))
+        own = set(p["f"]) if "t" in p else set()
+        rng = random.Random(day.isoformat())
+        # Expert clues are for the back half of the week.
+        pool = [w for w in ws if w not in own and "phrase" not in cur[w] and w not in SAT
+                and (w in lively or (w in expert and day.weekday() >= 3))]
+        rng.shuffle(pool)
+        pool.sort(key=lambda w: (recent[w], w not in lively))
+        said = {cur[w]["clue"].lower() for w in ws}
+        picks: list[str] = []
+        for w in pool:
+            clue = lively.get(w) or expert[w]
+            hit = {x.upper() for x in re.findall(r"[a-z]+", clue.lower())} & set(ws)
+            if len(picks) < LIVELY[day.weekday()] and clue.lower() not in said \
+                    and not any(len(x) > 3 for x in hit):
+                picks.append(w)
+                said.add(clue.lower())
+        p["k"] = sorted(picks)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--add", nargs="*", default=[],
@@ -207,9 +258,13 @@ def main() -> None:
     if a.top_up:
         pool = [p for p in reserve.values() if not validate(p, cur)]
         first = len(cal)
-        extend(cal, pool, a.until, cur)
+        # Whole weeks, so each can build from Monday to Saturday.
+        extend(cal, pool, a.until + timedelta(days=6 - a.until.weekday()), cur)
         spread(cal, first, cur)
+        build_weeks(cal, first, cur)
 
+    lively, expert = load_lively(), load_expert()
+    enliven(cal, cur, lively, expert)
     starters = json.loads(STARTERS.read_text())
     packs = json.loads(BONUS.read_text()) if BONUS.exists() else []
     bonus = [p for pack in packs for p in pack]
@@ -238,7 +293,8 @@ def main() -> None:
         if r and "phrase" not in r:
             row = [w, r["rating"], r["clue"]] + ([r["definition"], r["alt"]] if "alt" in r else [])
             bad += [f"{w}: {e}" for e in problems("\t".join(row), w in sat)]
-    expert = load_expert()
+    for w in lively:
+        bad += [f"{w} (lively): {e}" for e in expert_problems(w, lively[w], cur[w]["clue"])]
     for w in expert:
         if "phrase" not in cur[w]:
             bad += [f"{w} (expert): {e}" for e in expert_problems(w, expert[w], cur[w]["clue"])]
@@ -268,6 +324,7 @@ def main() -> None:
                 **{cur[w]["teaches"]: [cur[w]["definition"], alt_of(cur[w]["teaches"], cur)]
                    for w in used if "phrase" in cur[w]}},
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
+        "lively": {w: lively.get(w) or expert[w] for w in sorted({w for p in cal for w in p.get("k", [])})},
         "expert": {w: expert[w] for w in used if w in ready},
         "synonyms": synonyms(sat),
         "puzzles": [with_theme(p) for p in cal],
@@ -276,6 +333,9 @@ def main() -> None:
         "experts": experts,
     }, separators=(",", ":"), ensure_ascii=False))
 
+    short = [f"{day_of(i):%b %d} {len(p['k'])}/{LIVELY[day_of(i).weekday()]}" for i, p in enumerate(cal)
+             if "k" in p and len(p["k"]) < LIVELY[day_of(i).weekday()]]
+    print(f"playful clues: {sum(len(p.get('k', [])) for p in cal)}. Days wanting more: {short or 'none'}")
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)
     n_weak = sum(cur[w]["rating"] == "W" for w in entries)

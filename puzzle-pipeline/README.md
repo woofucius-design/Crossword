@@ -75,6 +75,13 @@ one could replace the other in a sentence. Solving one collects the SAT word.
 checked by someone else for meaning: a loose one teaches something wrong. `data/extra_sat.tsv`
 holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
 
+**`data/lively/*.tsv`, playful clues.** `ANSWER<TAB>CLUE`, for everyday words
+only: SAT words keep their tested meaning. Publishing gives Monday 5 of them,
+rising to 17 on Saturday and 22 on Sunday, and orders each week's grids easiest
+first. It says which days want more. The plain clue stays as a free hint. A
+playful clue should surprise and then be obvious; if it is only another
+definition, leave the word out. Test each batch blind, like Expert clues.
+
 **`data/experts.json`, the Expert shelf.** Puzzles with phrases and Expert clues,
 open to everyone. Grids of 72 words, the usual limit for a hard newspaper
 puzzle, can't be filled from the current list (650 tries, none): they need far

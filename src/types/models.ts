@@ -64,8 +64,8 @@ export interface PuzzleWord {
   definition?: string;
   /** Sits in one of the long symmetric theme slots. */
   isMarquee?: boolean;
-  /** SAT words only: a second clue, offered as a hint that teaches the word
-   *  rather than giving away letters. */
+  /** A second clue, offered as a free hint: for a SAT word another angle on
+   *  its meaning, for a playful clue the plain version. */
   altClue?: string;
   /** Trickier clue for Expert mode, where one has been written. */
   expertClue?: string;
