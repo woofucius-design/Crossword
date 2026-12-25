@@ -4,15 +4,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { LevelMeter } from './LevelMeter';
 import { TierBadge } from './TierBadge';
-import { colors, radius } from '@/theme/tokens';
+import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
-import { daysSince } from '@/data/retention';
+import { localISODate } from '@/data/dates';
+import { canProve, daysSince } from '@/data/retention';
+import { useApp } from '@/stores/AppStore';
 
 interface WordDetailSheetProps {
   word: CollectedWord | null;
   onClose: () => void;
   onPractice: (word: CollectedWord) => void;
+  onProve: (word: CollectedWord) => void;
 }
 
 const HOW_IT_STANDS: Record<CollectedWord['mastery'], string> = {
@@ -23,7 +26,8 @@ const HOW_IT_STANDS: Record<CollectedWord['mastery'], string> = {
   mastered: 'Locked in.',
 };
 
-export function WordDetailSheet({ word, onClose, onPractice }: WordDetailSheetProps) {
+export function WordDetailSheet({ word, onClose, onPractice, onProve }: WordDetailSheetProps) {
+  const { proofMisses } = useApp();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -87,9 +91,17 @@ export function WordDetailSheet({ word, onClose, onPractice }: WordDetailSheetPr
           </View>
           </ScrollView>
 
+          {canProve(word, proofMisses, localISODate()) && (
+            <Button
+              label="Prove you know it"
+              onPress={() => onProve(word)}
+              style={{ marginTop: 14 }}
+            />
+          )}
           <View style={styles.actions}>
             <Button
               label="Practice Now"
+              variant={canProve(word, proofMisses, localISODate()) ? 'secondary' : 'primary'}
               onPress={() => onPractice(word)}
               style={{ flex: 1 }}
             />
@@ -116,6 +128,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
   sheet: {
+    width: '100%',
+    maxWidth: maxContentWidth,
+    alignSelf: 'center',
     backgroundColor: colors.card,
     borderTopLeftRadius: radius.modal,
     borderTopRightRadius: radius.modal,

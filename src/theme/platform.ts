@@ -47,3 +47,9 @@ export const NEEDS_BACKFACE_GUARD = Platform.OS === 'android';
 
 export const isAndroid = Platform.OS === 'android';
 export { colors };
+
+/** A mouse and keyboard are attached, so on-screen keys are just clutter. */
+export const HAS_KEYBOARD =
+  Platform.OS === 'web' &&
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;

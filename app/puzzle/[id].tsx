@@ -43,6 +43,7 @@ import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
 import type { Puzzle, PuzzleWord, SavedGame } from '@/types/models';
 import { howSolved } from '@/game/evidence';
 import { closeTo } from '@/navigation';
+import { HAS_KEYBOARD } from '@/theme/platform';
 
 /** Cells stop growing past a comfortable thumb target; minis get roomier ones. */
 const maxCell = (cols: number) => (cols < 11 ? 52 : 44);
@@ -51,12 +52,6 @@ const WIDE = 860;
 
 /** Delay per diagonal of the wave that crosses the grid on a solve. */
 const WAVE_STEP = 30;
-
-/** A mouse and keyboard are attached, so the on-screen keys are just clutter. */
-const HAS_KEYBOARD =
-  Platform.OS === 'web' &&
-  typeof window !== 'undefined' &&
-  !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
 /** Long enough to read a clue. */
 const LOOK_AFTER = 1500;
@@ -222,7 +217,7 @@ function Board({
         !freshNow.current.includes(w.answer) &&
         !collectedWords.some((c) => c.word === w.answer),
     );
-    for (const w of added) collectWord(w, puzzle.id, howSolved(w, evidence));
+    for (const w of added) collectWord(w, puzzle.id, howSolved(w, evidence, assisted || confirmWords));
     if (added.length > 0) {
       freshNow.current = [...freshNow.current, ...added.map((w) => w.answer)];
       setFresh(freshNow.current);
@@ -305,7 +300,7 @@ function Board({
     // the app being killed on the summary.
     const solves = puzzle.words
       .filter((w) => w.isSATVocab)
-      .map((w) => [w.answer, howSolved(w, evidence)] as const);
+      .map((w) => [w.answer, howSolved(w, evidence, assisted || confirmWords)] as const);
     recordCompletion({
       puzzleId: puzzle.id,
       durationSeconds: clock.current,
@@ -335,9 +330,9 @@ function Board({
           word: w.answer,
           definition: w.definition || w.clue,
           isNew: fresh.includes(w.answer),
-          how: solved && firstSolve ? howSolved(w, evidence) : undefined,
+          how: solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined,
         })),
-    [puzzle, fresh, solved, firstSolve, evidence],
+    [puzzle, fresh, solved, firstSolve, evidence, assisted, confirmWords],
   );
 
   // ── What next ───────────────────────────────────────────────

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { applySolve, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { applySolve, pickMastery, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved } from '@/game/evidence';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
-import type { CollectedWord, SavedGame, Solve } from '@/types/models';
+import type { CollectedWord, Evidence, PuzzleWord, SavedGame, Solve } from '@/types/models';
 
 // Fully crossed 3x3:  B A T / A R E / D E N
 const corpus: PackedCorpus = {
@@ -26,17 +26,17 @@ const how = (s: GameState) => (id: string) => howSolved(word(id), s.evidence);
 const [A1, A2, A3] = p.words.filter((w) => w.direction === 'across').map((w) => w.id);
 const [D1] = p.words.filter((w) => w.direction === 'down').map((w) => w.id);
 
-test('answered straight from the clue is cold; its crossings were never asked', () => {
+test('recalled straight from the clue is known on sight; its crossings were never asked', () => {
   const s = play(fresh(), ...type('BAT'), ...type('ARE'), ...type('DEN'));
   assert.equal(s.solved, true);
-  assert.deepEqual([A1, A2, A3].map(how(s)), ['cold', 'cold', 'cold']);
+  assert.deepEqual([A1, A2, A3].map(how(s)), ['sight', 'sight', 'sight']);
   assert.equal(how(s)(D1), 'crossings');
 });
 
 test('letters already in place lower the reading', () => {
   // One of three from a crossing, then two of three.
   let s = play(fresh(), go(D1), ...type('BAD'), go(A1), ...type('AT'));
-  assert.equal(how(s)(A1), 'cold', 'two of three letters were theirs');
+  assert.equal(how(s)(A1), 'sight', 'one letter showing still counts');
   s = play(fresh(), go(p.words.filter((w) => w.direction === 'down')[0].id), ...type('BAD'));
   s = play(s, go(p.words.filter((w) => w.direction === 'down')[1].id), ...type('ARE'), go(A1), ...type('T'));
   assert.equal(how(s)(A1), 'partly');
@@ -48,14 +48,14 @@ test('coming back to a clue again and again lowers it too', () => {
     for (let i = 1; i < n; i++) s = play(s, go(A1), look, go(A2), look);
     return how(play(s, go(A1), look, ...type('BAT')))(A1);
   };
-  assert.deepEqual([1, 2, 3, 4, 9].map(visits), ['cold', 'partly', 'partly', 'struggled', 'struggled']);
+  assert.deepEqual([1, 2, 3, 4, 9].map(visits), ['sight', 'partly', 'partly', 'struggled', 'struggled']);
 });
 
 test('staying on a clue, or passing through others, is one look', () => {
   const s = play(fresh(), look, look, go(A2), go(A3), go(A1), look, ...type('BAT'));
   assert.equal(s.evidence.looks[A1], 1);
   assert.equal(s.evidence.looks[A3], undefined);
-  assert.equal(how(s)(A1), 'cold');
+  assert.equal(how(s)(A1), 'sight');
 });
 
 test('a wrong answer costs a step, a slip fixed on the way does not', () => {
@@ -64,7 +64,7 @@ test('a wrong answer costs a step, a slip fixed on the way does not', () => {
   assert.equal(how(wrong)(A1), 'partly');
   const slip = play(fresh(), ...type('X'), { type: 'move', dRow: 0, dCol: -1 }, ...type('BAT'));
   assert.equal(slip.letters['0,0'], 'B');
-  assert.equal(how(slip)(A1), 'cold');
+  assert.equal(how(slip)(A1), 'sight');
 });
 
 test('a mistake belongs to the clue it was typed under', () => {
@@ -98,7 +98,22 @@ test('evidence survives leaving, and older saves still open', () => {
   } as SavedGame;
   assert.equal(how(play(initialGame(p, saved), go(A1), look, ...type('BAT')))(A1), 'partly');
   const { evidence: _, ...old } = saved;
-  assert.equal(how(play(initialGame(p, old), ...type('BAT')))(A1), 'cold');
+  assert.equal(how(play(initialGame(p, old), ...type('BAT')))(A1), 'sight');
+});
+
+test('how many letters may be showing, on a longer word', () => {
+  const w = { id: '1A', answer: 'LENIENT', row: 0, col: 0, length: 7, direction: 'across' } as PuzzleWord;
+  const after = (showing: number, o: Partial<Evidence> = {}, aided = false) =>
+    howSolved(w, {
+      via: Object.fromEntries(Array.from({ length: 7 - showing }, (_, i) => [`0,${i}`, 'across' as const])),
+      looks: { '1A': 1 }, missed: [], helped: [], ...o,
+    }, aided);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 7].map((n) => after(n)),
+    ['sight', 'sight', 'cold', 'partly', 'partly', 'struggled', 'crossings']);
+  assert.equal(after(0, { missed: ['1A'] }), 'partly');
+  assert.equal(after(0, { looks: { '1A': 2 } }), 'partly');
+  assert.equal(after(0, { helped: ['1A'] }), 'revealed');
+  assert.equal(after(0, {}, true), 'cold', 'confirming words as they go in allows guessing');
 });
 
 // ── What that does to the collection ───────────────────────────
@@ -114,6 +129,31 @@ test('a cold solve starts strong, and a quiz the same day cannot master it', () 
   assert.equal(w.mastery, 'strong');
   assert.equal(applyReview(w, true, T0 + 60_000).mastery, 'strong');
   assert.equal(applyReview(w, true, T0 + 12 * DAY).mastery, 'mastered');
+});
+
+test('two signs of knowing a word beat the wait, one does not', () => {
+  const soon = T0 + 60_000;
+  assert.equal(applyReview(collected('A', 'cold'), true, soon, 'quick').mastery, 'mastered');
+  assert.equal(applyReview(collected('A', 'cold'), true, soon, 'steady').mastery, 'strong');
+  assert.equal(applyReview(collected('A', 'partly'), true, soon, 'quick').mastery, 'familiar');
+  const guessed = { ...collected('A', 'cold'), ...STARTS_AT.revealed, lastReviewAt: new Date(T0).toISOString() };
+  assert.equal(applyReview(guessed, true, soon, 'quick').mastery, 'learning');
+});
+
+test('known on sight is mastered at once, whether new or met before', () => {
+  assert.equal(collected('A', 'sight').mastery, 'mastered');
+  assert.equal(applySolve(collected('A', 'struggled'), 'sight', T0 + DAY).mastery, 'mastered');
+});
+
+test('a mastery round takes well-known words, best first, and rests misses for a day', () => {
+  const words = [collected('NEAR', 'partly'), collected('HARD', 'struggled'), collected('KNEW', 'cold'),
+    collected('DONE', 'sight'), collected('MISS', 'cold')];
+  const names = (misses: Record<string, string>, day: string, asked?: string[]) =>
+    pickMastery(words, misses, day, asked).map((w) => w.word);
+  assert.deepEqual(names({ MISS: '2026-10-01' }, '2026-10-01'), ['KNEW', 'NEAR']);
+  assert.deepEqual(names({ MISS: '2026-10-01' }, '2026-10-02'), ['KNEW', 'MISS', 'NEAR']);
+  assert.deepEqual(names({}, '2026-10-02', ['NEAR', 'HARD']), ['NEAR', 'KNEW', 'MISS']);
+  assert.equal(pickMastery(Array.from({ length: 25 }, (_, i) => collected(`W${i}`, 'cold')), {}, 'x').length, 10);
 });
 
 test('review starts with what gave trouble and leaves known words for later', () => {

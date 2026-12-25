@@ -47,6 +47,7 @@ const HOW: Record<Solve, { label: string; color: string; order: number }> = {
   struggled: { label: 'Took some work', color: masteryColor.learning, order: 2 },
   partly: { label: 'Nearly there', color: masteryColor.familiar, order: 3 },
   cold: { label: 'Knew it', color: masteryColor.strong, order: 4 },
+  sight: { label: 'Mastered on sight', color: colors.masteryMasteredLight, order: 5 },
 };
 
 /** "TERSE, LUCID and 3 more" */
@@ -151,6 +152,7 @@ export function CompletionSheet({
   const newCount = words.filter((w) => w.isNew).length;
   // Theme words lead within each group; sorting keeps their order.
   const ordered = [...words].sort((a, b) => (a.how && b.how ? HOW[a.how].order - HOW[b.how].order : 0));
+  const sight = words.filter((w) => w.how === 'sight' && !guessed.includes(w.word));
   const knew = words.filter((w) => w.how === 'cold' && !guessed.includes(w.word));
   const work = ordered.filter(
     (w) => guessed.includes(w.word) || (w.how && HOW[w.how].order <= HOW.struggled.order),
@@ -255,8 +257,14 @@ export function CompletionSheet({
                 )}
               </View>
 
-              {(knew.length > 0 || work.length > 0) && (
+              {(sight.length > 0 || knew.length > 0 || work.length > 0) && (
                 <View style={styles.read}>
+                  {sight.length > 0 && (
+                    <Text style={styles.readLine}>
+                      <Text style={{ color: colors.masteryMasteredLight }}>Mastered on sight: </Text>
+                      {names(sight)}
+                    </Text>
+                  )}
                   {knew.length > 0 && (
                     <Text style={styles.readLine}>
                       <Text style={{ color: masteryColor.strong }}>You knew these cold: </Text>
@@ -297,7 +305,7 @@ export function CompletionSheet({
                   </View>
                   <Text style={styles.definition}>{w.definition}</Text>
                   {/* Only where we gave credit, and only for a first meeting. */}
-                  {w.isNew && (w.how === 'cold' || w.how === 'partly') && !guessed.includes(w.word) && (
+                  {w.isNew && (w.how === 'sight' || w.how === 'cold' || w.how === 'partly') && !guessed.includes(w.word) && (
                     <Pressable
                       onPress={() => {
                         setGuessed((g) => [...g, w.word]);

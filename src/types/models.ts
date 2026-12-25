@@ -115,9 +115,9 @@ export interface PassageSubmission {
 }
 
 /** An unfinished puzzle, saved on every change so leaving never costs work. */
-/** How a word went in: straight from its clue, with some help from crossings,
+/** How a word went in: with next to nothing showing, straight from its clue, with some help from crossings,
  *  with difficulty, entirely through crossings, or by asking for it. */
-export type Solve = 'cold' | 'partly' | 'struggled' | 'crossings' | 'revealed';
+export type Solve = 'sight' | 'cold' | 'partly' | 'struggled' | 'crossings' | 'revealed';
 
 /** What a game remembers in order to tell. Word ids and "row,col" cells. */
 export interface Evidence {

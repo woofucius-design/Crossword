@@ -43,6 +43,9 @@ export const TIERS: MasteryTier[] = ['new', 'learning', 'familiar', 'strong', 'm
  * A quick right answer can skip a tier, though never straight to mastered. A
  * slow one keeps the tier: they got there, but the word isn't ready for a
  * longer gap. Being slow never costs anything already earned.
+ *
+ * Waiting is for words being learned. One solved cold and then answered
+ * quickly was known all along, and is mastered there and then.
  */
 export function applyReview(
   w: CollectedWord,
@@ -63,8 +66,10 @@ export function applyReview(
       : speed === 'slow'
       ? Math.max(tier, 1)
       : up;
+  const knewIt =
+    speed === 'quick' && w.mastery === 'strong' && w.reviewCount === 0 && !w.lastReviewAt;
   const next = gotIt
-    ? spaced ? earned : tier
+    ? knewIt ? TIERS.length - 1 : spaced ? earned : tier
     : Math.min(tier, Math.max(tier - 1, 1));
   return {
     ...w,
@@ -77,10 +82,11 @@ export function applyReview(
 }
 
 /**
- * Where a word starts, from how it was solved. Never at the top: one solve can
- * be luck. A word filled in by its crossings is new, since nobody was asked it.
+ * Where a word starts, from how it was solved. Only recalling it with next to
+ * nothing showing starts at the top: that is as hard as a mastery round. A word filled in by its crossings is new, since nobody was asked it.
  */
 export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention'>> = {
+  sight: { mastery: 'mastered', retention: 100 },
   cold: { mastery: 'strong', retention: 100 },
   partly: { mastery: 'familiar', retention: 100 },
   struggled: { mastery: 'learning', retention: 100 },
@@ -99,7 +105,7 @@ export function applySolve(
   now: number = Date.now(),
 ): CollectedWord {
   if (how === 'revealed') return applyReview(w, false, now);
-  if (how !== 'cold' && how !== 'partly') return w;
+  if (how === 'struggled' || how === 'crossings') return w;
   const next = applyReview(w, true, now);
   const shown = STARTS_AT[how].mastery;
   return TIERS.indexOf(shown) > TIERS.indexOf(next.mastery) ? { ...next, mastery: shown } : next;
@@ -163,4 +169,27 @@ export function pickSession(
   const spots = Math.max(0, FADING_SPOTS - lead.filter(isFading).length);
   const fading = others.filter(isFading).slice(0, spots);
   return [...lead, ...fading, ...others.filter((w) => !fading.includes(w))].slice(0, size);
+}
+
+const ROUND = 10;
+
+/** Known well enough to try for mastery, and not already missed today. */
+export const canProve = (w: CollectedWord, misses: Record<string, string>, today: string) =>
+  (w.mastery === 'strong' || w.mastery === 'familiar') && misses[w.word] !== today;
+
+/** A mastery round: words asked for by name, then the best known. */
+export function pickMastery(
+  words: CollectedWord[],
+  misses: Record<string, string>,
+  today: string,
+  asked: string[] = [],
+): CollectedWord[] {
+  return words
+    .filter((w) => canProve(w, misses, today))
+    .sort(
+      (a, b) =>
+        Number(asked.includes(b.word)) - Number(asked.includes(a.word)) ||
+        TIERS.indexOf(b.mastery) - TIERS.indexOf(a.mastery),
+    )
+    .slice(0, ROUND);
 }

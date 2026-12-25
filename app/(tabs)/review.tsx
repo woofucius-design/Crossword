@@ -5,15 +5,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { StoryTab } from '@/components/review/StoryTab';
 import { FlashcardTab } from '@/components/review/FlashcardTab';
+import { MasteryTab } from '@/components/review/MasteryTab';
 import { QuizTab } from '@/components/review/QuizTab';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { pickSession } from '@/data/retention';
+import { localISODate } from '@/data/dates';
+import { pickMastery, pickSession } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
-type Tab = 'story' | 'cards' | 'quiz';
+type Tab = 'story' | 'cards' | 'quiz' | 'master';
 
 function parseFocus(raw?: string): string[] {
   return raw ? raw.split(',').filter(Boolean) : [];
@@ -22,6 +24,7 @@ function parseFocus(raw?: string): string[] {
 const TABS: { key: Tab; icon: string; label: string }[] = [
   { key: 'cards', icon: '⟳', label: 'Cards' },
   { key: 'quiz', icon: '◉', label: 'Quiz' },
+  { key: 'master', icon: '◆', label: 'Master' },
   ...(aiAvailable ? [{ key: 'story' as const, icon: '✨', label: 'Story' }] : []),
 ];
 
@@ -29,11 +32,11 @@ const SESSION = 8;
 
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
-  const { collectedWords, profile, reviewWord, hydrated } = useApp();
-  const [tab, setTab] = useState<Tab>('cards');
+  const { collectedWords, profile, reviewWord, proveWord, proofMisses, hydrated } = useApp();
   // Set when arriving from a solved puzzle, so "Review These Words" actually
   // reviews those words, or from tapping a word to practise it.
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const { focus, mode } = useLocalSearchParams<{ focus?: string; mode?: string }>();
+  const [tab, setTab] = useState<Tab>(mode === 'master' ? 'master' : 'cards');
   // Screen-scoped, not router.setParams: the latter dispatches without a
   // source, so it lands on the root navigator's focused route rather than
   // this screen's own params, and the focus string would never clear.
@@ -46,29 +49,38 @@ export default function ReviewScreen() {
   useEffect(() => {
     if (!focus) return;
     setPinned({ words: parseFocus(focus), at: Date.now() });
+    // Reviewing words means cards or a quiz, whichever was open last.
+    setTab((t) => (mode === 'master' ? 'master' : t === 'master' ? 'cards' : t));
     // Consume it: the param lives on the tab's route, so leaving it set
     // would re-pin these words every later visit. Cleared to '' rather than
     // undefined — expo-router runs values through decodeURIComponent, which
     // turns undefined into the literal string "undefined" and stays truthy.
-    navigation.setParams({ focus: '' } as never);
-  }, [focus, navigation]);
+    navigation.setParams({ focus: '', mode: '' } as never);
+  }, [focus, mode, navigation]);
 
   // The pin belongs to the session the student arrived in. Coming back to
   // Review later should give the normal ordering.
   useFocusEffect(useCallback(() => () => setPinned({ words: [], at: 0 }), []));
 
-  const pick = () => pickSession(collectedWords, SESSION, pinned.words, pinned.at);
+  const pick = () => ({
+    review: pickSession(collectedWords, SESSION, pinned.words, pinned.at),
+    master: pickMastery(collectedWords, proofMisses, localISODate(), pinned.words),
+  });
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
   // changes. It must not follow `collectedWords` live: every answer changes a
   // word's retention, and re-sorting under a running quiz or card deck swaps
   // the current question and skips others.
-  const [reviewWords, setReviewWords] = useState<CollectedWord[]>([]);
+  const [dealt, setDealt] = useState<{ review: CollectedWord[]; master: CollectedWord[] }>({
+    review: [],
+    master: [],
+  });
+  const reviewWords = dealt.review;
   const latestPick = useRef(pick);
   latestPick.current = pick;
   const [session, setSession] = useState(0);
   const deal = useCallback(() => {
-    setReviewWords(latestPick.current());
+    setDealt(latestPick.current());
     setSession((n) => n + 1);
   }, []);
   useFocusEffect(deal);
@@ -92,7 +104,9 @@ export default function ReviewScreen() {
           <View>
             <Text style={styles.title}>Review Session</Text>
             <Text style={styles.subtitle}>
-              {reviewWords.length} {reviewWords.length === 1 ? 'word' : 'words'}, trickiest first
+              {tab === 'master'
+                ? "Name the word and it's mastered"
+                : `${reviewWords.length} ${reviewWords.length === 1 ? 'word' : 'words'}, trickiest first`}
             </Text>
           </View>
           <View style={styles.streakChip}>
@@ -134,6 +148,16 @@ export default function ReviewScreen() {
           {tab === 'story' && <StoryTab key={session} words={reviewWords} />}
           {tab === 'cards' && (
             <FlashcardTab key={session} words={reviewWords} onReview={reviewWord} onAgain={deal} />
+          )}
+          {tab === 'master' && (
+            <MasteryTab
+              key={session}
+              words={dealt.master}
+              resting={Object.values(proofMisses).filter((d) => d === localISODate()).length}
+              onProve={proveWord}
+              onAgain={deal}
+              onNeedRoom={() => scroller.current?.scrollToEnd()}
+            />
           )}
           {tab === 'quiz' && (
             <QuizTab

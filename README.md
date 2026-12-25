@@ -82,6 +82,9 @@ design/                     Original design handoff + HTML references
   was solved: letters typed from its own clue, separate looks at that clue,
   wrong answers and reveals (`src/game/evidence.ts`). Filled only by crossings
   means new. Nothing is shown until the word is confirmed.
+- **Three ways to master a word.** Recall it in a puzzle with at most one letter
+  showing; solve it cold and then answer it quickly in a quiz; or name it from
+  its meaning in a mastery round. Words that gave trouble climb step by step.
 - **Quiz answers count by speed.** A quick right answer can skip a level and a
   slow one stays put, judged against the length of the question and the
   player's own pace (`src/data/pace.ts`). No timer is ever shown.

@@ -74,12 +74,18 @@ export function noteRevealed(e: Evidence, word: PuzzleWord, keys: string[]): Evi
 
 const STEPS: Solve[] = ['struggled', 'partly', 'cold'];
 
-export function howSolved(w: PuzzleWord, e: Evidence): Solve {
+/** `aided` when the game was confirming words as they went in, which lets a
+ *  player test guesses. */
+export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   if (e.helped.includes(w.id)) return 'revealed';
-  const own = wordCells(w).filter((c) => e.via[keyOf(c)] === w.direction).length / w.length;
+  const typed = wordCells(w).filter((c) => e.via[keyOf(c)] === w.direction).length;
+  const own = typed / w.length;
   // Never answered from its clue: every letter came from another word.
   if (own === 0) return 'crossings';
   const looks = e.looks[w.id] ?? 1;
+  const missed = e.missed.includes(w.id);
+  // Recalled from the clue alone, with at most one letter to go on.
+  if (!aided && !missed && looks <= 1 && typed >= w.length - 1) return 'sight';
   const step = own >= 2 / 3 && looks <= 1 ? 2 : own >= 1 / 3 && looks <= 3 ? 1 : 0;
-  return STEPS[Math.max(0, step - (e.missed.includes(w.id) ? 1 : 0))];
+  return STEPS[Math.max(0, step - (missed ? 1 : 0))];
 }

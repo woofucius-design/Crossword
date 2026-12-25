@@ -213,6 +213,13 @@ export default function CollectionScreen() {
           setDetail(null);
           practise(w.word);
         }}
+        onProve={(w) => {
+          setDetail(null);
+          router.navigate({
+            pathname: '/(tabs)/review',
+            params: { focus: w.word, mode: 'master' },
+          });
+        }}
       />
     </ScreenBackground>
   );
