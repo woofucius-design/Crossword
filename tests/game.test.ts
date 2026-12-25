@@ -201,3 +201,19 @@ test('saved letters only go back into the grid they came from', () => {
   assert.equal(fits({} as never, p), true, 'older saves of dailies still open');
   assert.equal(fits({} as never, { ...p, kind: 'starter' }), false);
 });
+
+test('a puzzle solved before opens finished, and stays that way', () => {
+  const past = {
+    puzzleId: 'x', durationSeconds: 90, wordsCollected: 0, hints: 2, assisted: false,
+    completedAt: '2026-12-28T10:00:00Z', days: ['2026-12-28'],
+  };
+  const s = initialGame(p, null, past);
+  assert.ok(s.solved);
+  assert.equal(s.hints, 2);
+  p.solution.forEach((line, r) =>
+    line.forEach((ch, c) => assert.equal(s.letters[`${r},${c}`], ch === '#' ? undefined : ch)),
+  );
+  const typed = gameReducer(p)(s, { type: 'type', letter: 'Q' });
+  assert.deepEqual(typed.letters, s.letters);
+  assert.deepEqual(initialGame(p, null).letters, {}, 'playing again starts clean');
+});

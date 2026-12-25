@@ -1,5 +1,5 @@
 import { useMemo, useReducer } from 'react';
-import type { Evidence, Puzzle, PuzzleWord, SavedGame } from '@/types/models';
+import type { Evidence, Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
 import {
   afterType,
   enterWord,
@@ -73,8 +73,13 @@ export type GameAction =
 export const activeWordOf = (p: Puzzle, c: Cursor): PuzzleWord =>
   wordAt(p, c, c.direction)!;
 
-export function initialGame(p: Puzzle, saved: SavedGame | null): GameState {
-  const letters = saved?.letters ?? {};
+/** `past` is an earlier solve to look back on, which opens already finished. */
+export function initialGame(
+  p: Puzzle,
+  saved: SavedGame | null,
+  past?: PuzzleCompletion,
+): GameState {
+  const letters = past ? answersOf(p) : saved?.letters ?? {};
   const first = p.words.find((w) => w.direction === 'across')!;
   const start = enterWord(first, letters);
   // Resuming: skip ahead if the first clue is already done.
@@ -88,12 +93,23 @@ export function initialGame(p: Puzzle, saved: SavedGame | null): GameState {
     allClear: false,
     offBy: saved?.offBy ?? null,
     offByIsNow: false,
-    hints: saved?.hints ?? 0,
-    solved: false,
+    hints: past?.hints ?? saved?.hints ?? 0,
+    solved: !!past,
     evidence: saved?.evidence ?? noEvidence(),
     lastLook: null,
     pops: {},
   };
+}
+
+/** Every square, filled in correctly. */
+function answersOf(p: Puzzle): Letters {
+  const all: Letters = {};
+  p.solution.forEach((line, row) =>
+    line.forEach((ch, col) => {
+      if (ch !== '#') all[keyOf({ row, col })] = ch;
+    }),
+  );
+  return all;
 }
 
 export function gameReducer(p: Puzzle) {
@@ -226,7 +242,7 @@ export function gameReducer(p: Puzzle) {
 export const isWordKnown = (w: PuzzleWord, known: string[]) =>
   wordCells(w).every((c) => known.includes(keyOf(c)));
 
-export function useGame(p: Puzzle, saved: SavedGame | null) {
+export function useGame(p: Puzzle, saved: SavedGame | null, past?: PuzzleCompletion) {
   const reducer = useMemo(() => gameReducer(p), [p]);
-  return useReducer(reducer, null, () => initialGame(p, saved));
+  return useReducer(reducer, null, () => initialGame(p, saved, past));
 }

@@ -41,7 +41,7 @@ import { useApp } from '@/stores/AppStore';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
-import type { Puzzle, PuzzleWord, SavedGame } from '@/types/models';
+import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
 import { howSolved } from '@/game/evidence';
 import { closeTo } from '@/navigation';
 import { HAS_KEYBOARD } from '@/theme/platform';
@@ -83,7 +83,7 @@ function useWordSet(puzzle: Puzzle, test: (w: PuzzleWord) => boolean): Set<strin
  *  exactly where it stopped. */
 export default function PuzzleScreen() {
   const params = useLocalSearchParams<{ id: string; beat?: string; clues?: string }>();
-  const { hydrated, bank, addToBank } = useApp();
+  const { hydrated, bank, addToBank, completionFor } = useApp();
   // Decided once per link: adding the puzzle to the bank below mustn't
   // change the answer.
   const target = useRef<{ from: string; id: string; expired: boolean }>();
@@ -109,14 +109,25 @@ export default function PuzzleScreen() {
     };
   }, [puzzle]);
 
+  // Also decided once: solving it on this visit mustn't swap the board.
+  const visit = useRef<{ id: string; past?: PuzzleCompletion }>();
+  /** Bumped by Play again, for a clean board on this visit. */
+  const [round, setRound] = useState<{ visit?: object; n: number }>({ n: 0 });
+
   if (!hydrated || loaded?.id !== puzzle.id) {
     return <ScreenBackground floatingWords={false}>{null}</ScreenBackground>;
   }
+  if (visit.current?.id !== puzzle.id) {
+    visit.current = { id: puzzle.id, past: loaded.game ? undefined : completionFor(puzzle.id) };
+  }
+  const replays = round.visit === visit.current ? round.n : 0;
   return (
     <Board
-      key={puzzle.id}
+      key={`${puzzle.id}:${replays}`}
       puzzle={puzzle}
-      saved={loaded.game}
+      saved={replays ? null : loaded.game}
+      past={replays ? undefined : visit.current.past}
+      onAgain={() => setRound({ visit: visit.current, n: replays + 1 })}
       rival={expired ? undefined : parseChallenge(params.beat)}
       rivalExpert={params.clues === 'expert'}
       expired={expired}
@@ -127,12 +138,17 @@ export default function PuzzleScreen() {
 function Board({
   puzzle,
   saved,
+  past,
+  onAgain,
   rival,
   rivalExpert,
   expired,
 }: {
   puzzle: Puzzle;
   saved: SavedGame | null;
+  /** Solved before, with no replay under way: opens as the finished grid. */
+  past?: PuzzleCompletion;
+  onAgain: () => void;
   /** A friend's time, when their link opened this. */
   rival?: number;
   /** They solved it with Expert clues. */
@@ -149,17 +165,18 @@ function Board({
   } = useApp();
   const { confirmWords } = settings;
 
-  const [game, dispatch] = useGame(puzzle, saved);
+  const [game, dispatch] = useGame(puzzle, saved, past);
   const {
     letters, cursor, wrong, revealed, known, allClear, offBy, offByIsNow, hints, solved, evidence,
   } = game;
-  const clock = useClock(saved?.seconds ?? 0, !solved);
+  const clock = useClock(past?.durationSeconds ?? saved?.seconds ?? 0, !solved);
 
   const [fresh, setFresh] = useState<string[]>(saved?.fresh ?? []);
-  const [assisted, setAssisted] = useState(saved?.assisted ?? false);
+  const [assisted, setAssisted] = useState(past?.assisted ?? saved?.assisted ?? false);
   const [toast, setToast] = useState<PuzzleWord[]>([]);
   const [showHints, setShowHints] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
+  // Racing a friend over a puzzle already solved: straight to the result.
+  const [showSummary, setShowSummary] = useState(!!past && rival !== undefined);
   /** Looking back over a solved grid, square by square. */
   const [browsing, setBrowsing] = useState(false);
   const [reclued, setReclued] = useState<string[]>(saved?.reclued ?? []);
@@ -167,7 +184,7 @@ function Board({
   // go by the last choice.
   const canExpert = hasExpert(puzzle);
   const [expert, setExpert] = useState(
-    canExpert && (saved ? !!saved.expert : rival
+    canExpert && (past ? past.expertSeconds === past.durationSeconds : saved ? !!saved.expert : rival
         ? rivalExpert
         : puzzle.kind === 'expert' || settings.expertClues),
   );
@@ -224,6 +241,7 @@ function Board({
   const seen = useRef(confirmed);
   const freshNow = useRef(fresh);
   useEffect(() => {
+    if (past) return;
     // Words already in the collection aren't new, however often they're solved.
     const added = puzzle.words.filter(
       (w) =>
@@ -312,7 +330,7 @@ function Board({
 
   // ── Finish ──────────────────────────────────────────────────
   useEffect(() => {
-    if (!solved) return;
+    if (!solved || past) return;
     setBrowsing(false);
     setToast([]);
     // Recorded now rather than when the sheet closes, so a solve survives
@@ -498,9 +516,22 @@ function Board({
     <View style={styles.solvedBar} accessibilityLiveRegion="polite">
       <Ionicons name="checkmark-circle" size={30} color={colors.mint} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.solvedTitle}>Solved! Every letter is right.</Text>
-        <Text style={styles.solvedHint}>Tap any square to look back at its clue.</Text>
+        <Text style={styles.solvedTitle}>
+          {past ? `Solved in ${fmtClock(past.durationSeconds)}` : 'Solved! Every letter is right.'}
+        </Text>
+        <Text style={styles.solvedHint}>
+          {past ? 'Tap any square for its clue.' : 'Tap any square to look back at its clue.'}
+        </Text>
       </View>
+      {past && (
+        <Pressable
+          style={({ pressed }) => [styles.again, pressed && { opacity: 0.8 }]}
+          onPress={onAgain}
+          accessibilityRole="button"
+        >
+          <Text style={styles.againText}>Play again</Text>
+        </Pressable>
+      )}
     </View>
   ) : (
     <ClueBar
@@ -847,6 +878,14 @@ const styles = StyleSheet.create({
     minWidth: 44,
     textAlign: 'right',
   },
+  again: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radius.button,
+    borderWidth: 1,
+    borderColor: colors.yellow,
+  },
+  againText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow },
   solvedChip: {
     backgroundColor: 'rgba(52,211,153,0.16)',
     borderWidth: 1,
