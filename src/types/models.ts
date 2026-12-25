@@ -78,6 +78,8 @@ export interface PuzzleWord {
 
 export interface PuzzleCompletion {
   puzzleId: string;
+  /** Fingerprint of the grid that was solved. */
+  grid?: string;
   durationSeconds: number;
   wordsCollected: number;
   /** Checks and reveals used. */

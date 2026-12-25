@@ -341,6 +341,7 @@ function Board({
       .map((w) => [w.vocab!, howSolved(w, evidence, assisted || confirmWords)] as const);
     recordCompletion({
       puzzleId: puzzle.id,
+      grid: gridOf(puzzle),
       durationSeconds: clock.current,
       wordsCollected: freshNow.current.length,
       hints,

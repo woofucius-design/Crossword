@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { untilTomorrow } from '@/data/dates';
 import { dailyId, getPuzzle, nextStarter, openableId, starterIds } from '@/data/puzzles';
 import { addDays } from '@/data/corpus';
+import { gridOf } from '@/data/savedGames';
+import { isCurrent, setAside } from '@/data/solves';
 import corpus from '../src/data/corpus.json';
 
 test('the daily is the calendar day, held at the ends of the calendar', () => {
@@ -43,4 +45,19 @@ test('the pack leads through its unsolved puzzles and then ends', () => {
 test('countdown to the next daily', () => {
   assert.equal(untilTomorrow(new Date(2026, 11, 24, 18, 48)), '5h 12m');
   assert.equal(untilTomorrow(new Date(2026, 11, 24, 23, 59, 30)), '1m');
+});
+
+test('a solve belongs to its grid, not to the place the puzzle had', () => {
+  const c = {
+    puzzleId: 'expert-1', durationSeconds: 60, wordsCollected: 1, hints: 0, assisted: false,
+    completedAt: '2026-12-25T10:00:00Z', days: ['2026-12-25'],
+  };
+  assert.ok(isCurrent({ ...c, grid: gridOf(getPuzzle('expert-1')) }));
+  assert.ok(isCurrent(c), 'from before grids were noted');
+  const old = { ...c, grid: 'other' };
+  assert.ok(!isCurrent(old), 'the puzzle there was replaced');
+  const aside = setAside(old);
+  assert.notEqual(aside.puzzleId, 'expert-1');
+  assert.ok(isCurrent(aside), 'and once aside it stays put');
+  assert.deepEqual(aside.days, c.days, 'keeping its day for the streak');
 });

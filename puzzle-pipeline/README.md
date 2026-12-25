@@ -84,8 +84,8 @@ best word (`src/game/bestWord.ts`). Judge new words when you add them.
 make a bad Hard puzzle. So this plays each puzzle, always taking the easiest
 answer next given the letters already in, and sees which area is hardest. Then
 it gives trickier clues to answers everywhere else until the rest is about as
-hard. The words never change. Each weekday takes the reserve puzzle whose hardest
-area is nearest its `AIM`, and the finished puzzle's middling area decides its
+hard, or as hard as the day's `TARGET` if that is higher. The words never change. The
+finished puzzle's middling area decides its
 label. Nothing is capped. Publishing lists any day that stayed uneven, which
 means it wants more clues.
 
@@ -95,6 +95,13 @@ mode, and from Wednesday on the evening-out too; for SAT words they keep the
 tested meaning. The plain clue stays as a free hint. A playful clue should
 surprise and then be obvious; if it is only another definition, leave the word
 out. Test each batch blind.
+
+**What makes a clue hard.** Not cleverness: a riddle with one answer is solved on
+sight. A hard clue is short and has several honest answers, so only the crossings
+can settle it: ADAGES, "Saws"; DISOBEDIENT, "Not minding". To test a puzzle, have
+someone answer its clues with no letters and say which they are certain of. Expert
+1, which plays properly hard, scores 26% right and certain. A Saturday that felt
+easy scored 59%.
 
 **`data/experts.json`, the Expert shelf.** Puzzles with phrases and Expert clues,
 open to everyone. Grids of 72 words, the usual limit for a hard newspaper

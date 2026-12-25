@@ -23,6 +23,7 @@ import { guestProfile } from '@/data/profile';
 import { applyReview, applySolve, retentionNow, STARTS_AT } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { dailyId } from '@/data/puzzles';
+import { isCurrent, setAside } from '@/data/solves';
 import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
@@ -224,10 +225,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const recordCompletion = useCallback<AppStore['recordCompletion']>((c, solves = {}) => {
-    setState((s) =>
+    setState((prev) => {
+      const s = {
+        ...prev,
+        completions: prev.completions.map((x) =>
+          x.puzzleId === c.puzzleId && !isCurrent(x) ? setAside(x) : x,
+        ),
+      };
       // A replay proves little: the answers were on screen last time. But a
       // first Expert solve is worth noting on the original result.
-      s.completions.some((x) => x.puzzleId === c.puzzleId)
+      return s.completions.some((x) => x.puzzleId === c.puzzleId)
         ? {
             ...s,
             collectedWords: met(s.collectedWords, solves),
@@ -244,8 +251,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               const how = solves[w.word];
               return how && w.puzzleId !== c.puzzleId ? applySolve(w, how) : w;
             }),
-          },
-    );
+          };
+    });
   }, []);
 
   const collectWord = useCallback<AppStore['collectWord']>((word, puzzleId, how) => {
@@ -372,7 +379,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [hydrated, foregrounded, reminderHour, streak, state.completions]);
 
   const completionFor = useCallback(
-    (puzzleId: string) => state.completions.find((c) => c.puzzleId === puzzleId),
+    (puzzleId: string) =>
+      state.completions.find((c) => c.puzzleId === puzzleId && isCurrent(c)),
     [state.completions],
   );
 
@@ -397,7 +405,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addSubmission,
       recordCompletion,
       completionFor,
-      solvedIds: new Set(state.completions.map((c) => c.puzzleId)),
+      solvedIds: new Set(state.completions.filter(isCurrent).map((c) => c.puzzleId)),
       addToBank,
       updateSettings,
       progress,

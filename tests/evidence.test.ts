@@ -220,6 +220,7 @@ test('length and help settle words that are equally hard', () => {
 
 test('short, struggled or aided words are nothing to announce', () => {
   assert.deepEqual(proud(['IRE', 3, 0]), []);
+  assert.deepEqual(proud(['ERG', 5, 0], ['VENAL', 4, 0]), ['VENAL']);
   assert.deepEqual(proud(['PREHENSILE', 4, 6], ['CAPITULATE', 4, 0, 5]), []);
   const { words, e } = solved(['PREHENSILE', 4, 0]);
   assert.deepEqual(bestWords(words, e, true), []);

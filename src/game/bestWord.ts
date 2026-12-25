@@ -20,14 +20,14 @@ export interface BestWord {
 export const LEVEL_NAME: Record<number, string> = { 3: 'tricky', 4: 'hard', 5: 'rare' };
 
 /** Below this a solve was good, but nothing to stop the show for. */
-const WORTH_SAYING = 10;
+const WORTH_SAYING = 11;
 
 /**
  * How surprising it was to get a word: mostly how hard the word is, then how
  * long, then how little there was to go on. A long everyday word is no feat.
  */
 const surprise = (w: PuzzleWord, given: number, sight: boolean) =>
-  3 * (w.level - 1) + 0.4 * w.length + (sight ? 2 : -0.3 * given);
+  3 * (w.level - 1) + 0.7 * w.length + (sight ? 2 : -0.3 * given);
 
 /** Best first. Empty when nothing stood out, or when the game was confirming
  *  words as they went in. */
@@ -40,7 +40,8 @@ export function bestWords(words: PuzzleWord[], e: Evidence, aided: boolean): Bes
       return { w, how, given, score: surprise(w, given, how === 'sight') };
     })
     .filter(({ w, how, score }) =>
-      w.level > 2 && (how === 'sight' || how === 'cold') && score >= WORTH_SAYING)
+      // Three letters is crossword filler, however rare.
+      w.level > 2 && w.length > 3 && (how === 'sight' || how === 'cold') && score >= WORTH_SAYING)
     .sort((a, b) => b.score - a.score)
     .map(({ w, given }) => ({
       id: w.id, word: w.phrase ?? w.answer, vocab: w.vocab, clue: w.clue,

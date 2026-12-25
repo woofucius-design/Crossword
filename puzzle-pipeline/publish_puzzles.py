@@ -105,13 +105,21 @@ def share(p: dict) -> float:
     return sum(w in SAT for w in ws) / len(ws)
 
 
-# The hardest area to look for, Monday to Sunday. The clues then bring the rest
-# of the grid up to it, so this sets how hard the whole day is.
-AIM = [0.76, 0.82, 0.87, 0.93, 1.02, 1.12, 0.95]
+# How hard each area should be once the clues are chosen, Monday to Sunday. The
+# scale comes from playing: 1.15 felt easy to medium, and Expert 1, at 1.9,
+# properly hard. A puzzle whose own hardest area is above its day's target is
+# brought up to that instead.
+TARGET = [0.80, 0.92, 1.08, 1.22, 1.50, 1.85, 1.25]
 
 # Where Medium and Hard begin, for the middling area of a finished puzzle.
 # Nothing is capped: a puzzle may be as hard as it likes, if it says so.
-MEDIUM, HARD = 0.84, 0.98
+MEDIUM, HARD = 0.98, 1.35
+
+
+def tricky_share(p: dict) -> float:
+    """How many of a puzzle's answers have a tricky clue written."""
+    ws = answers(p["g"], side(p))
+    return sum(w in CLUES[2] for w in ws) / len(ws)
 
 
 def peak(p: dict) -> float:
@@ -131,7 +139,11 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
     have = {p["g"] for p in cal}
     pool = [p for p in pool if p["g"] not in have]
     while day_of(len(cal)) <= until:
-        aim = AIM[day_of(len(cal)).weekday()]
+        weekday = day_of(len(cal)).weekday()
+        aim = TARGET[weekday]
+        # Late in the week it is mostly the clues that make a puzzle hard, so
+        # look for one with plenty written.
+        clues = 60 if weekday in (4, 5) else 0
         size = 15 if day_of(len(cal)).weekday() == 6 else 11
         themed = Counter(w for p in cal[-THEME_GAP:] for w in p["f"])
         met = Counter(k for p in cal[-THEME_GAP:] for w in answers(p["g"], side(p))
@@ -139,7 +151,7 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
         week = Counter(w for p in cal[-10:] for w in answers(p["g"], side(p)))
         best = min(
             (p for p in pool if side(p) == size),
-            key=lambda p: 60 * abs(peak(p) - aim)
+            key=lambda p: 60 * abs(peak(p) - min(aim, 0.95)) - clues * tricky_share(p)
             + 3 * sum(themed[w] for w in p["f"])
             + 3 * sum(met[k] for w in answers(p["g"], size) if "phrase" in cur[w]
                       for k in alike(w, cur))
@@ -221,11 +233,12 @@ def enliven(cal: list[dict], cur: dict, lively: dict[str, str], expert: dict[str
         if day <= date.today() or day < LIVELY_FROM or "k" in p:
             continue
         # Early in the week, playful is as far as it goes.
-        p["k"] = even_out(p, cur, lively, expert, tricky=day.weekday() > 1)
+        p["k"] = even_out(p, cur, lively, expert, TARGET[day.weekday()],
+                          tricky=day.weekday() > 1)
 
 
 def even_out(p: dict, cur: dict, lively: dict[str, str], expert: dict[str, str],
-             tricky: bool = True) -> dict[str, int]:
+             target: float = 0, tricky: bool = True) -> dict[str, int]:
     ws = answers(p["g"], side(p))
     shared = {w: 1 for w in p["f"]} if "t" in p else {}
     said = {cur[w]["clue"].lower() for w in ws}
@@ -238,7 +251,8 @@ def even_out(p: dict, cur: dict, lively: dict[str, str], expert: dict[str, str],
             names = {x.upper() for x in re.findall(r"[a-z]+", clue)} & set(ws)
             if clue and clue not in said and not any(len(x) > 3 for x in names):
                 options.setdefault(w, set()).add(kind)
-    return {w: k for w, k in level(p["g"], LEVELS, options, peak(p), shared).items() if w not in shared}
+    goal = max(peak(p), target)
+    return {w: k for w, k in level(p["g"], LEVELS, options, goal, shared).items() if w not in shared}
 
 
 def main() -> None:
@@ -316,7 +330,8 @@ def main() -> None:
         ws = answers(p["g"], side(p))
         if p in experts and not all(w in expert for w in ws):
             bad.append(f"no Expert clue: {[w for w in ws if w not in expert]}")
-        if all(w in expert for w in ws):
+        # A day that already chose its clues has no Expert mode of its own.
+        if all(w in expert for w in ws) and "k" not in p:
             ready |= set(ws)
             if len({expert[w].lower() for w in ws}) != len(ws):
                 bad.append(f"two answers share an expert clue in {p['f']}")
@@ -338,7 +353,8 @@ def main() -> None:
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
         "synonyms": synonyms(sat),
-        "levels": {w: LEVELS[w] for w in used if LEVELS[w] > 2},
+        # For picking a best word, and a name or an abbreviation is no feat.
+        "levels": {w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] != "W"},
         "puzzles": [packed(p) for p in cal],
         "starters": [packed(p) for p in starters],
         "bonus": [[packed(p) for p in pack] for pack in packs],
@@ -349,14 +365,14 @@ def main() -> None:
     for i, p in enumerate(cal):
         if "k" in p:
             low, high = (f(spread_of(p["g"], LEVELS, p["k"])) for f in (min, max))
-            if low < 0.72 * high:
-                print(f"  uneven: {day_of(i):%a %b %d}, areas from {low:.2f} to {high:.2f}")
+            if low < 0.72 * high or low < 0.85 * TARGET[day_of(i).weekday()]:
+                print(f"  wants clues: {day_of(i):%a %b %d}, areas from {low:.2f} to {high:.2f}")
     print("difficulty from " + f"{day_of(0):%b %d}: " + "".join(" EMH"[rating(p)] + (" " if day_of(i).weekday() == 6 else "") for i, p in enumerate(cal)))
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)
     n_weak = sum(cur[w]["rating"] == "W" for w in entries)
     print(f"{len(starters)} starters, {len(packs)} bonus packs, "
-          f"{sum(all(w in expert for w in answers(p['g'], side(p))) for p in everything)} with Expert clues, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
+          f"{sum('k' not in p and all(w in expert for w in answers(p['g'], side(p))) for p in everything)} with Expert clues, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
           f"{OUT.stat().st_size / 1e6:.2f} MB")
     print(f"{len(reserve)} in reserve, {sum(side(p) == 15 for p in reserve)} of them Sundays")
     print(f"{len(entries):,} entries, {len(used):,} distinct answers")

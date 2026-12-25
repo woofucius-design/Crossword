@@ -1,0 +1,22 @@
+import type { PuzzleCompletion } from '@/types/models';
+import { getPuzzle } from './puzzles';
+import { gridOf } from './savedGames';
+
+/**
+ * Whether a solve is of the puzzle that has that id today. An id is only a
+ * place: "expert-8" can be given another grid, and someone who solved the old
+ * one hasn't seen it. Solves from before grids were noted get the benefit of
+ * the doubt.
+ */
+export function isCurrent(c: PuzzleCompletion): boolean {
+  if (!c.grid) return true;
+  const puzzle = getPuzzle(c.puzzleId);
+  return puzzle.id !== c.puzzleId || gridOf(puzzle) === c.grid;
+}
+
+/** Moves a solve of a replaced grid aside. It still counts for streaks and
+ *  totals, but no longer answers to the id. */
+export const setAside = (c: PuzzleCompletion): PuzzleCompletion => ({
+  ...c,
+  puzzleId: `${c.puzzleId}@${c.grid}`,
+});
