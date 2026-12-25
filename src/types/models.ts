@@ -57,6 +57,8 @@ export interface PuzzleWord {
   /** SAT words only: a second clue, offered as a hint that teaches the word
    *  rather than giving away letters. */
   altClue?: string;
+  /** Trickier clue for Expert mode, where one has been written. */
+  expertClue?: string;
 }
 
 export interface PuzzleCompletion {
@@ -71,6 +73,9 @@ export interface PuzzleCompletion {
   /** Local calendar days it was played on, fixed at solve time so travel
    *  can't move them. Usually one; two when a solve crosses midnight. */
   days: string[];
+  /** Time with Expert clues, if it was ever solved that way. May come from a
+   *  later solve than the rest. */
+  expertSeconds?: number;
 }
 
 export type Avatar = 'owl' | 'fox' | 'lion' | 'shark' | 'wolf' | 'eagle';
@@ -145,6 +150,10 @@ export interface SavedGame {
   offBy: number | null;
   /** SAT words this solve added to the collection. */
   fresh: string[];
+  /** Playing with Expert clues. */
+  expert?: boolean;
+  /** Words whose second clue has been shown. */
+  reclued?: string[];
   /** Which grid the letters belong to. Missing in older saves. */
   grid?: string;
   /** Missing in games saved before words had starting levels. */
@@ -156,6 +165,8 @@ export interface Settings {
   /** Tell the player a word is right as soon as it is. Off by default: in a
    *  crossword the crossings should be what confirms an answer. */
   confirmWords: boolean;
+  /** Clues chosen last time there was a choice. */
+  expertClues: boolean;
   /** Hour of the daily reminder in local time, or null when off. */
   reminderHour: number | null;
   /** The offer after a daily has been answered, either way. */

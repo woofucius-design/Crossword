@@ -65,6 +65,7 @@ interface CompletionSheetProps {
   durationSeconds: number;
   hints: number;
   assisted: boolean;
+  expert: boolean;
   words: RecapWord[];
   streak: number;
   /** How it went against the friend whose link opened this puzzle. */
@@ -106,6 +107,7 @@ export function CompletionSheet({
   durationSeconds,
   hints,
   assisted,
+  expert,
   words,
   streak,
   result,
@@ -162,8 +164,8 @@ export function CompletionSheet({
   const onShare = async () => {
     select();
     const message = buildShareText({
-      name, durationSeconds, hints, assisted, words, streak,
-      link: challengeLink(puzzleId, durationSeconds),
+      name, durationSeconds, hints, assisted, expert, words, streak,
+      link: challengeLink(puzzleId, durationSeconds, expert),
     });
     if (!(await shareMessage(message))) return;
     setCopied(true);
@@ -202,6 +204,7 @@ export function CompletionSheet({
             <Text style={styles.title}>Solved</Text>
             <Text style={styles.subtitle}>
               {name}
+              {expert ? ' · Expert clues' : ''}
               {hints === 0 && !assisted ? ' · no hints' : ''}
             </Text>
           </View>

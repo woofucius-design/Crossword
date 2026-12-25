@@ -111,7 +111,7 @@ function defaultState(): PersistedState {
     packs: 0,
     quizPace: [],
     proofMisses: {},
-    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false, installAsked: false },
+    settings: { haptics: true, confirmWords: false, expertClues: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false, installAsked: false },
     onboarded: false,
     owner: null,
   };
@@ -219,9 +219,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const recordCompletion = useCallback<AppStore['recordCompletion']>((c, solves = {}) => {
     setState((s) =>
-      // A replay proves little: the answers were on screen last time.
+      // A replay proves little: the answers were on screen last time. But a
+      // first Expert solve is worth noting on the original result.
       s.completions.some((x) => x.puzzleId === c.puzzleId)
-        ? s
+        ? {
+            ...s,
+            completions: s.completions.map((x) =>
+              x.puzzleId === c.puzzleId && c.expertSeconds && !x.expertSeconds
+                ? { ...x, expertSeconds: c.expertSeconds }
+                : x,
+            ),
+          }
         : {
             ...s,
             completions: [c, ...s.completions],

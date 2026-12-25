@@ -6,7 +6,7 @@ import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { ripple } from '@/theme/platform';
 
-export type Hint = 'reclue' | 'check' | 'letter' | 'word';
+export type Hint = 'reclue' | 'check' | 'letter' | 'word' | 'standard';
 
 const OPTIONS: {
   key: Hint;
@@ -38,10 +38,23 @@ const OPTIONS: {
     title: 'Reveal this word',
     body: 'Fills in the whole answer.',
   },
+  {
+    key: 'standard',
+    icon: 'swap-horizontal-outline',
+    title: 'Switch to standard clues',
+    body: "For the whole puzzle. It won't count as an Expert solve.",
+  },
 ];
+
+/** Expert mode has a gentler clue for every word, not only SAT ones. */
+const EASIER = {
+  title: 'Easier clue',
+  body: 'Adds the standard clue for this word. Counts as a hint.',
+};
 
 interface HintSheetProps {
   visible: boolean;
+  expert: boolean;
   canReclue: boolean;
   canCheck: boolean;
   confirmWords: boolean;
@@ -54,6 +67,7 @@ interface HintSheetProps {
  *  that just answers. */
 export function HintSheet({
   visible,
+  expert,
   canReclue,
   canCheck,
   confirmWords,
@@ -63,7 +77,13 @@ export function HintSheet({
 }: HintSheetProps) {
   const insets = useSafeAreaInsets();
   const offered = (key: Hint) =>
-    key === 'reclue' ? canReclue : key === 'check' ? canCheck : true;
+    key === 'reclue'
+      ? canReclue
+      : key === 'check'
+      ? canCheck
+      : key === 'standard'
+      ? expert
+      : true;
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
@@ -78,7 +98,9 @@ export function HintSheet({
       >
         <View style={styles.handle} />
         <Text style={styles.title}>Need a hand?</Text>
-        {OPTIONS.filter((o) => offered(o.key)).map((o) => (
+        {OPTIONS.filter((o) => offered(o.key))
+          .map((o) => (expert && o.key === 'reclue' ? { ...o, ...EASIER } : o))
+          .map((o) => (
           <Pressable
             key={o.key}
             style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}

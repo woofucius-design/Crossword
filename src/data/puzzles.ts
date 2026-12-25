@@ -108,6 +108,9 @@ export function sizeLabel(p: Puzzle): string {
   return `${SIZE_NAMES[n] ?? ''} ${n}×${n}`.trim();
 }
 
+/** Whether every clue has an Expert version. */
+export const hasExpert = (p: Puzzle): boolean => p.words.every((w) => !!w.expertClue);
+
 export function satCount(p: Puzzle): number {
   return p.words.filter((w) => w.isSATVocab).length;
 }

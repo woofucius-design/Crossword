@@ -52,6 +52,14 @@ avoids the starters too. Publishing checks this. The script keeps puzzles that
 don't clash and remakes the rest. Fixed once shipped; add new packs at the end,
 with a threshold.
 
+**`data/expert/*.tsv`, the Expert clues.** `ANSWER<TAB>CLUE`. A puzzle offers
+Expert mode once every answer in it has one; publishing works that out. What
+makes a good one: a familiar word seen from an odd side (NAME, "Handle"), not
+an obscure fact; exact part of speech, number and tense; "?" when it is a pun;
+the tested meaning for SAT words. Before publishing a batch, have someone who
+hasn't seen the answers solve it from the clues and a crossing letter or two.
+That caught five of the first eighty, one of them a factual slip.
+
 `data/not_sat.txt` lists everyday words from the source SAT list that don't
 count as SAT words.
 

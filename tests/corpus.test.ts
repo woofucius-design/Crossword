@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackBonus, unpackDaily, unpackStarter, type PackedCorpus } from '@/data/corpus';
+import { hasExpert } from '@/data/puzzles';
 import corpusJson from '../src/data/corpus.json';
 
 // The contract between the Python pipeline and the app. If this fails, a
@@ -82,5 +83,18 @@ test('nothing played back to back repeats an answer, a plural of it, or a clue',
         }
       }),
     );
+  });
+});
+
+test('Expert clues come for whole puzzles, never repeat or give the answer away', () => {
+  const ready = puzzles.filter(hasExpert);
+  assert.ok(ready.some((p) => p.id === 'starter-12'));
+  ready.forEach((p) => {
+    const clues = p.words.map((w) => w.expertClue!.toLowerCase());
+    assert.equal(new Set(clues).size, clues.length, p.id);
+    p.words.forEach((w) => {
+      assert.notEqual(w.expertClue, w.clue, w.answer);
+      assert.ok(!new RegExp(`\\b${w.answer}`, 'i').test(w.expertClue!), w.answer);
+    });
   });
 });

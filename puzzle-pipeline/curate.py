@@ -84,6 +84,23 @@ def problems(line: str, is_sat: bool) -> list[str]:
     return errs
 
 
+def load_expert() -> dict[str, str]:
+    """Second, trickier clues for Expert mode, for the words that have one."""
+    out = {}
+    for f in sorted((HERE / "data/expert").glob("*.tsv")):
+        for line in f.read_text().splitlines():
+            ans, clue = line.split("\t")
+            out[ans] = clue
+    return out
+
+
+def expert_problems(ans: str, clue: str, plain: str) -> list[str]:
+    errs = [e for e in problems(f"{ans}\tG\t{clue}", False)]
+    if clue.lower() == plain.lower():
+        errs.append("expert clue is the same as the standard one")
+    return errs
+
+
 def sat_set() -> set[str]:
     """SAT words worth a student's time: the source list minus everyday words."""
     everyday = {

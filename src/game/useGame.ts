@@ -65,6 +65,7 @@ export type GameAction =
   | { type: 'step'; by: 1 | -1 }
   | { type: 'select'; word: PuzzleWord }
   | { type: 'look' }
+  | { type: 'ease' }
   | { type: 'check' }
   | { type: 'reveal'; scope: 'letter' | 'word' };
 
@@ -178,6 +179,8 @@ export function gameReducer(p: Puzzle) {
           lastLook: word.id,
         };
       }
+      case 'ease': // an easier clue, in Expert mode
+        return s.solved ? s : { ...s, hints: s.hints + 1 };
       case 'check': {
         const typed = Object.keys(s.letters);
         const wrong = wrongCells(p, s.letters);

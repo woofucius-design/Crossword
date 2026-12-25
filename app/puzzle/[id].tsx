@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Grid, computeCellSize, type CellRenderState } from '@/components/crossword/Grid';
 import { Keyboard } from '@/components/crossword/Keyboard';
+import { ClueChoice } from '@/components/crossword/ClueChoice';
 import { ClueBar } from '@/components/crossword/ClueBar';
 import { HintSheet, type Hint } from '@/components/crossword/HintSheet';
 import { CollectionToast } from '@/components/crossword/CollectionToast';
@@ -23,7 +24,7 @@ import { colors, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
 import { parseChallenge, versus } from '@/data/share';
-import { dailyId, getPuzzle, nextUp, openableId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
+import { dailyId, getPuzzle, hasExpert, nextUp, openableId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
 import { clearGame, gridOf, loadGame, saveGame } from '@/data/savedGames';
 import {
   clueOrder,
@@ -78,7 +79,7 @@ function useWordSet(puzzle: Puzzle, test: (w: PuzzleWord) => boolean): Set<strin
 /** Loads any unfinished game before mounting the board, so play resumes
  *  exactly where it stopped. */
 export default function PuzzleScreen() {
-  const params = useLocalSearchParams<{ id: string; beat?: string }>();
+  const params = useLocalSearchParams<{ id: string; beat?: string; clues?: string }>();
   const { hydrated, bank, addToBank } = useApp();
   // Decided once per link: adding the puzzle to the bank below mustn't
   // change the answer.
@@ -114,6 +115,7 @@ export default function PuzzleScreen() {
       puzzle={puzzle}
       saved={loaded.game}
       rival={expired ? undefined : parseChallenge(params.beat)}
+      rivalExpert={params.clues === 'expert'}
       expired={expired}
     />
   );
@@ -123,12 +125,15 @@ function Board({
   puzzle,
   saved,
   rival,
+  rivalExpert,
   expired,
 }: {
   puzzle: Puzzle;
   saved: SavedGame | null;
   /** A friend's time, when their link opened this. */
   rival?: number;
+  /** They solved it with Expert clues. */
+  rivalExpert: boolean;
   /** The link was for a daily that is no longer open, so this is today's. */
   expired: boolean;
 }) {
@@ -154,7 +159,13 @@ function Board({
   const [showSummary, setShowSummary] = useState(false);
   /** Looking back over a solved grid, square by square. */
   const [browsing, setBrowsing] = useState(false);
-  const [reclued, setReclued] = useState<string[]>([]);
+  const [reclued, setReclued] = useState<string[]>(saved?.reclued ?? []);
+  // A saved game keeps its clues. Otherwise match the friend being raced, or
+  // go by the last choice.
+  const canExpert = hasExpert(puzzle);
+  const [expert, setExpert] = useState(
+    canExpert && (saved ? !!saved.expert : rival ? rivalExpert : settings.expertClues),
+  );
 
   const active = activeWordOf(puzzle, cursor);
   // Pausing on a clue is a look at it. Passing through on the way isn't.
@@ -270,10 +281,13 @@ function Board({
     if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.id);
     saveGame(puzzle.id, {
       grid: gridOf(puzzle),
+      expert,
+      reclued,
       letters, seconds: clock.current, hints, revealed, known, assisted, offBy, fresh,
       evidence,
     });
-  }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, evidence, puzzle, clock]);
+  }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, evidence, expert,
+      reclued, puzzle, clock]);
   useEffect(save, [save]);
 
   // Leaving mid-thought still has to bank the seconds since the last letter.
@@ -310,6 +324,7 @@ function Board({
       assisted,
       completedAt: new Date().toISOString(),
       days: [...new Set([openedOn.current, localISODate()])],
+      expertSeconds: expert ? clock.current : undefined,
     }, Object.fromEntries(solves));
     const id = setTimeout(() => setShowSummary(true), summaryDelay(puzzle));
     return () => clearTimeout(id);
@@ -367,7 +382,10 @@ function Board({
 
   const onHint = (hint: Hint) => {
     setShowHints(false);
-    if (hint === 'reclue') setReclued((r) => [...r, active.id]);
+    if (hint === 'reclue') {
+      setReclued((r) => [...r, active.id]);
+      if (expert) dispatch({ type: 'ease' });
+    } else if (hint === 'standard') setExpert(false);
     else if (hint === 'check') dispatch({ type: 'check' });
     else dispatch({ type: 'reveal', scope: hint });
   };
@@ -461,6 +479,7 @@ function Board({
           key={col.title}
           title={col.title}
           words={col.words}
+          expert={expert}
           activeId={showCursor ? active.id : ''}
           confirmed={confirmed}
           filled={filled}
@@ -481,7 +500,8 @@ function Board({
   ) : (
     <ClueBar
       word={active}
-      extraClue={reclued.includes(active.id) ? active.altClue : undefined}
+      expert={expert}
+      extraClue={reclued.includes(active.id) ? (expert ? active.clue : active.altClue) : undefined}
       onTurn={() => dispatch({ type: 'turn' })}
       onStep={(by) => dispatch({ type: 'step', by })}
     />
@@ -503,7 +523,7 @@ function Board({
   const greeting = expired
     ? "That puzzle isn't open any more, so here's today's."
     : rival
-    ? `Your friend solved this in ${fmtClock(rival)}. Can you beat it?`
+    ? `Your friend solved this${rivalExpert && canExpert ? ' with Expert clues' : ''} in ${fmtClock(rival)}. Can you beat it?`
     : undefined;
   const howTo =
     completions.length > 0
@@ -536,6 +556,16 @@ function Board({
       <Text style={styles.statusText}>Everything so far is right.</Text>
     </View>
   ) : null;
+
+  const clueChoice = canExpert && untouched && !solved && (
+    <ClueChoice
+      expert={expert}
+      onChange={(on) => {
+        setExpert(on);
+        updateSettings({ expertClues: on });
+      }}
+    />
+  );
 
   return (
     <ScreenBackground floatingWords={false} maxWidth={wide ? 1120 : undefined}>
@@ -593,6 +623,7 @@ function Board({
             <View style={{ gap: 12 }}>
               {clueBar}
               {status}
+              {clueChoice}
               {grid}
             </View>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
@@ -611,6 +642,9 @@ function Board({
               showsVerticalScrollIndicator={false}
             >
               {status}
+              {clueChoice && (
+                <View style={{ paddingHorizontal: big ? 10 : 0, marginBottom: 10 }}>{clueChoice}</View>
+              )}
               <View onLayout={(e) => (view.current.grid = e.nativeEvent.layout.y)}>{grid}</View>
               <View style={{ paddingHorizontal: big ? 10 : 0 }}>{clueLists}</View>
             </ScrollView>
@@ -629,7 +663,8 @@ function Board({
 
         <HintSheet
           visible={showHints}
-          canReclue={!!active.altClue && !reclued.includes(active.id)}
+          expert={expert && !solved}
+          canReclue={(expert || !!active.altClue) && !reclued.includes(active.id)}
           canCheck={Object.keys(letters).length > 0}
           confirmWords={confirmWords}
           onConfirmWords={(on) => updateSettings({ confirmWords: on })}
@@ -641,10 +676,14 @@ function Board({
           visible={showSummary}
           puzzleId={puzzle.id}
           name={puzzle.name}
-          result={rival ? versus(clock.current, rival) : undefined}
+          // Times only compare when the clues were the same.
+          result={
+            rival && expert === (rivalExpert && canExpert) ? versus(clock.current, rival) : undefined
+          }
           durationSeconds={clock.current}
           hints={hints}
           assisted={assisted}
+          expert={expert}
           words={recapWords}
           streak={profile.streak}
           next={
@@ -707,6 +746,7 @@ function ClockChip({ clock }: { clock: React.MutableRefObject<number> }) {
 const ClueColumn = React.memo(function ClueColumn({
   title,
   words,
+  expert,
   activeId,
   confirmed,
   filled,
@@ -714,6 +754,7 @@ const ClueColumn = React.memo(function ClueColumn({
 }: {
   title: string;
   words: PuzzleWord[];
+  expert: boolean;
   activeId: string;
   confirmed: Set<string>;
   filled: Set<string>;
@@ -726,6 +767,7 @@ const ClueColumn = React.memo(function ClueColumn({
         <ClueRow
           key={w.id}
           word={w}
+          expert={expert}
           active={w.id === activeId}
           filled={filled.has(w.id)}
           confirmed={confirmed.has(w.id)}
@@ -738,12 +780,14 @@ const ClueColumn = React.memo(function ClueColumn({
 
 const ClueRow = React.memo(function ClueRow({
   word,
+  expert,
   active,
   filled,
   confirmed,
   onSelect,
 }: {
   word: PuzzleWord;
+  expert: boolean;
   active: boolean;
   filled: boolean;
   confirmed: boolean;
@@ -766,7 +810,7 @@ const ClueRow = React.memo(function ClueRow({
           active && { color: colors.text },
         ]}
       >
-        {word.clue}
+        {(expert && word.expertClue) || word.clue}
         {confirmed && (
           <>
             {' '}

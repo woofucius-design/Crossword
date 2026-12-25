@@ -24,7 +24,7 @@ from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
-from curate import load_curated, problems, sat_set
+from curate import expert_problems, load_curated, load_expert, problems, sat_set
 from make_puzzles import alike, answers
 
 HERE = Path(__file__).parent
@@ -142,6 +142,17 @@ def main() -> None:
         if r:
             row = [w, r["rating"], r["clue"]] + ([r["definition"], r["alt"]] if "alt" in r else [])
             bad += [f"{w}: {e}" for e in problems("\t".join(row), w in sat)]
+    expert = load_expert()
+    for w in expert:
+        bad += [f"{w} (expert): {e}" for e in expert_problems(w, expert[w], cur[w]["clue"])]
+    # Expert mode needs every clue of a puzzle, each different from the others.
+    ready = set()
+    for p in cal + starters + bonus:
+        ws = answers(p["g"], side(p))
+        if all(w in expert for w in ws):
+            ready |= set(ws)
+            if len({expert[w].lower() for w in ws}) != len(ws):
+                bad.append(f"two answers share an expert clue in {p['f']}")
     if bad:
         raise SystemExit("not published:\n  " + "\n  ".join(bad[:40]))
 
@@ -150,6 +161,7 @@ def main() -> None:
         "anchor": ANCHOR.isoformat(),
         "clues": {w: cur[w]["clue"] for w in used},
         "sat": {w: [cur[w]["definition"], cur[w]["alt"]] for w in used if w in sat},
+        "expert": {w: expert[w] for w in used if w in ready},
         "puzzles": cal,
         "starters": starters,
         "bonus": packs,
@@ -158,7 +170,8 @@ def main() -> None:
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)
     n_weak = sum(cur[w]["rating"] == "W" for w in entries)
-    print(f"{len(starters)} starters, {len(packs)} bonus packs, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
+    print(f"{len(starters)} starters, {len(packs)} bonus packs, "
+          f"{sum(all(w in expert for w in answers(p['g'], side(p))) for p in cal + starters + bonus)} with Expert clues, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
           f"{OUT.stat().st_size / 1e6:.2f} MB")
     print(f"{len(entries):,} entries, {len(used):,} distinct answers")
     print(f"{n_sat / len(entries):.1%} SAT, {n_weak / len(entries):.1%} weak, "

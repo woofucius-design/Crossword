@@ -7,7 +7,7 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
-import { dailyId, getPuzzle, packs as allPacks, satCount, sizeLabel, starterIds } from '@/data/puzzles';
+import { dailyId, getPuzzle, hasExpert, packs as allPacks, satCount, sizeLabel, starterIds } from '@/data/puzzles';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
@@ -53,6 +53,7 @@ export default function PuzzlesScreen() {
           <Text style={styles.cardTitle}>{isToday ? "Today's puzzle" : dayLabel(id)}</Text>
           <Text style={styles.cardMeta}>
             {sizeLabel(puzzle)} · {satCount(puzzle)} SAT words
+            {hasExpert(puzzle) ? ' · Expert' : ''}
           </Text>
         </View>
         <Text
@@ -94,9 +95,17 @@ export default function PuzzlesScreen() {
               {done && <Ionicons name="checkmark-circle" size={18} color={colors.mint} />}
             </View>
             <Text style={styles.tileSize}>{sizeLabel(puzzle)}</Text>
-            <Text style={[styles.tileState, open && { color: colors.yellow }]}>
-              {open ? 'Resume' : done ? fmtClock(done.durationSeconds) : `${satCount(puzzle)} SAT words`}
-            </Text>
+            {hasExpert(puzzle) && (
+              <Text style={[styles.expert, !!done?.expertSeconds && styles.expertDone]}>
+                {done?.expertSeconds ? `Expert ✓ ${fmtClock(done.expertSeconds)}` : 'Expert clues'}
+              </Text>
+            )}
+            {/* Not the same time twice, when the only solve was an Expert one. */}
+            {(open || done?.expertSeconds !== done?.durationSeconds || !done) && (
+              <Text style={[styles.tileState, open && { color: colors.yellow }]}>
+                {open ? 'Resume' : done ? fmtClock(done.durationSeconds) : `${satCount(puzzle)} SAT words`}
+              </Text>
+            )}
           </Pressable>
         );
       })}
@@ -206,6 +215,13 @@ const styles = StyleSheet.create({
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   tileNumber: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
   tileSize: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text, marginTop: 4 },
+  expert: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 12.5,
+    color: colors.masteryMasteredLight,
+    marginTop: 1,
+  },
+  expertDone: { color: colors.mint },
   tileState: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 1 },
   card: {
     flexDirection: 'row',

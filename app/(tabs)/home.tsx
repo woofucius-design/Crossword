@@ -16,7 +16,7 @@ import { WordChip } from '@/components/WordChip';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { dailyId, getPuzzle, satCount, sizeLabel } from '@/data/puzzles';
+import { dailyId, getPuzzle, satCount, sizeLabel, hasExpert } from '@/data/puzzles';
 import { isDue } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
@@ -199,6 +199,7 @@ export default function HomeScreen() {
                 </Text>
                 <Text style={styles.puzzleMeta}>
                   {satCount(todayPuzzle)} SAT words · {sizeLabel(todayPuzzle)}
+                  {hasExpert(todayPuzzle) ? ' · Expert clues available' : ''}
                 </Text>
               </View>
               <MiniGrid solution={todayPuzzle.solution} />

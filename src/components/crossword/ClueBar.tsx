@@ -7,6 +7,7 @@ import type { PuzzleWord } from '@/types/models';
 
 interface ClueBarProps {
   word: PuzzleWord;
+  expert?: boolean;
   /** Second clue, once the player has asked for it. */
   extraClue?: string;
   onTurn: () => void;
@@ -14,8 +15,9 @@ interface ClueBarProps {
 }
 
 /** The current clue. Arrows walk the clue list; tapping the clue turns. */
-export function ClueBar({ word, extraClue, onTurn, onStep }: ClueBarProps) {
+export function ClueBar({ word, expert, extraClue, onTurn, onStep }: ClueBarProps) {
   const vocab = word.isSATVocab;
+  const clue = (expert && word.expertClue) || word.clue;
   return (
     <View style={styles.bar}>
       <StepButton icon="chevron-back" label="Previous clue" onPress={() => onStep(-1)} />
@@ -23,7 +25,7 @@ export function ClueBar({ word, extraClue, onTurn, onStep }: ClueBarProps) {
         style={styles.clueWrap}
         onPress={onTurn}
         accessibilityRole="button"
-        accessibilityLabel={`${word.number} ${word.direction}. ${word.clue}. ${word.length} letters.`}
+        accessibilityLabel={`${word.number} ${word.direction}. ${clue}. ${word.length} letters.`}
         accessibilityHint="Switches between across and down"
       >
         <View style={styles.metaRow}>
@@ -33,7 +35,7 @@ export function ClueBar({ word, extraClue, onTurn, onStep }: ClueBarProps) {
           {vocab && <Text style={styles.vocabTag}>★ SAT WORD</Text>}
         </View>
         <Text style={styles.clue} numberOfLines={3}>
-          {word.clue} <Text style={styles.count}>({word.length})</Text>
+          {clue} <Text style={styles.count}>({word.length})</Text>
         </Text>
         {extraClue && <Text style={styles.extra}>Also: {extraClue}</Text>}
       </Pressable>

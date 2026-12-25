@@ -21,9 +21,10 @@ export const siteLink = (): string | undefined => shareBase();
 export function challengeLink(
   puzzleId: string,
   seconds: number,
+  expert = false,
   base: string | undefined = shareBase(),
 ): string | undefined {
-  return base && `${base}/puzzle/${puzzleId}?beat=${seconds}`;
+  return base && `${base}/puzzle/${puzzleId}?beat=${seconds}${expert ? '&clues=expert' : ''}`;
 }
 
 /** The time to beat from a link. Anyone can edit a URL, so only sane ones. */
@@ -50,6 +51,7 @@ export function buildShareText(opts: {
   durationSeconds: number;
   hints: number;
   assisted: boolean;
+  expert?: boolean;
   words: Pick<RecapWord, 'isNew'>[];
   streak: number;
   link?: string;
@@ -58,7 +60,7 @@ export function buildShareText(opts: {
   const fresh = words.filter((w) => w.isNew).length;
 
   const lines = [
-    `LEXICON ${name}`,
+    `LEXICON ${name}${opts.expert ? ' · Expert 🎓' : ''}`,
     `⏱ ${fmtClock(durationSeconds)}` +
       (hints > 0 ? ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}` : assisted ? '' : ' · no hints'),
   ];

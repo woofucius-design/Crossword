@@ -12,6 +12,8 @@ export interface PackedCorpus {
   clues: Record<string, string>;
   /** SAT words only: [definition, alternate clue]. */
   sat: Record<string, [string, string]>;
+  /** Expert clues, for the words of puzzles that offer them. */
+  expert?: Record<string, string>;
   puzzles: PackedPuzzle[];
   /** The starter pack, in playing order. */
   starters: PackedPuzzle[];
@@ -127,6 +129,7 @@ function unpackGrid(
           isSATVocab: !!sat,
           definition: sat?.[0],
           altClue: sat?.[1],
+          expertClue: corpus.expert?.[answer],
           isMarquee: theme.has(answer),
         });
       }

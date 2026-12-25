@@ -60,6 +60,9 @@ design/                     Original design handoff + HTML references
 
 ## What's implemented
 
+- **Expert clues.** The same puzzle and answers with trickier clues, chosen before
+  the first letter. An easier clue costs a hint; switching back ends the Expert
+  solve. Offered wherever every clue of a puzzle has one.
 - **Bonus packs.** Six sets of five that open as words are mastered (15, 40, 80,
   130, 200, 300), so the way to more puzzles is learning the words.
 - **The day ends on tomorrow.** Once the daily is solved, Home adds up the day

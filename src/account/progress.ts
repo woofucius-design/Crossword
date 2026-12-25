@@ -57,8 +57,15 @@ function joinWord(a: CollectedWord, b: CollectedWord): CollectedWord {
 /** The first solve is the result; every day it was solved on still counts
  *  towards the streak. */
 function joinSolve(a: PuzzleCompletion, b: PuzzleCompletion): PuzzleCompletion {
-  const first = pick(a, b, (c) => -time(c.completedAt), (c) => ({ ...c, days: null }));
-  return { ...first, days: [...new Set([...(a.days ?? []), ...(b.days ?? [])])].sort() };
+  const first = pick(a, b, (c) => -time(c.completedAt), (c) => ({
+    ...c, days: null, expertSeconds: null,
+  }));
+  const expert = [a.expertSeconds, b.expertSeconds].filter((n) => n !== undefined) as number[];
+  return {
+    ...first,
+    expertSeconds: expert.length > 0 ? Math.min(...expert) : undefined,
+    days: [...new Set([...(a.days ?? []), ...(b.days ?? [])])].sort(),
+  };
 }
 
 /**
