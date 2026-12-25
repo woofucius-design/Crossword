@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
 import { gameReducer, initialGame, isWordKnown, type GameAction, type GameState } from '@/game/useGame';
 import { isSolved, stepClue } from '@/game/logic';
+import { fits, gridOf } from '@/data/savedGames';
 
 // C A T S .
 // O . O . B      with a black square turning every corner that matters
@@ -190,4 +191,13 @@ test('a saved game resumes with letters, hints and the next gap', () => {
     letters: { '0,0': 'C', '0,1': 'A', '0,2': 'T' }, seconds: 40, hints: 2, revealed: [], known: [], assisted: false, offBy: null, fresh: [],
   });
   assert.deepEqual([s.cursor.row, s.hints], [2, 2]);
+});
+
+test('saved letters only go back into the grid they came from', () => {
+  const other = unpackDaily({ ...corpus, puzzles: [{ g: 'DOGO#OCAT', f: ['DOG'] }] }, 0);
+  const saved = { grid: gridOf(p) } as never;
+  assert.equal(fits(saved, p), true);
+  assert.equal(fits(saved, other), false);
+  assert.equal(fits({} as never, p), true, 'older saves of dailies still open');
+  assert.equal(fits({} as never, { ...p, kind: 'starter' }), false);
 });

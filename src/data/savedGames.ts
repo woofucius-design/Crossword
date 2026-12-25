@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { SavedGame } from '@/types/models';
+import type { Puzzle, SavedGame } from '@/types/models';
 
 /**
  * Unfinished puzzles, one storage key per puzzle. Kept apart from AppStore so
@@ -7,10 +7,23 @@ import type { SavedGame } from '@/types/models';
  */
 const PREFIX = 'lexicon.game.v2.';
 
-export async function loadGame(id: string): Promise<SavedGame | null> {
+/** Short fingerprint of a grid, so letters are never put into another one. */
+export function gridOf(p: Puzzle): string {
+  let h = 7;
+  for (const row of p.solution) for (const ch of row) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h.toString(36);
+}
+
+/** A saved game that belongs to this grid. The starters were replaced once,
+ *  before saves said which grid they were for. */
+export const fits = (game: SavedGame, p: Puzzle) =>
+  game.grid ? game.grid === gridOf(p) : p.kind !== 'starter';
+
+export async function loadGame(p: Puzzle): Promise<SavedGame | null> {
   try {
-    const raw = await AsyncStorage.getItem(PREFIX + id);
-    return raw ? (JSON.parse(raw) as SavedGame) : null;
+    const raw = await AsyncStorage.getItem(PREFIX + p.id);
+    const game = raw ? (JSON.parse(raw) as SavedGame) : null;
+    return game && fits(game, p) ? game : null;
   } catch {
     return null;
   }

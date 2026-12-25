@@ -66,3 +66,21 @@ test('the starter pack ramps up in size and shares no grid with the dailies', ()
   corpus.starters.forEach((p) => assert.ok(!grids.includes(p.g)));
   assert.equal(new Set(puzzles.map((p) => p.id)).size, puzzles.length, 'ids are unique');
 });
+
+test('nothing played back to back repeats an answer, a plural of it, or a clue', () => {
+  // The first day's binge, then each later pack on its own.
+  const packs = corpus.bonus.map((pack, p) => pack.map((_, i) => unpackBonus(corpus, p, i)));
+  const runs = [[...starters, ...packs[0]], ...packs.slice(1)];
+  runs.forEach((run) => {
+    const seen = new Map<string, string>();
+    run.forEach((p) =>
+      p.words.forEach((w) => {
+        const base = w.answer.length > 3 ? w.answer.replace(/(?<!S)S$/, '') : w.answer;
+        for (const key of [base, `clue:${w.clue.toLowerCase()}`]) {
+          assert.ok(!seen.has(key), `${key} in ${seen.get(key)} and ${p.name}`);
+          seen.set(key, p.name);
+        }
+      }),
+    );
+  });
+});

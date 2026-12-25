@@ -9,9 +9,9 @@ order. It is append-only. A date must keep its puzzle once the app has
 shipped, or saved games and shared results would point at a different grid,
 so --add only ever extends the end.
 
-data/starters.json is the starter pack (see pick_starters.py): puzzles with no
+data/starters.json is the starter pack (see make_sets.py): puzzles with no
 date that every player has from day one. data/bonus.json holds the packs that
-open as a player masters words (see pick_bonus.py).
+open as a player masters words (see make_sets.py).
 
 Sundays get a 15x15 and other days an 11x11, the way newspapers pace a week.
 Nothing is written unless every puzzle passes validate().
@@ -25,7 +25,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from curate import load_curated, problems, sat_set
-from make_puzzles import answers
+from make_puzzles import alike, answers
 
 HERE = Path(__file__).parent
 CALENDAR = HERE / "data" / "calendar.json"
@@ -68,6 +68,9 @@ def validate(p: dict, cur: dict) -> list[str]:
             errs.append(f"{w} has no written clue")
         elif cur[w]["rating"] == "X":
             errs.append(f"{w} is banned")
+    clues = [cur[w]["clue"].lower() for w in ws if w in cur]
+    if len(set(clues)) != len(clues):
+        errs.append("two answers share a clue")
     if not p["f"] or any(w not in ws for w in p["f"]):
         errs.append("theme words missing")
     if sum(w in SAT for w in ws) < 4:
@@ -124,6 +127,15 @@ def main() -> None:
     bad += [f"used twice: {g}" for g in set(grids) if grids.count(g) > 1]
     bad += [f"{day_of(i)}: wrong size for the day" for i, p in enumerate(cal)
             if (side(p) == 15) != (day_of(i).weekday() == 6)]
+    # Played back to back, so nothing may come up twice: the first day's binge
+    # of starters and pack 1, then each later pack.
+    for name, run in [("starters and pack 1", starters + sum(packs[:1], []))] + [
+            (f"pack {i}", pack) for i, pack in enumerate(packs[1:], 2)]:
+        met: set[str] = set()
+        for p in run:
+            now = {k for w in answers(p["g"], side(p)) for k in alike(w, cur)}
+            bad += [f"{name} repeats {k}" for k in now & met]
+            met |= now
     used = sorted({w for p in cal + starters + bonus for w in answers(p["g"], side(p))})
     for w in used:
         r = cur.get(w)

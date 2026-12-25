@@ -24,7 +24,7 @@ import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
 import { parseChallenge, versus } from '@/data/share';
 import { dailyId, getPuzzle, nextUp, openableId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
-import { clearGame, loadGame, saveGame } from '@/data/savedGames';
+import { clearGame, gridOf, loadGame, saveGame } from '@/data/savedGames';
 import {
   clueOrder,
   isFull,
@@ -97,13 +97,13 @@ export default function PuzzleScreen() {
 
   useEffect(() => {
     let live = true;
-    void loadGame(puzzle.id).then((game) => {
+    void loadGame(puzzle).then((game) => {
       if (live) setLoaded({ id: puzzle.id, game });
     });
     return () => {
       live = false;
     };
-  }, [puzzle.id]);
+  }, [puzzle]);
 
   if (!hydrated || loaded?.id !== puzzle.id) {
     return <ScreenBackground floatingWords={false}>{null}</ScreenBackground>;
@@ -269,10 +269,11 @@ function Board({
     if (letters === was.letters && hints === was.hints && assisted === was.assisted) return;
     if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.id);
     saveGame(puzzle.id, {
+      grid: gridOf(puzzle),
       letters, seconds: clock.current, hints, revealed, known, assisted, offBy, fresh,
       evidence,
     });
-  }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, evidence, puzzle.id, clock]);
+  }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, evidence, puzzle, clock]);
   useEffect(save, [save]);
 
   // Leaving mid-thought still has to bank the seconds since the last letter.

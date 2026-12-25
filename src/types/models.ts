@@ -145,6 +145,8 @@ export interface SavedGame {
   offBy: number | null;
   /** SAT words this solve added to the collection. */
   fresh: string[];
+  /** Which grid the letters belong to. Missing in older saves. */
+  grid?: string;
   /** Missing in games saved before words had starting levels. */
   evidence?: Evidence;
 }

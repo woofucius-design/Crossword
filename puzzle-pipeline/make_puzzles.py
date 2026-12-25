@@ -55,6 +55,13 @@ def answers(g: str, n: int) -> list[str]:
     return [w for line in rows + cols for w in line.split("#") if w]
 
 
+def alike(w: str, cur: dict) -> set[str]:
+    """What makes two answers feel like a repeat: one root, or one clue."""
+    # The stemmer leaves short words alone, so PROS needs help to match PRO.
+    single = w[:-1] if len(w) > 3 and w[-1] == "S" and w[-2] != "S" else w
+    return {_stem(w), "one:" + single, "clue:" + cur[w]["clue"].lower()}
+
+
 def frequency_rank() -> dict[str, int]:
     rank: dict[str, int] = {}
     for i, w in enumerate((HERE / "data" / "english_frequency.txt").open(), 1):
@@ -89,6 +96,7 @@ def main() -> None:
     ap.add_argument("--minutes", type=float, default=30)
     ap.add_argument("--avoid", nargs="*", default=[],
                     help="earlier jsonl files whose words should be used less")
+    ap.add_argument("--ban", help="file of answers not to use, nor their roots or clues")
     ap.add_argument("--weak", type=int, help="cap on weak entries, overriding the default")
     ap.add_argument("--max-rank", type=int, default=0,
                     help="only words this common (frequency rank), for beginner puzzles")
@@ -106,13 +114,15 @@ def main() -> None:
             x = json.loads(line)
             used.update(answers(x["g"], round(len(x["g"]) ** 0.5)) + x["f"] * 3)
 
+    cur = load_curated()
+    banned = {k for w in Path(a.ban).read_text().split() for k in alike(w, cur)} if a.ban else set()
     rank = frequency_rank() if a.max_rank else {}
     sat = sat_set()
     kind: dict[str, int] = {}
     roots: dict[str, int] = {}
     with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tf:
-        for w, r in load_curated().items():
-            if r["rating"] == "X" or len(w) > a.size:
+        for w, r in cur.items():
+            if r["rating"] == "X" or len(w) > a.size or alike(w, cur) & banned:
                 continue
             if a.max_rank and rank.get(w, 1 << 30) > a.max_rank:
                 continue
