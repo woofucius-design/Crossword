@@ -149,6 +149,9 @@ export interface Evidence {
   via: Record<string, 'across' | 'down'>;
   /** Separate looks at each clue while it was unfinished. */
   looks: Record<string, number>;
+  /** Clues first looked at with none of their letters in. Missing from games
+   *  saved before this was kept. */
+  early?: string[];
   /** Words first completed with a wrong letter of their own. */
   missed: string[];
   /** Words a reveal was asked for. */

@@ -53,7 +53,7 @@ test('coming back to a clue again and again lowers it too', () => {
     for (let i = 1; i < n; i++) s = play(s, go(A1), look, go(A2), look);
     return how(play(s, go(A1), look, ...type('BAT')))(A1);
   };
-  assert.deepEqual([1, 2, 3, 4, 9].map(visits), ['sight', 'partly', 'partly', 'struggled', 'struggled']);
+  assert.deepEqual([1, 2, 3, 4, 9].map(visits), ['sight', 'cold', 'partly', 'partly', 'struggled']);
 });
 
 test('staying on a clue, or passing through others, is one look', () => {
@@ -101,7 +101,7 @@ test('evidence survives leaving, and older saves still open', () => {
     letters: s.letters, seconds: 1, hints: 0, revealed: [], known: [], assisted: false, offBy: null,
     fresh: [], evidence: JSON.parse(JSON.stringify(s.evidence)),
   } as SavedGame;
-  assert.equal(how(play(initialGame(p, saved), go(A1), look, ...type('BAT')))(A1), 'partly');
+  assert.equal(how(play(initialGame(p, saved), go(A1), look, ...type('BAT')))(A1), 'cold');
   const { evidence: _, ...old } = saved;
   assert.equal(how(play(initialGame(p, old), ...type('BAT')))(A1), 'sight');
 });
@@ -325,4 +325,20 @@ test('with nothing to boast of, the hardest SAT word asks for itself', () => {
   words[1].expertClue = 'For sale';
   assert.equal(teasers(words, e, false, {})[0].size, '5, 2 words');
   assert.deepEqual([teasers(words, e, true, {})[0].clue, teasers(words, e, true, {})[0].size], ['For sale', '5'], 'Expert mode keeps its silence');
+});
+
+// ── Trying the SAT clues first ─────────────────────────────────
+test('trying a clue on an empty word and coming back scores as if it were the first look', () => {
+  // Look at 2A with nothing in, leave, get its first letter from a crossing, return.
+  const tried = play(fresh(), go(A2), look, go(A1), look, go('1D'), ...type('BA'), go(A2), ...type('RE'));
+  assert.deepEqual([tried.evidence.looks[A2], tried.evidence.early?.includes(A2)], [2, true]);
+  assert.equal(how(tried)(A2), 'cold');
+  // The same, but the letter was already there at the first look: that one counts.
+  const late = play(fresh(), go('1D'), ...type('BA'), go(A2), look, go(A1), look, go(A2), ...type('RE'));
+  assert.equal(how(late)(A2), 'partly');
+  // Only one try is free, and mastery on sight still means the first look.
+  const twice = play(fresh(), go(A2), look, go(A1), look, go(A2), look, go(A1), look, go(A2), ...type('ARE'));
+  assert.equal(how(twice)(A2), 'partly');
+  const blank = play(fresh(), go(A2), look, go(A1), look, go(A2), ...type('ARE'));
+  assert.equal(how(blank)(A2), 'cold');
 });

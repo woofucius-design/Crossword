@@ -22,7 +22,9 @@ export function lookAt(
   last: string | null,
 ): Evidence {
   if (last === word.id || isWordFilled(word, letters)) return e;
-  return { ...e, looks: { ...e.looks, [word.id]: (e.looks[word.id] ?? 0) + 1 } };
+  const looks = { ...e.looks, [word.id]: (e.looks[word.id] ?? 0) + 1 };
+  const early = !e.looks[word.id] && wordCells(word).every((c) => !letters[keyOf(c)]);
+  return early ? { ...e, looks, early: add(e.early ?? [], word.id) } : { ...e, looks };
 }
 
 /** A wrong letter belongs to the clue it was typed under, not the crossing. */
@@ -86,6 +88,9 @@ export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   const missed = e.missed.includes(w.id);
   // Recalled from the clue alone, with at most one letter to go on.
   if (!aided && !missed && looks <= 1 && typed >= w.length - 1) return 'sight';
-  const step = own >= 2 / 3 && looks <= 1 ? 2 : own >= 1 / 3 && looks <= 3 ? 1 : 0;
+  // Trying a clue with nothing to go on is the hard way, and good practice. If
+  // it doesn't come, that look is free: nobody should do better by not trying.
+  const back = looks - (looks > 1 && e.early?.includes(w.id) ? 1 : 0);
+  const step = own >= 2 / 3 && back <= 1 ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
   return STEPS[Math.max(0, step - (missed ? 1 : 0))];
 }

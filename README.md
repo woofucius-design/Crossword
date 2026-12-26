@@ -89,7 +89,8 @@ design/                     Original design handoff + HTML references
   streak saver, spent automatically on a missed day; every 7 days earns another,
   two at most.
 - **Words start where the player is.** A word's first level comes from how it
-  was solved: how much was already filled in, looks at the clue, wrong tries. One
+  was solved: how much was already filled in, looks at the clue, wrong tries. A
+  first look with nothing filled in is free, so trying the ★ clues first pays. One
   its crossings filled in is *untested*, off the scale: the player was never
   asked, so it costs nothing, and knowing it later the same day counts in full.
 - **Mastering a word.** Recall it in a puzzle with at most one letter showing, or
