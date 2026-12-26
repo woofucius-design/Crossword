@@ -25,6 +25,8 @@ export interface PackedCorpus {
   levels?: Record<string, number>;
   /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
   phrases?: Record<string, [string, string]>;
+  /** For SAT words, other answers that fit their clue just as well. */
+  fair?: Record<string, string[]>;
   /** Fill-in-the-blank questions: a sentence with _ for the word, then wrong words
    *  checked not to fit. */
   context?: Record<string, [sentence: string, ...wrong: string[]]>;
@@ -176,6 +178,7 @@ function unpackGrid(
           // Behind a playful clue, the plain one.
           altClue: phrase ? sat?.[0] : playful ? corpus.clues[answer] : sat?.[1],
           sly: playful ? true : undefined,
+          fair: corpus.fair?.[answer],
           expertClue: shared ? undefined : corpus.expert?.[answer],
           isMarquee: theme.has(answer),
         });

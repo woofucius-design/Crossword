@@ -40,6 +40,7 @@ HERE = Path(__file__).parent
 CALENDAR = HERE / "data" / "calendar.json"
 STARTERS = HERE / "data" / "starters.json"
 BONUS = HERE / "data" / "bonus.json"
+FAIR = HERE / "data" / "fair.txt"
 EXPERTS = HERE / "data" / "experts.json"
 RESERVE = HERE / "data" / "reserve.jsonl"
 THEMES = HERE / "data" / "themes.json"
@@ -129,6 +130,16 @@ def pack_target(pack: int, i: int) -> float:
     """Bonus packs get harder slowly, within each one and from one to the next,
     from Easy up to the level of the Expert shelf."""
     return 0.90 + 0.17 * pack + 0.05 * i
+
+
+def fair_answers() -> dict[str, list[str]]:
+    """Other words that answer a clue as well as the answer does."""
+    rows = (l.split() for l in FAIR.read_text().splitlines() if l and not l.startswith("#"))
+    out = {w: others for w, *others in rows}
+    wrong = [w for w, others in out.items() if any(len(x) != len(w) or x == w for x in others)]
+    if wrong:
+        raise SystemExit(f"fair.txt: not the same length: {wrong}")
+    return out
 
 
 def tricky_share(p: dict) -> float:
@@ -391,6 +402,7 @@ def main() -> None:
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
         "context": questions(sat),
+        "fair": {w: a for w, a in fair_answers().items() if w in used},
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.
         "levels": {**{w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] != "W"},

@@ -27,11 +27,18 @@ export function lookAt(
   return early ? { ...e, looks, early: add(e.early ?? [], word.id) } : { ...e, looks };
 }
 
-/** A wrong letter belongs to the clue it was typed under, not the crossing. */
+/** A wrong letter belongs to the clue it was typed under, not the crossing. One
+ *  left over from an answer that also fitted the clue is no mistake: BERATE for
+ *  "Insult" shows the clue was understood, and it is typed over letter by letter. */
 const ownMistake = (p: Puzzle, w: PuzzleWord, letters: Letters, e: Evidence) =>
-  wordCells(w).some((c) => {
+  wordCells(w).some((c, i) => {
     const k = keyOf(c);
-    return letters[k] && e.via[k] === w.direction && letters[k] !== p.solution[c.row][c.col];
+    return (
+      letters[k] &&
+      e.via[k] === w.direction &&
+      letters[k] !== p.solution[c.row][c.col] &&
+      letters[k] !== e.fair?.[w.id]?.[i]
+    );
   });
 
 /** Letters typed under the word's own clue. */
@@ -72,6 +79,8 @@ export function noteTyped(
     }
   }
   const w = wordAt(p, cur, cur.direction);
+  const written = w && wordCells(w).map((c) => letters[keyOf(c)] ?? ' ').join('');
+  if (w && written && w.fair?.includes(written)) next.fair = { ...next.fair, [w.id]: written };
   // Only a finished word is an answer. Slips fixed on the way don't count.
   return w && isWordFilled(w, letters) && ownMistake(p, w, letters, next)
     ? { ...next, missed: add(next.missed, w.id) }
@@ -114,11 +123,15 @@ export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   if (own === 0) return (seen ?? 0) > early ? 'struggled' : 'crossings';
   const looks = seen ?? 1;
   const missed = e.missed.includes(w.id);
-  // Recalled from the clue alone, with at most one letter to go on.
-  if (!aided && !missed && looks <= 1 && typed >= w.length - 1) return 'sight';
+  const other = e.fair?.[w.id] !== undefined;
+  // Recalled from the clue alone, with at most one letter to go on, and not after
+  // thinking of something else that fitted.
+  if (!aided && !missed && !other && looks <= 1 && typed >= w.length - 1) return 'sight';
   // Trying a clue with nothing to go on is the hard way, and good practice. If
   // it doesn't come, that look is free: nobody should do better by not trying.
-  const back = looks - (looks > 1 ? early : 0);
+  // Nor is the look that gave a good answer which wasn't this one.
+  const spare = early + (other ? 1 : 0);
+  const back = Math.max(1, looks - spare);
   const step = own >= 2 / 3 && back <= 1 ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
   return STEPS[Math.max(0, step - (missed ? 1 : 0))];
 }

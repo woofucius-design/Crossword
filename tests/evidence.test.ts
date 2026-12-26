@@ -489,3 +489,20 @@ test('an everyday word can be the best one if its clue was sly and nothing was g
   rare.words[0].sly = true;
   assert.equal(bestWords(rare.words, rare.e, false)[0].word, 'PREHENSILE');
 });
+
+test('a good answer that was not the one is not held against the word', () => {
+  // As if ART fitted the clue for ARE just as well.
+  const q = { ...p, words: p.words.map((w) => (w.id === A2 ? { ...w, fair: ['ART'] } : w)) };
+  const step = gameReducer(q);
+  const on = (s: GameState, ...as: GameAction[]) => as.reduce(step, s);
+  const start = () => initialGame(q, null);
+  const clue = q.words.find((w) => w.id === A2)!;
+  const fixed = on(start(), { type: 'select', word: clue }, ...type('ART'), go(A1), ...type('BAT'), { type: 'select', word: clue }, { type: 'tap', pos: { row: 1, col: 2 } }, ...type('E'));
+  assert.deepEqual([fixed.evidence.missed.includes(A2), fixed.evidence.fair?.[A2]], [false, 'ART']);
+  assert.equal(howSolved(clue, fixed.evidence), 'cold', 'though not on sight: another word came first');
+  // Any other wrong answer still counts, also after a good one.
+  const wrong = on(start(), { type: 'select', word: clue }, ...type('ARM'));
+  assert.ok(wrong.evidence.missed.includes(A2));
+  const then = on(start(), { type: 'select', word: clue }, ...type('ART'), { type: 'tap', pos: { row: 1, col: 1 } }, ...type('X'));
+  assert.ok(then.evidence.missed.includes(A2));
+});

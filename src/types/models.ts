@@ -80,6 +80,8 @@ export interface PuzzleWord {
   altClue?: string;
   /** Trickier clue for Expert mode, where one has been written. */
   expertClue?: string;
+  /** Other answers that fit the clue just as well. */
+  fair?: string[];
   /** Its clue is a playful or tricky one, harder to answer than the plain one. */
   sly?: boolean;
 }
@@ -182,6 +184,8 @@ export interface Evidence {
   /** For each word, when it was first right: how many letters had come from its
    *  own clue, and looks at it. Missing from games saved before this was kept. */
   got?: Record<string, [own: number, looks: number]>;
+  /** A good answer that wasn't the one, by word: see PuzzleWord.fair. */
+  fair?: Record<string, string>;
   /** Words first completed with a wrong letter of their own. */
   missed: string[];
   /** Words a reveal was asked for. */
