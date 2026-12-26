@@ -47,7 +47,7 @@ import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
 import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
 import { bestWords } from '@/game/bestWord';
 import { rememberedWords } from '@/game/remembered';
-import { waitsForTomorrow } from '@/data/retention';
+import { waitsForMorning } from '@/data/retention';
 import { canRescue, streakAfter, weekday } from '@/data/rescue';
 import { stickingPoint, teasers } from '@/game/teasers';
 import { howSolved } from '@/game/evidence';
@@ -405,7 +405,7 @@ function Board({
           isNew: (kept?.fresh ?? fresh).includes(w.vocab!),
           waits: kept
             ? kept.waits.includes(w.vocab!)
-            : before.has(w.vocab!) && waitsForTomorrow(before.get(w.vocab!)!),
+            : before.has(w.vocab!) && waitsForMorning(before.get(w.vocab!)!),
           how: kept
             ? kept.how[w.vocab!]
             : solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined,

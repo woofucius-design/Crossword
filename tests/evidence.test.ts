@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { QUIZ_WAIT, quizNext, quizReady, applyRecall, applySolve, applyStudy, isUnsure, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, isUnsure, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
@@ -402,14 +402,13 @@ test('mastered words are left alone until they fade', () => {
   assert.equal(quizNext([w], T0), undefined);
 });
 
-test('the clock runs to the next words, or to midnight when all are strong', () => {
+test('the clock runs to the next words, or to the morning when all are strong', () => {
   const later = (m: number) => ({ ...collected('B', 'partly'), collectedAt: new Date(T0 + m * MIN).toISOString() });
   const strong = collected('C', 'cold');
   assert.deepEqual(quizNext([later(0), later(5), later(50), strong], T0 + 6 * MIN), { at: T0 + 30 * MIN, words: 2 });
-  const midnight = new Date(T0);
-  midnight.setHours(24, 0, 0, 0);
-  assert.deepEqual(quizNext([strong], T0 + 60 * MIN), { at: midnight.getTime(), words: 1 });
-  assert.equal(quizReady(strong, midnight.getTime()), true);
+  const morning = sleptAt(strong);
+  assert.deepEqual(quizNext([strong], T0 + 60 * MIN), { at: morning, words: 1 });
+  assert.equal(quizReady(strong, morning), true);
   assert.deepEqual([754_000, 3_600_000, 18_720_000, 0].map(fmtWait), ['12:34', '1h 0m', '5h 12m', '0:00']);
 });
 
@@ -451,4 +450,28 @@ test('cards are the words the player is unsure of, the latest misses first', () 
   const known = applyReview(applyReview(collected('A', 'struggled'), true, now), true, now + 31 * MIN);
   assert.equal(isUnsure(known), false, 'a quiz is what takes it off the list');
   assert.equal(isUnsure(applyStudy(collected('A', 'struggled'), true, now)), true, 'a card does not');
+});
+
+test('mastery waits for a night: the next day, and at least eight hours', () => {
+  const at = (day: number, h: number, m = 0) => new Date(2026, 9, day, h, m).getTime();
+  const seen = (t: number) => ({ ...collected('A', 'cold'), collectedAt: new Date(t).toISOString() });
+  for (const [last, back, ready] of [
+    [at(1, 23, 50), at(2, 0, 20), false], // midnight is not a night
+    [at(1, 23, 50), at(2, 7, 49), false],
+    [at(1, 23, 50), at(2, 7, 50), true],
+    [at(1, 21), at(2, 8), true], // evening, then morning
+    [at(1, 8), at(1, 20), false], // the same day, however long
+    [at(1, 20), at(2, 19), true],
+    [at(2, 0, 30), at(2, 8, 29), false],
+    [at(2, 0, 30), at(2, 8, 30), true], // up late, then slept
+    [at(1, 15), at(2, 0, 30), false], // up late, and hasn't
+  ] as const) {
+    const w = seen(last);
+    const says = `${new Date(last).toString().slice(8, 21)} to ${new Date(back).toString().slice(8, 21)}`;
+    assert.equal(quizReady(w, back), ready, says);
+    // A puzzle goes by the same rule.
+    assert.equal(applySolve(w, 'cold', back).mastery, ready ? 'mastered' : 'strong', says);
+  }
+  assert.equal(quizNext([seen(at(1, 23, 50))], at(2, 0, 20))?.at, at(2, 7, 50), 'and so does the clock');
+  assert.match(nextStep(seen(at(1, 23, 50)), at(2, 0, 20)), /Ready in 8 hours\.$/, 'not "tomorrow", when it is today');
 });

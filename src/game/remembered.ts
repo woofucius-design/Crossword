@@ -1,7 +1,7 @@
 import type { CollectedWord, Evidence, PuzzleWord } from '@/types/models';
 import { daysBetween } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
-import { wasNews, waitsForTomorrow } from '@/data/retention';
+import { wasNews, waitsForMorning } from '@/data/retention';
 import { howSolved } from './evidence';
 
 /** A word learned here before, and recalled in this puzzle. */
@@ -39,7 +39,7 @@ export function rememberedWords(
     return [{
       word: had.word,
       days: daysBetween(met, localISODate(new Date(now))),
-      today: waitsForTomorrow(had, now),
+      today: waitsForMorning(had, now),
       sight: how === 'sight',
     }];
   }).sort((a, b) => Number(b.sight) - Number(a.sight) || b.days - a.days);

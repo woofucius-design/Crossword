@@ -137,7 +137,7 @@ export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention
  * too little to move it, except that an untested word has now been tested.
  *
  * Recalling a word learned earlier the same day is worth celebrating, but it
- * isn't mastery yet: see waitsForTomorrow.
+ * isn't mastery yet: see waitsForMorning.
  */
 export function applySolve(
   w: CollectedWord,
@@ -151,7 +151,7 @@ export function applySolve(
   // Mostly from the clue, on another day: a strong word has now been recalled.
   const shown = how === 'cold' && w.mastery === 'strong' ? 'mastered' : STARTS_AT[how].mastery;
   const level = Math.max(TIERS.indexOf(shown), TIERS.indexOf(next.mastery));
-  const most = waitsForTomorrow(w, now) ? TIERS.indexOf('strong') : level;
+  const most = waitsForMorning(w, now) ? TIERS.indexOf('strong') : level;
   return { ...next, mastery: TIERS[Math.min(level, most)] };
 }
 
@@ -162,22 +162,20 @@ export function isDue(w: CollectedWord): boolean {
 
 /**
  * Whether a quiz should ask this word now. Besides having rested, it has to
- * have something to gain: a strong word can only be mastered another day, since
+ * have something to gain: a strong word can only be mastered after a night, since
  * naming a word soon after reading its meaning proves nothing, and a mastered
  * one is left alone until it fades. Expects live retention.
  */
 export function quizReady(w: CollectedWord, now: number = Date.now()): boolean {
   if (now < restedAt(w)) return false;
   if (w.mastery === 'mastered') return isDue(w);
-  return w.mastery !== 'strong' || !seenOn(w, now);
+  return w.mastery !== 'strong' || now >= sleptAt(w);
 }
 
 /** When it will be, if only time is needed. */
-function readyAt(w: CollectedWord, now: number): number | undefined {
+function readyAt(w: CollectedWord): number | undefined {
   if (w.mastery === 'mastered') return undefined;
-  if (w.mastery !== 'strong' || !seenOn(w, now)) return restedAt(w);
-  const d = new Date(now);
-  return Math.max(restedAt(w), new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime());
+  return w.mastery === 'strong' ? sleptAt(w) : restedAt(w);
 }
 
 /** When a quiz will next have something to ask, and how many words will be ready
@@ -186,7 +184,7 @@ export function quizNext(
   words: CollectedWord[],
   now: number = Date.now(),
 ): { at: number; words: number } | undefined {
-  const times = words.map((w) => readyAt(w, now)).filter((t): t is number => t !== undefined && t > now);
+  const times = words.map((w) => readyAt(w)).filter((t): t is number => t !== undefined && t > now);
   if (times.length === 0) return undefined;
   const at = Math.min(...times);
   return { at, words: times.filter((t) => t <= at + QUIZ_WAIT * 60_000).length };
@@ -269,9 +267,25 @@ export function pickQuiz(ready: CollectedWord[]): CollectedWord[] {
 export const lastSeen = (w: CollectedWord) =>
   Math.max(...[w.collectedAt, w.lastReviewAt, w.seenAt].map((t) => (t ? Date.parse(t) : 0)));
 
-/** Whether that was on the same calendar day as `now`. */
-export const seenOn = (w: CollectedWord, now: number) =>
-  localISODate(new Date(lastSeen(w))) === localISODate(new Date(now));
+/** Hours that have to pass as well as the date. */
+const NIGHT = 8;
+/** When a night is over, for this rule. Not midnight: up past it, a player
+ *  hasn't slept yet, and what they solve at half past twelve is still tonight. */
+const MORNING = 4;
+
+/**
+ * When the player has slept on a word: the next morning, and no sooner than
+ * eight hours after last seeing it. The date alone would let someone solve at
+ * ten to midnight and recall it at twenty past. A flat day would make someone
+ * who plays in the evening and again in the morning wait until the evening.
+ */
+export function sleptAt(w: CollectedWord): number {
+  const seen = lastSeen(w);
+  const d = new Date(seen);
+  const today = d.getHours() < MORNING ? 0 : 1;
+  const morning = new Date(d.getFullYear(), d.getMonth(), d.getDate() + today, MORNING).getTime();
+  return Math.max(morning, seen + NIGHT * 3_600_000);
+}
 
 /**
  * Whether the word was news to this player. Its crossings filling it in proves
@@ -283,11 +297,11 @@ export const wasNews = (w: CollectedWord): boolean =>
 
 /**
  * Whether recalling this word now would come too soon to call it mastered. A
- * word learned today may be gone tomorrow. But one that was only ever filled in
- * by its crossings wasn't learned today, so knowing it counts in full.
+ * word just learned may be gone by morning. But one that was only ever filled in
+ * by its crossings wasn't learned at all, so knowing it counts in full.
  */
-export const waitsForTomorrow = (w: CollectedWord, now: number = Date.now()): boolean =>
-  w.mastery !== 'mastered' && seenOn(w, now) && (w.mastery !== 'new' || wasNews(w));
+export const waitsForMorning = (w: CollectedWord, now: number = Date.now()): boolean =>
+  w.mastery !== 'mastered' && now < sleptAt(w) && (w.mastery !== 'new' || wasNews(w));
 
 /** What a word has to do next, and when it can. */
 export function nextStep(w: CollectedWord, now: number = Date.now()): string {
@@ -297,11 +311,13 @@ export function nextStep(w: CollectedWord, now: number = Date.now()): string {
     'complete a sentence with it',
     'recall it from its meaning, and it\'s mastered',
   ][stage(w)];
-  const at = readyAt(w, now)!;
+  const at = readyAt(w)!;
   const when = quizReady(w, now)
     ? 'Ready now'
     : at - now <= QUIZ_WAIT * 60_000
     ? `Ready in ${Math.ceil((at - now) / 60_000)} min`
+    : localISODate(new Date(at)) === localISODate(new Date(now))
+    ? `Ready in ${Math.ceil((at - now) / 3_600_000)} hours`
     : 'Ready tomorrow';
   return `Next in a quiz: ${what}. ${when}.`;
 }

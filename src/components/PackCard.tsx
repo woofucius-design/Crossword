@@ -93,7 +93,7 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
             {ready > 0
               ? ` ${ready} ${ready === 1 ? 'word is' : 'words are'} ready to try now.`
               : waiting > 0
-              ? ` ${waiting} ${waiting === 1 ? 'word is' : 'words are'} ready to try tomorrow.`
+              ? ` ${waiting} ${waiting === 1 ? 'word is' : 'words are'} ready to try after a night's sleep.`
               : ''}
           </Text>
         </View>

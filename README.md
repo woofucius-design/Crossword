@@ -91,7 +91,7 @@ design/                     Original design handoff + HTML references
   with recall every other question (`src/data/quiz.ts`). Sentences are in `puzzle-pipeline/context.py`; every
   wrong word was checked by a solver who couldn't see the answers. A word is asked
   once it has rested for 30 minutes and has something to gain, and mastered no
-  sooner than the next day (`quizReady`). Cards hold only
+  sooner than the next morning and eight hours later (`sleptAt`). Cards hold only
   words the player has shown they are unsure of (`isUnsure`). They are for studying
   and prove nothing: "Not yet" brings a card round again.
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one
@@ -106,7 +106,7 @@ design/                     Original design handoff + HTML references
   its crossings filled in, its clue never worked on, is *untested*, off the scale: the player was never
   asked, so it costs nothing, and knowing it later the same day counts in full.
 - **Mastering a word** always means recalling it: at Strong, from its meaning in
-  a quiz or cold in a puzzle on another day, or on sight in a puzzle with at most
+  a quiz or cold in a puzzle after a night, or on sight in a puzzle with at most
   one letter showing.
 - **Quiz answers count by speed.** A quick right answer can skip a level and a
   slow one stays put, judged against the length of the question and the

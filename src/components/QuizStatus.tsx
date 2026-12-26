@@ -78,7 +78,7 @@ export function QuizWait({ wait }: { wait: NonNullable<QuizClock['wait']> }) {
       <Text style={[styles.sub, { textAlign: 'center' }]}>
         {wait.soon
           ? `${nWords(wait.words)} resting. A break after a puzzle or a quiz means you're remembering a word, not repeating it.`
-          : `${nWords(wait.words)} already Strong. Know them tomorrow and they're mastered.`}
+          : `${nWords(wait.words)} already Strong. Recall them after a night's sleep and they're mastered.`}
       </Text>
     </View>
   );
