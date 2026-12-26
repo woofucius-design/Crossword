@@ -5,8 +5,7 @@ import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { paceOf, speedOf, type Speed } from '@/data/pace';
 import { applyReview, nWords, TIER_NAME } from '@/data/retention';
-import { nearSynonyms } from '@/data/puzzles';
-import { satWords } from '@/data/satWords';
+import { buildQuestions } from '@/data/quiz';
 import { useApp } from '@/stores/AppStore';
 import { answerCorrect, answerWrong } from '@/theme/haptics';
 import { QuizWait, type QuizClock } from '@/components/QuizStatus';
@@ -23,48 +22,8 @@ interface QuizTabProps {
   onNeedRoom?: () => void;
 }
 
-interface Question {
-  word: string;
-  /** Recall works both ways: name the meaning, and name the word. */
-  ask: 'meaning' | 'word';
-  prompt: string;
-  options: string[];
-  correctIndex: number;
-}
-
 const PREFIX = ['A', 'B', 'C', 'D'];
 const LENGTH = 6;
-
-const shuffle = <T,>(xs: T[]): T[] => {
-  const a = [...xs];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
-
-function buildQuestions(words: CollectedWord[]): Question[] {
-  // Top up the wrong answers from the starter list so the quiz works from
-  // the very first collected word.
-  const pool = [...words, ...satWords];
-  return shuffle(words.slice(0, LENGTH)).map((w, i) => {
-    const ask = i % 2 === 0 ? 'meaning' : 'word';
-    const face = (x: { word: string; definition: string }) =>
-      ask === 'meaning' ? x.definition : x.word;
-    const wrong = [...new Set(shuffle(pool).filter((x) => x.word !== w.word && !nearSynonyms(x.word, w.word)).map(face))]
-      .filter((o) => o !== face(w))
-      .slice(0, 3);
-    const options = shuffle([...wrong, face(w)]);
-    return {
-      word: w.word,
-      ask,
-      prompt: ask === 'meaning' ? w.word : w.definition,
-      options,
-      correctIndex: options.indexOf(face(w)),
-    };
-  });
-}
 
 /** Says when a word moves up. Nothing is ever said about being slow. */
 function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string } | undefined {
@@ -79,7 +38,7 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
 export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTabProps) {
-  const questions = useMemo(() => buildQuestions(words), [words]);
+  const questions = useMemo(() => buildQuestions(words.slice(0, LENGTH)), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -135,7 +94,7 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
     if (correct) setScore((s) => s + 1);
     if (correct) answerCorrect();
     else answerWrong();
-    const toRead = q.prompt.length + q.options.join('').length;
+    const toRead = q.word.length + q.options.join('').length;
     const pace =
       shownAt.current === null ? undefined : paceOf(Date.now() - shownAt.current, toRead);
     const speed = speedOf(pace, quizPace);
@@ -168,9 +127,9 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
         Question {index + 1} of {questions.length}
       </Text>
       <View style={styles.wordCard}>
-        <Text style={q.ask === 'meaning' ? styles.word : styles.meaning}>{q.prompt}</Text>
+        <Text style={styles.word}>{q.word}</Text>
       </View>
-      <Text style={styles.prompt}>{q.ask === 'meaning' ? 'Which definition fits?' : 'Which word fits?'}</Text>
+      <Text style={styles.prompt}>Which definition fits?</Text>
 
       {q.options.map((option, i) => {
         const isCorrect = i === q.correctIndex;
@@ -217,13 +176,6 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
 }
 
 const styles = StyleSheet.create({
-  meaning: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 18,
-    lineHeight: 26,
-    color: colors.text,
-    textAlign: 'center',
-  },
   restTitle: { fontFamily: fonts.display, fontSize: 19, color: colors.text, marginTop: 8 },
   empty: {
     fontFamily: fonts.body,

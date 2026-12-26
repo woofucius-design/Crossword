@@ -84,8 +84,10 @@ design/                     Original design handoff + HTML references
   and a result to share that asks a friend one or two of its clues, never the
   answers. The link opens on the first (`src/game/teasers.ts`).
 - **Collection and review.** Solved SAT words are kept and scheduled by a
-  forgetting curve; flashcards and a two-way quiz bring back what is fading.
-  A quiz only asks words that have rested for 30 minutes since a puzzle or a
+  forgetting curve; flashcards and a quiz bring back what is fading.
+  A quiz asks for a word's meaning, among others from the whole app; going the
+  other way is left to mastery rounds, which offer no choices. It only asks words
+  that have rested for 30 minutes since a puzzle or a
   quiz, and that have something to gain (`quizReady`).
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one
   streak saver, spent automatically on a missed day; every 7 days earns another,

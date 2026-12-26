@@ -2,8 +2,8 @@ import type { SATWord } from '@/types/models';
 
 /**
  * A small curated slice of the SAT word bank. The production app fetches the
- * full 1,500-word list from the puzzle pipeline; this seed set powers the
- * wrong answers in a first quiz, and offline fallbacks.
+ * full 1,500-word list from the puzzle pipeline; this seed set
+ * stands in for collected words on the Write tab.
  */
 export const satWords: SATWord[] = [
   { id: 1, word: 'LUCID', definition: 'clear, coherent; easy to understand', partOfSpeech: 'adjective' },
