@@ -71,6 +71,10 @@ def areas(all_slots: list, took: dict[str, float], n: int) -> dict[tuple[int, in
 # How close to the hardest area every other one should come.
 EVEN = 0.9
 
+# Every area keeps an answer no harder than this. One tester spent six minutes
+# in a corner without one: a way in makes the difference between stuck and hard.
+WAY_IN = 1.9
+
 
 def level(g: str, levels: dict[str, int], options: dict[str, set[int]], target: float,
           start: dict[str, int] | None = None) -> dict[str, int]:
@@ -83,8 +87,25 @@ def level(g: str, levels: dict[str, int], options: dict[str, set[int]], target: 
     size = 5 if n <= 11 else 6
     clue = dict(start or {})
 
+    windows = [{(r + i) * n + c + j for i in range(size) for j in range(size)}
+               for r in range(n - size + 1) for c in range(n - size + 1)]
+    cells_of = dict(all_slots)
+    # The areas each answer has a real part in.
+    within = {w: [i for i, a in enumerate(windows) if len(a & set(cells)) >= min(3, len(cells))]
+              for w, cells in all_slots}
+
+    def need(w: str, kind: int) -> float:
+        return WORD[levels[w]] + CLUE[kind]
+
+    def only_way_in(w: str, kind: int) -> bool:
+        if need(w, clue.get(w, 0)) > WAY_IN or need(w, kind) <= WAY_IN:
+            return False
+        others = [set(within[x]) for x in cells_of if x != w and need(x, clue.get(x, 0)) <= WAY_IN]
+        return any(not any(i in o for o in others) for i in within[w])
+
     def harder(w: str) -> int | None:
-        return min((k for k in options.get(w, ()) if k > clue.get(w, 0)), default=None)
+        kinds = [k for k in options.get(w, ()) if k > clue.get(w, 0) and not only_way_in(w, k)]
+        return min(kinds, default=None)
 
     while True:
         by_area = areas(all_slots, play(all_slots, levels, clue), n)

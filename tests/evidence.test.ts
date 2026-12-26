@@ -4,6 +4,7 @@ import { unpackDaily, type PackedCorpus } from '@/data/corpus';
 import { applySolve, canProve, pickMastery, readyTomorrow, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
+import { metWhen, rememberedWords } from '@/game/remembered';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
 import type { CollectedWord, Evidence, PuzzleWord, SavedGame, Solve } from '@/types/models';
 
@@ -226,4 +227,33 @@ test('short, struggled or aided words are nothing to announce', () => {
   assert.deepEqual(bestWords(words, e, true), []);
   assert.equal(bestWords(words, e, false)[0].given, 0);
   assert.equal(bestWords(words, { ...e, helped: ['1A'] }, false).length, 0, 'revealed');
+});
+
+// ── Words that come back ───────────────────────────────────────
+test('recalling a word met today is not mastery until tomorrow', () => {
+  const met = collected('DEIST', 'crossings');
+  const later = T0 + 5 * 3_600_000;
+  assert.equal(applySolve(met, 'sight', later).mastery, 'strong');
+  assert.equal(applySolve({ ...met, seenAt: new Date(T0 + 3 * DAY).toISOString() }, 'sight', T0 + 3 * DAY).mastery, 'strong', 'seen again today');
+  assert.equal(applySolve(met, 'sight', T0 + DAY).mastery, 'mastered');
+  assert.equal(applySolve(collected('A', 'sight'), 'sight', later).mastery, 'mastered', 'never taken away');
+});
+
+test('only words that were news here, and are now known, are said to come back', () => {
+  const { words, e } = solved(['DEIST', 5, 0], ['ODIUM', 4, 0], ['VENAL', 4, 0], ['TACIT', 4, 0, 5], ['ARDOR', 3, 0]);
+  const before = new Map([
+    ['DEIST', collected('DEIST', 'crossings')],
+    ['ODIUM', { ...collected('ODIUM', 'struggled'), collectedAt: new Date(T0 - 3 * DAY).toISOString() }],
+    ['VENAL', collected('VENAL', 'cold')],
+    ['TACIT', collected('TACIT', 'struggled')],
+  ]);
+  const now = T0 + 3_600_000;
+  const back = rememberedWords(words, e, false, before, 'expert-7', now);
+  assert.deepEqual(back, [
+    { word: 'ODIUM', days: 3, today: false, sight: true },
+    { word: 'DEIST', days: 0, today: true, sight: true },
+  ]);
+  assert.deepEqual(rememberedWords(words, e, true, before, 'expert-7', now), [], 'not when words were confirmed');
+  assert.deepEqual(rememberedWords(words, e, false, before, 'x', now), [], 'nor for the puzzle it came from');
+  assert.equal(metWhen(1), 'You met it yesterday.');
 });

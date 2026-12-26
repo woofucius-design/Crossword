@@ -30,6 +30,7 @@ import { PackCard } from '@/components/PackCard';
 import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
 import { helpGiven, LEVEL_NAME, type BestWord } from '@/game/bestWord';
+import { metWhen, type Remembered } from '@/game/remembered';
 import { shareMessage } from '@/shareMessage';
 import { select } from '@/theme/haptics';
 import type { Puzzle, Solve } from '@/types/models';
@@ -41,6 +42,8 @@ export interface RecapWord {
   phrase?: string;
   /** Collected for the first time in this solve, rather than already owned. */
   isNew: boolean;
+  /** Seen earlier today, so it can't be mastered before tomorrow. */
+  waits?: boolean;
   /** How it was solved, or undefined on a replay. */
   how?: Solve;
 }
@@ -74,6 +77,8 @@ interface CompletionSheetProps {
   difficulty: Puzzle['difficulty'];
   /** Answers to be proud of, best first. */
   best: BestWord[];
+  /** Words learned here before that came back in this solve. */
+  remembered: Remembered[];
   /** On a synonym Sunday, the answers that shared a clue. */
   theme?: Puzzle['theme'];
   streak: number;
@@ -120,6 +125,7 @@ export function CompletionSheet({
   words,
   difficulty,
   best,
+  remembered,
   theme,
   streak,
   result,
@@ -164,13 +170,14 @@ export function CompletionSheet({
     opacity: mark.value === 0 ? 0 : 1,
   }));
 
-  // Not one they have just owned up to guessing.
-  const top = best.find((b) => !b.vocab || !guessed.includes(b.vocab));
+  const [back, ...alsoBack] = remembered.filter((r) => !guessed.includes(r.word));
+  // Not one they have just owned up to guessing, nor the one celebrated above.
+  const top = best.find((b) => !b.vocab || (!guessed.includes(b.vocab) && b.vocab !== back?.word));
   const newCount = words.filter((w) => w.isNew).length;
   // Theme words lead within each group; sorting keeps their order.
   const ordered = [...words].sort((a, b) => (a.how && b.how ? HOW[a.how].order - HOW[b.how].order : 0));
-  const sight = words.filter((w) => w.how === 'sight' && !guessed.includes(w.word));
-  const knew = words.filter((w) => w.how === 'cold' && !guessed.includes(w.word));
+  const sight = words.filter((w) => w.how === 'sight' && !w.waits && !guessed.includes(w.word));
+  const knew = words.filter((w) => (w.how === 'cold' || (w.how === 'sight' && w.waits)) && !guessed.includes(w.word));
   const work = ordered.filter(
     (w) => guessed.includes(w.word) || (w.how && HOW[w.how].order <= HOW.struggled.order),
   );
@@ -223,6 +230,28 @@ export function CompletionSheet({
             </Text>
           </View>
 
+          {back && (
+            <View style={[styles.best, styles.back]} accessible>
+              <Text style={[styles.bestLabel, { color: colors.mint }]}>IT CAME BACK TO YOU</Text>
+              <Text style={styles.bestWord} adjustsFontSizeToFit numberOfLines={1}>
+                {back.word}
+              </Text>
+              <Text style={styles.bestFeat}>{metWhen(back.days)} This time you knew it.</Text>
+              <Text style={styles.backNext}>
+                {back.today
+                  ? 'Still know it tomorrow? Then you can master it.'
+                  : back.sight
+                  ? "And now it's mastered."
+                  : 'It moved up to Strong.'}
+              </Text>
+              {alsoBack.length > 0 && (
+                <Text style={styles.backNext}>
+                  Also back: {alsoBack.slice(0, 3).map((r) => r.word).join(', ')}
+                  {alsoBack.length > 3 ? ` and ${alsoBack.length - 3} more` : ''}
+                </Text>
+              )}
+            </View>
+          )}
           {top && (
             <View style={styles.best} accessible>
               <Text style={styles.bestLabel}>
@@ -349,7 +378,11 @@ export function CompletionSheet({
                           { color: guessed.includes(w.word) ? colors.orange : HOW[w.how].color },
                         ]}
                       >
-                        {guessed.includes(w.word) ? "We'll practice it" : HOW[w.how].label}
+                        {guessed.includes(w.word)
+                          ? "We'll practice it"
+                          : w.how === 'sight' && w.waits
+                          ? HOW.cold.label
+                          : HOW[w.how].label}
                       </Text>
                     )}
                   </View>
@@ -480,6 +513,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(216,180,254,0.45)',
     backgroundColor: 'rgba(168,85,247,0.14)',
   },
+  back: { borderColor: 'rgba(52,211,153,0.45)', backgroundColor: 'rgba(52,211,153,0.12)' },
+  backNext: { fontFamily: fonts.body, fontSize: 13.5, color: 'rgba(255,255,255,0.75)', marginTop: 3, textAlign: 'center' },
   bestLabel: {
     fontFamily: fonts.bodyExtra,
     fontSize: 11.5,

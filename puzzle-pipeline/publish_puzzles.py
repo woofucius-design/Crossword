@@ -118,6 +118,10 @@ TARGET = [0.80, 0.92, 1.05, 1.15, 1.40, 1.75, 1.20]
 MEDIUM, HARD = 0.98, 1.28
 
 
+# Bonus packs climb: people opening the last one know hundreds of words.
+PACK_TARGET = [0.80, 1.00, 1.15, 1.30, 1.45, 1.60]
+
+
 def tricky_share(p: dict) -> float:
     """How many of a puzzle's answers have a tricky clue written."""
     ws = answers(p["g"], side(p))
@@ -240,10 +244,11 @@ def enliven(cal: list[dict], cur: dict, lively: dict[str, str], expert: dict[str
 
 
 def even_out(p: dict, cur: dict, lively: dict[str, str], expert: dict[str, str],
-             target: float = 0, tricky: bool = True) -> dict[str, int]:
+             target: float = 0, tricky: bool = True, goal: float | None = None,
+             taken: set[str] = frozenset()) -> dict[str, int]:
     ws = answers(p["g"], side(p))
     shared = {w: 1 for w in p["f"]} if "t" in p else {}
-    said = {cur[w]["clue"].lower() for w in ws}
+    said = {cur[w]["clue"].lower() for w in ws} | taken
     options: dict[str, set[int]] = {}
     for w in ws:
         if w in shared or "phrase" in cur[w]:
@@ -253,8 +258,22 @@ def even_out(p: dict, cur: dict, lively: dict[str, str], expert: dict[str, str],
             names = {x.upper() for x in re.findall(r"[a-z]+", clue)} & set(ws)
             if clue and clue not in said and not any(len(x) > 3 for x in names):
                 options.setdefault(w, set()).add(kind)
-    goal = max(peak(p), target)
+    goal = goal or max(peak(p), target)
     return {w: k for w, k in level(p["g"], LEVELS, options, goal, shared).items() if w not in shared}
+
+
+def climb(starters: list[dict], packs: list[list[dict]], cur: dict,
+          lively: dict[str, str], expert: dict[str, str]) -> None:
+    """Chooses clues for the bonus packs, each pack harder than the last. Kept
+    with the puzzle, like a day's. No clue comes up twice in one sitting."""
+    said = {cur[w]["clue"].lower() for p in starters for w in answers(p["g"], side(p))}
+    for n, pack in enumerate(packs):
+        said |= {cur[w]["clue"].lower() for p in pack for w in answers(p["g"], side(p))}
+        for p in pack:
+            if "k" not in p:
+                p["k"] = even_out(p, cur, lively, expert, goal=PACK_TARGET[n], taken=said)
+            said |= {CLUES[k][w].lower() for w, k in p["k"].items()}
+        said = set()
 
 
 def main() -> None:
@@ -295,6 +314,7 @@ def main() -> None:
     enliven(cal, cur, lively, expert)
     starters = json.loads(STARTERS.read_text())
     packs = json.loads(BONUS.read_text()) if BONUS.exists() else []
+    climb(starters, packs, cur, lively, expert)
     bonus = [p for pack in packs for p in pack]
     experts = json.loads(EXPERTS.read_text()) if EXPERTS.exists() else []
     everything = cal + starters + bonus + experts
@@ -344,6 +364,7 @@ def main() -> None:
     reserve = [{"g": g, "f": p["f"]} for g, p in reserve.items() if g not in taken]
     RESERVE.write_text("".join(json.dumps(p) + "\n" for p in reserve))
     CALENDAR.write_text("[\n" + ",\n".join(json.dumps(p) for p in cal) + "\n]\n")
+    BONUS.write_text(json.dumps(packs))
     OUT.write_text(json.dumps({
         "anchor": ANCHOR.isoformat(),
         "clues": {w: cur[w]["clue"] for w in used},
@@ -369,6 +390,7 @@ def main() -> None:
             low, high = (f(spread_of(p["g"], LEVELS, p["k"])) for f in (min, max))
             if low < 0.72 * high or low < 0.85 * TARGET[day_of(i).weekday()]:
                 print(f"  wants clues: {day_of(i):%a %b %d}, areas from {low:.2f} to {high:.2f}")
+    print("packs:", " ".join("".join("EMH"[rating(p) - 1] for p in pack) for pack in packs))
     print("difficulty from " + f"{day_of(0):%b %d}: " + "".join(" EMH"[rating(p)] + (" " if day_of(i).weekday() == 6 else "") for i, p in enumerate(cal)))
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)

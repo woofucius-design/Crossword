@@ -42,8 +42,10 @@ import { useApp } from '@/stores/AppStore';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
-import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
+import type { CollectedWord, Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
 import { bestWords } from '@/game/bestWord';
+import { rememberedWords } from '@/game/remembered';
+import { seenOn } from '@/data/retention';
 import { howSolved } from '@/game/evidence';
 import { closeTo } from '@/navigation';
 import { HAS_KEYBOARD } from '@/theme/platform';
@@ -58,6 +60,10 @@ const WAVE_STEP = 30;
 
 /** Border and padding around the squares. */
 const GRID_EDGE = 8;
+
+/** Seen today and not mastered: recalling it again can't master it yet. */
+const isWaiting = (w?: CollectedWord) =>
+  !!w && w.mastery !== 'mastered' && seenOn(w, Date.now());
 
 /** What a hint adds. A phrase has the same clue in both modes, so in Expert mode
  *  its help is the meaning, and that it is more than one word. */
@@ -378,6 +384,16 @@ function Board({
 
   // Theme words first: they are what the puzzle was built around. The summary
   // then moves the ones that need work to the top.
+  // The collection as it was on opening, to tell what this solve changed.
+  const [before] = useState(() => new Map(collectedWords.map((w) => [w.word, w])));
+  const remembered = useMemo(
+    () =>
+      solved && firstSolve
+        ? rememberedWords(puzzle.words, evidence, assisted || confirmWords, before, puzzle.id)
+        : [],
+    [solved, firstSolve, puzzle, evidence, assisted, confirmWords, before],
+  );
+
   const recapWords = useMemo<RecapWord[]>(
     () =>
       puzzle.words
@@ -388,9 +404,10 @@ function Board({
           phrase: w.phrase,
           definition: w.definition || w.clue,
           isNew: fresh.includes(w.vocab!),
+          waits: isWaiting(before.get(w.vocab!)),
           how: solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined,
         })),
-    [puzzle, fresh, solved, firstSolve, evidence, assisted, confirmWords],
+    [puzzle, fresh, solved, firstSolve, evidence, assisted, confirmWords, before],
   );
 
   const best = useMemo(
@@ -742,6 +759,7 @@ function Board({
           theme={puzzle.theme}
           difficulty={puzzle.difficulty}
           best={best}
+          remembered={remembered}
           // Times only compare when the clues were the same.
           result={
             rival && expert === (rivalExpert && canExpert) ? versus(clock.current, rival) : undefined

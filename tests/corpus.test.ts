@@ -175,3 +175,13 @@ test('every puzzle says how hard it is, and starters start easy', () => {
   const seen = new Set(dailies.map((p) => p.difficulty));
   assert.equal(seen.size, 3, 'the dailies cover the range');
 });
+
+test('bonus packs climb from Easy to Hard', () => {
+  const steps = corpus.bonus.map((pack, p) => {
+    const scores = pack.map((_, i) => ['Easy', 'Medium', 'Hard'].indexOf(unpackBonus(corpus, p, i).difficulty));
+    return scores.reduce((a, b) => a + b) / scores.length;
+  });
+  assert.equal(steps[0], 0, 'the first is all Easy');
+  assert.equal(steps.at(-1), 2, 'the last is all Hard');
+  steps.forEach((x, i) => assert.ok(i === 0 || x >= steps[i - 1], `pack ${i + 1} is no easier than the one before: ${steps}`));
+});

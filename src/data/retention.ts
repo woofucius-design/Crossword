@@ -94,6 +94,9 @@ export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention
  * A word the player already had, met again in another puzzle. Answering it
  * counts as a review and asking for it as a miss. Anything in between says
  * too little to move it.
+ *
+ * Recalling a word met earlier the same day is worth celebrating, but it isn't
+ * mastery yet: that waits until tomorrow, as it does for a mastery round.
  */
 export function applySolve(
   w: CollectedWord,
@@ -104,7 +107,9 @@ export function applySolve(
   if (how === 'struggled' || how === 'crossings') return w;
   const next = applyReview(w, true, now);
   const shown = STARTS_AT[how].mastery;
-  return TIERS.indexOf(shown) > TIERS.indexOf(next.mastery) ? { ...next, mastery: shown } : next;
+  const level = Math.max(TIERS.indexOf(shown), TIERS.indexOf(next.mastery));
+  const most = w.mastery !== 'mastered' && seenOn(w, now) ? TIERS.indexOf('strong') : level;
+  return { ...next, mastery: TIERS[Math.min(level, most)] };
 }
 
 /** Below the comfortable threshold. Expects live retention, as the store serves it. */
@@ -172,8 +177,12 @@ const ROUND = 10;
 const wellKnown = (w: CollectedWord) => w.mastery === 'strong' || w.mastery === 'familiar';
 
 /** When the word and its meaning were last in front of the player. */
-const lastSeen = (w: CollectedWord) =>
+export const lastSeen = (w: CollectedWord) =>
   Math.max(...[w.collectedAt, w.lastReviewAt, w.seenAt].map((t) => (t ? Date.parse(t) : 0)));
+
+/** Whether that was on the same calendar day as `now`. */
+export const seenOn = (w: CollectedWord, now: number) =>
+  localISODate(new Date(lastSeen(w))) === localISODate(new Date(now));
 
 /**
  * Ready for a mastery round: known fairly well, and not seen since yesterday.

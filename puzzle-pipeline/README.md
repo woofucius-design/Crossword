@@ -88,6 +88,9 @@ hard, or as hard as the day's `TARGET` if that is higher. The words never change
 finished puzzle's middling area decides its
 label. Nothing is capped. Publishing lists any day that stayed uneven, which
 means it wants more clues.
+Every area keeps at least one answer that is easy to get (`WAY_IN`), since a corner
+with no way in is a dead end, not a challenge. Bonus packs are done the same way,
+to a target that climbs from pack to pack (`PACK_TARGET`).
 
 **`data/lively/*.tsv` and `data/expert/*.tsv`, livelier and trickier clues.**
 `ANSWER<TAB>CLUE`. Lively ones are for everyday words. Expert ones serve Expert

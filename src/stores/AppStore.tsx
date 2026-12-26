@@ -247,10 +247,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         : {
             ...s,
             completions: [c, ...s.completions],
-            collectedWords: met(s.collectedWords, solves).map((w) => {
-              const how = solves[w.word];
-              return how && w.puzzleId !== c.puzzleId ? applySolve(w, how) : w;
-            }),
+            // Judged by when each word was last seen before now, then marked seen.
+            collectedWords: met(
+              s.collectedWords.map((w) => {
+                const how = solves[w.word];
+                return how && w.puzzleId !== c.puzzleId ? applySolve(w, how) : w;
+              }),
+              solves,
+            ),
           };
     });
   }, []);

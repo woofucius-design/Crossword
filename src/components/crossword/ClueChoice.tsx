@@ -36,7 +36,8 @@ export function ClueChoice({
       </View>
       <Text style={styles.note}>
         {expert
-          ? 'Same answers, trickier clues. A “?” means wordplay. Let the crossings help.'
+          ? // Elsewhere clues give the word count. Leaving it out unannounced misleads.
+            'Same answers, trickier clues. They won\'t say when an answer is more than one word.'
           : 'Want a challenge? Expert has the same answers with trickier clues.'}
       </Text>
     </View>
