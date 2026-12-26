@@ -439,6 +439,6 @@ test('a word says what its next step is, and when', () => {
   const at = (h: Solve, m: number) => nextStep(collected('A', h), T0 + m * MIN);
   assert.equal(at('struggled', 10), 'Next in a quiz: pick its meaning. Ready in 20 min.');
   assert.equal(at('partly', 40), 'Next in a quiz: complete a sentence with it. Ready now.');
-  assert.equal(at('cold', 40), "Next in a quiz: name it from its meaning, and it's mastered. Ready tomorrow.");
+  assert.equal(at('cold', 40), "Next in a quiz: recall it from its meaning, and it's mastered. Ready tomorrow.");
   assert.match(at('sight', 40), /^Mastered\./);
 });

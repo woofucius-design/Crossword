@@ -149,6 +149,7 @@ export function QuizTab({ words, clock, only, onOnly, onReview, onRecall, onAgai
     const pct = Math.round((score / questions.length) * 100);
     return (
       <View style={styles.results}>
+        {path()}
         <Text style={styles.resultEmoji}>
           {pct >= 75 ? '🌟' : pct >= 50 ? '👍' : '📖'}
         </Text>

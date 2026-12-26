@@ -85,7 +85,7 @@ export function RecallQuestion({
   return (
     <View>
       <View style={styles.card}>
-        <Text style={styles.label}>◆ NAME IT TO MASTER IT</Text>
+        <Text style={styles.label}>◆ RECALL IT TO MASTER IT</Text>
         <Text style={styles.meaning}>{definition}</Text>
       </View>
 

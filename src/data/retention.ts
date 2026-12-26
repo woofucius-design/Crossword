@@ -306,7 +306,7 @@ export function nextStep(w: CollectedWord, now: number = Date.now()): string {
   const what = [
     'pick its meaning',
     'complete a sentence with it',
-    'name it from its meaning, and it\'s mastered',
+    'recall it from its meaning, and it\'s mastered',
   ][stage(w)];
   const at = readyAt(w, now)!;
   const when = quizReady(w, now)
