@@ -32,9 +32,11 @@ jobs:
         env:
           WEB_ORIGIN: ${{ steps.pages.outputs.origin }}
           WEB_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          # Login appears once these exist (docs/LOGIN_SETUP.md). Both are public.
+          # Solve reports work once these exist (docs/SOLVE_REPORTS.md), and login
+          # when LOGIN is "on" too (docs/LOGIN_SETUP.md). All are public.
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_LOGIN: ${{ vars.LOGIN }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

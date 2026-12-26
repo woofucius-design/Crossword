@@ -1,0 +1,77 @@
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius } from '@/theme/tokens';
+import { fonts } from '@/theme/typography';
+import { reportsAvailable } from '@/reports/config';
+import { sendReports } from '@/reports/store';
+import { useApp } from '@/stores/AppStore';
+
+/**
+ * Asks once, after a solve, whether the player will share how they solve.
+ * Nothing is sent before a yes, and both answers are equally easy.
+ */
+export function ShareSolvesOffer() {
+  const { settings, updateSettings } = useApp();
+  const [said, setSaid] = useState<boolean>();
+  if (!reportsAvailable()) return null;
+  if (said) return <Text style={styles.done}>Thank you! Change this any time in Profile.</Text>;
+  if (settings.shareSolves !== null) return null;
+
+  const answer = (yes: boolean) => {
+    setSaid(yes);
+    updateSettings({ shareSolves: yes });
+    if (yes) void sendReports(true);
+  };
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>Help make the puzzles better?</Text>
+      <Text style={styles.body}>
+        Share how you solve: which squares you fill, in what order, how long it takes and the hints
+        you use. Never your name or who you are.
+      </Text>
+      <View style={styles.row}>
+        {[true, false].map((yes) => (
+          <Pressable
+            key={String(yes)}
+            onPress={() => answer(yes)}
+            style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.buttonText}>{yes ? 'Yes, share' : 'No thanks'}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    marginTop: 12,
+    padding: 14,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+  },
+  title: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
+  body: {
+    marginTop: 4,
+    fontFamily: fonts.body,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  row: { flexDirection: 'row', gap: 10, marginTop: 11 },
+  button: {
+    flex: 1,
+    minHeight: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.button,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  buttonText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.text },
+  done: { marginTop: 12, textAlign: 'center', fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+});

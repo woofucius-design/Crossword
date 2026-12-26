@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accountsAvailable } from '@/account/config';
+import { reportsAvailable } from '@/reports/config';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -20,7 +21,7 @@ const GUEST: [string, string][] = [
   ],
   [
     'What stays on your device',
-    'Your name and avatar if you set them, the words you collect, puzzle progress, solve times, how quickly you answer quiz questions, and settings. They are stored on this device so the app can work, and may be included in your own device backups.',
+    'Your name and avatar if you set them, the words you collect, puzzle progress, solve times, a record of how your last 25 puzzles were solved, how quickly you answer quiz questions, and settings. They are stored on this device so the app can work, and may be included in your own device backups.',
   ],
   [
     'Notifications',
@@ -54,14 +55,35 @@ const WITH_ACCOUNTS: [string, string][] = [
 ];
 const ON_DEVICE =
   'Puzzles you have started, how quickly you answer quiz questions, your settings, and a copy of your progress. If you log out, the progress is cleared from this browser.';
-const SECTIONS: [string, string][] = accountsAvailable
-  ? [
-      ...WITH_ACCOUNTS,
-      ...GUEST.slice(1).map(([h, b]): [string, string] =>
-        h === 'What stays on your device' ? [h, ON_DEVICE] : [h, b],
-      ),
-    ]
-  : GUEST;
+/** Solve reports, where there is somewhere for them to go. */
+const WITH_REPORTS: [string, string] = [
+  'Sharing how you solve',
+  "Only if you say yes. We then receive, for each puzzle you play: which squares you filled in, in what order and how quickly, the clues you stopped on, the hints you used, how you got each SAT word, whether you finished, the date, and whether you used a touch screen. Reports carry a random code instead of your name, email or location, and we use them only to make the puzzles better. Turn this off, or delete everything you've shared, in Profile. If you're under 18, ask a parent first, and please don't share if you're under 13.",
+];
+const ON_ITS_OWN: [string, string] = [
+  'What we collect',
+  'Nothing, unless you choose to share how you solve (below). LEXICON has no accounts, no ads and no tracking.',
+];
+
+function sections(): [string, string][] {
+  const base = accountsAvailable
+    ? [
+        ...WITH_ACCOUNTS,
+        ...GUEST.slice(1).map(([h, b]): [string, string] =>
+          h === 'What stays on your device' ? [h, ON_DEVICE] : [h, b],
+        ),
+      ]
+    : GUEST;
+  if (!reportsAvailable()) return base;
+  const [first, ...rest] = base;
+  return [
+    accountsAvailable
+      ? [first[0], first[1].replace('We have no ads and no analytics', 'If you agree to, we also receive how you solve puzzles (below). We have no ads or other tracking')]
+      : ON_ITS_OWN,
+    WITH_REPORTS,
+    ...rest,
+  ];
+}
 
 export default function PrivacyScreen() {
   const router = useRouter();
@@ -85,7 +107,7 @@ export default function PrivacyScreen() {
           <Ionicons name="arrow-back" size={22} color={colors.text} />
         </Pressable>
         <Text style={styles.title}>Privacy</Text>
-        {SECTIONS.map(([heading, body]) => (
+        {sections().map(([heading, body]) => (
           <React.Fragment key={heading}>
             <Text style={styles.heading}>{heading}</Text>
             <Text style={styles.body}>{body}</Text>

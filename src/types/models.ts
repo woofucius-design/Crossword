@@ -175,6 +175,9 @@ export interface SavedGame {
   grid?: string;
   /** Missing in games saved before words had starting levels. */
   evidence?: Evidence;
+  /** The solve so far, keystroke by keystroke, and an id for this attempt. */
+  trace?: string[];
+  attempt?: string;
 }
 
 export interface Settings {
@@ -194,4 +197,6 @@ export interface Settings {
   accountOfferDismissed: boolean;
   /** The offer to add the website to the home screen was answered. */
   installAsked: boolean;
+  /** Share how puzzles are solved, or null before being asked. */
+  shareSolves: boolean | null;
 }

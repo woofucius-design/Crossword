@@ -126,5 +126,6 @@ daily for a week; after that it leads to the current one.
 | Variable | Effect when set |
 |---|---|
 | `EXPO_PUBLIC_SHARE_URL` | The website's address, for links shared from the phone apps. The website itself doesn't need it. |
-| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Turns on login on the website. |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Where solve reports go, for players who agree to share them ([docs/SOLVE_REPORTS.md](docs/SOLVE_REPORTS.md)). |
+| `EXPO_PUBLIC_LOGIN` | `on` also shows login on the website ([docs/LOGIN_SETUP.md](docs/LOGIN_SETUP.md)). |
 | `EXPO_PUBLIC_AI` | `on` also shows the AI story and writing features. `ANTHROPIC_API_KEY` stays in the edge functions, never in the app. |

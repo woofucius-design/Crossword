@@ -64,8 +64,9 @@ In GitHub: **Settings > Secrets and variables > Actions > Variables**, add:
 |---|---|
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_ANON_KEY` | the `anon` / publishable key |
+| `LOGIN` | `on` |
 
-Both are meant to be public; the database rules are what protect players. The
+They are meant to be public; the database rules are what protect players. The
 **service_role** / secret key is not, and is never needed here.
 
 Then run **Deploy website** again.

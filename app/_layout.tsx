@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { fontAssets } from '@/theme/fonts';
 import { colors } from '@/theme/tokens';
 import { AccountProvider } from '@/account/AccountProvider';
+import { ReportSender } from '@/components/ShareSolvesSetting';
 import { AppProvider } from '@/stores/AppStore';
 
 // Hold the native splash until the fonts are ready. Without this it hides as
@@ -37,6 +38,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <AppProvider>
           <AccountProvider>
+          <ReportSender />
           <StatusBar style="light" translucent backgroundColor="transparent" />
           <Stack
             screenOptions={{

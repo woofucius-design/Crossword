@@ -37,6 +37,7 @@ import {
 import { activeWordOf, isWordKnown, useGame } from '@/game/useGame';
 import { useClock } from '@/game/useClock';
 import { fmtClock, localISODate, untilTomorrow } from '@/data/dates';
+import { useSolveReport } from '@/reports/useSolveReport';
 import { useApp } from '@/stores/AppStore';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
@@ -295,6 +296,12 @@ function Board({
     if (confirmWords && !solved && confirmed.size > 0) setAssisted(true);
   }, [confirmWords, solved, confirmed]);
 
+  // Before saving, so that what is saved includes the latest letter.
+  const [replay] = useState(() => solvedIds.has(puzzle.id));
+  const record = useSolveReport({
+    puzzle, game, saved, clock, expert, assisted: assisted || confirmWords, replay, off: !!past,
+  });
+
   // ── Saving ──────────────────────────────────────────────────
   const opened = useRef({ letters, hints, assisted });
   const save = useCallback(() => {
@@ -308,7 +315,10 @@ function Board({
       reclued,
       letters, seconds: clock.current, hints, revealed, known, assisted, offBy, fresh,
       evidence,
+      ...record.kept(),
     });
+    // The record is read at that moment; it changes with the letters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, evidence, expert,
       reclued, puzzle, clock]);
   useEffect(save, [save]);
@@ -412,6 +422,7 @@ function Board({
 
   const onHint = (hint: Hint) => {
     setShowHints(false);
+    record.hint(hint);
     if (hint === 'reclue') {
       setReclued((r) => [...r, active.id]);
       if (expert) dispatch({ type: 'ease' });

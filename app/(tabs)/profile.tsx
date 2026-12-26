@@ -14,6 +14,8 @@ import { hourLabel } from '@/data/reminders';
 import { allowReminders, remindersSupported } from '@/notifications';
 import { useAccount } from '@/account/AccountProvider';
 import { accountsAvailable } from '@/account/config';
+import { ShareSolvesSetting } from '@/components/ShareSolvesSetting';
+import { reportsAvailable } from '@/reports/config';
 import { StreakStrip } from '@/components/StreakStrip';
 
 const appVersion = Constants.expoConfig?.version ?? '1.0.0';
@@ -223,13 +225,14 @@ export default function ProfileScreen() {
               />
             </View>
           )}
+          <ShareSolvesSetting />
           <Pressable
             style={[styles.settingRow, { borderBottomWidth: 0 }]}
             onPress={() => router.push('/privacy')}
             accessibilityRole="button"
           >
             <Text style={styles.settingLabel}>Privacy</Text>
-            <Text style={styles.settingValue}>{accountsAvailable ? 'What we keep →' : 'No data collected →'}</Text>
+            <Text style={styles.settingValue}>{accountsAvailable || reportsAvailable() ? 'What we keep →' : 'No data collected →'}</Text>
           </Pressable>
         </View>
 
