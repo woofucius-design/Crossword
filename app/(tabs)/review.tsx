@@ -10,7 +10,7 @@ import { QuizTab } from '@/components/review/QuizTab';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { nWords, pickCards, pickQuiz, quizReady, studyReason } from '@/data/retention';
+import { nWords, pickCards, pickQuiz, quizReady, recallFirst, toStudy } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
@@ -50,7 +50,7 @@ export default function ReviewScreen() {
     tab === 'quiz'
       ? pickQuiz(collectedWords.filter((w) => quizReady(w)))
       : pickCards(collectedWords, SESSION);
-  const toStudy = collectedWords.filter(studyReason);
+  const studying = collectedWords.filter((w) => toStudy(w)).length;
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
   // changes. It must not follow `collectedWords` live: every answer changes a
@@ -89,7 +89,7 @@ export default function ReviewScreen() {
             <Text style={styles.subtitle}>
               {tab === 'quiz'
                 ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
-                : toStudy.length > 0 ? `${nWords(toStudy.length)} to study` : 'Nothing to study right now'}
+                : studying > 0 ? `${nWords(studying)} to study` : 'Nothing to study right now'}
             </Text>
           </View>
           <View style={styles.streakChip}>
@@ -123,7 +123,8 @@ export default function ReviewScreen() {
               key={session}
               words={reviewWords}
               empty={collectedWords.length === 0}
-              left={toStudy.length}
+              left={studying}
+              recallable={collectedWords.filter((w) => recallFirst(w)).length}
               onReview={studyWord}
               onNext={deal}
               // The same cards: they are no longer words to study.

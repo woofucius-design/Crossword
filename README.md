@@ -96,7 +96,8 @@ design/                     Original design handoff + HTML references
   hard ones that were a struggle in a puzzle. New and fading words are the app's
   own doubts, so those go to the quiz. Cards are for studying and prove nothing:
   "Still learning" brings one round again, and "I know it" takes it off the list
-  until a quiz says otherwise.
+  until a quiz says otherwise. A word ready to be recalled stays out of the cards,
+  which would give it away and cost a day (`recallFirst`).
 - **Rarity, not difficulty.** Players see how hard a word is as Common, Uncommon or
   Rare (`src/data/rarity.ts`), from the ratings in `puzzle-pipeline/data/levels.txt`.
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one

@@ -23,6 +23,8 @@ interface FlashcardTabProps {
   empty: boolean;
   /** Words to study not yet gone through on this visit. */
   left: number;
+  /** Words kept out of the deck, because the quiz can ask for them now. */
+  recallable: number;
   onReview: (word: string, gotIt: boolean) => void;
   /** Deals the next words, or the same ones again. Remounts this. */
   onNext: () => void;
@@ -48,7 +50,7 @@ function whereMet(w: CollectedWord): string | undefined {
  * buttons move on: one still being learned comes round again, so a deck ends with
  * all of it known.
  */
-export function FlashcardTab({ words, empty, left, onReview, onNext, onAgain }: FlashcardTabProps) {
+export function FlashcardTab({ words, empty, left, recallable, onReview, onNext, onAgain }: FlashcardTabProps) {
   const [queue, setQueue] = useState(words);
   const [flipped, setFlipped] = useState(false);
   /** The answer has been seen, so the buttons stay when it is turned back. */
@@ -113,8 +115,9 @@ export function FlashcardTab({ words, empty, left, onReview, onNext, onAgain }: 
         <Text style={styles.emoji}>{empty ? '📇' : '✨'}</Text>
         <Text style={styles.title}>{empty ? 'No cards yet' : 'Nothing to study right now'}</Text>
         <Text style={styles.body}>
-          {empty ? 'Solve a puzzle to collect some words. ' : ''}
-          Words you miss in a quiz or struggle with in a puzzle will be here to study.
+          {recallable > 0
+            ? `${nWords(recallable)} ${recallable === 1 ? 'is' : 'are'} ready to recall. Try the quiz first: a card would give the answer away.`
+            : `${empty ? 'Solve a puzzle to collect some words. ' : ''}Words you miss in a quiz or struggle with in a puzzle will be here to study.`}
         </Text>
       </View>
     );

@@ -243,12 +243,20 @@ export function studyReason(w: CollectedWord): 'missed' | 'struggled' | undefine
   return doubt ?? undefined;
 }
 
+/** A word to study that is ready to be recalled. Its card would give the answer
+ *  away and cost the player a day, so the quiz gets it first. */
+export const recallFirst = (w: CollectedWord, now: number = Date.now()): boolean =>
+  !!studyReason(w) && stage(w) === 2 && quizReady(w, now);
+
+export const toStudy = (w: CollectedWord, now: number = Date.now()): boolean =>
+  !!studyReason(w) && !recallFirst(w, now);
+
 /** Cards to study: what was missed, the latest first, then what was a struggle,
  *  the hardest first, as the likeliest to be unknown. */
-export function pickCards(words: CollectedWord[], size: number): CollectedWord[] {
+export function pickCards(words: CollectedWord[], size: number, now: number = Date.now()): CollectedWord[] {
   const missed = (w: CollectedWord) => Number(studyReason(w) === 'missed');
   return words
-    .filter((w) => studyReason(w))
+    .filter((w) => toStudy(w, now))
     .sort(
       (a, b) =>
         missed(b) - missed(a) ||

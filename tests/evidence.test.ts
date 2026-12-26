@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, studyReason, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, studyReason, recallFirst, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
@@ -449,7 +449,7 @@ test('cards are words the player missed or struggled with, never just new or fad
     applyReview(collected('SLOWLY', 'crossings'), true, now, 'slow'),
     applyReview(collected('QUIZMISS', 'cold'), false, now), applyRecall(collected('RECALLMISS', 'cold'), false, now + MIN),
   ];
-  const cards = (from: CollectedWord[]) => pickCards(from, 8).map((w) => w.word);
+  const cards = (from: CollectedWord[]) => pickCards(from, 8, now + MIN).map((w) => w.word);
   assert.deepEqual(cards(words), ['RECALLMISS', 'QUIZMISS', 'TYRO', 'ROTE'], 'misses, then the hardest');
   const over = words.map((w) => (w.word === 'QUIZMISS' ? applyStudy(w, true, now) : w));
   assert.deepEqual(cards(over), ['RECALLMISS', 'TYRO', 'ROTE'], 'gone over and known: off the list at once');
@@ -461,6 +461,18 @@ test('cards are words the player missed or struggled with, never just new or fad
   assert.equal(why(applyReview(missed, true, now + 31 * MIN)), undefined, 'a right answer does');
   assert.equal(why(applySolve(missed, 'cold', now + 31 * MIN)), undefined, 'in a puzzle too');
   assert.equal(why(applyStudy(collected('RAPID', 'cold'), false, now)), 'missed', 'however easy, if they say so');
+});
+
+test('a word ready to be recalled stays out of the cards until it has been', () => {
+  const at = (d: number, h: number) => new Date(2026, 9, d, h).getTime();
+  const missed = applyRecall({ ...collected('TERSE', 'cold'), collectedAt: new Date(at(1, 9)).toISOString() }, false, at(5, 15));
+  const cards = (w: CollectedWord, now: number) => pickCards([w], 8, now).length;
+  assert.equal(cards(missed, at(5, 22)), 1, 'to study the same day');
+  assert.deepEqual([cards(missed, at(6, 8)), recallFirst(missed, at(6, 8))], [0, true], 'but in the morning, the quiz first');
+  const again = applyRecall(missed, false, at(6, 8));
+  assert.equal(cards(again, at(6, 9)), 1, 'missed again, it can be studied');
+  const quizzed = applyReview(collected('TERSE', 'partly'), false, at(5, 15));
+  assert.equal(cards(quizzed, at(6, 8)), 1, 'only recall needs a fresh memory');
 });
 
 test('mastery waits for a night: the next day, and at least eight hours', () => {
