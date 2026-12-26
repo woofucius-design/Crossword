@@ -139,6 +139,7 @@ export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention
   sight: { mastery: 'mastered', retention: 100 },
   cold: { mastery: 'strong', retention: 100 },
   partly: { mastery: 'familiar', retention: 100 },
+  helped: { mastery: 'learning', retention: 100 },
   struggled: { mastery: 'learning', retention: 100 },
   crossings: { mastery: 'new', retention: 100 },
   revealed: { mastery: 'learning', retention: DUE_BELOW - 10 },
@@ -159,8 +160,9 @@ export function applySolve(
 ): CollectedWord {
   if (how === 'revealed') return applyReview(w, false, now);
   if (how === 'crossings') return w;
+  const mastery = w.mastery === 'new' ? 'learning' : w.mastery;
+  if (how === 'helped') return { ...w, mastery };
   if (how === 'struggled') {
-    const mastery = w.mastery === 'new' ? 'learning' : w.mastery;
     return { ...w, mastery, doubt: studyReason(w) === 'missed' ? 'missed' : 'struggled' };
   }
   const next = applyReview(w, true, now);

@@ -112,7 +112,9 @@ design/                     Original design handoff + HTML references
   when it would restore a lost run (`src/data/rescue.ts`).
 - **Words start where the player is.** A word's first level comes from how it
   was solved: how much was already filled in, looks at the clue, wrong tries
-  (unless what they wrote fitted the clue as well: `puzzle-pipeline/data/fair.txt`). A
+  (unless what they wrote fitted the clue as well: `puzzle-pipeline/data/fair.txt`, or
+  was the answer one letter off). It counts as a struggle, and goes in the cards, only
+  after a wrong answer or coming back to the clue and still not having it. A
   first look with nothing filled in is free, so trying the ★ clues first pays. One
   its crossings filled in, its clue never worked on, is *untested*, off the scale: the player was never
   asked, so it costs nothing, and knowing it later the same day counts in full.

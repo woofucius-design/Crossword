@@ -154,14 +154,19 @@ def pockets(g: str) -> list[list[str]]:
     return out
 
 
+# Letters a plain answer needs to be a way in. POT was the only one in a corner
+# that held a tester up for three minutes.
+HELPFUL = 4
+
+
 def open_up(g: str, levels: dict[str, int], clue: dict[str, int]) -> list[str]:
-    """Gives every closed-off corner one everyday answer with its plain clue, and
+    """Gives every closed-off corner one well-known answer with its plain clue, and
     returns the answers changed. A tester spent seven minutes on the last
     fourteen squares of a puzzle, in a corner whose easiest clue was playful."""
     changed: list[str] = []
     # Corners overlap, so each time take the answer that opens the most of them.
     while shut := [set(easy) for inside in pockets(g)
-                   if (easy := [w for w in inside if levels[w] == 1])
+                   if (easy := [w for w in inside if levels[w] <= 2 and len(w) >= HELPFUL])
                    and all(clue.get(w) for w in easy)]:
         w = max(set().union(*shut), key=lambda x: (sum(x in c for c in shut), len(x), clue[x], x))
         del clue[w]

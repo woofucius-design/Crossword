@@ -27,10 +27,37 @@ export function lookAt(
   return early ? { ...e, looks, early: add(e.early ?? [], word.id) } : { ...e, looks };
 }
 
+/** Too short to misspell: one letter off is another word. */
+const SPELLABLE = 6;
+
+/** The same word misspelled: one letter wrong, or two side by side swapped.
+ *  ACCENDANT for ASCENDANT was known. */
+function misspells(written: string, word: string): boolean {
+  if (written.length !== word.length || word.length < SPELLABLE || written.includes(' ')) return false;
+  const off = [...word].flatMap((ch, i) => (written[i] === ch ? [] : [i]));
+  const [a, b] = off;
+  return (
+    off.length === 1 ||
+    (off.length === 2 && b === a + 1 && written[a] === word[b] && written[b] === word[a])
+  );
+}
+
+const written = (w: PuzzleWord, letters: Letters) =>
+  wordCells(w).map((c) => letters[keyOf(c)] ?? ' ').join('');
+
+/** A slip in a word the player mostly put in themselves, not one odd letter
+ *  guessed among its crossings. */
+const isSlip = (p: Puzzle, w: PuzzleWord, letters: Letters, e: Evidence) =>
+  misspells(written(w, letters), w.answer) &&
+  wordCells(w).filter(
+    (c) => e.via[keyOf(c)] === w.direction && letters[keyOf(c)] === p.solution[c.row][c.col],
+  ).length >= 3;
+
 /** A wrong letter belongs to the clue it was typed under, not the crossing. One
  *  left over from an answer that also fitted the clue is no mistake: BERATE for
  *  "Insult" shows the clue was understood, and it is typed over letter by letter. */
 const ownMistake = (p: Puzzle, w: PuzzleWord, letters: Letters, e: Evidence) =>
+  !isSlip(p, w, letters, e) &&
   wordCells(w).some((c, i) => {
     const k = keyOf(c);
     return (
@@ -79,10 +106,16 @@ export function noteTyped(
     }
   }
   const w = wordAt(p, cur, cur.direction);
-  const written = w && wordCells(w).map((c) => letters[keyOf(c)] ?? ' ').join('');
-  if (w && written && w.fair?.includes(written)) next.fair = { ...next.fair, [w.id]: written };
-  // Only a finished word is an answer. Slips fixed on the way don't count.
-  return w && isWordFilled(w, letters) && ownMistake(p, w, letters, next)
+  if (!w) return next;
+  const now = written(w, letters);
+  if (isSlip(p, w, letters, next) || w.fair?.some((f) => f === now || misspells(now, f))) {
+    next.fair = { ...next.fair, [w.id]: now };
+  }
+  // Only a finished word is an answer. Slips fixed on the way don't count, and nor
+  // does a word half typed over an old one, which is full all along.
+  const cells = wordCells(w);
+  const finished = isWordFilled(w, letters) && (!before[key] || key === keyOf(cells[cells.length - 1]));
+  return finished && ownMistake(p, w, letters, next)
     ? { ...next, missed: add(next.missed, w.id) }
     : next;
 }
@@ -110,6 +143,10 @@ export function noteRevealed(e: Evidence, word: PuzzleWord, keys: string[]): Evi
 
 const STEPS: Solve[] = ['struggled', 'partly', 'cold'];
 
+/** Real looks at a clue before it counts as trouble. After only one, the crossings
+ *  simply got there first; coming back and still not having it is a struggle. */
+const TROUBLE = 2;
+
 /** `aided` when the game was confirming words as they went in, which lets a
  *  player test guesses. */
 export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
@@ -117,21 +154,23 @@ export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   const { typed, looks: seen } = credit(w, e);
   const own = typed / w.length;
   const early = e.early?.includes(w.id) ? 1 : 0;
-  // Every letter came from another word. If the player had also read its clue
-  // with letters in, they were asked and didn't have it. Otherwise they weren't
-  // asked, and it says nothing, however long the word.
-  if (own === 0) return (seen ?? 0) > early ? 'struggled' : 'crossings';
-  const looks = seen ?? 1;
   const missed = e.missed.includes(w.id);
   const other = e.fair?.[w.id] !== undefined;
+  // Trying a clue with nothing to go on is the hard way, and good practice. If
+  // it doesn't come, that look is free: nobody should do better by not trying.
+  // Nor does the look count that gave a good answer which wasn't this one, usually
+  // the same look.
+  const spare = early || (other ? 1 : 0);
+  // Every letter came from another word, and the player never read its clue with
+  // letters in. They weren't asked, so it says nothing, however long the word.
+  if (own === 0 && (seen ?? 0) <= spare && !other && !missed) return 'crossings';
+  const looks = seen ?? 1;
   // Recalled from the clue alone, with at most one letter to go on, and not after
   // thinking of something else that fitted.
   if (!aided && !missed && !other && looks <= 1 && typed >= w.length - 1) return 'sight';
-  // Trying a clue with nothing to go on is the hard way, and good practice. If
-  // it doesn't come, that look is free: nobody should do better by not trying.
-  // Nor is the look that gave a good answer which wasn't this one.
-  const spare = early + (other ? 1 : 0);
   const back = Math.max(1, looks - spare);
   const step = own >= 2 / 3 && back <= 1 ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
-  return STEPS[Math.max(0, step - (missed ? 1 : 0))];
+  const how = STEPS[Math.max(0, step - (missed ? 1 : 0))];
+  // Not a struggle unless something shows it: a wrong answer, or coming back.
+  return how === 'struggled' && !missed && back < TROUBLE ? 'helped' : how;
 }

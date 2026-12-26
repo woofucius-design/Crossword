@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
 import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, studyReason, recallFirst, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
-import { howSolved, lettersGiven } from '@/game/evidence';
+import { howSolved, lettersGiven, lookAt, noEvidence, noteTyped } from '@/game/evidence';
+import type { Letters } from '@/game/logic';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
 import { stickingPoint, teasers } from '@/game/teasers';
@@ -116,7 +117,10 @@ test('how many letters may be showing, on a longer word', () => {
       looks: { '1A': 1 }, missed: [], helped: [], ...o,
     }, aided);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 7].map((n) => after(n)),
-    ['sight', 'sight', 'cold', 'partly', 'partly', 'struggled', 'struggled']);
+    ['sight', 'sight', 'cold', 'partly', 'partly', 'helped', 'helped'], 'one look is no struggle');
+  assert.equal(after(5, { looks: { '1A': 2 } }), 'struggled', 'coming back is');
+  assert.equal(after(5, { missed: ['1A'] }), 'struggled', 'and so is a wrong answer');
+  assert.equal(after(5, { looks: { '1A': 2 }, early: ['1A'] }), 'helped', 'but the first try is free');
   assert.equal(after(7, { looks: {} }), 'crossings', 'its clue was never read');
   assert.equal(after(0, { missed: ['1A'] }), 'partly');
   assert.equal(after(0, { looks: { '1A': 2 } }), 'partly');
@@ -363,9 +367,11 @@ test('a word its crossings finished was still tested if the player had been work
   // Never read, or only glanced at before it had a letter: not asked.
   assert.equal(how(play(fresh(), ...downs))(A2), 'crossings');
   assert.equal(how(play(fresh(), go(A2), look, ...downs))(A2), 'crossings', 'the first try is still free');
-  // Read with letters in and left for the crossings to finish: it took some work.
+  // Read with letters in and left for the crossings to finish: asked, and learning it.
   const stuck = play(fresh(), go('1D'), ...type('BA'), go(A2), look, ...downs.slice(3));
-  assert.equal(how(stuck)(A2), 'struggled');
+  assert.equal(how(stuck)(A2), 'helped');
+  const back = play(fresh(), go('1D'), ...type('BA'), go(A2), look, go(A1), look, go(A2), look, ...downs.slice(3));
+  assert.equal(how(back)(A2), 'struggled', 'left it, came back and still did not have it');
 });
 
 test('an untested word that then gives trouble is being learned, not untested', () => {
@@ -592,6 +598,39 @@ test('a good answer that was not the one is not held against the word', () => {
   // Any other wrong answer still counts, also after a good one.
   const wrong = on(start(), { type: 'select', word: clue }, ...type('ARM'));
   assert.ok(wrong.evidence.missed.includes(A2));
-  const then = on(start(), { type: 'select', word: clue }, ...type('ART'), { type: 'tap', pos: { row: 1, col: 1 } }, ...type('X'));
+  const then = on(start(), { type: 'select', word: clue }, ...type('ART'), { type: 'tap', pos: { row: 1, col: 2 } }, ...type('X'));
   assert.ok(then.evidence.missed.includes(A2));
 });
+
+test('a misspelling, or half a word typed over an old one, is no wrong answer', () => {
+  // One long word across, in a row of its own.
+  const w = { id: '1A', number: 1, direction: 'across', row: 0, col: 0, length: 9, answer: 'ASCENDANT', clue: 'x', level: 3 } as PuzzleWord;
+  const q = {
+    ...p, size: { rows: 1, cols: 9 }, solution: [[...w.answer]], words: [w],
+    cells: Object.fromEntries([...w.answer].map((_, i) => [`0,${i}`, { across: '1A' }])),
+  } as unknown as typeof p;
+  const put = (e: Evidence, letters: Letters, word: string, from = 0): [Evidence, Letters] => {
+    let now = letters;
+    [...word].forEach((ch, i) => {
+      const before = now;
+      now = { ...now, [`0,${from + i}`]: ch };
+      e = noteTyped(q, e, { row: 0, col: from + i, direction: 'across' }, before, now);
+    });
+    return [e, now];
+  };
+  const start = lookAt(noEvidence(), w, {}, null);
+  const missed = (word: string) => put(start, {}, word)[0].missed.length > 0;
+  assert.deepEqual(['ACCENDANT', 'ASCENDNAT', 'ASCENDING', 'SUPREMACY'].map(missed), [false, false, true, true]);
+  const [slip, filled] = put(start, {}, 'ACCENDANT');
+  const [fixed] = put(slip, filled, 'S', 1);
+  assert.equal(howSolved(w, fixed), 'cold', 'known, though not on sight');
+  assert.ok(!isMissed(put(start, {}, 'ACCENDAN')[0]), 'nor is one not finished');
+  // Good enough to begin with, then typed over: only the end of a word is an answer.
+  const other = { ...w, fair: ['UPSURGING'] } as PuzzleWord;
+  q.words[0] = other;
+  const [good, full] = put(start, {}, 'UPSURGING');
+  assert.ok(!isMissed(put(good, full, 'ASCE')[0]));
+  assert.ok(isMissed(put(good, full, 'SUPREMACY')[0]));
+});
+
+const isMissed = (e: Evidence) => e.missed.length > 0;

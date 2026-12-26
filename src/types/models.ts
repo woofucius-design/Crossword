@@ -177,8 +177,9 @@ export interface PassageSubmission {
 
 /** An unfinished puzzle, saved on every change so leaving never costs work. */
 /** How a word went in: with next to nothing showing, straight from its clue, with some help from crossings,
- *  with difficulty, entirely through crossings, or by asking for it. */
-export type Solve = 'sight' | 'cold' | 'partly' | 'struggled' | 'crossings' | 'revealed';
+ *  mostly from crossings though its clue was read, with difficulty, entirely
+ *  through crossings, or by asking for it. */
+export type Solve = 'sight' | 'cold' | 'partly' | 'helped' | 'struggled' | 'crossings' | 'revealed';
 
 /** What a game remembers in order to tell. Word ids and "row,col" cells. */
 export interface Evidence {
@@ -192,7 +193,8 @@ export interface Evidence {
   /** For each word, when it was first right: how many letters had come from its
    *  own clue, and looks at it. Missing from games saved before this was kept. */
   got?: Record<string, [own: number, looks: number]>;
-  /** A good answer that wasn't the one, by word: see PuzzleWord.fair. */
+  /** A good answer that wasn't the one, by word: see PuzzleWord.fair. Or the right
+   *  one misspelled. */
   fair?: Record<string, string>;
   /** Words first completed with a wrong letter of their own. */
   missed: string[];

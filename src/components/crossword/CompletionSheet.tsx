@@ -56,6 +56,7 @@ export interface RecapWord {
 const HOW: Record<Solve, { label: string; color: string; order: number }> = {
   revealed: { label: 'Revealed', color: colors.redLight, order: 0 },
   crossings: { label: 'Filled by crossings', color: masteryColor.new, order: 3 },
+  helped: { label: 'Mostly from crossings', color: masteryColor.learning, order: 1.5 },
   struggled: { label: 'Took some work', color: masteryColor.learning, order: 1 },
   partly: { label: 'Nearly there', color: masteryColor.familiar, order: 2 },
   cold: { label: 'Knew it', color: masteryColor.strong, order: 4 },
