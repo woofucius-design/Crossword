@@ -34,7 +34,7 @@ export interface PackedPuzzle {
   g: string;
   /** Answers in the symmetric theme slots. */
   f: string[];
-  /** Difficulty: 1 easy, 2 medium, 3 hard. */
+  /** Difficulty: 1 easy, 2 medium, 3 hard, 4 expert. */
   d?: number;
   /** Livelier or trickier clues for some answers, chosen so that every part of
    *  the grid is about as hard as the hardest. */
@@ -184,7 +184,7 @@ function unpackGrid(
     solution: Array.from({ length: n }, (_, r) => g.slice(r * n, (r + 1) * n).split('')),
     cells,
     words,
-    difficulty: (['Easy', 'Medium', 'Hard'] as const)[d - 1],
+    difficulty: (['Easy', 'Medium', 'Hard', 'Expert'] as const)[d - 1],
     theme: sharedClue
       ? {
           clue: sharedClue,

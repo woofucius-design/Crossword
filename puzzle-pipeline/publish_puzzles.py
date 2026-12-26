@@ -111,15 +111,23 @@ def share(p: dict) -> float:
 # brought up to that instead.
 # Saturday may leave a good solver with a few squares to work at. Anything harder
 # than that goes on the Expert shelf.
-TARGET = [0.80, 0.92, 1.05, 1.15, 1.40, 1.75, 1.20]
+TARGET = [0.80, 0.92, 1.05, 1.15, 1.40, 1.62, 1.20]
 
 # Where Medium and Hard begin, for the middling area of a finished puzzle.
 # Nothing is capped: a puzzle may be as hard as it likes, if it says so.
-MEDIUM, HARD = 0.98, 1.28
+MEDIUM, HARD, EXPERT = 0.98, 1.28, 1.69
 
 
-# Bonus packs climb: people opening the last one know hundreds of words.
-PACK_TARGET = [0.80, 1.00, 1.15, 1.30, 1.45, 1.60]
+# A new player should see the whole range on day one: mostly Easy, some Medium,
+# a taste of Hard. None means plain clues. The first 11x11, the eighth, stays
+# easy because the size is new.
+STARTER_TARGET = [None] * 6 + [1.12, None, 1.12, 1.15, 1.42, 1.42]
+
+
+def pack_target(pack: int, i: int) -> float:
+    """Bonus packs get harder slowly, within each one and from one to the next,
+    from Easy up to the level of the Expert shelf."""
+    return 0.90 + 0.17 * pack + 0.05 * i
 
 
 def tricky_share(p: dict) -> float:
@@ -136,7 +144,7 @@ def peak(p: dict) -> float:
 def rating(p: dict) -> int:
     parts = spread_of(p["g"], LEVELS, p.get("k"))
     mid = parts[len(parts) // 2]
-    return 3 if mid >= HARD else 2 if mid >= MEDIUM else 1
+    return 1 + sum(mid >= line for line in (MEDIUM, HARD, EXPERT))
 
 
 def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
@@ -245,7 +253,7 @@ def enliven(cal: list[dict], cur: dict, lively: dict[str, str], expert: dict[str
 
 def even_out(p: dict, cur: dict, lively: dict[str, str], expert: dict[str, str],
              target: float = 0, tricky: bool = True, goal: float | None = None,
-             taken: set[str] = frozenset()) -> dict[str, int]:
+             taken: set[str] = frozenset(), way_in: bool = True) -> dict[str, int]:
     ws = answers(p["g"], side(p))
     shared = {w: 1 for w in p["f"]} if "t" in p else {}
     said = {cur[w]["clue"].lower() for w in ws} | taken
@@ -259,19 +267,24 @@ def even_out(p: dict, cur: dict, lively: dict[str, str], expert: dict[str, str],
             if clue and clue not in said and not any(len(x) > 3 for x in names):
                 options.setdefault(w, set()).add(kind)
     goal = goal or max(peak(p), target)
-    return {w: k for w, k in level(p["g"], LEVELS, options, goal, shared).items() if w not in shared}
+    return {w: k for w, k in level(p["g"], LEVELS, options, goal, shared, way_in).items() if w not in shared}
 
 
 def climb(starters: list[dict], packs: list[list[dict]], cur: dict,
           lively: dict[str, str], expert: dict[str, str]) -> None:
-    """Chooses clues for the bonus packs, each pack harder than the last. Kept
+    """Chooses clues for the starters and bonus packs. Kept
     with the puzzle, like a day's. No clue comes up twice in one sitting."""
     said = {cur[w]["clue"].lower() for p in starters for w in answers(p["g"], side(p))}
+    for p, goal in zip(starters, STARTER_TARGET):
+        if goal and "k" not in p:
+            p["k"] = even_out(p, cur, lively, expert, goal=goal, taken=said)
+        said |= {CLUES[k][w].lower() for w, k in p.get("k", {}).items()}
     for n, pack in enumerate(packs):
         said |= {cur[w]["clue"].lower() for p in pack for w in answers(p["g"], side(p))}
-        for p in pack:
+        for i, p in enumerate(pack):
             if "k" not in p:
-                p["k"] = even_out(p, cur, lively, expert, goal=PACK_TARGET[n], taken=said)
+                p["k"] = even_out(p, cur, lively, expert, goal=pack_target(n, i), taken=said,
+                                  way_in=n < len(packs) - 1)
             said |= {CLUES[k][w].lower() for w, k in p["k"].items()}
         said = set()
 
@@ -353,7 +366,7 @@ def main() -> None:
         if p in experts and not all(w in expert for w in ws):
             bad.append(f"no Expert clue: {[w for w in ws if w not in expert]}")
         # A day that already chose its clues has no Expert mode of its own.
-        if all(w in expert for w in ws) and "k" not in p:
+        if all(w in expert for w in ws) and ("k" not in p or p in starters):
             ready |= set(ws)
             if len({expert[w].lower() for w in ws}) != len(ws):
                 bad.append(f"two answers share an expert clue in {p['f']}")
@@ -365,6 +378,7 @@ def main() -> None:
     RESERVE.write_text("".join(json.dumps(p) + "\n" for p in reserve))
     CALENDAR.write_text("[\n" + ",\n".join(json.dumps(p) for p in cal) + "\n]\n")
     BONUS.write_text(json.dumps(packs))
+    STARTERS.write_text(json.dumps(starters))
     OUT.write_text(json.dumps({
         "anchor": ANCHOR.isoformat(),
         "clues": {w: cur[w]["clue"] for w in used},
@@ -390,13 +404,14 @@ def main() -> None:
             low, high = (f(spread_of(p["g"], LEVELS, p["k"])) for f in (min, max))
             if low < 0.72 * high or low < 0.85 * TARGET[day_of(i).weekday()]:
                 print(f"  wants clues: {day_of(i):%a %b %d}, areas from {low:.2f} to {high:.2f}")
-    print("packs:", " ".join("".join("EMH"[rating(p) - 1] for p in pack) for pack in packs))
-    print("difficulty from " + f"{day_of(0):%b %d}: " + "".join(" EMH"[rating(p)] + (" " if day_of(i).weekday() == 6 else "") for i, p in enumerate(cal)))
+    print("starters:", "".join("EMHX"[rating(p) - 1] for p in starters))
+    print("packs:", " ".join("".join("EMHX"[rating(p) - 1] for p in pack) for pack in packs))
+    print("difficulty from " + f"{day_of(0):%b %d}: " + "".join(" EMHX"[rating(p)] + (" " if day_of(i).weekday() == 6 else "") for i, p in enumerate(cal)))
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)
     n_weak = sum(cur[w]["rating"] == "W" for w in entries)
     print(f"{len(starters)} starters, {len(packs)} bonus packs, "
-          f"{sum('k' not in p and all(w in expert for w in answers(p['g'], side(p))) for p in everything)} with Expert clues, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
+          f"{sum(('k' not in p or p in starters) and all(w in expert for w in answers(p['g'], side(p))) for p in everything)} with Expert clues, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
           f"{OUT.stat().st_size / 1e6:.2f} MB")
     print(f"{len(reserve)} in reserve, {sum(side(p) == 15 for p in reserve)} of them Sundays")
     print(f"{len(entries):,} entries, {len(used):,} distinct answers")

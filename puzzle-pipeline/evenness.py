@@ -77,11 +77,12 @@ WAY_IN = 1.9
 
 
 def level(g: str, levels: dict[str, int], options: dict[str, set[int]], target: float,
-          start: dict[str, int] | None = None) -> dict[str, int]:
+          start: dict[str, int] | None = None, way_in: bool = True) -> dict[str, int]:
     """Chooses clues for answers in the easier areas until each is about as hard
     as `target`. `options` is the kinds of clue on hand for each answer, 1 for
     playful and 2 for tricky; `start` is any already settled. May fall short
-    when there aren't enough clues to choose from."""
+    when there aren't enough clues to choose from. Without `way_in` an area may
+    end up with nothing easy in it, as on the Expert shelf."""
     n = round(len(g) ** 0.5)
     all_slots = slots(g)
     size = 5 if n <= 11 else 6
@@ -98,7 +99,7 @@ def level(g: str, levels: dict[str, int], options: dict[str, set[int]], target: 
         return WORD[levels[w]] + CLUE[kind]
 
     def only_way_in(w: str, kind: int) -> bool:
-        if need(w, clue.get(w, 0)) > WAY_IN or need(w, kind) <= WAY_IN:
+        if not way_in or need(w, clue.get(w, 0)) > WAY_IN or need(w, kind) <= WAY_IN:
             return False
         others = [set(within[x]) for x in cells_of if x != w and need(x, clue.get(x, 0)) <= WAY_IN]
         return any(not any(i in o for o in others) for i in within[w])

@@ -116,7 +116,7 @@ test('Expert clues come for whole puzzles, never repeat or give the answer away'
     const clues = p.words.map((w) => w.expertClue!.toLowerCase());
     assert.equal(new Set(clues).size, clues.length, p.id);
     p.words.forEach((w) => {
-      if (!w.phrase) assert.notEqual(w.expertClue, w.clue, w.answer);
+      if (!w.phrase) assert.notEqual(w.expertClue, corpus.clues[w.answer], w.answer);
       assert.ok(!new RegExp(`\\b${w.answer}`, 'i').test(w.expertClue!), w.answer);
     });
   });
@@ -167,21 +167,27 @@ test('a new week starts Easy and does not let up by Saturday', () => {
   });
 });
 
-test('every puzzle says how hard it is, and starters start easy', () => {
+test('every puzzle says how hard it is, and starters show the range', () => {
   each((p) => assert.ok(['Easy', 'Medium', 'Hard', 'Expert'].includes(p.difficulty), p.id));
   assert.ok(experts.every((p) => p.difficulty === 'Expert'));
-  assert.ok(starters.slice(0, 6).every((p) => p.difficulty === 'Easy'));
-  assert.ok(starters.every((p) => p.difficulty !== 'Hard'));
+  // The whole range from day one, or a strong player takes the app for an easy one.
+  const levels = starters.map((p) => p.difficulty);
+  assert.ok(levels.slice(0, 6).every((d) => d === 'Easy'), 'a gentle way in');
+  assert.ok(levels.filter((d) => d === 'Medium').length >= 2 && levels.filter((d) => d === 'Hard').length >= 2, `${levels}`);
   const seen = new Set(dailies.map((p) => p.difficulty));
   assert.equal(seen.size, 3, 'the dailies cover the range');
 });
 
-test('bonus packs climb from Easy to Hard', () => {
+test('bonus packs get harder slowly', () => {
   const steps = corpus.bonus.map((pack, p) => {
-    const scores = pack.map((_, i) => ['Easy', 'Medium', 'Hard'].indexOf(unpackBonus(corpus, p, i).difficulty));
+    const scores = pack.map((_, i) => ['Easy', 'Medium', 'Hard', 'Expert'].indexOf(unpackBonus(corpus, p, i).difficulty));
     return scores.reduce((a, b) => a + b) / scores.length;
   });
-  assert.equal(steps[0], 0, 'the first is all Easy');
-  assert.equal(steps.at(-1), 2, 'the last is all Hard');
-  steps.forEach((x, i) => assert.ok(i === 0 || x >= steps[i - 1], `pack ${i + 1} is no easier than the one before: ${steps}`));
+  assert.ok(steps[0] < 1, 'the first is gentle');
+  assert.equal(steps.at(-1), 3, 'the last is all Expert');
+  steps.forEach((x, i) => {
+    if (i === 0) return;
+    assert.ok(x >= steps[i - 1], `pack ${i + 1} is no easier than the one before: ${steps}`);
+    assert.ok(x - steps[i - 1] <= 1, 'and not a shock');
+  });
 });
