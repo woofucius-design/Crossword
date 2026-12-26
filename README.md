@@ -84,7 +84,7 @@ design/                     Original design handoff + HTML references
   and a result to share that asks a friend one or two of its clues, never the
   answers. The link opens on the first (`src/game/teasers.ts`).
 - **Collection and review.** Solved SAT words are kept and scheduled by a
-  forgetting curve; flashcards and a quiz bring back what is fading.
+  forgetting curve, and a quiz brings back what is fading.
 - **Each level has its own question.** Up to Learning, pick the word's meaning.
   At Familiar, complete a sentence with it, the way the SAT asks. At Strong, type
   it from its meaning, which masters it. A quiz always mixes all three,
@@ -92,8 +92,10 @@ design/                     Original design handoff + HTML references
   wrong word was checked by a solver who couldn't see the answers. A word is asked
   once it has rested for 30 minutes and has something to gain, and mastered no
   sooner than the next morning and eight hours later (`sleptAt`). Cards hold only
-  words the player has shown they are unsure of (`isUnsure`). They are for studying
-  and prove nothing: "Not yet" brings a card round again.
+  words the player has shown they don't know (`studyReason`): missed ones, then
+  hard ones that were a struggle in a puzzle. New and fading words are the app's
+  own doubts, so those go to the quiz. Cards are for studying and prove nothing:
+  "Still learning" brings one round again.
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one
   streak saver, spent automatically on a missed day; every 7 days earns another,
   two at most.

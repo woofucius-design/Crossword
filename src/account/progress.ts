@@ -47,10 +47,12 @@ function joinWord(a: CollectedWord, b: CollectedWord): CollectedWord {
   const reviewed = pick(a, b, (w) => time(w.lastReviewAt), (w) => [w.mastery, w.retention]);
   const met = pick(a, b, (w) => -time(w.collectedAt), (w) => w.puzzleId);
   const seen = pick(a, b, (w) => time(w.seenAt), (w) => w.seenAt);
+  const latest = pick(a, b, (w) => Math.max(time(w.lastReviewAt), time(w.seenAt)), (w) => w.doubt);
   return {
     ...reviewed,
     seenAt: seen.seenAt,
     missed: a.missed || b.missed,
+    doubt: latest.doubt,
     collectedAt: met.collectedAt,
     puzzleId: met.puzzleId,
     reviewCount: Math.max(a.reviewCount, b.reviewCount),

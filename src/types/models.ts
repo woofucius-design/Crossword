@@ -28,6 +28,9 @@ export interface CollectedWord {
   /** Asked to see it, admitted guessing it, or missed it in review: proof that
    *  it wasn't known, which being filled in by crossings is not. */
   missed?: boolean;
+  /** The latest evidence that it isn't known, null once answered right. Absent on
+   *  words saved before this was kept. */
+  doubt?: 'missed' | 'struggled' | null;
   puzzleId: string;
 }
 

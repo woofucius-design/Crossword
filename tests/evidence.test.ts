@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, isUnsure, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, studyReason, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
@@ -196,7 +196,7 @@ test('meeting an old word again counts, in proportion to what it shows', () => {
   const old: CollectedWord = { ...collected('A', 'struggled'), reviewCount: 1, lastReviewAt: new Date(T0).toISOString() };
   assert.equal(applySolve(old, 'cold', now).mastery, 'strong');
   assert.equal(applySolve(old, 'partly', now).mastery, 'familiar');
-  assert.equal(applySolve(old, 'struggled', now), old);
+  assert.deepEqual(applySolve(old, 'struggled', now), { ...old, doubt: 'struggled' });
   assert.equal(applySolve(old, 'crossings', now), old);
   assert.equal(applySolve({ ...old, mastery: 'strong' }, 'revealed', now).mastery, 'familiar');
   assert.equal(applySolve({ ...old, mastery: 'mastered' }, 'partly', now).mastery, 'mastered', 'never lowered by a good solve');
@@ -436,20 +436,26 @@ test('a word says what its next step is, and when', () => {
   assert.match(at('sight', 40), /^Mastered\./);
 });
 
-test('cards are the words the player is unsure of, the latest misses first', () => {
+test('cards are words the player missed or struggled with, never just new or fading', () => {
   const now = T0 + 60 * MIN;
   const live = (w: CollectedWord, retention = w.retention) => ({ ...w, retention });
+  // RAPID is easy, ROTE harder and TYRO obscure.
   const words = [
-    collected('CROSSED', 'crossings'), collected('STRUGGLED', 'struggled'), collected('NEARLY', 'partly'),
-    collected('COLD', 'cold'), collected('SIGHT', 'sight'), live(collected('FADED', 'sight'), 55),
+    collected('CROSSED', 'crossings'), collected('RAPID', 'struggled'), collected('ROTE', 'struggled'), collected('TYRO', 'struggled'),
+    collected('NEARLY', 'partly'), collected('SIGHT', 'sight'), live(collected('FADED', 'sight'), 55),
+    applyReview(collected('SLOWLY', 'crossings'), true, now, 'slow'),
     applyReview(collected('QUIZMISS', 'cold'), false, now), applyRecall(collected('RECALLMISS', 'cold'), false, now + MIN),
   ];
   const cards = (done?: string[]) => pickCards(words, 8, done && new Set(done)).map((w) => w.word);
-  assert.deepEqual(cards(), ['RECALLMISS', 'QUIZMISS', 'FADED', 'STRUGGLED'], 'not untested ones, which say nothing');
-  assert.deepEqual(cards(['RECALLMISS', 'FADED']), ['QUIZMISS', 'STRUGGLED'], 'gone through already');
-  const known = applyReview(applyReview(collected('A', 'struggled'), true, now), true, now + 31 * MIN);
-  assert.equal(isUnsure(known), false, 'a quiz is what takes it off the list');
-  assert.equal(isUnsure(applyStudy(collected('A', 'struggled'), true, now)), true, 'a card does not');
+  assert.deepEqual(cards(), ['RECALLMISS', 'QUIZMISS', 'TYRO', 'ROTE'], 'misses, then the hardest');
+  assert.deepEqual(cards(['RECALLMISS', 'TYRO']), ['QUIZMISS', 'ROTE'], 'gone through already');
+  const why = (w: CollectedWord) => studyReason(w);
+  const missed = applyReview(collected('ROTE', 'cold'), false, now);
+  assert.equal(why(applyStudy(missed, true, now)), 'missed', 'a card does not take it off the list');
+  assert.equal(why(applySolve(missed, 'struggled', now)), 'missed');
+  assert.equal(why(applyReview(missed, true, now + 31 * MIN)), undefined, 'a right answer does');
+  assert.equal(why(applySolve(missed, 'cold', now + 31 * MIN)), undefined, 'in a puzzle too');
+  assert.equal(why(applyStudy(collected('RAPID', 'cold'), false, now)), 'missed', 'however easy, if they say so');
 });
 
 test('mastery waits for a night: the next day, and at least eight hours', () => {

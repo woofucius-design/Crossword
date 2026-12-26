@@ -13,7 +13,7 @@ import { fonts } from '@/theme/typography';
 import { durations, easing } from '@/theme/animations';
 import { HAS_KEYBOARD, NEEDS_BACKFACE_GUARD } from '@/theme/platform';
 import { getPuzzle } from '@/data/puzzles';
-import { nWords } from '@/data/retention';
+import { nWords, studyReason } from '@/data/retention';
 import type { CollectedWord } from '@/types/models';
 
 interface FlashcardTabProps {
@@ -21,7 +21,7 @@ interface FlashcardTabProps {
   words: CollectedWord[];
   /** Nothing collected at all yet. */
   empty: boolean;
-  /** Unsure words not yet gone through on this visit. */
+  /** Words to study not yet gone through on this visit. */
   left: number;
   onReview: (word: string, gotIt: boolean) => void;
   /** Deals the next words, or the same ones again. Remounts this. */
@@ -31,7 +31,7 @@ interface FlashcardTabProps {
 
 /** Why a word is in the deck. */
 const because = (w: CollectedWord): string =>
-  w.missed ? "You've missed this one before" : w.mastery === 'learning' ? 'Still learning' : 'Might be fading';
+  studyReason(w) === 'missed' ? 'You missed this one' : 'Gave you trouble in a puzzle';
 
 /** Where it was met, and the clue it had there: a better hook than a definition
  *  alone. Nothing if that puzzle has since been replaced. */
@@ -43,7 +43,7 @@ function whereMet(w: CollectedWord): string | undefined {
 }
 
 /**
- * Cards for the words a player isn't sure of. Tapping a card always just turns
+ * Cards for the words a player has shown they don't know. Tapping a card always just turns
  * it over, either way, so nobody loses one by tapping to look again. The
  * buttons move on: one still being learned comes round again, so a deck ends with
  * all of it known.
@@ -111,10 +111,10 @@ export function FlashcardTab({ words, empty, left, onReview, onNext, onAgain }: 
     return (
       <View style={styles.center}>
         <Text style={styles.emoji}>{empty ? '📇' : '✨'}</Text>
-        <Text style={styles.title}>{empty ? 'No cards yet' : "Nothing you're unsure of"}</Text>
+        <Text style={styles.title}>{empty ? 'No cards yet' : 'Nothing to study right now'}</Text>
         <Text style={styles.body}>
           {empty ? 'Solve a puzzle to collect some words. ' : ''}
-          Words you struggle with, miss in a quiz or start to forget will be here to study.
+          Words you miss in a quiz or struggle with in a puzzle will be here to study.
         </Text>
       </View>
     );

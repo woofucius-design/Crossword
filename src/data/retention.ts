@@ -91,6 +91,7 @@ export function applyReview(
     retention: gotIt ? 100 : DUE_BELOW - 10,
     reviewCount: w.reviewCount + 1,
     missed: w.missed || !gotIt,
+    doubt: gotIt ? null : 'missed',
     lastReviewAt: new Date(now).toISOString(),
   };
 }
@@ -103,8 +104,8 @@ export function applyReview(
 export function applyRecall(w: CollectedWord, right: boolean, now: number = Date.now()): CollectedWord {
   const at = new Date(now).toISOString();
   return right
-    ? { ...w, ...STARTS_AT.sight, missed: false, reviewCount: w.reviewCount + 1, lastReviewAt: at }
-    : { ...w, retention: Math.min(w.retention, DUE_BELOW - 10), missed: true, seenAt: at };
+    ? { ...w, ...STARTS_AT.sight, missed: false, doubt: null, reviewCount: w.reviewCount + 1, lastReviewAt: at }
+    : { ...w, retention: Math.min(w.retention, DUE_BELOW - 10), missed: true, doubt: 'missed', seenAt: at };
 }
 
 /** Going over a word on a card. It is for learning, so it proves nothing either
@@ -114,6 +115,7 @@ export function applyStudy(w: CollectedWord, knew: boolean, now: number = Date.n
     ...w,
     retention: knew ? w.retention : Math.min(w.retention, DUE_BELOW - 10),
     missed: w.missed || !knew,
+    doubt: knew ? w.doubt : 'missed',
     seenAt: new Date(now).toISOString(),
   };
 }
@@ -145,8 +147,11 @@ export function applySolve(
   now: number = Date.now(),
 ): CollectedWord {
   if (how === 'revealed') return applyReview(w, false, now);
-  if (how === 'struggled' && w.mastery === 'new') return { ...w, mastery: 'learning' };
-  if (how === 'struggled' || how === 'crossings') return w;
+  if (how === 'crossings') return w;
+  if (how === 'struggled') {
+    const mastery = w.mastery === 'new' ? 'learning' : w.mastery;
+    return { ...w, mastery, doubt: studyReason(w) === 'missed' ? 'missed' : 'struggled' };
+  }
   const next = applyReview(w, true, now);
   // Mostly from the clue, on another day: a strong word has now been recalled.
   const shown = how === 'cold' && w.mastery === 'strong' ? 'mastered' : STARTS_AT[how].mastery;
@@ -216,16 +221,39 @@ export function reviewOrder(words: CollectedWord[]): CollectedWord[] {
   );
 }
 
-/** Words the player has shown they aren't sure of: struggled with, missed when
- *  last asked, or known once and fading. Not untested ones, which say nothing. */
-export const isUnsure = (w: CollectedWord): boolean =>
-  w.mastery === 'learning' || (w.mastery !== 'new' && isDue(w));
+/** Below this a word is well known, so trouble with it was the clue's doing. */
+const HARD_ENOUGH = 3;
 
-/** Cards to study: only words worth studying, the latest misses first. */
+/**
+ * Why a word is worth studying, if it is: the player missed it, or struggled with
+ * it in a puzzle. Only what they did counts. A word that is merely new, or not
+ * seen for a while, is one the app isn't sure about: a quiz is for that.
+ */
+export function studyReason(w: CollectedWord): 'missed' | 'struggled' | undefined {
+  const doubt =
+    w.doubt !== undefined
+      ? w.doubt
+      : w.missed && isDue(w)
+      ? 'missed'
+      : w.mastery === 'learning' && w.reviewCount === 0
+      ? 'struggled'
+      : null;
+  if (doubt === 'struggled' && wordLevel(w.word) < HARD_ENOUGH) return undefined;
+  return doubt ?? undefined;
+}
+
+/** Cards to study: what was missed, the latest first, then what was a struggle,
+ *  the hardest first, as the likeliest to be unknown. */
 export function pickCards(words: CollectedWord[], size: number, done?: Set<string>): CollectedWord[] {
+  const missed = (w: CollectedWord) => Number(studyReason(w) === 'missed');
   return words
-    .filter((w) => isUnsure(w) && !done?.has(w.word))
-    .sort((a, b) => Number(isDue(b)) - Number(isDue(a)) || lastSeen(b) - lastSeen(a))
+    .filter((w) => studyReason(w) && !done?.has(w.word))
+    .sort(
+      (a, b) =>
+        missed(b) - missed(a) ||
+        (missed(a) ? 0 : wordLevel(b.word) - wordLevel(a.word)) ||
+        lastSeen(b) - lastSeen(a),
+    )
     .slice(0, size);
 }
 
