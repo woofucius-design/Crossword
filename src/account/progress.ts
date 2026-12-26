@@ -50,6 +50,7 @@ function joinWord(a: CollectedWord, b: CollectedWord): CollectedWord {
   return {
     ...reviewed,
     seenAt: seen.seenAt,
+    missed: a.missed || b.missed,
     collectedAt: met.collectedAt,
     puzzleId: met.puzzleId,
     reviewCount: Math.max(a.reviewCount, b.reviewCount),

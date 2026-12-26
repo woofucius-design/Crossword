@@ -16,6 +16,15 @@ export interface Remembered {
 }
 
 /**
+ * Whether the word was news to this player. A word filled in by its crossings
+ * proves nothing: they were never asked. So unless they have shown they didn't
+ * know it, only words that few people know get the benefit of the doubt.
+ * Telling someone they have learned a word they always knew is an insult.
+ */
+const wasNews = (had: CollectedWord, level: number) =>
+  had.missed || (level >= 4 && (had.mastery === 'new' || had.mastery === 'learning'));
+
+/**
  * The words that came back: ones the player hadn't known when they first met
  * them here, and now answered cold. `before` is their collection as it was when
  * this puzzle was opened.
@@ -34,7 +43,7 @@ export function rememberedWords(
     const how = howSolved(w, e);
     if (!had || had.puzzleId === puzzleId || (how !== 'sight' && how !== 'cold')) return [];
     // Known well already: no surprise that it still is.
-    if (had.mastery === 'strong' || had.mastery === 'mastered') return [];
+    if (had.mastery === 'strong' || had.mastery === 'mastered' || !wasNews(had, w.level)) return [];
     const met = localISODate(new Date(had.collectedAt));
     return [{
       word: had.word,

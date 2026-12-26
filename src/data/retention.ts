@@ -73,6 +73,7 @@ export function applyReview(
     // A miss stays below the due line so the word comes straight back.
     retention: gotIt ? 100 : DUE_BELOW - 10,
     reviewCount: w.reviewCount + 1,
+    missed: w.missed || !gotIt,
     lastReviewAt: new Date(now).toISOString(),
   };
 }

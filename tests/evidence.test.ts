@@ -256,4 +256,15 @@ test('only words that were news here, and are now known, are said to come back',
   assert.deepEqual(rememberedWords(words, e, true, before, 'expert-7', now), [], 'not when words were confirmed');
   assert.deepEqual(rememberedWords(words, e, false, before, 'x', now), [], 'nor for the puzzle it came from');
   assert.equal(metWhen(1), 'You met it yesterday.');
+
+  // RUE was filled in by its crossings once. The player had known it for years.
+  const rue = solved(['RUE', 3, 0], ['PREDICT', 2, 0]);
+  const once = (o: Partial<CollectedWord>) =>
+    new Map(['RUE', 'PREDICT'].map((w) => [w, { ...collected(w, 'crossings'), ...o }]));
+  const said = (o: Partial<CollectedWord>) =>
+    rememberedWords(rue.words, rue.e, false, once(o), 'starter-2', now).map((r) => r.word);
+  assert.deepEqual(said({}), [], 'never asked is not the same as not known');
+  assert.deepEqual(said({ mastery: 'learning' }), [], 'nor is taking a few looks');
+  assert.deepEqual(said({ missed: true }), ['RUE', 'PREDICT'], 'missing it is');
+  assert.equal(applyReview(collected('RUE', 'partly'), false, now).missed, true);
 });

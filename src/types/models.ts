@@ -22,6 +22,9 @@ export interface CollectedWord {
   lastReviewAt: string | null;
   /** Last met again in a puzzle, whatever that did for its level. */
   seenAt?: string;
+  /** Asked to see it, admitted guessing it, or missed it in review: proof that
+   *  it wasn't known, which being filled in by crossings is not. */
+  missed?: boolean;
   puzzleId: string;
 }
 

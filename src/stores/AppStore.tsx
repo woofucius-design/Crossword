@@ -269,6 +269,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         word: word.vocab,
         definition: word.definition ?? word.clue,
         ...STARTS_AT[how],
+        missed: how === 'revealed',
         reviewCount: 0,
         collectedAt: new Date().toISOString(),
         lastReviewAt: null,
@@ -322,7 +323,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...s,
       collectedWords: s.collectedWords.map((w) =>
         w.word === word
-          ? { ...w, ...STARTS_AT.revealed, reviewCount: 0, lastReviewAt: new Date().toISOString() }
+          ? { ...w, ...STARTS_AT.revealed, missed: true, reviewCount: 0, lastReviewAt: new Date().toISOString() }
           : w,
       ),
     }));
