@@ -20,6 +20,8 @@ import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { dailyId, nextStarter } from '@/data/puzzles';
 import { reviewOrder } from '@/data/retention';
+import { sortWords } from '@/data/wordSort';
+import { SortMenu } from '@/components/SortMenu';
 import type { CollectedWord } from '@/types/models';
 
 type Tab = 'all' | 'learning' | 'mastered';
@@ -30,7 +32,8 @@ export default function CollectionScreen() {
   const practise = (word: string) =>
     router.navigate({ pathname: '/(tabs)/review', params: { focus: word } });
   const insets = useSafeAreaInsets();
-  const { collectedWords, solvedIds } = useApp();
+  const { collectedWords, solvedIds, settings, updateSettings } = useApp();
+  const sort = settings.wordSort;
   const [tab, setTab] = useState<Tab>('all');
   const [detail, setDetail] = useState<CollectedWord | null>(null);
 
@@ -54,9 +57,9 @@ export default function CollectionScreen() {
   const filtered = useMemo(() => {
     const base =
       tab === 'mastered' ? mastered : tab === 'learning' ? learning : collectedWords;
-    return reviewOrder(base);
+    return sortWords(base, sort);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, collectedWords]);
+  }, [tab, collectedWords, sort]);
 
   const rows: CollectedWord[][] = [];
   for (let i = 0; i < filtered.length; i += 2) {
@@ -188,6 +191,10 @@ export default function CollectionScreen() {
           <TabButton label="Learning" count={learning.length} active={tab === 'learning'} onPress={() => setTab('learning')} />
           <TabButton label="Mastered" count={mastered.length} active={tab === 'mastered'} onPress={() => setTab('mastered')} />
         </View>
+
+        {filtered.length > 1 && (
+          <SortMenu value={sort} onChange={(wordSort) => updateSettings({ wordSort })} />
+        )}
 
         {/* Word grid */}
         {filtered.length === 0 ? (

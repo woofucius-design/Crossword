@@ -112,7 +112,7 @@ function defaultState(): PersistedState {
     packs: 0,
     quizPace: [],
     proofMisses: {},
-    settings: { haptics: true, confirmWords: false, expertClues: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false, installAsked: false, shareSolves: null },
+    settings: { haptics: true, confirmWords: false, expertClues: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false, installAsked: false, shareSolves: null, wordSort: 'newest' },
     onboarded: false,
     owner: null,
   };

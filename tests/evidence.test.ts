@@ -4,6 +4,7 @@ import { unpackDaily, type PackedCorpus } from '@/data/corpus';
 import { applySolve, canProve, pickMastery, readyTomorrow, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
+import { sortWords, type WordSort } from '@/data/wordSort';
 import { metWhen, rememberedWords } from '@/game/remembered';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
 import type { CollectedWord, Evidence, PuzzleWord, SavedGame, Solve } from '@/types/models';
@@ -267,4 +268,16 @@ test('only words that were news here, and are now known, are said to come back',
   assert.deepEqual(said({ mastery: 'learning' }), [], 'nor is taking a few looks');
   assert.deepEqual(said({ missed: true }), ['RUE', 'PREDICT'], 'missing it is');
   assert.equal(applyReview(collected('RUE', 'partly'), false, now).missed, true);
+});
+
+// ── Sorting the collection ─────────────────────────────────────
+test('the collection sorts four ways, alphabetically where words tie', () => {
+  const at = (w: string, h: Solve, days: number) => ({ ...collected(w, h), collectedAt: new Date(T0 + days * DAY).toISOString() });
+  const words = [at('LUCID', 'sight', 0), at('ARDOR', 'cold', 2), at('VENAL', 'crossings', 2), at('CANDID', 'crossings', 1)];
+  const order = (by: WordSort) => sortWords(words, by).map((w) => w.word).join(' ');
+  assert.equal(order('newest'), 'ARDOR VENAL CANDID LUCID');
+  assert.equal(order('az'), 'ARDOR CANDID LUCID VENAL');
+  assert.equal(order('least'), 'CANDID VENAL ARDOR LUCID');
+  assert.equal(order('best'), 'LUCID ARDOR CANDID VENAL');
+  assert.equal(words[0].word, 'LUCID', 'the list itself is left alone');
 });
