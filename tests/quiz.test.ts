@@ -7,7 +7,7 @@ const all = satDefinitions();
 
 test('every SAT word gets a fair question: four different definitions, one right', () => {
   const meaning = new Map(all.map(([w, d]) => [d, w]));
-  const questions = buildQuestions(all.map(([word, definition]) => ({ word, definition, mastery: 'learning' as const })));
+  const questions = all.flatMap(([word, definition]) => buildQuestions([{ word, definition, mastery: 'learning' }]));
   assert.equal(questions.length, all.length);
   for (const q of questions) {
     assert.equal(new Set(q.options).size, 4, q.word);
@@ -65,6 +65,20 @@ test('every sentence has one blank and does not give its word away', () => {
     assert.ok(!sentence.toLowerCase().split(/[^a-z]+/).some((t) => t.startsWith(root)), `${w}: ${sentence}`);
     assert.ok(wrong.length >= 3 && !wrong.includes(w), w);
     for (const x of wrong) assert.ok(!nearSynonyms(w, x), `${w} / ${x}`);
+  }
+});
+
+test('no word in a quiz is a wrong choice for another', () => {
+  const meaning = new Map(all.map(([w, d]) => [d, w]));
+  for (let from = 0; from + 6 <= all.length; from += 6) {
+    const words = all.slice(from, from + 6).map(([word, definition], i) => ({
+      word, definition, mastery: (['learning', 'familiar'] as const)[i % 2],
+    }));
+    const names = words.map((w) => w.word);
+    for (const q of buildQuestions(words)) {
+      const wrong = q.options.filter((_, i) => i !== q.correctIndex).map((o) => (q.sentence ? o : meaning.get(o)!));
+      assert.deepEqual(wrong.filter((w) => names.includes(w)), [], q.word);
+    }
   }
 });
 

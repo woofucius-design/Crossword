@@ -58,11 +58,13 @@ function whereMet(w: CollectedWord): string | undefined {
 /**
  * Cards for the words a player has shown they don't know. Tapping a card always just turns
  * it over, either way, so nobody loses one by tapping to look again. The
- * buttons move on: one still being learned comes round again, so a deck ends with
- * all of it known.
+ * buttons move on. One still being learned comes round once more at the end, and
+ * stays a word to study.
  */
 export function FlashcardTab({ words, empty, left, recallable, refreshing, refreshable, onRefresh, onReview, onNext, onAgain }: FlashcardTabProps) {
   const [queue, setQueue] = useState(words);
+  /** Words that weren't known. Each comes round once more, at the end. */
+  const [unknown, setUnknown] = useState<string[]>([]);
   const [flipped, setFlipped] = useState(false);
   /** The answer has been seen, so the buttons stay when it is turned back. */
   const [opened, setOpened] = useState(false);
@@ -70,6 +72,7 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
   const focused = useIsFocused();
 
   const card = queue[0];
+  const secondLook = !!card && unknown.includes(card.word);
 
   // backfaceVisibility alone is unreliable on Android — the hidden face
   // often shows through or renders mirrored mid-flip — so there each face
@@ -96,11 +99,15 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
 
   const answer = (gotIt: boolean) => {
     if (!card || !opened) return;
-    onReview(card.word, gotIt);
+    // Knowing it moments after reading it says nothing, so a second look counts
+    // for nothing: the word stays one to study.
+    if (!secondLook) onReview(card.word, gotIt);
+    const back = !gotIt && !secondLook;
+    if (back) setUnknown((u) => [...u, card.word]);
     rotation.value = 0;
     setFlipped(false);
     setOpened(false);
-    setQueue(([first, ...rest]) => (gotIt ? rest : [...rest, first]));
+    setQueue(([first, ...rest]) => (back ? [...rest, first] : rest));
   };
 
   const latest = useRef({ flip, answer });
@@ -142,10 +149,16 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
   if (!card) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emoji}>🎉</Text>
-        <Text style={styles.title}>You know {words.length === 1 ? 'it' : 'them all'}</Text>
+        <Text style={styles.emoji}>{unknown.length > 0 ? '📚' : '🎉'}</Text>
+        <Text style={styles.title}>
+          {unknown.length > 0
+            ? `${nWords(unknown.length)} still to learn`
+            : `You know ${words.length === 1 ? 'it' : 'them all'}`}
+        </Text>
         <Text style={styles.body}>
-          {refreshing
+          {unknown.length > 0
+            ? `${unknown.length === 1 ? "It's" : "They're"} in your words to study until you get ${unknown.length === 1 ? 'it' : 'them'} right in a quiz.`
+            : refreshing
             ? 'Only a quiz can tell for sure, so it will still check in time.'
             : `Give ${words.length === 1 ? 'it' : 'them'} half an hour, then let a quiz check.`}
         </Text>
@@ -169,7 +182,7 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
           <View key={w.word} style={[styles.segment, i < got && { backgroundColor: colors.mint }]} />
         ))}
       </View>
-      <Text style={styles.counter}>{got === 0 ? `${words.length} to go` : `${got} known, ${queue.length} to go`}</Text>
+      <Text style={styles.counter}>{got === 0 ? `${words.length} to go` : `${got} done, ${queue.length} to go`}</Text>
 
       <Pressable
         onPress={flip}
@@ -179,7 +192,7 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
         accessibilityHint="Turns the card over"
       >
         <Animated.View style={[styles.card, styles.cardFront, frontStyle]}>
-          <Text style={styles.because}>{because(card)}</Text>
+          <Text style={styles.because}>{secondLook ? 'One more look' : because(card)}</Text>
           <FitWord word={card.word} style={styles.frontWord} />
           <Text style={styles.hint}>{HAS_KEYBOARD ? 'Tap or press Space to flip' : 'Tap to flip'}</Text>
         </Animated.View>
@@ -193,10 +206,16 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
 
       {/* Always takes its room, so the card doesn't jump. */}
       <View style={[styles.answerRow, !opened && { opacity: 0 }]} pointerEvents={opened ? 'auto' : 'none'}>
-        <Button label="Still learning" variant="secondary" onPress={() => answer(false)} style={{ flex: 1 }} />
-        <Button label="I know it" onPress={() => answer(true)} style={{ flex: 1 }} />
+        {secondLook ? (
+          <Button label={queue.length > 1 ? 'Next' : 'Done'} onPress={() => answer(false)} style={{ flex: 1 }} />
+        ) : (
+          <>
+            <Button label="Still learning" variant="secondary" onPress={() => answer(false)} style={{ flex: 1 }} />
+            <Button label="I know it" onPress={() => answer(true)} style={{ flex: 1 }} />
+          </>
+        )}
       </View>
-      {opened && <Text style={styles.foot}>"Still learning" brings it round again.</Text>}
+      {opened && !secondLook && <Text style={styles.foot}>"Still learning" shows it once more at the end.</Text>}
     </View>
   );
 }

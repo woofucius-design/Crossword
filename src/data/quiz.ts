@@ -74,12 +74,16 @@ export function wrongDefinitions(
 export function buildQuestions(
   words: Pick<CollectedWord, 'word' | 'definition' | 'mastery'>[],
 ): Question[] {
+  // None is a wrong choice for another: it would give one of them away.
+  const asked = new Set(words.map((w) => w.word));
+  const pool = satDefinitions().filter(([w]) => !asked.has(w));
   return words.map(({ word, definition, mastery }) => {
     if (mastery === 'strong') return { word, definition, recall: true, also: alsoFits(word), options: [], correctIndex: -1 };
     const context = mastery === 'new' || mastery === 'learning' ? undefined : wordInContext(word);
     const [sentence, ...others] = context ?? [];
     const answer = context ? word : definition;
-    const wrong = context ? shuffle(others).slice(0, 3) : wrongDefinitions(word, definition);
+    const wrong = context ? shuffle(others).sort((a, b) => Number(asked.has(a)) - Number(asked.has(b))).slice(0, 3)
+      : wrongDefinitions(word, definition, pool);
     const options = shuffle([answer, ...wrong]);
     return { word, definition, sentence, options, correctIndex: options.indexOf(answer) };
   });

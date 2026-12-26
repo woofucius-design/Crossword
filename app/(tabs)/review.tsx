@@ -46,13 +46,18 @@ export default function ReviewScreen() {
     navigation.setParams({ mode: '' } as never);
   }, [mode, navigation]);
 
+  /** Cards gone through on this visit. Ones not known yet are still to study, but
+   *  not again straight away. */
+  const dealt = useRef(new Set<string>());
+  useFocusEffect(useCallback(() => () => dealt.current.clear(), []));
+
   // Cards are for studying the words that need it. A quiz only asks what has had
   // time to be forgotten.
   const pick = () =>
     tab === 'quiz'
       ? pickQuiz(collectedWords.filter((w) => quizReady(w)))
-      : pickCards(collectedWords, SESSION);
-  const studying = collectedWords.filter((w) => toStudy(w)).length;
+      : pickCards(collectedWords.filter((w) => !dealt.current.has(w.word)), SESSION);
+  const studying = collectedWords.filter((w) => toStudy(w));
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
   // changes. It must not follow `collectedWords` live: every answer changes a
@@ -100,7 +105,7 @@ export default function ReviewScreen() {
               {tab === 'quiz'
                 ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
                 : refreshing ? 'Going over older words'
-                : studying > 0 ? `${nWords(studying)} to study` : 'Nothing to study right now'}
+                : studying.length > 0 ? `${nWords(studying.length)} to study` : 'Nothing to study right now'}
             </Text>
           </View>
           <View style={styles.streakChip}>
@@ -134,12 +139,16 @@ export default function ReviewScreen() {
               key={session}
               words={reviewWords}
               empty={collectedWords.length === 0}
-              left={studying}
+              left={studying.filter((w) => !dealt.current.has(w.word)).length}
               recallable={collectedWords.filter((w) => recallFirst(w)).length}
               refreshing={refreshing}
               refreshable={Math.min(REFRESH, collectedWords.filter((w) => canRefresh(w)).length)}
               onRefresh={refresh}
-              onReview={studyWord}
+              onReview={(word, knew) => {
+                // Going again, knowing it proves nothing: it was just read.
+                if (!knew || !dealt.current.has(word)) studyWord(word, knew);
+                dealt.current.add(word);
+              }}
               onNext={deal}
               // The same cards: they are no longer words to study.
               onAgain={() => setSession((n) => n + 1)}
