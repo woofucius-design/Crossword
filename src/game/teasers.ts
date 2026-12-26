@@ -1,5 +1,6 @@
 import type { Evidence, PuzzleWord } from '@/types/models';
 import { howSolved } from './evidence';
+import { answerSize } from './logic';
 
 /**
  * A clue to pass on with a result. Someone reading it can't help trying to
@@ -54,11 +55,10 @@ export function teasers(
   const out: Teaser[] = [];
   const add = (kind: Teaser['kind'], w?: PuzzleWord) => {
     if (!w || out.length === MOST || out.some((t) => t.id === w.id || t.clue === shown(w))) return;
-    const parts = w.phrase?.split(' ').length ?? 1;
     out.push({
       id: w.id,
       clue: shown(w),
-      size: parts > 1 && !expert ? `${w.length}, ${parts} words` : `${w.length}`,
+      size: answerSize(w, expert),
       kind,
     });
   };

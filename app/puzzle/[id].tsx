@@ -30,6 +30,7 @@ import {
   clueOrder,
   isFull,
   isWordCorrect,
+  answerSize,
   isWordFilled,
   standing,
   keyOf,
@@ -937,6 +938,8 @@ const ClueRow = React.memo(function ClueRow({
         ]}
       >
         {(expert && word.expertClue) || word.clue}
+        {/* Held to the last word, so it never sits on a line alone. */}
+        <Text style={styles.clueSize}>{`\u00A0(${answerSize(word, expert)})`}</Text>
         {confirmed && (
           <>
             {' '}
@@ -1039,6 +1042,7 @@ const styles = StyleSheet.create({
   },
   // Dimmed says "you've been here"; a tick says "this is right". Never a line
   // through the text, which reads as "this is wrong".
+  clueSize: { color: colors.textMuted },
   clueTextFilled: { color: 'rgba(255,255,255,0.45)' },
   clueTextRight: { color: 'rgba(255,255,255,0.6)' },
   solvedBar: {

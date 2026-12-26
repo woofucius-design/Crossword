@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
+import { answerSize } from '@/game/logic';
 import type { PuzzleWord } from '@/types/models';
 
 interface ClueBarProps {
@@ -18,9 +19,7 @@ interface ClueBarProps {
 export function ClueBar({ word, expert, extraClue, onTurn, onStep }: ClueBarProps) {
   const vocab = word.isSATVocab;
   const clue = (expert && word.expertClue) || word.clue;
-  // Experts work out for themselves that an answer is more than one word.
-  const parts = word.phrase?.split(' ').length ?? 1;
-  const size = parts > 1 && !expert ? `${word.length}, ${parts} words` : `${word.length}`;
+  const size = answerSize(word, expert);
   return (
     <View style={styles.bar}>
       <StepButton icon="chevron-back" label="Previous clue" onPress={() => onStep(-1)} />
@@ -28,7 +27,7 @@ export function ClueBar({ word, expert, extraClue, onTurn, onStep }: ClueBarProp
         style={styles.clueWrap}
         onPress={onTurn}
         accessibilityRole="button"
-        accessibilityLabel={`${word.number} ${word.direction}. ${clue}. ${word.length} letters${parts > 1 && !expert ? `, ${parts} words` : ''}.`}
+        accessibilityLabel={`${word.number} ${word.direction}. ${clue}. ${size.replace(/^\d+/, '$& letters')}.`}
         accessibilityHint="Switches between across and down"
       >
         <View style={styles.metaRow}>

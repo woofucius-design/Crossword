@@ -41,6 +41,13 @@ export function wordAt(p: Puzzle, pos: Pos, direction: Direction): PuzzleWord | 
 export const isWordCorrect = (w: PuzzleWord, letters: Letters) =>
   wordCells(w).every((c, i) => letters[keyOf(c)] === w.answer[i]);
 
+/** "10", or "8, 2 words". Experts work out for themselves that an answer is
+ *  more than one word. */
+export function answerSize(w: PuzzleWord, expert = false): string {
+  const parts = w.phrase?.split(' ').length ?? 1;
+  return parts > 1 && !expert ? `${w.length}, ${parts} words` : `${w.length}`;
+}
+
 export const isWordFilled = (w: PuzzleWord, letters: Letters) =>
   wordCells(w).every((c) => letters[keyOf(c)]);
 
