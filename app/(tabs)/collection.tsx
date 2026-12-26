@@ -6,6 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { FitWord } from '@/components/FitWord';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
@@ -131,7 +132,7 @@ export default function CollectionScreen() {
               onPress={() => setDetail(w)}
             >
               <TierBadge tier={w.mastery} />
-              <Text style={styles.justWord}>{w.word}</Text>
+              <FitWord word={w.word} style={styles.justWord} />
               <Text style={styles.justDef} numberOfLines={3}>
                 {w.definition}
               </Text>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FitWord } from '@/components/FitWord';
 import { useIsFocused } from '@react-navigation/native';
 import Animated, {
   useAnimatedStyle,
@@ -154,7 +155,7 @@ export function FlashcardTab({ words, empty, left, onReview, onNext, onAgain }: 
       >
         <Animated.View style={[styles.card, styles.cardFront, frontStyle]}>
           <Text style={styles.because}>{because(card)}</Text>
-          <Text style={styles.frontWord} adjustsFontSizeToFit numberOfLines={1}>{card.word}</Text>
+          <FitWord word={card.word} style={styles.frontWord} />
           <Text style={styles.hint}>{HAS_KEYBOARD ? 'Tap or press Space to flip' : 'Tap to flip'}</Text>
         </Animated.View>
         <Animated.View style={[styles.card, styles.cardBack, backStyle]}>
@@ -210,7 +211,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.orange,
   },
-  frontWord: { fontFamily: fonts.display, fontSize: 34, color: colors.yellow, letterSpacing: 0.5 },
+  frontWord: { textAlign: 'center', fontFamily: fonts.display, fontSize: 34, color: colors.yellow, letterSpacing: 0.5 },
   hint: { position: 'absolute', bottom: 18, fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted },
   backWord: { fontFamily: fonts.display, fontSize: 17, color: colors.yellow, letterSpacing: 0.4 },
   backDef: {

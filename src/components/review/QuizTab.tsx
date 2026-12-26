@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FitWord } from '@/components/FitWord';
 import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -197,7 +198,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
         {q.sentence ? (
           <Blank sentence={q.sentence} word={picked === null ? undefined : q.word} />
         ) : (
-          <Text style={styles.word}>{q.word}</Text>
+          <FitWord word={q.word} style={styles.word} />
         )}
       </View>
       <Text style={styles.prompt}>{q.sentence ? 'Which word completes the sentence?' : 'Which definition fits?'}</Text>
@@ -272,7 +273,7 @@ const styles = StyleSheet.create({
     fontSize: 18.5,
     lineHeight: 27,
     color: colors.text,
-    paddingHorizontal: 18,
+    paddingHorizontal: 6,
   },
   gap: { color: colors.yellow },
   filledIn: { fontFamily: fonts.bodyExtra, color: colors.yellow },
@@ -308,10 +309,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,229,102,0.25)',
     paddingVertical: 26,
+    paddingHorizontal: 14,
     alignItems: 'center',
     marginTop: 10,
   },
-  word: {
+  word: { textAlign: 'center',
     fontFamily: fonts.display,
     fontSize: 32,
     color: colors.yellow,

@@ -34,7 +34,7 @@ from pathlib import Path
 from context import questions
 from curate import expert_problems, load_curated, load_expert, load_extra, load_levels, load_lively, problems, sat_set
 from evenness import level, spread_of
-from make_puzzles import alike, answers
+from make_puzzles import alike, answers, family
 
 HERE = Path(__file__).parent
 CALENDAR = HERE / "data" / "calendar.json"
@@ -306,8 +306,9 @@ def main() -> None:
     ap.add_argument("--add", nargs="*", default=[],
                     help="jsonl from make_puzzles.py, to put in reserve")
     ap.add_argument("--top-up", action="store_true", help="schedule from the reserve")
-    ap.add_argument("--theme", nargs=2, metavar=("DATE", "FILE"),
-                    help="put the first puzzle of a make_theme.py file on a day not played yet")
+    ap.add_argument("--put", "--theme", nargs=2, action="append", default=[], metavar=("DATE", "FILE"),
+                    help="put the first puzzle of a file, as from make_theme.py or make_long.py,"
+                         " on a day not played yet")
     ap.add_argument("--replace-from", type=date.fromisoformat,
                     help="drop the schedule from this day on first. Before release only")
     ap.add_argument("--until", type=date.fromisoformat, 
@@ -320,14 +321,14 @@ def main() -> None:
         cal = cal[:(a.replace_from - ANCHOR).days]
     reserve = {p["g"]: p for f in [RESERVE, *map(Path, a.add)] if f.exists()
                for p in map(json.loads, f.read_text().splitlines())}
-    if a.theme:
-        day = date.fromisoformat(a.theme[0])
+    for when, file in a.put:
+        day = date.fromisoformat(when)
         if day <= date.today():
             raise SystemExit("that day has been played")
-        p = json.loads(Path(a.theme[1]).read_text().splitlines()[0])
+        p = json.loads(Path(file).read_text().splitlines()[0])
         i = (day - ANCHOR).days
-        reserve[cal[i]["g"]] = cal[i]
-        cal[i] = {k: p[k] for k in "gft"}
+        reserve[cal[i]["g"]] = {k: cal[i][k] for k in "gf"}
+        cal[i] = {k: p[k] for k in "gft" if k in p}
     if a.top_up:
         pool = [p for p in reserve.values() if not validate(p, cur)]
         first = len(cal)
@@ -351,6 +352,9 @@ def main() -> None:
     bad += [f"used twice: {g}" for g in set(grids) if grids.count(g) > 1]
     bad += [f"{day_of(i)}: wrong size for the day" for i, p in enumerate(cal)
             if (side(p) == 15) != (day_of(i).weekday() == 6)]
+    # Days played already stay as they were.
+    bad += [f"{day_of(i)}: one answer inside another" for i, p in enumerate(cal)
+            if day_of(i) > date.today() and family(answers(p["g"], side(p)))]
     # Played back to back, so nothing may come up twice: the first day's binge
     # of starters and pack 1, then each later pack.
     for name, run in [("starters and pack 1", starters + sum(packs[:1], []))] + [

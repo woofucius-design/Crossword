@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FitWord } from '@/components/FitWord';
 import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
@@ -32,9 +33,7 @@ export function WordCard({ word, onPress }: WordCardProps) {
         <TierBadge tier={word.mastery} />
       </View>
 
-      <Text style={styles.word}>
-        {word.word}
-      </Text>
+      <FitWord word={word.word} style={styles.word} />
       <Text style={styles.definition} numberOfLines={2}>
         {word.definition}
       </Text>

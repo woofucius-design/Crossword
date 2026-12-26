@@ -70,6 +70,16 @@ def alike(w: str, cur: dict) -> set[str]:
     return {_stem(w), "one:" + single, "clue:" + cur[w]["clue"].lower()}
 
 
+# Endings that make a new word of one the stemmer sees as different.
+GROWN = {"OR", "ORS", "ER", "ERS", "ED", "ING", "S", "ION", "IONS", "MENT", "AL", "Y", "LY", "NESS"}
+
+
+def family(ws: list[str]) -> bool:
+    """EDIT with EDITORS, or ERR with ERROR: one answer inside the other."""
+    have = set(ws)
+    return any(w[:k] in have and w[k:] in GROWN for w in ws for k in range(3, len(w)))
+
+
 def clash(ws: list[str], cur: dict) -> bool:
     """Whether any two answers in one puzzle repeat each other (EVEN, GET EVEN)."""
     seen: set[str] = set()

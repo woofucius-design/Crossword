@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { FitWord } from '@/components/FitWord';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -256,9 +257,7 @@ export function CompletionSheet({
           {back && (
             <View style={[styles.best, styles.back]} accessible>
               <Text style={[styles.bestLabel, { color: colors.mint }]}>IT CAME BACK TO YOU</Text>
-              <Text style={styles.bestWord} adjustsFontSizeToFit numberOfLines={1}>
-                {back.word}
-              </Text>
+              <FitWord word={back.word} style={styles.bestWord} />
               <Text style={styles.bestFeat}>{metWhen(back.days)} This time you knew it.</Text>
               <Text style={styles.backNext}>
                 {knewIt
@@ -296,9 +295,7 @@ export function CompletionSheet({
               <Text style={styles.bestLabel}>
                 YOUR BEST WORD · {LEVEL_NAME[top.level].toUpperCase()}
               </Text>
-              <Text style={styles.bestWord} adjustsFontSizeToFit numberOfLines={1}>
-                {top.word}
-              </Text>
+              <FitWord word={top.word} style={styles.bestWord} />
               <Text style={styles.bestClue}>“{top.clue}”</Text>
               <Text style={styles.bestFeat}>{top.length} letters, {helpGiven(top.given)}</Text>
             </View>
@@ -579,7 +576,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     color: colors.masteryMasteredLight,
   },
-  bestWord: { fontFamily: fonts.display, fontSize: 27, color: colors.text, marginTop: 4, letterSpacing: 1 },
+  bestWord: { textAlign: 'center', fontFamily: fonts.display, fontSize: 27, color: colors.text, marginTop: 4, letterSpacing: 1 },
   bestClue: { fontFamily: fonts.serif, fontSize: 15.5, lineHeight: 21, color: colors.text, textAlign: 'center', marginTop: 2 },
   bestFeat: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
   versus: {

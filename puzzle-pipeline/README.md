@@ -55,6 +55,13 @@ apart, shown after the solve. `publish_puzzles.py --theme DATE FILE` puts one on
 a Sunday that hasn't been played. `data/synonyms.txt` keeps near-synonyms out of
 the same quiz question.
 
+`make_long.py` builds a big puzzle around a mirrored pair of 13, 14 or 15-letter
+answers from `data/long.txt`, which random grids almost never have room for:
+
+    python3 make_long.py --minutes 2 --seed 1 --out long.jsonl
+    python3 publish_puzzles.py --put 2027-02-07 long.jsonl   # one Sunday
+    python3 publish_puzzles.py --add long.jsonl              # the rest, in reserve
+
 **`publish_puzzles.py`, the calendar.** `data/calendar.json` holds one grid per
 day. It is **append-only**: once the app has shipped, a date must keep its
 puzzle or saved games and shared results will point at a different one.

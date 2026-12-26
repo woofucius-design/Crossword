@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FitWord } from '@/components/FitWord';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { LevelMeter } from './LevelMeter';
@@ -51,7 +52,7 @@ export function WordDetailSheet({ word, onClose }: WordDetailSheetProps) {
           >
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.word}>{word.word}</Text>
+              <FitWord word={word.word} style={styles.word} />
               <View style={{ marginTop: 6 }}>
                 <TierBadge tier={word.mastery} />
               </View>
