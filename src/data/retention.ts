@@ -97,13 +97,14 @@ export function applyReview(
 
 /**
  * Naming a word from its meaning. Right is mastered. A miss costs nothing, but
- * the answer has now been shown, so it can't be asked again until tomorrow.
+ * the answer has now been shown, so it can't be asked again until tomorrow. It is
+ * one to study in the meantime.
  */
 export function applyRecall(w: CollectedWord, right: boolean, now: number = Date.now()): CollectedWord {
   const at = new Date(now).toISOString();
   return right
     ? { ...w, ...STARTS_AT.sight, missed: false, reviewCount: w.reviewCount + 1, lastReviewAt: at }
-    : { ...w, seenAt: at };
+    : { ...w, retention: Math.min(w.retention, DUE_BELOW - 10), missed: true, seenAt: at };
 }
 
 /** Going over a word on a card. It is for learning, so it proves nothing either
@@ -217,38 +218,17 @@ export function reviewOrder(words: CollectedWord[]): CollectedWord[] {
   );
 }
 
-/** Within the first six words: four from the front of the queue, two kept for
- *  words that are fading. */
-const LEAD = 4;
-const FADING_SPOTS = 2;
+/** Words the player has shown they aren't sure of: struggled with, missed when
+ *  last asked, or known once and fading. Not untested ones, which say nothing. */
+export const isUnsure = (w: CollectedWord): boolean =>
+  w.mastery === 'learning' || (w.mastery !== 'new' && isDue(w));
 
-/**
- * One session of cards. Two spots go to words that have come due after being
- * known. A daily player collects more new words than one session holds, so
- * without them nothing old would ever come back.
- */
-function pickSession(words: CollectedWord[], size: number): CollectedWord[] {
-  const queue = reviewOrder(words);
-  const isFading = (w: CollectedWord) => !needsWork(w) && isDue(w);
-
-  const lead = queue.slice(0, LEAD);
-  const others = queue.slice(LEAD);
-  const spots = Math.max(0, FADING_SPOTS - lead.filter(isFading).length);
-  const fading = others.filter(isFading).slice(0, spots);
-  return [...lead, ...fading, ...others.filter((w) => !fading.includes(w))].slice(0, size);
-}
-
-/** Cards to study: any word will do, but ones just looked at go to the back. */
-export function pickCards(
-  words: CollectedWord[],
-  size: number,
-  now: number = Date.now(),
-): CollectedWord[] {
-  const rested = (w: CollectedWord) => now >= restedAt(w);
-  return [
-    ...pickSession(words.filter(rested), size),
-    ...pickSession(words.filter((w) => !rested(w)), size),
-  ].slice(0, size);
+/** Cards to study: only words worth studying, the latest misses first. */
+export function pickCards(words: CollectedWord[], size: number, done?: Set<string>): CollectedWord[] {
+  return words
+    .filter((w) => isUnsure(w) && !done?.has(w.word))
+    .sort((a, b) => Number(isDue(b)) - Number(isDue(a)) || lastSeen(b) - lastSeen(a))
+    .slice(0, size);
 }
 
 /** Questions in one quiz. */

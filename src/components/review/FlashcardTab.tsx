@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -9,24 +10,52 @@ import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { durations, easing } from '@/theme/animations';
-import { NEEDS_BACKFACE_GUARD } from '@/theme/platform';
+import { HAS_KEYBOARD, NEEDS_BACKFACE_GUARD } from '@/theme/platform';
+import { getPuzzle } from '@/data/puzzles';
+import { nWords } from '@/data/retention';
 import type { CollectedWord } from '@/types/models';
 
 interface FlashcardTabProps {
+  /** A fixed list for the session. */
   words: CollectedWord[];
+  /** Nothing collected at all yet. */
+  empty: boolean;
+  /** Unsure words not yet gone through on this visit. */
+  left: number;
   onReview: (word: string, gotIt: boolean) => void;
-  /** Deals a new session, which remounts this. */
+  /** Deals the next words, or the same ones again. Remounts this. */
+  onNext: () => void;
   onAgain: () => void;
 }
 
-export function FlashcardTab({ words, onReview, onAgain }: FlashcardTabProps) {
-  const [index, setIndex] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const [gotCount, setGotCount] = useState(0);
-  const [done, setDone] = useState(false);
-  const rotation = useSharedValue(0);
+/** Why a word is in the deck. */
+const because = (w: CollectedWord): string =>
+  w.missed ? "You've missed this one before" : w.mastery === 'learning' ? 'Still learning' : 'Might be fading';
 
-  const card = words[index];
+/** Where it was met, and the clue it had there: a better hook than a definition
+ *  alone. Nothing if that puzzle has since been replaced. */
+function whereMet(w: CollectedWord): string | undefined {
+  const puzzle = getPuzzle(w.puzzleId);
+  if (puzzle.id !== w.puzzleId) return undefined;
+  const met = puzzle.words.find((x) => x.vocab === w.word);
+  return met && `${puzzle.name}: “${met.clue}”`;
+}
+
+/**
+ * Cards for the words a player isn't sure of. Tapping a card always just turns
+ * it over, either way, so nobody loses one by tapping to look again. The
+ * buttons move on: one not known yet comes round again, so a deck ends with
+ * all of it known.
+ */
+export function FlashcardTab({ words, empty, left, onReview, onNext, onAgain }: FlashcardTabProps) {
+  const [queue, setQueue] = useState(words);
+  const [flipped, setFlipped] = useState(false);
+  /** The answer has been seen, so the buttons stay when it is turned back. */
+  const [opened, setOpened] = useState(false);
+  const rotation = useSharedValue(0);
+  const focused = useIsFocused();
+
+  const card = queue[0];
 
   // backfaceVisibility alone is unreliable on Android — the hidden face
   // often shows through or renders mirrored mid-flip — so there each face
@@ -43,119 +72,124 @@ export function FlashcardTab({ words, onReview, onAgain }: FlashcardTabProps) {
   }));
 
   const flip = () => {
-    const next = flipped ? 0 : 180;
-    rotation.value = withTiming(next, {
+    rotation.value = withTiming(flipped ? 0 : 180, {
       duration: durations.cardFlip,
       easing: easing.flip,
     });
     setFlipped(!flipped);
+    setOpened(true);
   };
 
   const answer = (gotIt: boolean) => {
-    if (card) onReview(card.word, gotIt);
-    if (gotIt) setGotCount((c) => c + 1);
-    if (index + 1 >= words.length) {
-      setDone(true);
-    } else {
-      rotation.value = 0;
-      setFlipped(false);
-      setIndex((i) => i + 1);
-    }
+    if (!card || !opened) return;
+    onReview(card.word, gotIt);
+    rotation.value = 0;
+    setFlipped(false);
+    setOpened(false);
+    setQueue(([first, ...rest]) => (gotIt ? rest : [...rest, first]));
   };
 
-  if (words.length === 0) {
-    return <Text style={styles.empty}>Collect some words to start reviewing.</Text>;
-  }
+  const latest = useRef({ flip, answer });
+  latest.current = { flip, answer };
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !focused || !card) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === ' ') latest.current.flip();
+      else if (e.key === 'ArrowLeft') latest.current.answer(false);
+      else if (e.key === 'ArrowRight') latest.current.answer(true);
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [focused, card]);
 
-  if (done) {
-    const pct = Math.round((gotCount / words.length) * 100);
+  if (words.length === 0) {
     return (
-      <View style={styles.results}>
-        <Text style={styles.resultEmoji}>{pct >= 70 ? '🎉' : '💪'}</Text>
-        <Text style={styles.resultPct}>{pct}%</Text>
-        <Text style={styles.resultLabel}>
-          {gotCount} of {words.length} words confident
+      <View style={styles.center}>
+        <Text style={styles.emoji}>{empty ? '📇' : '✨'}</Text>
+        <Text style={styles.title}>{empty ? 'No cards yet' : "Nothing you're unsure of"}</Text>
+        <Text style={styles.body}>
+          {empty ? 'Solve a puzzle to collect some words. ' : ''}
+          Words you struggle with, miss in a quiz or start to forget will be here to study.
         </Text>
-        <Button label="Next Words" onPress={onAgain} style={{ marginTop: 18 }} />
       </View>
     );
   }
 
+  if (!card) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.emoji}>🎉</Text>
+        <Text style={styles.title}>You know {words.length === 1 ? 'it' : 'them all'}</Text>
+        <Text style={styles.body}>Give {words.length === 1 ? 'it' : 'them'} half an hour, then let a quiz check.</Text>
+        {left > 0 ? (
+          <Button label={`Next ${nWords(left)}`} onPress={onNext} style={styles.next} />
+        ) : (
+          <Button label="Go again" variant="secondary" onPress={onAgain} style={styles.next} />
+        )}
+      </View>
+    );
+  }
+
+  const met = whereMet(card);
+  const got = words.length - queue.length;
   return (
     <View>
-      {/* Progress segments */}
       <View style={styles.progressRow}>
-        {words.map((_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.segment,
-              {
-                backgroundColor:
-                  i < index ? colors.mint : i === index ? colors.yellow : 'rgba(255,255,255,0.1)',
-              },
-            ]}
-          />
+        {words.map((w, i) => (
+          <View key={w.word} style={[styles.segment, i < got && { backgroundColor: colors.mint }]} />
         ))}
       </View>
-      <Text style={styles.counter}>
-        Card {index + 1} of {words.length}
-      </Text>
+      <Text style={styles.counter}>{got === 0 ? `${words.length} to go` : `${got} known, ${queue.length} to go`}</Text>
 
-      {/* Flip card */}
-      <Pressable onPress={flip} style={styles.cardWrap}>
+      <Pressable
+        onPress={flip}
+        style={styles.cardWrap}
+        accessibilityRole="button"
+        accessibilityLabel={flipped ? `${card.word}: ${card.definition}. ${met ?? ''}` : card.word}
+        accessibilityHint="Turns the card over"
+      >
         <Animated.View style={[styles.card, styles.cardFront, frontStyle]}>
-          <Text style={styles.frontWord}>{card.word}</Text>
-          <Text style={styles.tapHint}>Tap to flip</Text>
+          <Text style={styles.because}>{because(card)}</Text>
+          <Text style={styles.frontWord} adjustsFontSizeToFit numberOfLines={1}>{card.word}</Text>
+          <Text style={styles.hint}>{HAS_KEYBOARD ? 'Tap or press Space to flip' : 'Tap to flip'}</Text>
         </Animated.View>
         <Animated.View style={[styles.card, styles.cardBack, backStyle]}>
+          <Text style={styles.backWord}>{card.word}</Text>
           <Text style={styles.backDef}>{card.definition}</Text>
+          {met && <Text style={styles.met}>{met}</Text>}
         </Animated.View>
       </Pressable>
 
-      {flipped && (
-        <View style={styles.answerRow}>
-          <Button
-            label="😕 Still Learning"
-            variant="secondary"
-            onPress={() => answer(false)}
-            style={{ flex: 1 }}
-          />
-          <Button label="✓ Got it!" onPress={() => answer(true)} style={{ flex: 1 }} />
-        </View>
-      )}
+      {/* Always takes its room, so the card doesn't jump. */}
+      <View style={[styles.answerRow, !opened && { opacity: 0 }]} pointerEvents={opened ? 'auto' : 'none'}>
+        <Button label="Not yet" variant="secondary" onPress={() => answer(false)} style={{ flex: 1 }} />
+        <Button label="Got it" onPress={() => answer(true)} style={{ flex: 1 }} />
+      </View>
+      {opened && <Text style={styles.foot}>"Not yet" brings it round again.</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  empty: {
-    fontFamily: fonts.body,
-    fontSize: 12.5,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: 30,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  segment: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-  },
+  center: { alignItems: 'center', paddingVertical: 36, gap: 8 },
+  emoji: { fontSize: 44 },
+  title: { fontFamily: fonts.display, fontSize: 22, color: colors.text, textAlign: 'center' },
+  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.textMuted, textAlign: 'center' },
+  next: { marginTop: 14, alignSelf: 'stretch' },
+  progressRow: { flexDirection: 'row', gap: 4 },
+  segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' },
   counter: {
     fontFamily: fonts.bodyBold,
-    fontSize: 11,
+    fontSize: 12.5,
     color: colors.textMuted,
     marginTop: 8,
     textAlign: 'center',
   },
-  cardWrap: {
-    height: 240,
-    marginTop: 16,
-  },
+  cardWrap: { height: 240, marginTop: 14 },
   card: {
     position: 'absolute',
     width: '100%',
@@ -164,56 +198,29 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: 22,
     backfaceVisibility: 'hidden',
   },
-  cardFront: {
-    backgroundColor: colors.card,
-    borderColor: 'rgba(255,229,102,0.25)',
+  cardFront: { backgroundColor: colors.card, borderColor: 'rgba(255,229,102,0.25)' },
+  cardBack: { backgroundColor: colors.surface, borderColor: colors.border, gap: 10 },
+  because: {
+    position: 'absolute',
+    top: 18,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+    color: colors.orange,
   },
-  cardBack: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-  },
-  frontWord: {
-    fontFamily: fonts.display,
-    fontSize: 34,
-    color: colors.yellow,
-    letterSpacing: 0.5,
-  },
-  tapHint: {
-    fontFamily: fonts.body,
-    fontSize: 12.5,
-    color: colors.textDim,
-    marginTop: 14,
-  },
+  frontWord: { fontFamily: fonts.display, fontSize: 34, color: colors.yellow, letterSpacing: 0.5 },
+  hint: { position: 'absolute', bottom: 18, fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted },
+  backWord: { fontFamily: fonts.display, fontSize: 17, color: colors.yellow, letterSpacing: 0.4 },
   backDef: {
     fontFamily: fonts.serifItalic,
     fontSize: 18,
+    lineHeight: 26,
     color: colors.text,
     textAlign: 'center',
-    lineHeight: 27,
   },
-  answerRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 16,
-  },
-  results: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  resultEmoji: { fontSize: 48 },
-  resultPct: {
-    fontFamily: fonts.display,
-    fontSize: 44,
-    color: colors.mint,
-    marginTop: 8,
-  },
-  resultLabel: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 4,
-  },
+  met: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, textAlign: 'center' },
+  answerRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  foot: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 10 },
 });

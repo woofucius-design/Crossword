@@ -91,7 +91,9 @@ design/                     Original design handoff + HTML references
   with recall every other question (`src/data/quiz.ts`). Sentences are in `puzzle-pipeline/context.py`; every
   wrong word was checked by a solver who couldn't see the answers. A word is asked
   once it has rested for 30 minutes and has something to gain, and mastered no
-  sooner than the next day (`quizReady`). Cards are for studying and prove nothing.
+  sooner than the next day (`quizReady`). Cards hold only
+  words the player has shown they are unsure of (`isUnsure`). They are for studying
+  and prove nothing: "Not yet" brings a card round again.
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one
   streak saver, spent automatically on a missed day; every 7 days earns another,
   two at most.

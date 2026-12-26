@@ -328,7 +328,7 @@ export default function HomeScreen() {
             icon="↻"
             tint={colors.masteryNew}
             title="Review"
-            sub="Cards and quiz"
+            sub="Quiz and cards"
             onPress={() => router.push('/(tabs)/review')}
           />
           {aiAvailable ? (

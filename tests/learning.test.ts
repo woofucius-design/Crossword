@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, daysBetween, isDate } from '@/data/corpus';
 import { paceOf, rememberPace, speedOf } from '@/data/pace';
-import { applyRecall, applyReview, isDue, pickCards, pickQuiz, quizReady, retentionNow } from '@/data/retention';
+import { applyRecall, applyReview, isDue, pickQuiz, quizReady, retentionNow } from '@/data/retention';
 import { buildShareText, challengeLink, parseChallenge, versus } from '@/data/share';
 import { hourLabel, planReminders, suggestedHour } from '@/data/reminders';
 import { lastWeek, streakOf } from '@/data/streak';
@@ -73,14 +73,6 @@ test('fading words keep their place in a quiz, however many new ones there are',
   // Also when recall takes its half.
   const strong = fresh.map((w) => ({ ...w, word: `S${w.word}`, mastery: 'strong' as const }));
   assert.equal(pickQuiz([...ready, ...strong]).filter((w) => w.word.startsWith('R')).length, 2);
-});
-
-test('cards keep two of the first six for fading words, and drop nothing', () => {
-  const fresh = Array.from({ length: 9 }, (_, i) => ({ ...word, word: `N${i}` }));
-  const old = [55, 30, 45, 95].map((retention) => ({ ...word, reviewCount: 2, lastReviewAt: word.collectedAt, word: `R${retention}`, retention }));
-  const cards = (n: number) => pickCards([...old, ...fresh], n, T0 + DAY).map((w) => w.word);
-  assert.deepEqual(cards(6), ['N0', 'N1', 'N2', 'N3', 'R30', 'R45']);
-  assert.equal(new Set(cards(13)).size, 13);
 });
 
 test('a miss drops a tier and comes straight back', () => {

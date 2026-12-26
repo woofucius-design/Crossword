@@ -10,15 +10,15 @@ import { QuizTab } from '@/components/review/QuizTab';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { nWords, pickCards, pickQuiz, quizReady } from '@/data/retention';
+import { isUnsure, nWords, pickCards, pickQuiz, quizReady } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
 type Tab = 'story' | 'cards' | 'quiz';
 
 const TABS: { key: Tab; icon: string; label: string }[] = [
-  { key: 'cards', icon: '⟳', label: 'Cards' },
   { key: 'quiz', icon: '◉', label: 'Quiz' },
+  { key: 'cards', icon: '⟳', label: 'Cards' },
   ...(aiAvailable ? [{ key: 'story' as const, icon: '✨', label: 'Story' }] : []),
 ];
 
@@ -27,9 +27,9 @@ const SESSION = 8;
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
   const { collectedWords, profile, reviewWord, recallWord, studyWord, hydrated } = useApp();
-  // "quiz" to land on the quiz.
+  // "quiz" to land on the quiz, whichever tab was left open.
   const { mode } = useLocalSearchParams<{ mode?: string }>();
-  const [tab, setTab] = useState<Tab>(mode ? 'quiz' : 'cards');
+  const [tab, setTab] = useState<Tab>('quiz');
   // Screen-scoped, not router.setParams: the latter dispatches without a
   // source, so it lands on the root navigator's focused route rather than
   // this screen's own params, and the mode would never clear.
@@ -44,12 +44,17 @@ export default function ReviewScreen() {
     navigation.setParams({ mode: '' } as never);
   }, [mode, navigation]);
 
-  // Cards are for studying, so any word will do. A quiz only asks what has had
+  /** Words gone through on the cards during this visit. */
+  const studied = useRef(new Set<string>());
+  useFocusEffect(useCallback(() => () => studied.current.clear(), []));
+
+  // Cards are for studying the words that need it. A quiz only asks what has had
   // time to be forgotten.
   const pick = () =>
     tab === 'quiz'
       ? pickQuiz(collectedWords.filter((w) => quizReady(w)))
-      : pickCards(collectedWords, SESSION);
+      : pickCards(collectedWords, SESSION, studied.current);
+  const unsure = collectedWords.filter(isUnsure);
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
   // changes. It must not follow `collectedWords` live: every answer changes a
@@ -70,7 +75,6 @@ export default function ReviewScreen() {
   const quizClock = useQuizClock();
 
   const scroller = useRef<ScrollView>(null);
-  const highlight = reviewWords.slice(0, 2).map((w) => w.word);
 
   return (
     <ScreenBackground floatingWords={false}>
@@ -89,7 +93,7 @@ export default function ReviewScreen() {
             <Text style={styles.subtitle}>
               {tab === 'quiz'
                 ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
-                : `${nWords(reviewWords.length)}, to study`}
+                : unsure.length > 0 ? `${nWords(unsure.length)} you're unsure of` : 'Nothing to study right now'}
             </Text>
           </View>
           <View style={styles.streakChip}>
@@ -116,21 +120,24 @@ export default function ReviewScreen() {
           })}
         </View>
 
-        {/* Only over the cards: above a quiz it would name the answers. */}
-        {tab === 'cards' && highlight.length > 0 && (
-          <View style={styles.contextBanner}>
-            <Text style={styles.contextIcon}>🧠</Text>
-            <Text style={styles.contextText}>
-              Up next:{' '}
-              <Text style={styles.contextWords}>{highlight.join(', ')}</Text>
-            </Text>
-          </View>
-        )}
-
         <View style={{ marginTop: 16 }}>
           {tab === 'story' && <StoryTab key={session} words={reviewWords} />}
           {tab === 'cards' && (
-            <FlashcardTab key={session} words={reviewWords} onReview={studyWord} onAgain={deal} />
+            <FlashcardTab
+              key={session}
+              words={reviewWords}
+              empty={collectedWords.length === 0}
+              left={unsure.filter((w) => !studied.current.has(w.word)).length}
+              onReview={(word, gotIt) => {
+                if (gotIt) studied.current.add(word);
+                studyWord(word, gotIt);
+              }}
+              onNext={deal}
+              onAgain={() => {
+                studied.current.clear();
+                deal();
+              }}
+            />
           )}
           {tab === 'quiz' && (
             <QuizTab
@@ -140,6 +147,7 @@ export default function ReviewScreen() {
               onReview={reviewWord}
               onRecall={recallWord}
               onAgain={deal}
+              onStudy={() => setTab('cards')}
               // On a small phone the button to go on starts below the screen.
               onNeedRoom={() => scroller.current?.scrollToEnd()}
             />
@@ -178,28 +186,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyExtra,
     fontSize: 12.5,
     color: colors.orange,
-  },
-  contextBanner: {
-    marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(96,165,250,0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(96,165,250,0.3)',
-    borderRadius: radius.card,
-    padding: 11,
-  },
-  contextIcon: { fontSize: 15 },
-  contextText: {
-    flex: 1,
-    fontFamily: fonts.body,
-    fontSize: 12.5,
-    color: colors.textMuted,
-  },
-  contextWords: {
-    fontFamily: fonts.bodyExtra,
-    color: colors.text,
   },
   tabSelector: {
     flexDirection: 'row',

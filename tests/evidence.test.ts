@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { QUIZ_WAIT, quizNext, quizReady, applyRecall, applySolve, applyStudy, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, applyRecall, applySolve, applyStudy, isUnsure, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
@@ -171,11 +171,6 @@ test('a card the player did not know comes up sooner, and rests like any other',
   const w = applyStudy({ ...collected('A', 'sight') }, false, T0 + DAY);
   assert.deepEqual([w.mastery, w.missed, w.retention < 70], ['mastered', true, true]);
   assert.equal(quizReady(w, T0 + DAY + 10 * 60_000), false);
-  const words = ['A', 'B', 'C', 'D'].map((x) => collected(x, 'struggled'));
-  const first = pickCards(words, 2, T0 + DAY).map((x) => x.word);
-  const after = words.map((x) => (first.includes(x.word) ? applyStudy(x, true, T0 + DAY) : x));
-  const second = pickCards(after, 2, T0 + DAY + 60_000).map((x) => x.word);
-  assert.equal(new Set([...first, ...second]).size, 4, 'the next cards are other words');
 });
 
 test('a quiz is always a mix, with recall every other question', () => {
@@ -440,4 +435,20 @@ test('a word says what its next step is, and when', () => {
   assert.equal(at('partly', 40), 'Next in a quiz: complete a sentence with it. Ready now.');
   assert.equal(at('cold', 40), "Next in a quiz: recall it from its meaning, and it's mastered. Ready tomorrow.");
   assert.match(at('sight', 40), /^Mastered\./);
+});
+
+test('cards are the words the player is unsure of, the latest misses first', () => {
+  const now = T0 + 60 * MIN;
+  const live = (w: CollectedWord, retention = w.retention) => ({ ...w, retention });
+  const words = [
+    collected('CROSSED', 'crossings'), collected('STRUGGLED', 'struggled'), collected('NEARLY', 'partly'),
+    collected('COLD', 'cold'), collected('SIGHT', 'sight'), live(collected('FADED', 'sight'), 55),
+    applyReview(collected('QUIZMISS', 'cold'), false, now), applyRecall(collected('RECALLMISS', 'cold'), false, now + MIN),
+  ];
+  const cards = (done?: string[]) => pickCards(words, 8, done && new Set(done)).map((w) => w.word);
+  assert.deepEqual(cards(), ['RECALLMISS', 'QUIZMISS', 'FADED', 'STRUGGLED'], 'not untested ones, which say nothing');
+  assert.deepEqual(cards(['RECALLMISS', 'FADED']), ['QUIZMISS', 'STRUGGLED'], 'gone through already');
+  const known = applyReview(applyReview(collected('A', 'struggled'), true, now), true, now + 31 * MIN);
+  assert.equal(isUnsure(known), false, 'a quiz is what takes it off the list');
+  assert.equal(isUnsure(applyStudy(collected('A', 'struggled'), true, now)), true, 'a card does not');
 });

@@ -23,6 +23,8 @@ interface QuizTabProps {
   onRecall: (word: string, right: boolean) => void;
   /** Deals a new session, which remounts this. */
   onAgain: () => void;
+  /** Goes to the cards, where what was missed comes first. */
+  onStudy: () => void;
   /** Something new appeared at the bottom that has to be seen. */
   onNeedRoom?: () => void;
 }
@@ -41,7 +43,7 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, clock, onReview, onRecall, onAgain, onNeedRoom }: QuizTabProps) {
+export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, onNeedRoom }: QuizTabProps) {
   const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -147,6 +149,14 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onNeedRoom 
               <PackCard />
             </View>
           </>
+        )}
+        {score < questions.length && (
+          <Button
+            label={`Study the ${questions.length - score === 1 ? 'one' : questions.length - score} you missed`}
+            variant="secondary"
+            onPress={onStudy}
+            style={{ marginTop: 18, alignSelf: 'stretch' }}
+          />
         )}
         {more ?? <Button label="Next Words" onPress={onAgain} style={{ marginTop: 18 }} />}
       </View>
