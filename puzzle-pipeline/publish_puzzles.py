@@ -41,6 +41,7 @@ CALENDAR = HERE / "data" / "calendar.json"
 STARTERS = HERE / "data" / "starters.json"
 BONUS = HERE / "data" / "bonus.json"
 FAIR = HERE / "data" / "fair.txt"
+ALSO = HERE / "data" / "also.txt"
 EXPERTS = HERE / "data" / "experts.json"
 RESERVE = HERE / "data" / "reserve.jsonl"
 THEMES = HERE / "data" / "themes.json"
@@ -101,6 +102,28 @@ def validate(p: dict, cur: dict) -> list[str]:
     return errs
 
 
+# Words so ordinary that seeing one in a clue gives nothing away.
+PLAIN = set("THE AND FOR WITH NOT YOU YOUR ONE ITS ARE WAS HAS THAT THIS FROM INTO WHO CAN ALL BUT HIS HER SHE HIM "
+            "THEY THEM THAN LIKE OFF GET HOW WHAT WHEN VERY EACH HAD HAVE BEEN OUT ONCE".split())
+
+
+def told(p: dict, cur: dict, expert: bool = False) -> list[str]:
+    """Clues that contain another answer of the same puzzle: ISLE as "___ of Man"
+    beside MAN as "Isle of ___"."""
+    ws = set(answers(p["g"], side(p))) - PLAIN
+    # The theme answers of a synonym Sunday share a clue of their own.
+    skip = set(p["f"]) if "t" in p else set()
+    out = []
+    for w in answers(p["g"], side(p)):
+        if w in skip or "phrase" in cur[w]:
+            continue
+        kind = 2 if expert and w in CLUES[2] else p.get("k", {}).get(w)
+        clue = CLUES[kind][w] if kind else cur[w]["clue"]
+        out += [f"{x} is in the clue for {w}: {clue}"
+                for x in sorted({t.upper() for t in re.findall(r"[A-Za-z]+", clue)} & ws - {w})]
+    return out
+
+
 def share(p: dict) -> float:
     """How much of a puzzle is SAT words."""
     ws = answers(p["g"], side(p))
@@ -132,13 +155,14 @@ def pack_target(pack: int, i: int) -> float:
     return 0.90 + 0.17 * pack + 0.05 * i
 
 
-def fair_answers() -> dict[str, list[str]]:
-    """Other words that answer a clue as well as the answer does."""
-    rows = (l.split() for l in FAIR.read_text().splitlines() if l and not l.startswith("#"))
+def fair_answers(file: Path | None = None) -> dict[str, list[str]]:
+    """Other words that answer a clue as well as the answer does, or with
+    also.txt, that fit the definition as well."""
+    rows = (l.split() for l in (file or FAIR).read_text().splitlines() if l and not l.startswith("#"))
     out = {w: others for w, *others in rows}
     wrong = [w for w, others in out.items() if any(len(x) != len(w) or x == w for x in others)]
     if wrong:
-        raise SystemExit(f"fair.txt: not the same length: {wrong}")
+        raise SystemExit(f"{(file or FAIR).name}: not the same length: {wrong}")
     return out
 
 
@@ -276,7 +300,7 @@ def even_out(p: dict, cur: dict, lively: dict[str, str], expert: dict[str, str],
         for kind, table in ((1, lively), (2, expert if tricky else {})):
             clue = table.get(w, "").lower()
             names = {x.upper() for x in re.findall(r"[a-z]+", clue)} & set(ws)
-            if clue and clue not in said and not any(len(x) > 3 for x in names):
+            if clue and clue not in said and not names - PLAIN:
                 options.setdefault(w, set()).add(kind)
     goal = goal or max(peak(p), target)
     return {w: k for w, k in level(p["g"], LEVELS, options, goal, shared, way_in).items() if w not in shared}
@@ -358,9 +382,17 @@ def main() -> None:
     bad += [f"used twice: {g}" for g in set(grids) if grids.count(g) > 1]
     bad += [f"{day_of(i)}: wrong size for the day" for i, p in enumerate(cal)
             if (side(p) == 15) != (day_of(i).weekday() == 6)]
+    bad += [f"{name}: {e}" for name, p in
+            [(str(day_of(i)), p) for i, p in enumerate(cal) if day_of(i) > date.today()]
+            + [(f"starter {i}", p) for i, p in enumerate(starters, 1)]
+            + [(f"pack {a}.{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]
+            + [(f"expert {i}", p) for i, p in enumerate(experts, 1)] for e in told(p, cur) + (told(p, cur, True) if side(p) >= 11 else [])]
     # Days played already stay as they were.
-    bad += [f"{day_of(i)}: one answer inside another" for i, p in enumerate(cal)
-            if day_of(i) > date.today() and family(answers(p["g"], side(p)))]
+    bad += [f"{name}: one answer made from another" for name, p in
+            [(str(day_of(i)), p) for i, p in enumerate(cal) if day_of(i) > date.today()]
+            + [(f"starter {i}", p) for i, p in enumerate(starters, 1)]
+            + [(f"pack {a}.{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]
+            + [(f"expert {i}", p) for i, p in enumerate(experts, 1)] if family(answers(p["g"], side(p)))]
     # Played back to back, so nothing may come up twice: the first day's binge
     # of starters and pack 1, then each later pack.
     for name, run in [("starters and pack 1", starters + sum(packs[:1], []))] + [
@@ -411,6 +443,7 @@ def main() -> None:
                    for w in used if "phrase" in cur[w]}},
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
+        "also": {w: o for w, o in fair_answers(ALSO).items() if w in sat},
         "context": questions(sat),
         "fair": {w: a for w, a in fair_answers().items() if w in used},
         "synonyms": synonyms(sat),

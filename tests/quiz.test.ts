@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nearSynonyms, satDefinitions, wordInContext } from '@/data/puzzles';
+import { alsoFits, nearSynonyms, satDefinitions, wordInContext } from '@/data/puzzles';
 import { buildQuestions, wrongDefinitions } from '@/data/quiz';
 
 const all = satDefinitions();
@@ -65,5 +65,14 @@ test('every sentence has one blank and does not give its word away', () => {
     assert.ok(!sentence.toLowerCase().split(/[^a-z]+/).some((t) => t.startsWith(root)), `${w}: ${sentence}`);
     assert.ok(wrong.length >= 3 && !wrong.includes(w), w);
     for (const x of wrong) assert.ok(!nearSynonyms(w, x), `${w} / ${x}`);
+  }
+});
+
+test('another word that fits the meaning is known, so it can get another try', () => {
+  assert.ok(alsoFits('PERSISTENCE').includes('PERSEVERING'));
+  const [q] = buildQuestions([{ word: 'PERSISTENCE', definition: 'x', mastery: 'strong' }]);
+  assert.deepEqual(q.also, alsoFits('PERSISTENCE'));
+  for (const [w] of all) {
+    for (const x of alsoFits(w)) assert.ok(x !== w && x.length === w.length && x[0] === w[0], `${w} / ${x}`);
   }
 });

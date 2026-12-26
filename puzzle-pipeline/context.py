@@ -16,7 +16,7 @@ import re
 import sys
 from pathlib import Path
 
-from curate import load_levels
+from curate import load_curated, load_extra, load_levels
 
 HERE = Path(__file__).parent / "data/context"
 CHOICES = HERE / "choices.tsv"
@@ -77,7 +77,10 @@ def main():
         print("too few choices:", [w for w in text if len(have.get(w, [])) < FEWEST])
         print("choices without a sentence:", [w for w in have if w not in text])
         return
-    meaning = {w: d[0] for w, d in json.loads(CORPUS.read_text())["sat"].items()}
+    # Not only the words in the app now: puzzles come and go.
+    meaning = {w: r["definition"] for w, r in load_curated().items() if "definition" in r}
+    meaning |= {w: d[0] for w, d in load_extra().items()}
+    meaning |= {w: d[0] for w, d in json.loads(CORPUS.read_text())["sat"].items()}
     near = [set(line.split()) for line in (HERE.parent / "synonyms.txt").read_text().splitlines()]
     new = [w for w in text if w not in have]
     for w in new:

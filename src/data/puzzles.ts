@@ -122,6 +122,9 @@ export const satDefinitions = (): [word: string, definition: string][] =>
 export const wordInContext = (word: string) => load().context?.[word];
 
 /** Whether two SAT words mean nearly the same, so a quiz can't ask which. */
+/** Other words of the same length and first letter that fit a word's meaning. */
+export const alsoFits = (word: string): string[] => load().also?.[word] ?? [];
+
 export function nearSynonyms(a: string, b: string): boolean {
   return (load().synonyms ?? []).some((group) => group.includes(a) && group.includes(b));
 }

@@ -45,7 +45,7 @@ function whereMet(w: CollectedWord): string | undefined {
 /**
  * Cards for the words a player isn't sure of. Tapping a card always just turns
  * it over, either way, so nobody loses one by tapping to look again. The
- * buttons move on: one not known yet comes round again, so a deck ends with
+ * buttons move on: one still being learned comes round again, so a deck ends with
  * all of it known.
  */
 export function FlashcardTab({ words, empty, left, onReview, onNext, onAgain }: FlashcardTabProps) {
@@ -167,10 +167,10 @@ export function FlashcardTab({ words, empty, left, onReview, onNext, onAgain }: 
 
       {/* Always takes its room, so the card doesn't jump. */}
       <View style={[styles.answerRow, !opened && { opacity: 0 }]} pointerEvents={opened ? 'auto' : 'none'}>
-        <Button label="Not yet" variant="secondary" onPress={() => answer(false)} style={{ flex: 1 }} />
-        <Button label="Got it" onPress={() => answer(true)} style={{ flex: 1 }} />
+        <Button label="Still learning" variant="secondary" onPress={() => answer(false)} style={{ flex: 1 }} />
+        <Button label="I know it" onPress={() => answer(true)} style={{ flex: 1 }} />
       </View>
-      {opened && <Text style={styles.foot}>"Not yet" brings it round again.</Text>}
+      {opened && <Text style={styles.foot}>"Still learning" brings it round again.</Text>}
     </View>
   );
 }

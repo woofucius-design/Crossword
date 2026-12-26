@@ -1,5 +1,5 @@
 import type { CollectedWord } from '@/types/models';
-import { nearSynonyms, satDefinitions, wordInContext } from './puzzles';
+import { alsoFits, nearSynonyms, satDefinitions, wordInContext } from './puzzles';
 
 export interface Question {
   word: string;
@@ -9,6 +9,8 @@ export interface Question {
   sentence?: string;
   /** Nothing to choose from: type the word from its meaning. */
   recall?: boolean;
+  /** Other words the meaning fits, which get another try. */
+  also?: string[];
   options: string[];
   correctIndex: number;
 }
@@ -73,7 +75,7 @@ export function buildQuestions(
   words: Pick<CollectedWord, 'word' | 'definition' | 'mastery'>[],
 ): Question[] {
   return words.map(({ word, definition, mastery }) => {
-    if (mastery === 'strong') return { word, definition, recall: true, options: [], correctIndex: -1 };
+    if (mastery === 'strong') return { word, definition, recall: true, also: alsoFits(word), options: [], correctIndex: -1 };
     const context = mastery === 'new' || mastery === 'learning' ? undefined : wordInContext(word);
     const [sentence, ...others] = context ?? [];
     const answer = context ? word : definition;

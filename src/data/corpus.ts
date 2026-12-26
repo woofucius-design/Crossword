@@ -27,6 +27,9 @@ export interface PackedCorpus {
   phrases?: Record<string, [string, string]>;
   /** For SAT words, other answers that fit their clue just as well. */
   fair?: Record<string, string[]>;
+  /** For SAT words, others with the same first letter and length that fit the
+   *  definition too. */
+  also?: Record<string, string[]>;
   /** Fill-in-the-blank questions: a sentence with _ for the word, then wrong words
    *  checked not to fit. */
   context?: Record<string, [sentence: string, ...wrong: string[]]>;

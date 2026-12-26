@@ -12,6 +12,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Difficulty } from '@/components/Difficulty';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Grid, computeCellSize, type CellRenderState } from '@/components/crossword/Grid';
 import { Keyboard } from '@/components/crossword/Keyboard';
@@ -270,6 +271,27 @@ function Board({
     else if (rowBottom > top + visible) scroller.current?.scrollTo({ y: rowBottom - visible });
   }, [cursor.row, cellSize]);
   useEffect(follow, [follow]);
+
+  // Beside the grid the clues scroll on their own, so bring the clue being
+  // worked on into view. Below the grid they share its scroll, and moving to
+  // the clue would take the grid away: there the bar at the top shows it.
+  const list = useRef<ScrollView>(null);
+  const listBody = useRef<View>(null);
+  const activeRow = useRef<View>(null);
+  const listView = useRef({ top: 0, height: 0 });
+  useEffect(() => {
+    if (!wide || !showCursor || !listBody.current) return;
+    activeRow.current?.measureLayout(
+      listBody.current,
+      (_x, y, _w, rowHeight) => {
+        const { top, height: visible } = listView.current;
+        if (!visible || (y >= top && y + rowHeight <= top + visible)) return;
+        // A third of the way down, with the clues around it in sight.
+        list.current?.scrollTo({ y: Math.max(0, y - visible / 3) });
+      },
+      () => {},
+    );
+  }, [active.id, wide, showCursor]);
 
   // ── Confirmed words ─────────────────────────────────────────
   const [ripples, setRipples] = useState<
@@ -584,6 +606,7 @@ function Board({
           words={col.words}
           expert={expert}
           activeId={showCursor ? active.id : ''}
+          activeRow={activeRow}
           confirmed={confirmed}
           filled={filled}
           onSelect={onSelectWord}
@@ -711,6 +734,10 @@ function Board({
             <Text style={styles.headerTitle} numberOfLines={1}>
               {puzzle.name}
             </Text>
+            <Text style={styles.headerMeta} numberOfLines={1}>
+              <Difficulty of={puzzle} />
+              {expert && puzzle.difficulty !== 'Expert' ? ' · Expert clues' : ''}
+            </Text>
           </View>
           {solved ? (
             <Pressable
@@ -740,16 +767,28 @@ function Board({
 
         {wide ? (
           <View style={styles.wideRow}>
-            <View style={{ gap: 12 }}>
+            {/* Only what is always there goes above the grid, which fills the height. */}
+            <View style={{ gap: 12, width: Math.max(360, puzzle.size.cols * (cellSize + 2) + GRID_EDGE * 2) }}>
               {clueBar}
-              {tip}
-              {notice}
-              {clueChoice}
               {grid}
             </View>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
-              {clueLists}
-            </ScrollView>
+            <View style={{ flex: 1 }}>
+              {tip}
+              {notice}
+              {clueChoice && <View style={{ marginBottom: 10 }}>{clueChoice}</View>}
+              <ScrollView
+                ref={list}
+                style={{ flex: 1 }}
+                contentContainerStyle={{ paddingBottom: 24 }}
+                onLayout={(e) => (listView.current.height = e.nativeEvent.layout.height)}
+                onScroll={(e) => (listView.current.top = e.nativeEvent.contentOffset.y)}
+                scrollEventThrottle={32}
+              >
+                <View ref={listBody} collapsable={false}>
+                  {clueLists}
+                </View>
+              </ScrollView>
+            </View>
           </View>
         ) : (
           <>
@@ -894,6 +933,7 @@ const ClueColumn = React.memo(function ClueColumn({
   words,
   expert,
   activeId,
+  activeRow,
   confirmed,
   filled,
   onSelect,
@@ -902,6 +942,8 @@ const ClueColumn = React.memo(function ClueColumn({
   words: PuzzleWord[];
   expert: boolean;
   activeId: string;
+  /** Holds the row of the clue being worked on. */
+  activeRow: React.RefObject<View>;
   confirmed: Set<string>;
   filled: Set<string>;
   onSelect: (w: PuzzleWord) => void;
@@ -915,6 +957,7 @@ const ClueColumn = React.memo(function ClueColumn({
           word={w}
           expert={expert}
           active={w.id === activeId}
+          rowRef={w.id === activeId ? activeRow : undefined}
           filled={filled.has(w.id)}
           confirmed={confirmed.has(w.id)}
           onSelect={onSelect}
@@ -928,6 +971,7 @@ const ClueRow = React.memo(function ClueRow({
   word,
   expert,
   active,
+  rowRef,
   filled,
   confirmed,
   onSelect,
@@ -935,12 +979,14 @@ const ClueRow = React.memo(function ClueRow({
   word: PuzzleWord;
   expert: boolean;
   active: boolean;
+  rowRef?: React.RefObject<View>;
   filled: boolean;
   confirmed: boolean;
   onSelect: (w: PuzzleWord) => void;
 }) {
   return (
     <Pressable
+      ref={rowRef}
       onPress={() => onSelect(word)}
       android_ripple={rippleLight()}
       style={[styles.clueRow, active && styles.clueRowActive]}
@@ -980,6 +1026,7 @@ const styles = StyleSheet.create({
   },
   iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontFamily: fonts.display, fontSize: 16, color: colors.text },
+  headerMeta: { fontFamily: fonts.bodyBold, fontSize: 12.5, lineHeight: 16, color: colors.textMuted },
   clock: {
     fontFamily: fonts.displayMedium,
     fontSize: 15,

@@ -12,11 +12,14 @@ const GAP = 3;
 /**
  * The last question before mastery: name the word from its meaning, given its
  * length and first letter. Nothing to choose from, so one right answer is
- * enough, and a miss costs nothing. Mount one for each question.
+ * enough, and a miss costs nothing. Another word that fits the meaning isn't a
+ * miss either: it gets another try, with one more letter to rule it out. Mount
+ * one for each question.
  */
 export function RecallQuestion({
   word,
   definition,
+  also = [],
   nextLabel,
   onAnswer,
   onNext,
@@ -24,6 +27,8 @@ export function RecallQuestion({
 }: {
   word: string;
   definition: string;
+  /** Other words that fit it. */
+  also?: string[];
   nextLabel: string;
   onAnswer: (right: boolean) => void;
   onNext: () => void;
@@ -31,18 +36,22 @@ export function RecallQuestion({
 }) {
   const { width } = useWindowDimensions();
   const focused = useIsFocused();
-  /** Everything after the given first letter. */
+  /** How many letters are filled in from the start. */
+  const [given, setGiven] = useState(1);
+  /** A good answer that wasn't the word. */
+  const [other, setOther] = useState<string>();
+  /** Everything after the given letters. */
   const [typed, setTyped] = useState('');
   const [result, setResult] = useState<'right' | 'wrong'>();
 
-  const guess = word.slice(0, 1) + typed;
+  const guess = word.slice(0, given) + typed;
   const full = guess.length === word.length;
 
   const type = useCallback(
     (letter: string) => {
-      if (!result) setTyped((t) => (t.length + 1 < word.length ? t + letter : t));
+      if (!result) setTyped((t) => (t.length + given < word.length ? t + letter : t));
     },
-    [result, word],
+    [result, word, given],
   );
   const erase = useCallback(() => {
     if (!result) setTyped((t) => t.slice(0, -1));
@@ -54,10 +63,16 @@ export function RecallQuestion({
     onAnswer(right);
   };
 
-  const enter = () => {
-    if (result === 'wrong') onNext();
-    else if (!result && full) answer(guess === word);
+  const check = () => {
+    if (result || !full) return;
+    if (guess === word || !also.includes(guess)) return answer(guess === word);
+    setOther(guess);
+    // As far as the first letter that tells the two apart.
+    setGiven([...word].findIndex((ch, i) => ch !== guess[i]) + 1);
+    setTyped('');
   };
+
+  const enter = () => (result === 'wrong' ? onNext() : check());
 
   // A real keyboard, on the web. The tabs stay mounted behind a puzzle, so
   // listen only while this one is on screen.
@@ -92,7 +107,7 @@ export function RecallQuestion({
       <View
         style={styles.squares}
         accessible
-        accessibilityLabel={`${word.length} letters, starting with ${word[0]}. So far: ${guess.split('').join(' ')}`}
+        accessibilityLabel={`${word.length} letters, starting with ${word.slice(0, given)}. So far: ${guess.split('').join(' ')}`}
       >
         {word.split('').map((_, i) => (
           <View
@@ -100,7 +115,7 @@ export function RecallQuestion({
             style={[
               styles.square,
               { width: size, height: Math.max(size, 30) },
-              i === 0 && styles.given,
+              i < given && styles.given,
               !result && i === guess.length && styles.cursor,
               result === 'right' && { backgroundColor: masteryColor.mastered },
               result === 'wrong' && { backgroundColor: colors.mint },
@@ -128,6 +143,8 @@ export function RecallQuestion({
           ? `${word} is mastered!`
           : result === 'wrong'
           ? `${full ? `You wrote ${guess}. ` : ''}It's ${word}. Try it again tomorrow.`
+          : other
+          ? `${other} fits too! We're after another word.`
           : ' '}
       </Text>
 
@@ -144,7 +161,7 @@ export function RecallQuestion({
             <Button
               label="Check"
               disabled={!full}
-              onPress={() => answer(guess === word)}
+              onPress={check}
               style={{ flex: 1 }}
             />
           </View>

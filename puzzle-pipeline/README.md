@@ -55,6 +55,11 @@ may be clued by a meaning the solver doesn't know yet, since learning it is the
 point. In starters and Packs 1 to 5, a corner that is nearly closed off always
 keeps one everyday answer with its plain clue (`open_up` in `evenness.py`).
 
+Publishing also refuses a clue that contains another answer of the same puzzle
+(ISLE as "___ of Man" beside MAN), and one answer made from another (EERIE,
+EERIER). `data/also.txt` lists other words that fit an SAT word's definition with
+the same first letter and length: in the quiz they get another try, not a miss.
+
 **`make_theme.py`, synonym Sundays.** Four long answers share one clue.
 `data/themes.json` has each group, its clue, and a note on what sets each word
 apart, shown after the solve. `publish_puzzles.py --theme DATE FILE` puts one on

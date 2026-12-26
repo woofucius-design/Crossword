@@ -53,6 +53,17 @@ test('no clue contains its own answer', () => {
   );
 });
 
+test('two clues never give each other away, as ISLE "___ of Man" and MAN "Isle of ___" did', () => {
+  each((p) =>
+    p.words.forEach((a) =>
+      p.words.forEach((b) => {
+        const says = (clue: string, w: string) => w.length > 2 && new RegExp(`\\b${w}\\b`, 'i').test(clue);
+        assert.ok(a === b || !(says(a.clue, b.answer) && says(b.clue, a.answer)), `${p.id}: ${a.answer}, ${b.answer}`);
+      }),
+    ),
+  );
+});
+
 test('grids are symmetric, fully crossed and have no short or repeated entries', () => {
   each((p) => {
     const n = p.size.cols;

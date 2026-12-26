@@ -147,7 +147,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
           <>
             <Text style={styles.masteredWords}>◆ Mastered: {mastered.join(', ')}</Text>
             <View style={{ alignSelf: 'stretch', marginTop: 14 }}>
-              <PackCard />
+              <PackCard viaPuzzles />
             </View>
           </>
         )}
@@ -182,6 +182,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
           key={index}
           word={q.word}
           definition={q.definition}
+          also={q.also}
           nextLabel={last ? 'See my score' : 'Next question'}
           onAnswer={recall}
           onNext={next}

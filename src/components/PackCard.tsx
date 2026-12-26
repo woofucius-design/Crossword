@@ -15,8 +15,11 @@ import { useApp } from '@/stores/AppStore';
  * More puzzles are what a keen player wants, and learning words is what gets
  * them. `quiet` is for the results of a puzzle, which have their own buttons:
  * there an open pack is news, so it can be dismissed until another opens.
+ * `viaPuzzles` puts the list of puzzles behind the one opened: coming back to
+ * the end of an old quiz, a whole puzzle later, is jarring.
  */
-export function PackCard({ quiet = false }: { quiet?: boolean }) {
+export function PackCard({ quiet = false, viaPuzzles = false }: { quiet?: boolean; viaPuzzles?: boolean }) {
+  const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const { packs: open, solvedIds, settings, updateSettings } = useApp();
 
@@ -56,7 +59,14 @@ export function PackCard({ quiet = false }: { quiet?: boolean }) {
               <Ionicons name="close" size={20} color={colors.textMuted} />
             </Pressable>
           ) : (
-            <Go icon="play" label={solved === 0 ? 'Play' : 'Next'} onPress={() => openPuzzle(next)} />
+            <Go
+              icon="play"
+              label={solved === 0 ? 'Play' : 'Next'}
+              onPress={() => {
+                if (viaPuzzles) router.navigate('/(tabs)/puzzles');
+                openPuzzle(next);
+              }}
+            />
           )}
         </View>
         <View style={styles.pips} accessibilityLabel={`${solved} of ${ids.length} solved`}>

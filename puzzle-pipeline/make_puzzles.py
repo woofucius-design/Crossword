@@ -74,10 +74,25 @@ def alike(w: str, cur: dict) -> set[str]:
 GROWN = {"OR", "ORS", "ER", "ERS", "ED", "ING", "S", "ION", "IONS", "MENT", "AL", "Y", "LY", "NESS"}
 
 
+# After a longer word these too. After a short one they are mostly chance: BEE, BEER.
+GROWN_LONG = {"R", "RS", "D", "EN", "EST", "ST"}
+# Look related, but aren't.
+STRANGERS = {("MET", "METER")}
+
+
 def family(ws: list[str]) -> bool:
-    """EDIT with EDITORS, or ERR with ERROR: one answer inside the other."""
+    """EDIT with EDITORS, EERIE with EERIER, or MAKE with MAKING: one answer
+    made from another."""
     have = set(ws)
-    return any(w[:k] in have and w[k:] in GROWN for w in ws for k in range(3, len(w)))
+    for w in ws:
+        for k in range(3, len(w)):
+            stem, end = w[:k], w[k:]
+            if (stem in have and (stem, w) not in STRANGERS
+                    and (end in GROWN or k > 3 and end in GROWN_LONG or k > 4 or end == "RS")):
+                return True
+            if stem + "E" in have and stem + "E" != w and end in {"ING", "ION", "IONS", "OR", "ORS", "Y"}:
+                return True
+    return False
 
 
 def clash(ws: list[str], cur: dict) -> bool:
