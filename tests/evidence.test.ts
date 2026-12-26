@@ -114,7 +114,8 @@ test('how many letters may be showing, on a longer word', () => {
       looks: { '1A': 1 }, missed: [], helped: [], ...o,
     }, aided);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 7].map((n) => after(n)),
-    ['sight', 'sight', 'cold', 'partly', 'partly', 'struggled', 'crossings']);
+    ['sight', 'sight', 'cold', 'partly', 'partly', 'struggled', 'struggled']);
+  assert.equal(after(7, { looks: {} }), 'crossings', 'its clue was never read');
   assert.equal(after(0, { missed: ['1A'] }), 'partly');
   assert.equal(after(0, { looks: { '1A': 2 } }), 'partly');
   assert.equal(after(0, { helped: ['1A'] }), 'revealed');
@@ -341,4 +342,20 @@ test('trying a clue on an empty word and coming back scores as if it were the fi
   assert.equal(how(twice)(A2), 'partly');
   const blank = play(fresh(), go(A2), look, go(A1), look, go(A2), ...type('ARE'));
   assert.equal(how(blank)(A2), 'cold');
+});
+
+test('a word its crossings finished was still tested if the player had been working on it', () => {
+  const downs: GameAction[] = [go('1D'), ...type('BA'), go('2D'), ...type('AR'), go('3D'), ...type('TE')];
+  // Never read, or only glanced at before it had a letter: not asked.
+  assert.equal(how(play(fresh(), ...downs))(A2), 'crossings');
+  assert.equal(how(play(fresh(), go(A2), look, ...downs))(A2), 'crossings', 'the first try is still free');
+  // Read with letters in and left for the crossings to finish: it took some work.
+  const stuck = play(fresh(), go('1D'), ...type('BA'), go(A2), look, ...downs.slice(3));
+  assert.equal(how(stuck)(A2), 'struggled');
+});
+
+test('an untested word that then gives trouble is being learned, not untested', () => {
+  assert.equal(applySolve(collected('RUE', 'crossings'), 'struggled', T0 + DAY).mastery, 'learning');
+  assert.equal(applySolve(collected('RUE', 'crossings'), 'crossings', T0 + DAY).mastery, 'new');
+  assert.equal(applySolve(collected('RUE', 'cold'), 'struggled', T0 + DAY).mastery, 'strong', 'nothing is taken away');
 });

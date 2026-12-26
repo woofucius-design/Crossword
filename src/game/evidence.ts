@@ -82,15 +82,18 @@ export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   if (e.helped.includes(w.id)) return 'revealed';
   const typed = wordCells(w).filter((c) => e.via[keyOf(c)] === w.direction).length;
   const own = typed / w.length;
-  // Never answered from its clue: every letter came from another word.
-  if (own === 0) return 'crossings';
+  const early = e.early?.includes(w.id) ? 1 : 0;
+  // Every letter came from another word. If the player had also read its clue
+  // with letters in, they were asked and didn't have it. Otherwise they weren't
+  // asked, and it says nothing, however long the word.
+  if (own === 0) return (e.looks[w.id] ?? 0) > early ? 'struggled' : 'crossings';
   const looks = e.looks[w.id] ?? 1;
   const missed = e.missed.includes(w.id);
   // Recalled from the clue alone, with at most one letter to go on.
   if (!aided && !missed && looks <= 1 && typed >= w.length - 1) return 'sight';
   // Trying a clue with nothing to go on is the hard way, and good practice. If
   // it doesn't come, that look is free: nobody should do better by not trying.
-  const back = looks - (looks > 1 && e.early?.includes(w.id) ? 1 : 0);
+  const back = looks - (looks > 1 ? early : 0);
   const step = own >= 2 / 3 && back <= 1 ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
   return STEPS[Math.max(0, step - (missed ? 1 : 0))];
 }

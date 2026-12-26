@@ -94,7 +94,7 @@ design/                     Original design handoff + HTML references
 - **Words start where the player is.** A word's first level comes from how it
   was solved: how much was already filled in, looks at the clue, wrong tries. A
   first look with nothing filled in is free, so trying the ★ clues first pays. One
-  its crossings filled in is *untested*, off the scale: the player was never
+  its crossings filled in, its clue never worked on, is *untested*, off the scale: the player was never
   asked, so it costs nothing, and knowing it later the same day counts in full.
 - **Mastering a word.** Recall it in a puzzle with at most one letter showing, or
   name it from its meaning in a mastery round, or keep getting it right in

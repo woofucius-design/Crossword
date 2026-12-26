@@ -107,7 +107,7 @@ export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention
 /**
  * A word the player already had, met again in another puzzle. Answering it
  * counts as a review and asking for it as a miss. Anything in between says
- * too little to move it.
+ * too little to move it, except that an untested word has now been tested.
  *
  * Recalling a word learned earlier the same day is worth celebrating, but it
  * isn't mastery yet: see waitsForTomorrow.
@@ -118,6 +118,7 @@ export function applySolve(
   now: number = Date.now(),
 ): CollectedWord {
   if (how === 'revealed') return applyReview(w, false, now);
+  if (how === 'struggled' && w.mastery === 'new') return { ...w, mastery: 'learning' };
   if (how === 'struggled' || how === 'crossings') return w;
   const next = applyReview(w, true, now);
   const shown = STARTS_AT[how].mastery;
