@@ -47,7 +47,8 @@ import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/mo
 import { bestWords } from '@/game/bestWord';
 import { rememberedWords } from '@/game/remembered';
 import { waitsForTomorrow } from '@/data/retention';
-import { howSolved } from '@/game/evidence';
+import { teasers } from '@/game/teasers';
+import { howSolved, noEvidence } from '@/game/evidence';
 import { closeTo } from '@/navigation';
 import { HAS_KEYBOARD } from '@/theme/platform';
 
@@ -94,7 +95,7 @@ function useWordSet(puzzle: Puzzle, test: (w: PuzzleWord) => boolean): Set<strin
 /** Loads any unfinished game before mounting the board, so play resumes
  *  exactly where it stopped. */
 export default function PuzzleScreen() {
-  const params = useLocalSearchParams<{ id: string; beat?: string; clues?: string }>();
+  const params = useLocalSearchParams<{ id: string; beat?: string; clues?: string; at?: string }>();
   const { hydrated, bank, addToBank, completionFor } = useApp();
   // Decided once per link: adding the puzzle to the bank below mustn't
   // change the answer.
@@ -142,6 +143,7 @@ export default function PuzzleScreen() {
       onAgain={() => setRound({ visit: visit.current, n: replays + 1 })}
       rival={expired ? undefined : parseChallenge(params.beat)}
       rivalExpert={params.clues === 'expert'}
+      asked={expired ? undefined : params.at}
       expired={expired}
     />
   );
@@ -154,6 +156,7 @@ function Board({
   onAgain,
   rival,
   rivalExpert,
+  asked,
   expired,
 }: {
   puzzle: Puzzle;
@@ -165,6 +168,8 @@ function Board({
   rival?: number;
   /** They solved it with Expert clues. */
   rivalExpert: boolean;
+  /** The clue their message asked, to open on. */
+  asked?: string;
   /** The link was for a daily that is no longer open, so this is today's. */
   expired: boolean;
 }) {
@@ -200,6 +205,13 @@ function Board({
         ? rivalExpert
         : puzzle.kind === 'expert' || settings.expertClues),
   );
+
+  // A friend's message asked a clue: have the answer box ready for it.
+  useEffect(() => {
+    const word = asked && !past ? puzzle.words.find((w) => w.id === asked) : undefined;
+    if (word) dispatch({ type: 'select', word });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const active = activeWordOf(puzzle, cursor);
   // Pausing on a clue is a look at it. Passing through on the way isn't.
@@ -767,6 +779,7 @@ function Board({
           theme={puzzle.theme}
           difficulty={puzzle.difficulty}
           best={best}
+          tease={(picks) => teasers(puzzle.words, firstSolve ? evidence : noEvidence(), expert, picks)}
           remembered={remembered}
           // Times only compare when the clues were the same.
           result={

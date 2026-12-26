@@ -31,6 +31,7 @@ import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
 import { helpGiven, LEVEL_NAME, type BestWord } from '@/game/bestWord';
 import { metWhen, type Remembered } from '@/game/remembered';
+import type { Teaser } from '@/game/teasers';
 import { shareMessage } from '@/shareMessage';
 import { select } from '@/theme/haptics';
 import type { Puzzle, Solve } from '@/types/models';
@@ -77,6 +78,8 @@ interface CompletionSheetProps {
   difficulty: Puzzle['difficulty'];
   /** Answers to be proud of, best first. */
   best: BestWord[];
+  /** Clues to pass on, given the word being shown off and the one that came back. */
+  tease: (picks: { cold?: string; back?: string }) => Teaser[];
   /** Words learned here before that came back in this solve. */
   remembered: Remembered[];
   /** On a synonym Sunday, the answers that shared a clue. */
@@ -125,6 +128,7 @@ export function CompletionSheet({
   words,
   difficulty,
   best,
+  tease,
   remembered,
   theme,
   streak,
@@ -187,9 +191,10 @@ export function CompletionSheet({
 
   const onShare = async () => {
     select();
+    const teasers = tease({ cold: top?.id, back: back?.word });
     const message = buildShareText({
-      name, durationSeconds, hints, assisted, expert, words, streak, difficulty, best: top,
-      link: challengeLink(puzzleId, durationSeconds, expert),
+      name, durationSeconds, hints, assisted, expert, streak, difficulty, teasers,
+      link: challengeLink(puzzleId, durationSeconds, expert, teasers[0]?.id),
     });
     if (!(await shareMessage(message))) return;
     setCopied(true);

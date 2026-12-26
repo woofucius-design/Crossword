@@ -184,22 +184,28 @@ test('calendar arithmetic survives DST and leap days', () => {
   assert.equal(addDays('2028-02-28', 1), '2028-02-29');
 });
 
-test('shared text has no answers, and no link unless one is configured', () => {
-  const base = { name: 'Daily Puzzle #7', durationSeconds: 185, hints: 0, assisted: false, streak: 1 };
-  const text = buildShareText({ ...base, words: [{ isNew: true }, { isNew: false }] });
-  assert.equal(text, 'LEXICON Daily Puzzle #7\n⏱ 3:05 · no hints\n🟨🟩\n2 SAT words, 1 new to me');
-  assert.doesNotMatch(buildShareText({ ...base, assisted: true, words: [] }), /no hints/);
-  assert.match(buildShareText({ ...base, expert: true, words: [] }), /^LEXICON Daily Puzzle #7 · Expert/);
-  const proud = buildShareText({ ...base, words: [], difficulty: 'Hard', best: { length: 10, given: 0, level: 4 } });
-  assert.match(proud, /^LEXICON Daily Puzzle #7 · Hard\n/);
-  assert.match(proud, /Got a hard 10-letter word straight from the clue/);
-  assert.match(buildShareText({ ...base, words: [], link: 'https://x.test/puzzle/a?beat=9' }), /Can you beat me\? https:\/\/x\.test\/puzzle\/a\?beat=9$/);
+test('a shared result asks a clue, and has no link unless one is configured', () => {
+  const base = { name: 'Daily Puzzle #7', durationSeconds: 185, hints: 0, assisted: false, streak: 1, teasers: [] };
+  const cold = { id: '7A', clue: 'Able to grasp', size: '10', kind: 'cold' } as const;
+  const stuck = { id: '3D', clue: 'Get on', size: '3', kind: 'stuck' } as const;
+  assert.equal(
+    buildShareText({ ...base, difficulty: 'Hard', teasers: [cold, stuck], link: 'https://x.test/p' }),
+    'LEXICON Daily Puzzle #7 · Hard\n⏱ 3:05 · no hints\n\n' +
+      '🎯 Got this one straight from the clue:\n“Able to grasp” (10)\n\n' +
+      '🤔 This one had me stuck for a while:\n“Get on” (3)\n\n' +
+      'Got them? Type them in: https://x.test/p',
+  );
+  assert.match(buildShareText({ ...base, teasers: [cold], link: 'https://x.test/p' }), /Got it\? Type it in: https:\/\/x\.test\/p$/);
+  assert.match(buildShareText({ ...base, link: 'https://x.test/p' }), /Can you beat me\? https/);
+  assert.doesNotMatch(buildShareText({ ...base, teasers: [cold] }), /http|Type it in/);
+  assert.doesNotMatch(buildShareText({ ...base, assisted: true }), /no hints/);
+  assert.match(buildShareText({ ...base, expert: true }), /^LEXICON Daily Puzzle #7 · Expert/);
 });
 
 test('challenge links carry the time, and only sane times come back', () => {
-  assert.equal(challengeLink('2026-12-24', 252, false, 'https://x.test/Crossword'), 'https://x.test/Crossword/puzzle/2026-12-24?beat=252');
-  assert.equal(challengeLink('starter-12', 900, true, 'https://x.test'), 'https://x.test/puzzle/starter-12?beat=900&clues=expert');
-  assert.equal(challengeLink('2026-12-24', 252, false, undefined), undefined, 'no address, no link');
+  assert.equal(challengeLink('2026-12-24', 252, false, undefined, 'https://x.test/Crossword'), 'https://x.test/Crossword/puzzle/2026-12-24?beat=252');
+  assert.equal(challengeLink('starter-12', 900, true, '7A', 'https://x.test'), 'https://x.test/puzzle/starter-12?beat=900&clues=expert&at=7A');
+  assert.equal(challengeLink('2026-12-24', 252, false, '7A', undefined), undefined, 'no address, no link');
   assert.equal(parseChallenge('252'), 252);
   for (const bad of [undefined, '', '0', '-5', '1.5', '1e9', 'abc', '<b>']) assert.equal(parseChallenge(bad), undefined, String(bad));
   assert.equal(versus(200, 252), 'You beat your friend by 0:52!');

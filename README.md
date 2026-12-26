@@ -81,7 +81,8 @@ design/                     Original design handoff + HTML references
   when the player checks. "Confirm words as I go" (off by default) restores
   instant confirmation; those solves don't count as no-hint.
 - **Post-solve summary.** Time, streak, definitions of the puzzle's SAT words,
-  and a spoiler-free result to share.
+  and a result to share that asks a friend one or two of its clues, never the
+  answers. The link opens on the first (`src/game/teasers.ts`).
 - **Collection and review.** Solved SAT words are kept and scheduled by a
   forgetting curve; flashcards and a two-way quiz bring back what is fading.
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one

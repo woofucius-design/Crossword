@@ -1,5 +1,4 @@
-import type { RecapWord } from '@/components/crossword/CompletionSheet';
-import { helpGiven, LEVEL_NAME, type BestWord } from '@/game/bestWord';
+import { TEASER_SAYS, type Teaser } from '@/game/teasers';
 import { fmtClock } from './dates';
 
 /**
@@ -23,9 +22,14 @@ export function challengeLink(
   puzzleId: string,
   seconds: number,
   expert = false,
+  /** The clue to open on, when the message asks one. */
+  at?: string,
   base: string | undefined = shareBase(),
 ): string | undefined {
-  return base && `${base}/puzzle/${puzzleId}?beat=${seconds}${expert ? '&clues=expert' : ''}`;
+  return (
+    base &&
+    `${base}/puzzle/${puzzleId}?beat=${seconds}${expert ? '&clues=expert' : ''}${at ? `&at=${at}` : ''}`
+  );
 }
 
 /** The time to beat from a link. Anyone can edit a URL, so only sane ones. */
@@ -43,9 +47,9 @@ export function versus(mine: number, theirs: number): string {
 }
 
 /**
- * The shareable result. No answers and no clues, so it can be posted before
- * friends have played, and it says something about the player rather than the
- * puzzle: the squares show which words were new to them.
+ * The shareable result. It asks the friend a clue or two rather than saying how
+ * well it went: they will try to answer before they notice. Never an answer, so
+ * it can be posted before anyone else has played.
  */
 export function buildShareText(opts: {
   name: string;
@@ -53,30 +57,22 @@ export function buildShareText(opts: {
   hints: number;
   assisted: boolean;
   expert?: boolean;
-  words: Pick<RecapWord, 'isNew'>[];
   streak: number;
   difficulty?: string;
-  /** The proudest answer. Only what kind of word it was, never which. */
-  best?: Pick<BestWord, 'length' | 'given' | 'level'>;
+  teasers: Teaser[];
   link?: string;
 }): string {
-  const { name, durationSeconds, hints, assisted, words, streak } = opts;
-  const fresh = words.filter((w) => w.isNew).length;
-
+  const { name, durationSeconds, hints, assisted, streak, teasers } = opts;
   const lines = [
     `LEXICON ${name}${opts.expert ? ' · Expert 🎓' : opts.difficulty ? ` · ${opts.difficulty}` : ''}`,
     `⏱ ${fmtClock(durationSeconds)}` +
-      (hints > 0 ? ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}` : assisted ? '' : ' · no hints'),
+      (hints > 0 ? ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}` : assisted ? '' : ' · no hints') +
+      (streak > 1 ? ` · 🔥 ${streak}-day streak` : ''),
   ];
-  if (opts.best) {
-    const { length, given, level } = opts.best;
-    lines.push(`🎯 Got a ${LEVEL_NAME[level]} ${length}-letter word ${helpGiven(given)}`);
+  for (const t of teasers) lines.push('', TEASER_SAYS[t.kind], `“${t.clue}” (${t.size})`);
+  if (opts.link) {
+    const ask = teasers.length > 1 ? 'Got them? Type them in:' : teasers.length ? 'Got it? Type it in:' : 'Can you beat me?';
+    lines.push('', `${ask} ${opts.link}`);
   }
-  if (words.length > 0) {
-    lines.push(words.map((w) => (w.isNew ? '🟨' : '🟩')).join(''));
-    lines.push(`${words.length} SAT words${fresh > 0 ? `, ${fresh} new to me` : ''}`);
-  }
-  if (streak > 1) lines.push(`🔥 ${streak}-day streak`);
-  if (opts.link) lines.push(`Can you beat me? ${opts.link}`);
   return lines.join('\n');
 }
