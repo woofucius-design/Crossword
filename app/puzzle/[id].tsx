@@ -613,14 +613,17 @@ function Board({
           ? 'Just start typing. Arrow keys move, Space switches between across and down.'
           : 'Type the answer below. Tap a square twice to switch between across and down.') +
         ' Clues marked ★ are SAT words you collect.';
-  const status = solved ? null : untouched && (greeting || howTo) ? (
+  const tip = !solved && untouched && (greeting || howTo) && (
     <View style={[styles.stuck, styles.tip]}>
       <View style={{ flex: 1, gap: 4 }}>
         {greeting && <Text style={styles.greeting}>{greeting}</Text>}
         {howTo && <Text style={[styles.statusText, { flex: 0 }]}>{howTo}</Text>}
       </View>
     </View>
-  ) : stuck ? (
+  );
+  // News about the letters. It can come while the grid is scrolled, so it stays
+  // with the clue, which doesn't scroll.
+  const notice = solved || untouched ? null : stuck ? (
     <Pressable
       style={styles.stuck}
       onPress={() => dispatch({ type: 'check' })}
@@ -696,7 +699,8 @@ function Board({
           <View style={styles.wideRow}>
             <View style={{ gap: 12 }}>
               {clueBar}
-              {status}
+              {tip}
+              {notice}
               {clueChoice}
               {grid}
             </View>
@@ -707,9 +711,14 @@ function Board({
         ) : (
           <>
             <View style={styles.clueBarPinned}>{clueBar}</View>
+            {notice && <View style={styles.noticePinned}>{notice}</View>}
             <ScrollView
               ref={scroller}
-              onLayout={(e) => (view.current.height = e.nativeEvent.layout.height)}
+              onLayout={(e) => {
+                // Also when a notice above takes some of the room.
+                view.current.height = e.nativeEvent.layout.height;
+                follow();
+              }}
               onScroll={(e) => (view.current.top = e.nativeEvent.contentOffset.y)}
               scrollEventThrottle={32}
               contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: 16 }}
@@ -723,7 +732,7 @@ function Board({
                   follow();
                 }}
               >
-                {status}
+                {tip}
                 {clueChoice && (
                   <View style={{ paddingHorizontal: big ? 10 : 0, marginBottom: 10 }}>{clueChoice}</View>
                 )}
@@ -1016,6 +1025,7 @@ const styles = StyleSheet.create({
   },
   solvedTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
   solvedHint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 1 },
+  noticePinned: { paddingHorizontal: spacing.screen },
   clueBarPinned: { paddingHorizontal: spacing.screen, paddingBottom: 8 },
   keyboardWrap: {
     paddingTop: 8,

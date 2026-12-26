@@ -51,6 +51,12 @@ def clue_of(report, answer):
 def read(report):
     grid, words = report["grid"], words_of(report["grid"])
     held, clock, events = {}, 0.0, []
+    # A solve begun before recording did: whatever was never typed right on
+    # the record was there at the start.
+    typed = {int(m[1], 36) for m in re.finditer(r"\d+[adr](\w\w)(\w)", report["trace"])
+             if m[2] == grid[int(m[1], 36)]}
+    early = [k for k, ch in enumerate(grid) if ch != "#" and k not in typed] if report["solved"] else []
+    held = {k: grid[k] for k in early}
     done, wrong = {}, []
     looked, looks, on = None, Counter(), defaultdict(float)
     for e in report["trace"].split():
@@ -77,7 +83,7 @@ def read(report):
         for i, (w, cells) in words.items():
             if i not in done and all(held.get(c) == grid[c] for c in cells):
                 done[i] = clock
-    return dict(words=words, clock=clock, events=events, done=done, wrong=wrong, looks=looks, on=on,
+    return dict(early=len(early), words=words, clock=clock, events=events, done=done, wrong=wrong, looks=looks, on=on,
                 left=[i for i in words if i not in done], open=sum(c != "#" for c in grid),
                 filled=sum(held.get(k) == ch for k, ch in enumerate(grid) if ch != "#"))
 
@@ -94,6 +100,8 @@ def tell(report, everything=False):
     print(f"{'Solved' if report['solved'] else 'Left'} at {mmss(report['seconds'])},"
           f" {r['filled']}/{r['open']} squares right, {report['hints']} hints,"
           f" {len(r['wrong'])} wrong letters, {'touch' if report['touch'] else 'keyboard'}")
+    if r["early"]:
+        print(f"Recorded from partway: {r['early']} squares were already in, and the last {mmss(r['clock'])} is here")
     order = sorted(r["done"].items(), key=lambda x: x[1])
     marks = [next((mmss(t) for n, (_, t) in enumerate(order, 1) if n >= f * len(r["words"])), "never")
              for f in (0.25, 0.5, 0.75, 1)]
