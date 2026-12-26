@@ -10,7 +10,7 @@ import { QuizTab } from '@/components/review/QuizTab';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { nWords, pickCards, pickQuiz, quizReady, recallFirst, toStudy } from '@/data/retention';
+import { canRefresh, nWords, pickCards, pickQuiz, pickRefresh, quizReady, recallFirst, toStudy } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
@@ -23,6 +23,8 @@ const TABS: { key: Tab; icon: string; label: string }[] = [
 ];
 
 const SESSION = 8;
+/** A refresher is an extra, so it stays short. */
+const REFRESH = 5;
 
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
@@ -60,10 +62,18 @@ export default function ReviewScreen() {
   const latestPick = useRef(pick);
   latestPick.current = pick;
   const [session, setSession] = useState(0);
+  /** The cards are a refresher of older words, not ones to study. */
+  const [refreshing, setRefreshing] = useState(false);
   const deal = useCallback(() => {
     setDealt(latestPick.current());
+    setRefreshing(false);
     setSession((n) => n + 1);
   }, []);
+  const refresh = () => {
+    setDealt(pickRefresh(collectedWords, REFRESH));
+    setRefreshing(true);
+    setSession((n) => n + 1);
+  };
   useFocusEffect(deal);
   useEffect(deal, [deal, tab, hydrated]);
 
@@ -89,6 +99,7 @@ export default function ReviewScreen() {
             <Text style={styles.subtitle}>
               {tab === 'quiz'
                 ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
+                : refreshing ? 'Going over older words'
                 : studying > 0 ? `${nWords(studying)} to study` : 'Nothing to study right now'}
             </Text>
           </View>
@@ -125,6 +136,9 @@ export default function ReviewScreen() {
               empty={collectedWords.length === 0}
               left={studying}
               recallable={collectedWords.filter((w) => recallFirst(w)).length}
+              refreshing={refreshing}
+              refreshable={Math.min(REFRESH, collectedWords.filter((w) => canRefresh(w)).length)}
+              onRefresh={refresh}
               onReview={studyWord}
               onNext={deal}
               // The same cards: they are no longer words to study.

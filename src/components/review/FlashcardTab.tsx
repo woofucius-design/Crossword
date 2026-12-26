@@ -13,7 +13,7 @@ import { fonts } from '@/theme/typography';
 import { durations, easing } from '@/theme/animations';
 import { HAS_KEYBOARD, NEEDS_BACKFACE_GUARD } from '@/theme/platform';
 import { getPuzzle } from '@/data/puzzles';
-import { nWords, studyReason } from '@/data/retention';
+import { daysSince, lastSeen, nWords, studyReason } from '@/data/retention';
 import type { CollectedWord } from '@/types/models';
 
 interface FlashcardTabProps {
@@ -25,6 +25,11 @@ interface FlashcardTabProps {
   left: number;
   /** Words kept out of the deck, because the quiz can ask for them now. */
   recallable: number;
+  /** These are older words to go over, not ones to study. */
+  refreshing: boolean;
+  /** How many older words the next refresher would have. */
+  refreshable: number;
+  onRefresh: () => void;
   onReview: (word: string, gotIt: boolean) => void;
   /** Deals the next words, or the same ones again. Remounts this. */
   onNext: () => void;
@@ -33,7 +38,12 @@ interface FlashcardTabProps {
 
 /** Why a word is in the deck. */
 const because = (w: CollectedWord): string =>
-  studyReason(w) === 'missed' ? 'You missed this one' : 'Gave you trouble in a puzzle';
+  ({ missed: 'You missed this one', struggled: 'Gave you trouble in a puzzle' })[studyReason(w)!] ?? lastMet(w);
+
+const lastMet = (w: CollectedWord): string => {
+  const days = daysSince(new Date(lastSeen(w)).toISOString());
+  return days === 0 ? 'A quick refresher' : `Last seen ${days === 1 ? 'yesterday' : `${days} days ago`}`;
+};
 
 /** Where it was met, and the clue it had there: a better hook than a definition
  *  alone. Nothing if that puzzle has since been replaced. */
@@ -50,7 +60,7 @@ function whereMet(w: CollectedWord): string | undefined {
  * buttons move on: one still being learned comes round again, so a deck ends with
  * all of it known.
  */
-export function FlashcardTab({ words, empty, left, recallable, onReview, onNext, onAgain }: FlashcardTabProps) {
+export function FlashcardTab({ words, empty, left, recallable, refreshing, refreshable, onRefresh, onReview, onNext, onAgain }: FlashcardTabProps) {
   const [queue, setQueue] = useState(words);
   const [flipped, setFlipped] = useState(false);
   /** The answer has been seen, so the buttons stay when it is turned back. */
@@ -109,6 +119,10 @@ export function FlashcardTab({ words, empty, left, recallable, onReview, onNext,
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [focused, card]);
 
+  const refresher = refreshable > 0 && (
+    <Button label={`Refresh ${nWords(refreshable)}`} variant="secondary" onPress={onRefresh} style={styles.next} />
+  );
+
   if (words.length === 0) {
     return (
       <View style={styles.center}>
@@ -119,6 +133,7 @@ export function FlashcardTab({ words, empty, left, recallable, onReview, onNext,
             ? `${nWords(recallable)} ${recallable === 1 ? 'is' : 'are'} ready to recall. Try the quiz first: a card would give the answer away.`
             : `${empty ? 'Solve a puzzle to collect some words. ' : ''}Words you miss in a quiz or struggle with in a puzzle will be here to study.`}
         </Text>
+        {refresher}
       </View>
     );
   }
@@ -128,12 +143,17 @@ export function FlashcardTab({ words, empty, left, recallable, onReview, onNext,
       <View style={styles.center}>
         <Text style={styles.emoji}>🎉</Text>
         <Text style={styles.title}>You know {words.length === 1 ? 'it' : 'them all'}</Text>
-        <Text style={styles.body}>Give {words.length === 1 ? 'it' : 'them'} half an hour, then let a quiz check.</Text>
+        <Text style={styles.body}>
+          {refreshing
+            ? 'Only a quiz can tell for sure, so it will still check in time.'
+            : `Give ${words.length === 1 ? 'it' : 'them'} half an hour, then let a quiz check.`}
+        </Text>
         {left > 0 ? (
           <Button label={`Next ${nWords(left)}`} onPress={onNext} style={styles.next} />
         ) : (
           <Button label="Go again" variant="secondary" onPress={onAgain} style={styles.next} />
         )}
+        {left === 0 && refresher}
       </View>
     );
   }

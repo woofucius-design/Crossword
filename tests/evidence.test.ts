@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, studyReason, recallFirst, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, studyReason, recallFirst, canRefresh, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
@@ -473,6 +473,65 @@ test('a word ready to be recalled stays out of the cards until it has been', () 
   assert.equal(cards(again, at(6, 9)), 1, 'missed again, it can be studied');
   const quizzed = applyReview(collected('TERSE', 'partly'), false, at(5, 15));
   assert.equal(cards(quizzed, at(6, 8)), 1, 'only recall needs a fresh memory');
+});
+
+test('a refresher goes over older words of every level, without getting in the way of a test', () => {
+  const now = new Date(2026, 9, 20, 14).getTime();
+  const old = (word: string, h: Solve, days: number, retention = 100): CollectedWord =>
+    ({ ...collected(word, h), collectedAt: new Date(now - days * DAY).toISOString(), retention });
+  const can = (w: CollectedWord, at = now) => canRefresh(w, at);
+  assert.ok(can(old('A', 'crossings', 3)) && can(old('A', 'partly', 3)) && can(old('A', 'sight', 9, 90)));
+  assert.equal(can(old('A', 'sight', 40, 60)), false, 'a mastered word due for a check: the quiz first');
+  assert.equal(can(old('A', 'struggled', 3)), true, 'an easy word, so not one to study');
+  assert.equal(can(old('ROTE', 'struggled', 3)), false, 'one to study has its own deck');
+  assert.equal(can(old('A', 'cold', 3)), false, 'ready to be recalled');
+  const today = old('A', 'cold', 0.2);
+  assert.equal(can(today), true, 'waiting for tomorrow either way');
+  assert.equal(can(today, now + 0.01 * DAY), true);
+  assert.equal(can(old('A', 'partly', 0.01)), false, 'only just seen');
+
+  const words = [
+    ...['M1', 'M2', 'M3', 'M4'].map((w, i) => old(w, 'sight', 5 + i, 95 - 6 * i)),
+    ...['F1', 'F2', 'F3', 'F4'].map((w, i) => old(w, 'partly', 2 + i, 90 - 8 * i)),
+  ];
+  const deck = (random: () => number, n = 5) => pickRefresh(words, n, now, random).map((w) => w.word);
+  assert.deepEqual(deck(() => 0), ['F4', 'M4', 'F3', 'M3', 'F2'], 'the shakiest of both kinds');
+  let x = 7;
+  const chance = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  assert.ok(new Set(Array.from({ length: 20 }, () => deck(chance).join())).size > 5, 'not always the same');
+  assert.equal(deck(() => 0, 20).length, 8);
+});
+
+test('a card proves nothing, and admitting a word is gone brings it back', () => {
+  const now = T0 + 5 * DAY;
+  const kept = applyStudy({ ...collected('A', 'sight'), retention: 80 }, true, now);
+  assert.deepEqual([kept.mastery, kept.retention, studyReason(kept)], ['mastered', 80, undefined]);
+  const gone = applyStudy(collected('A', 'sight'), false, now);
+  assert.deepEqual([gone.mastery, studyReason(gone), quizReady(gone, now + 31 * MIN)], ['mastered', 'missed', true]);
+  // An untested word may be mastered on sight the same day, unless its card was just read.
+  const untested = collected('RAPID', 'crossings');
+  assert.equal(applySolve(untested, 'sight', T0 + 60 * MIN).mastery, 'mastered');
+  assert.equal(applySolve(applyStudy(untested, true, T0 + 40 * MIN), 'sight', T0 + 60 * MIN).mastery, 'strong');
+});
+
+test('a mastered word is left alone longer each time it is still known', () => {
+  let w: CollectedWord = { ...collected('A', 'sight'), collectedAt: new Date(T0).toISOString() };
+  let now = T0;
+  const wait = () => {
+    let days = 0;
+    while (retentionNow(w, now + days * DAY) >= 70) days++;
+    return days;
+  };
+  const waits: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    waits.push(wait());
+    now += waits[i] * DAY;
+    w = applyReview(w, true, now);
+  }
+  assert.deepEqual(waits, [32, 63, 126, 126]);
+  assert.equal(applyReview(w, true, now + DAY).kept, w.kept, 'asked again the next day, nothing is proved');
+  const lost = applyReview(w, false, now + 200 * DAY);
+  assert.deepEqual([lost.mastery, lost.kept], ['strong', 0]);
 });
 
 test('mastery waits for a night: the next day, and at least eight hours', () => {

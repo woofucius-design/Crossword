@@ -21,6 +21,14 @@ const HALF_LIFE: Record<MasteryTier, number> = {
 
 export const DUE_BELOW = 70;
 
+/** A mastered word is checked after about a month, then two, then every four. */
+const MOST_DOUBLINGS = 2;
+/** Below this, enough of the wait has passed for knowing it still to count. */
+const LONG_ENOUGH = 85;
+
+const halfLife = (w: CollectedWord): number =>
+  HALF_LIFE[w.mastery] * (w.mastery === 'mastered' ? 2 ** Math.min(w.kept ?? 0, MOST_DOUBLINGS) : 1);
+
 /** Whole days since a timestamp. */
 export function daysSince(iso: string, now: number = Date.now()): number {
   return Math.max(0, Math.floor((now - Date.parse(iso)) / DAY));
@@ -32,7 +40,7 @@ export function daysSince(iso: string, now: number = Date.now()): number {
  */
 export function retentionNow(w: CollectedWord, now: number = Date.now()): number {
   const days = Math.max(0, (now - Date.parse(w.lastReviewAt ?? w.collectedAt)) / DAY);
-  return Math.round(w.retention * 0.5 ** (days / HALF_LIFE[w.mastery]));
+  return Math.round(w.retention * 0.5 ** (days / halfLife(w)));
 }
 
 /** `new` is off the scale, not at the bottom of it: its crossings filled the
@@ -92,6 +100,7 @@ export function applyReview(
     reviewCount: w.reviewCount + 1,
     missed: w.missed || !gotIt,
     doubt: gotIt ? null : 'missed',
+    kept: !gotIt ? 0 : w.mastery === 'mastered' && retentionNow(w, now) < LONG_ENOUGH ? (w.kept ?? 0) + 1 : w.kept,
     lastReviewAt: new Date(now).toISOString(),
   };
 }
@@ -117,6 +126,7 @@ export function applyStudy(w: CollectedWord, knew: boolean, now: number = Date.n
     retention: knew ? w.retention : Math.min(w.retention, DUE_BELOW - 10),
     missed: w.missed || !knew,
     doubt: knew ? null : 'missed',
+    carded: true,
     seenAt: new Date(now).toISOString(),
   };
 }
@@ -251,6 +261,54 @@ export const recallFirst = (w: CollectedWord, now: number = Date.now()): boolean
 export const toStudy = (w: CollectedWord, now: number = Date.now()): boolean =>
   !!studyReason(w) && !recallFirst(w, now);
 
+/** How sure the app is of a word at each level, whatever its age. */
+const SURE: Record<MasteryTier, number> = { new: 0.5, learning: 0.6, familiar: 0.75, strong: 0.9, mastered: 1 };
+
+/**
+ * How sure the app is that a word is still known, for its own use: about 0 to 125.
+ * Time wears it down, and few people know a rare word to begin with. One seen in
+ * the last day can wait its turn.
+ */
+const sureness = (w: CollectedWord, now: number): number =>
+  w.retention * SURE[w.mastery] - 5 * (wordLevel(w.word) - 2) + (now - lastSeen(w) < DAY ? 25 : 0);
+
+/**
+ * Whether going over a word now would do no harm. One to study has its own deck,
+ * and a test due comes before its card. For a strong word that is recall, which
+ * its card mustn't put off to another day either. For the levels before it a card
+ * costs only the half hour that any word rests.
+ */
+export function canRefresh(w: CollectedWord, now: number = Date.now()): boolean {
+  if (studyReason(w) || now < restedAt(w)) return false;
+  if (w.mastery === 'mastered') return !quizReady(w, now);
+  if (w.mastery !== 'strong') return true;
+  const day = (t: number) => localISODate(new Date(t));
+  return !quizReady(w, now) && day(sleptAt({ ...w, seenAt: new Date(now).toISOString() })) === day(sleptAt(w));
+}
+
+/** Older words to go over: the shakiest, with enough chance that they aren't
+ *  always the same. Mastered ones take turns with the rest, which would crowd
+ *  them out. */
+export function pickRefresh(
+  words: CollectedWord[],
+  size: number,
+  now: number = Date.now(),
+  random: () => number = Math.random,
+): CollectedWord[] {
+  const order = words
+    .filter((w) => canRefresh(w, now))
+    .map((w) => ({ w, at: sureness(w, now) + random() * 30 }))
+    .sort((a, b) => a.at - b.at)
+    .map((x) => x.w);
+  const piles = [order.filter((w) => w.mastery !== 'mastered'), order.filter((w) => w.mastery === 'mastered')];
+  const dealt: CollectedWord[] = [];
+  for (let i = 0; dealt.length < size && piles.some((p) => p.length > 0); i++) {
+    const next = piles[i % 2].shift();
+    if (next) dealt.push(next);
+  }
+  return dealt;
+}
+
 /** Cards to study: what was missed, the latest first, then what was a struggle,
  *  the hardest first, as the likeliest to be unknown. */
 export function pickCards(words: CollectedWord[], size: number, now: number = Date.now()): CollectedWord[] {
@@ -338,7 +396,7 @@ export const wasNews = (w: CollectedWord): boolean =>
  * by its crossings wasn't learned at all, so knowing it counts in full.
  */
 export const waitsForMorning = (w: CollectedWord, now: number = Date.now()): boolean =>
-  w.mastery !== 'mastered' && now < sleptAt(w) && (w.mastery !== 'new' || wasNews(w));
+  w.mastery !== 'mastered' && now < sleptAt(w) && (w.mastery !== 'new' || wasNews(w) || !!w.carded);
 
 /** What a word has to do next, and when it can. */
 export function nextStep(w: CollectedWord, now: number = Date.now()): string {

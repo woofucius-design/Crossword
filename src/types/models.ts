@@ -31,6 +31,11 @@ export interface CollectedWord {
   /** The latest evidence that it isn't known, null once answered right. Absent on
    *  words saved before this was kept. */
   doubt?: 'missed' | 'struggled' | null;
+  /** Times it was still known after a long wait since it was mastered. Each one
+   *  doubles the wait before the next check. */
+  kept?: number;
+  /** Its card has been read, so knowing it soon after proves less. */
+  carded?: boolean;
   puzzleId: string;
 }
 
