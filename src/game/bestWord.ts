@@ -15,8 +15,9 @@ export interface BestWord {
   level: number;
 }
 
-/** What made it hard. An everyday word is only here for its clue. */
-export const LEVEL_NAME: Record<number, string> = { 1: 'sly clue', 2: 'sly clue', 3: 'tricky', 4: 'hard', 5: 'rare' };
+/** What made it hard, in the words of rarity.ts. An everyday word is only here
+ *  for its clue. */
+export const LEVEL_NAME: Record<number, string> = { 1: 'sly clue', 2: 'sly clue', 3: 'uncommon', 4: 'rare', 5: 'rare' };
 
 /** Below this a solve was good, but nothing to stop the show for. */
 const WORTH_SAYING = 11;

@@ -108,14 +108,15 @@ export function applyRecall(w: CollectedWord, right: boolean, now: number = Date
     : { ...w, retention: Math.min(w.retention, DUE_BELOW - 10), missed: true, doubt: 'missed', seenAt: at };
 }
 
-/** Going over a word on a card. It is for learning, so it proves nothing either
- *  way: one the player didn't know is asked sooner. */
+/** Going over a word on a card. It is for learning, so it proves nothing and moves
+ *  no level. But a player who says they know a word now may be right, so it is no
+ *  longer one to study: a quiz finds out, soon, and a miss brings it back. */
 export function applyStudy(w: CollectedWord, knew: boolean, now: number = Date.now()): CollectedWord {
   return {
     ...w,
     retention: knew ? w.retention : Math.min(w.retention, DUE_BELOW - 10),
     missed: w.missed || !knew,
-    doubt: knew ? w.doubt : 'missed',
+    doubt: knew ? null : 'missed',
     seenAt: new Date(now).toISOString(),
   };
 }
@@ -244,10 +245,10 @@ export function studyReason(w: CollectedWord): 'missed' | 'struggled' | undefine
 
 /** Cards to study: what was missed, the latest first, then what was a struggle,
  *  the hardest first, as the likeliest to be unknown. */
-export function pickCards(words: CollectedWord[], size: number, done?: Set<string>): CollectedWord[] {
+export function pickCards(words: CollectedWord[], size: number): CollectedWord[] {
   const missed = (w: CollectedWord) => Number(studyReason(w) === 'missed');
   return words
-    .filter((w) => studyReason(w) && !done?.has(w.word))
+    .filter((w) => studyReason(w))
     .sort(
       (a, b) =>
         missed(b) - missed(a) ||

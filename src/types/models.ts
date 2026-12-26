@@ -243,7 +243,7 @@ export interface Settings {
   /** Packs open when their card was last dismissed from the results. */
   packSeen: number;
   /** How the collection is sorted. */
-  wordSort: 'newest' | 'az' | 'least' | 'best';
+  wordSort: 'newest' | 'az' | 'least' | 'best' | 'rarest';
   /** Share how puzzles are solved, or null before being asked. */
   shareSolves: boolean | null;
 }

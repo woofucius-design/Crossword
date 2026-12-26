@@ -1,4 +1,5 @@
 import type { CollectedWord } from '@/types/models';
+import { wordLevel } from './puzzles';
 import { TIERS } from './retention';
 
 /** Ways to order the collection. Newest is the default: people come here from a
@@ -8,6 +9,7 @@ export const WORD_SORTS = {
   az: 'A to Z',
   least: 'Least known first',
   best: 'Best known first',
+  rarest: 'Rarest first',
 } as const;
 export type WordSort = keyof typeof WORD_SORTS;
 
@@ -19,6 +21,7 @@ const COMPARE: Record<WordSort, (a: CollectedWord, b: CollectedWord) => number> 
   az: byName,
   least: (a, b) => level(a) - level(b),
   best: (a, b) => level(b) - level(a),
+  rarest: (a, b) => wordLevel(b.word) - wordLevel(a.word),
 };
 
 /** Ties are alphabetical, so the order never looks arbitrary. */

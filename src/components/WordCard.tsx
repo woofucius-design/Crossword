@@ -5,6 +5,7 @@ import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
 import { LevelMeter } from './LevelMeter';
+import { RarityLabel } from './RarityLabel';
 import { TierBadge } from './TierBadge';
 
 interface WordCardProps {
@@ -31,6 +32,7 @@ export function WordCard({ word, onPress }: WordCardProps) {
 
       <View style={styles.cardTop}>
         <TierBadge tier={word.mastery} />
+        <RarityLabel word={word.word} />
       </View>
 
       <FitWord word={word.word} style={styles.word} />
@@ -64,6 +66,10 @@ const styles = StyleSheet.create({
   },
   cardTop: {
     flexDirection: 'row',
+    // On the smallest phones the rarity takes a line of its own.
+    flexWrap: 'wrap',
+    columnGap: 6,
+    rowGap: 4,
     justifyContent: 'space-between',
     alignItems: 'center',
   },

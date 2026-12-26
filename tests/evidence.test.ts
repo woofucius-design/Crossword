@@ -6,6 +6,7 @@ import { howSolved, lettersGiven } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
 import { stickingPoint, teasers } from '@/game/teasers';
+import { rarityOf } from '@/data/rarity';
 import { sortWords, type WordSort } from '@/data/wordSort';
 import { metWhen, rememberedWords } from '@/game/remembered';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
@@ -284,7 +285,7 @@ test('only words that were news here, and are now known, are said to come back',
 });
 
 // ── Sorting the collection ─────────────────────────────────────
-test('the collection sorts four ways, alphabetically where words tie', () => {
+test('the collection sorts five ways, alphabetically where words tie', () => {
   const at = (w: string, h: Solve, days: number) => ({ ...collected(w, h), collectedAt: new Date(T0 + days * DAY).toISOString() });
   const words = [at('LUCID', 'sight', 0), at('ARDOR', 'cold', 2), at('VENAL', 'crossings', 2), at('CANDID', 'crossings', 1)];
   const order = (by: WordSort) => sortWords(words, by).map((w) => w.word).join(' ');
@@ -292,6 +293,8 @@ test('the collection sorts four ways, alphabetically where words tie', () => {
   assert.equal(order('az'), 'ARDOR CANDID LUCID VENAL');
   assert.equal(order('least'), 'CANDID VENAL ARDOR LUCID');
   assert.equal(order('best'), 'LUCID ARDOR CANDID VENAL');
+  assert.equal(order('rarest'), 'VENAL LUCID ARDOR CANDID');
+  assert.deepEqual(['VENAL', 'LUCID', 'RAPID', 'NOSUCHWORD'].map(rarityOf), ['Rare', 'Uncommon', 'Common', undefined]);
   assert.equal(words[0].word, 'LUCID', 'the list itself is left alone');
 });
 
@@ -446,12 +449,14 @@ test('cards are words the player missed or struggled with, never just new or fad
     applyReview(collected('SLOWLY', 'crossings'), true, now, 'slow'),
     applyReview(collected('QUIZMISS', 'cold'), false, now), applyRecall(collected('RECALLMISS', 'cold'), false, now + MIN),
   ];
-  const cards = (done?: string[]) => pickCards(words, 8, done && new Set(done)).map((w) => w.word);
-  assert.deepEqual(cards(), ['RECALLMISS', 'QUIZMISS', 'TYRO', 'ROTE'], 'misses, then the hardest');
-  assert.deepEqual(cards(['RECALLMISS', 'TYRO']), ['QUIZMISS', 'ROTE'], 'gone through already');
+  const cards = (from: CollectedWord[]) => pickCards(from, 8).map((w) => w.word);
+  assert.deepEqual(cards(words), ['RECALLMISS', 'QUIZMISS', 'TYRO', 'ROTE'], 'misses, then the hardest');
+  const over = words.map((w) => (w.word === 'QUIZMISS' ? applyStudy(w, true, now) : w));
+  assert.deepEqual(cards(over), ['RECALLMISS', 'TYRO', 'ROTE'], 'gone over and known: off the list at once');
+  assert.deepEqual(over.map((w) => w.mastery), words.map((w) => w.mastery), 'but no level moves');
   const why = (w: CollectedWord) => studyReason(w);
   const missed = applyReview(collected('ROTE', 'cold'), false, now);
-  assert.equal(why(applyStudy(missed, true, now)), 'missed', 'a card does not take it off the list');
+  assert.equal(why(applyReview(applyStudy(missed, true, now), false, now)), 'missed', 'missed again, it is back');
   assert.equal(why(applySolve(missed, 'struggled', now)), 'missed');
   assert.equal(why(applyReview(missed, true, now + 31 * MIN)), undefined, 'a right answer does');
   assert.equal(why(applySolve(missed, 'cold', now + 31 * MIN)), undefined, 'in a puzzle too');

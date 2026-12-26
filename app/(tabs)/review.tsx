@@ -44,16 +44,12 @@ export default function ReviewScreen() {
     navigation.setParams({ mode: '' } as never);
   }, [mode, navigation]);
 
-  /** Words gone through on the cards during this visit. */
-  const studied = useRef(new Set<string>());
-  useFocusEffect(useCallback(() => () => studied.current.clear(), []));
-
   // Cards are for studying the words that need it. A quiz only asks what has had
   // time to be forgotten.
   const pick = () =>
     tab === 'quiz'
       ? pickQuiz(collectedWords.filter((w) => quizReady(w)))
-      : pickCards(collectedWords, SESSION, studied.current);
+      : pickCards(collectedWords, SESSION);
   const toStudy = collectedWords.filter(studyReason);
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
@@ -127,16 +123,11 @@ export default function ReviewScreen() {
               key={session}
               words={reviewWords}
               empty={collectedWords.length === 0}
-              left={toStudy.filter((w) => !studied.current.has(w.word)).length}
-              onReview={(word, gotIt) => {
-                if (gotIt) studied.current.add(word);
-                studyWord(word, gotIt);
-              }}
+              left={toStudy.length}
+              onReview={studyWord}
               onNext={deal}
-              onAgain={() => {
-                studied.current.clear();
-                deal();
-              }}
+              // The same cards: they are no longer words to study.
+              onAgain={() => setSession((n) => n + 1)}
             />
           )}
           {tab === 'quiz' && (

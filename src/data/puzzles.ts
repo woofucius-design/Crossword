@@ -111,6 +111,9 @@ export function getPuzzle(id: string): Puzzle {
   return puzzle;
 }
 
+/** Whether a word is one the app still teaches: puzzles come and go. */
+export const isTaught = (word: string): boolean => word in load().sat;
+
 /** How hard an SAT word is, 2 to 5. See PuzzleWord.level. */
 export const wordLevel = (word: string): number => load().levels?.[word] ?? 2;
 

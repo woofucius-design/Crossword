@@ -4,6 +4,7 @@ import { FitWord } from '@/components/FitWord';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { LevelMeter } from './LevelMeter';
+import { RarityLabel } from './RarityLabel';
 import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -53,8 +54,9 @@ export function WordDetailSheet({ word, onClose }: WordDetailSheetProps) {
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
               <FitWord word={word.word} style={styles.word} />
-              <View style={{ marginTop: 6 }}>
+              <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <TierBadge tier={word.mastery} />
+                <RarityLabel word={word.word} size={13} />
               </View>
             </View>
           </View>
