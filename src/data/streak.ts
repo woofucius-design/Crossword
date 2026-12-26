@@ -20,8 +20,12 @@ export interface Streak {
   best: number;
 }
 
+const daysRescued = (completions: PuzzleCompletion[]) =>
+  completions.flatMap((c) => c.rescued ?? []);
+
+/** A day won back with a friend's help was solved in the end, so it counts. */
 const daysSolved = (completions: PuzzleCompletion[]) =>
-  new Set(completions.flatMap((c) => c.days ?? []));
+  new Set([...completions.flatMap((c) => c.days ?? []), ...daysRescued(completions)]);
 
 /**
  * The streak, replayed from solve history and never stored: a stored count
@@ -65,7 +69,7 @@ export function streakOf(
   return s;
 }
 
-export type DayState = 'solved' | 'saved' | 'missed' | 'open';
+export type DayState = 'solved' | 'rescued' | 'saved' | 'missed' | 'open';
 
 /** The last seven days, oldest first, for the week strip. */
 export function lastWeek(
@@ -74,9 +78,12 @@ export function lastWeek(
   today: string = localISODate(),
 ): { day: string; state: DayState }[] {
   const solved = daysSolved(completions);
+  const rescued = daysRescued(completions);
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(today, i - 6);
-    const state: DayState = solved.has(day)
+    const state: DayState = rescued.includes(day)
+      ? 'rescued'
+      : solved.has(day)
       ? 'solved'
       : streak.saved.includes(day)
       ? 'saved'

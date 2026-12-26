@@ -29,7 +29,7 @@ const GUEST: [string, string][] = [
   ],
   [
     'Sharing',
-    'When you tap Share, you choose where the text goes. A puzzle result contains your solve time, hint count, streak, one or two clues from the puzzle and whether you got them, and a link to the puzzle that includes your time. A weekly recap contains the totals for that week and your streak; the version for a parent also lists some of the words you collected.',
+    'When you tap Share, you choose where the text goes. A puzzle result contains your solve time, hint count, streak, one or two clues from the puzzle and whether you got them, and a link to the puzzle that includes your time. A request to save your streak contains the day you missed and your streak. A weekly recap contains the totals for that week and your streak; the version for a parent also lists some of the words you collected.',
   ],
   ['Deleting your data', 'Deleting the app deletes everything it stored on this device.'],
 ];

@@ -88,6 +88,9 @@ design/                     Original design handoff + HTML references
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one
   streak saver, spent automatically on a missed day; every 7 days earns another,
   two at most.
+- **A friend can save a streak.** For three days, a friend's link to a missed
+  daily wins that day back once it is solved from there. Home offers to ask only
+  when it would restore a lost run (`src/data/rescue.ts`).
 - **Words start where the player is.** A word's first level comes from how it
   was solved: how much was already filled in, looks at the clue, wrong tries. A
   first look with nothing filled in is free, so trying the ★ clues first pays. One

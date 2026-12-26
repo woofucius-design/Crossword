@@ -6,8 +6,9 @@ import { fonts } from '@/theme/typography';
 import { lastWeek, MAX_SAVERS, SAVER_EVERY, type DayState } from '@/data/streak';
 import { useApp } from '@/stores/AppStore';
 
-const LOOK: Record<DayState, { icon?: 'flame' | 'shield-checkmark'; bg: string; says: string }> = {
+const LOOK: Record<DayState, { icon?: 'flame' | 'people' | 'shield-checkmark'; bg: string; says: string }> = {
   solved: { icon: 'flame', bg: colors.orange, says: 'solved' },
+  rescued: { icon: 'people', bg: colors.orange, says: "won back with a friend's help" },
   saved: { icon: 'shield-checkmark', bg: colors.masteryNew, says: 'covered by a streak saver' },
   open: { bg: 'transparent', says: 'not solved yet' },
   missed: { bg: 'rgba(255,255,255,0.07)', says: 'no puzzle' },

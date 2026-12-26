@@ -93,6 +93,8 @@ export interface PuzzleCompletion {
   /** Local calendar days it was played on, fixed at solve time so travel
    *  can't move them. Usually one; two when a solve crosses midnight. */
   days: string[];
+  /** The missed day this won back, when a friend's link opened it in time. */
+  rescued?: string;
   /** Time with Expert clues, if it was ever solved that way. May come from a
    *  later solve than the rest. */
   expertSeconds?: number;
@@ -171,6 +173,8 @@ export interface SavedGame {
   offBy: number | null;
   /** SAT words this solve added to the collection. */
   fresh: string[];
+  /** Opened from a friend's link, so finishing it can win its day back. */
+  rescue?: boolean;
   /** Playing with Expert clues. */
   expert?: boolean;
   /** Words whose second clue has been shown. */

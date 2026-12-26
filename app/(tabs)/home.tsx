@@ -21,6 +21,7 @@ import { dailyId, getPuzzle, satCount, sizeLabel, hasExpert } from '@/data/puzzl
 import { isDue } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
+import { RescueCard } from '@/components/RescueCard';
 import { PackCard } from '@/components/PackCard';
 import { StarterCard } from '@/components/StarterCard';
 import { TomorrowCard } from '@/components/TomorrowCard';
@@ -135,6 +136,8 @@ export default function HomeScreen() {
             </Text>
           </View>
         )}
+
+        <RescueCard />
 
         {/* From Monday until it has been opened. */}
         {lastWeek.puzzles > 0 && settings.recapSeen !== lastWeek.start && (

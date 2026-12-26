@@ -85,6 +85,8 @@ interface CompletionSheetProps {
   /** On a synonym Sunday, the answers that shared a clue. */
   theme?: Puzzle['theme'];
   streak: number;
+  /** The missed day this solve won back. */
+  rescued?: string;
   /** How it went against the friend whose link opened this puzzle. */
   result?: string;
   /** What to play after this, if anything is waiting. */
@@ -132,6 +134,7 @@ export function CompletionSheet({
   remembered,
   theme,
   streak,
+  rescued,
   result,
   next,
   tomorrow,
@@ -288,6 +291,11 @@ export function CompletionSheet({
           )}
 
           {result && <Text style={styles.versus}>{result}</Text>}
+          {rescued && (
+            <Text style={[styles.versus, { color: colors.orange }]}>
+              {rescued} counts again. Your streak is {streak} {streak === 1 ? 'day' : 'days'}, thanks to your friend!
+            </Text>
+          )}
           {earnedToday && (
             <Text style={[styles.versus, { color: colors.masteryNew }]}>
               {streak} days! You earned a streak saver.

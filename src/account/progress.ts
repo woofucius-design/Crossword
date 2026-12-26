@@ -61,11 +61,12 @@ function joinWord(a: CollectedWord, b: CollectedWord): CollectedWord {
  *  towards the streak. */
 function joinSolve(a: PuzzleCompletion, b: PuzzleCompletion): PuzzleCompletion {
   const first = pick(a, b, (c) => -time(c.completedAt), (c) => ({
-    ...c, days: null, expertSeconds: null,
+    ...c, days: null, expertSeconds: null, rescued: null,
   }));
   const expert = [a.expertSeconds, b.expertSeconds].filter((n) => n !== undefined) as number[];
   return {
     ...first,
+    rescued: a.rescued ?? b.rescued,
     expertSeconds: expert.length > 0 ? Math.min(...expert) : undefined,
     days: [...new Set([...(a.days ?? []), ...(b.days ?? [])])].sort(),
   };

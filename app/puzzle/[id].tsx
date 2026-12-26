@@ -47,6 +47,7 @@ import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/mo
 import { bestWords } from '@/game/bestWord';
 import { rememberedWords } from '@/game/remembered';
 import { waitsForTomorrow } from '@/data/retention';
+import { canRescue, streakAfter, weekday } from '@/data/rescue';
 import { teasers } from '@/game/teasers';
 import { howSolved, noEvidence } from '@/game/evidence';
 import { closeTo } from '@/navigation';
@@ -95,7 +96,7 @@ function useWordSet(puzzle: Puzzle, test: (w: PuzzleWord) => boolean): Set<strin
 /** Loads any unfinished game before mounting the board, so play resumes
  *  exactly where it stopped. */
 export default function PuzzleScreen() {
-  const params = useLocalSearchParams<{ id: string; beat?: string; clues?: string; at?: string }>();
+  const params = useLocalSearchParams<{ id: string; beat?: string; clues?: string; at?: string; ask?: string }>();
   const { hydrated, bank, addToBank, completionFor } = useApp();
   // Decided once per link: adding the puzzle to the bank below mustn't
   // change the answer.
@@ -144,6 +145,7 @@ export default function PuzzleScreen() {
       rival={expired ? undefined : parseChallenge(params.beat)}
       rivalExpert={params.clues === 'expert'}
       asked={expired ? undefined : params.at}
+      asking={!expired && !!params.ask}
       expired={expired}
     />
   );
@@ -157,6 +159,7 @@ function Board({
   rival,
   rivalExpert,
   asked,
+  asking,
   expired,
 }: {
   puzzle: Puzzle;
@@ -170,6 +173,8 @@ function Board({
   rivalExpert: boolean;
   /** The clue their message asked, to open on. */
   asked?: string;
+  /** A friend missed this one and needs this player's result. */
+  asking: boolean;
   /** The link was for a daily that is no longer open, so this is today's. */
   expired: boolean;
 }) {
@@ -193,9 +198,14 @@ function Board({
   const [toast, setToast] = useState<PuzzleWord[]>([]);
   const [showHints, setShowHints] = useState(false);
   // Racing a friend over a puzzle already solved: straight to the result.
-  const [showSummary, setShowSummary] = useState(!!past && rival !== undefined);
+  const [showSummary, setShowSummary] = useState(!!past && (rival !== undefined || asking));
   /** Looking back over a solved grid, square by square. */
   const [browsing, setBrowsing] = useState(false);
+  // Decided on opening: a friend's link to a day that was missed.
+  const [rescue] = useState(
+    () => !past && (saved?.rescue || rival !== undefined) && canRescue(puzzle.id, completions),
+  );
+  const [backTo] = useState(() => (rescue ? streakAfter(puzzle.id, completions) : undefined));
   const [reclued, setReclued] = useState<string[]>(saved?.reclued ?? []);
   // A saved game keeps its clues. Otherwise match the friend being raced, or
   // go by the last choice.
@@ -335,6 +345,7 @@ function Board({
     if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.id);
     saveGame(puzzle.id, {
       grid: gridOf(puzzle),
+      rescue,
       expert,
       reclued,
       letters, seconds: clock.current, hints, revealed, known, assisted, offBy, fresh,
@@ -382,6 +393,7 @@ function Board({
       assisted,
       completedAt: new Date().toISOString(),
       days: [...new Set([openedOn.current, localISODate()])],
+      rescued: rescue ? puzzle.id : undefined,
       expertSeconds: expert ? clock.current : undefined,
     }, Object.fromEntries(solves));
     const id = setTimeout(() => setShowSummary(true), summaryDelay(puzzle));
@@ -611,6 +623,8 @@ function Board({
   const untouched = Object.keys(letters).length === 0;
   const greeting = expired
     ? "That puzzle isn't open any more, so here's today's."
+    : asking
+    ? 'Your friend missed this one. Solve it, then share your result to save their streak.'
     : rival
     ? `Your friend solved this${rivalExpert && canExpert ? ' with Expert clues' : ''} in ${fmtClock(rival)}. Can you beat it?`
     : undefined;
@@ -621,10 +635,16 @@ function Board({
           ? 'Just start typing. Arrow keys move, Space switches between across and down.'
           : 'Type the answer below. Tap a square twice to switch between across and down.') +
         ' Clues marked ★ are SAT words you collect.';
-  const tip = !solved && untouched && (greeting || howTo) && (
+  const tip = !solved && untouched && (greeting || rescue || howTo) && (
     <View style={[styles.stuck, styles.tip]}>
       <View style={{ flex: 1, gap: 4 }}>
         {greeting && <Text style={styles.greeting}>{greeting}</Text>}
+        {rescue && (
+          <Text style={[styles.statusText, { flex: 0 }]}>
+            Solve it and {weekday(puzzle.id)} counts again.
+            {backTo ? ` Your streak goes back to ${backTo} days.` : ''}
+          </Text>
+        )}
         {howTo && <Text style={[styles.statusText, { flex: 0 }]}>{howTo}</Text>}
       </View>
     </View>
@@ -791,6 +811,7 @@ function Board({
           expert={expert}
           words={recapWords}
           streak={profile.streak}
+          rescued={rescue ? weekday(puzzle.id) : undefined}
           next={
             upNext && {
               label:
