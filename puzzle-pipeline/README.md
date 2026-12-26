@@ -49,6 +49,12 @@ wait in `data/reserve.jsonl`, where they can still change. Once a month, run
 days are left, with a warning under 14. If the calendar ever runs out, the app
 stays on the last puzzle.
 
+**Tricky clues.** An everyday word is hard because its clue is clever, never
+because the meaning is obscure: SAW is "Dated", not "Old proverb". Only SAT words
+may be clued by a meaning the solver doesn't know yet, since learning it is the
+point. In starters and Packs 1 to 5, a corner that is nearly closed off always
+keeps one everyday answer with its plain clue (`open_up` in `evenness.py`).
+
 **`make_theme.py`, synonym Sundays.** Four long answers share one clue.
 `data/themes.json` has each group, its clue, and a note on what sets each word
 apart, shown after the solve. `publish_puzzles.py --theme DATE FILE` puts one on

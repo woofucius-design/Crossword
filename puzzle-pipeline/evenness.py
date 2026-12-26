@@ -131,3 +131,39 @@ def spread_of(g: str, levels: dict[str, int], clue: dict[str, int] | None = None
     s = slots(g)
     n = round(len(g) ** 0.5)
     return sorted(areas(s, play(s, levels, clue or {}), n).values())
+
+
+def pockets(g: str) -> list[list[str]]:
+    """The answers in each corner that is nearly closed off, where the rest of
+    the grid can't help."""
+    n = round(len(g) ** 0.5)
+    all_slots = slots(g)
+    out = []
+    for h in range(4, 7):
+        for w in range(4, 7):
+            for r0 in (0, n - h):
+                for c0 in (0, n - w):
+                    box = {r * n + c for r in range(r0, r0 + h) for c in range(c0, c0 + w)
+                           if g[r * n + c] != "#"}
+                    doors = sum((a in box) != (b in box) for _, cells in all_slots
+                                for a, b in zip(cells, cells[1:]))
+                    inside = [x for x, cells in all_slots
+                              if len(cells) > 2 and len(box & set(cells)) >= max(3, len(cells) - 1)]
+                    if 12 <= len(box) <= 26 and doors <= 5 and len(inside) >= 6:
+                        out.append(inside)
+    return out
+
+
+def open_up(g: str, levels: dict[str, int], clue: dict[str, int]) -> list[str]:
+    """Gives every closed-off corner one everyday answer with its plain clue, and
+    returns the answers changed. A tester spent seven minutes on the last
+    fourteen squares of a puzzle, in a corner whose easiest clue was playful."""
+    changed: list[str] = []
+    # Corners overlap, so each time take the answer that opens the most of them.
+    while shut := [set(easy) for inside in pockets(g)
+                   if (easy := [w for w in inside if levels[w] == 1])
+                   and all(clue.get(w) for w in easy)]:
+        w = max(set().union(*shut), key=lambda x: (sum(x in c for c in shut), len(x), clue[x], x))
+        del clue[w]
+        changed.append(w)
+    return changed

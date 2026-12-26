@@ -33,7 +33,7 @@ from pathlib import Path
 
 from context import questions
 from curate import expert_problems, load_curated, load_expert, load_extra, load_levels, load_lively, problems, sat_set
-from evenness import level, spread_of
+from evenness import level, open_up, spread_of
 from make_puzzles import alike, answers, family
 
 HERE = Path(__file__).parent
@@ -290,6 +290,9 @@ def climb(starters: list[dict], packs: list[list[dict]], cur: dict,
     for p, goal in zip(starters, STARTER_TARGET):
         if goal and "k" not in p:
             p["k"] = even_out(p, cur, lively, expert, goal=goal, taken=said)
+        opened = open_up(p["g"], LEVELS, p.get("k", {}))
+        if opened:
+            print("a way into the corner:", *opened)
         said |= {CLUES[k][w].lower() for w, k in p.get("k", {}).items()}
     for n, pack in enumerate(packs):
         said |= {cur[w]["clue"].lower() for p in pack for w in answers(p["g"], side(p))}
@@ -297,6 +300,9 @@ def climb(starters: list[dict], packs: list[list[dict]], cur: dict,
             if "k" not in p:
                 p["k"] = even_out(p, cur, lively, expert, goal=pack_target(n, i), taken=said,
                                   way_in=n < len(packs) - 1)
+            opened = open_up(p["g"], LEVELS, p["k"]) if n < len(packs) - 1 else []
+            if opened:
+                print(f"a way into the corner, pack {n + 1}.{i + 1}:", *opened)
             said |= {CLUES[k][w].lower() for w, k in p["k"].items()}
         said = set()
 
