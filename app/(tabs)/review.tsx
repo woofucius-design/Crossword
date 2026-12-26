@@ -27,19 +27,19 @@ const SESSION = 8;
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
   const { collectedWords, profile, reviewWord, recallWord, studyWord, hydrated } = useApp();
-  // "quiz", or "master" for a quiz that starts with the words to master.
+  // "quiz", or "master" for a quiz of only the words to master.
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [tab, setTab] = useState<Tab>(mode ? 'quiz' : 'cards');
-  /** The kind of question to start with, if one was asked for. A new object each
-   *  time, so that asking again deals again. */
-  const [wish, setWish] = useState<{ first?: Stage }>({ first: mode === 'master' ? 2 : undefined });
+  /** The one kind of question to ask, or a mix. A new object each time, so that
+   *  asking again deals again. */
+  const [wish, setWish] = useState<{ only?: Stage }>({ only: mode === 'master' ? 2 : undefined });
   // Screen-scoped, not router.setParams: the latter dispatches without a
   // source, so it lands on the root navigator's focused route rather than
   // this screen's own params, and the mode would never clear.
   const navigation = useNavigation();
   useEffect(() => {
     if (!mode) return;
-    setWish({ first: mode === 'master' ? 2 : undefined });
+    setWish({ only: mode === 'master' ? 2 : undefined });
     setTab('quiz');
     // Consume it: the param lives on the tab's route, so leaving it set
     // would apply again on every later visit. Cleared to '' rather than
@@ -55,7 +55,7 @@ export default function ReviewScreen() {
   // time to be forgotten.
   const pick = () =>
     tab === 'quiz'
-      ? pickQuiz(collectedWords.filter((w) => quizReady(w)), wish.first)
+      ? pickQuiz(collectedWords.filter((w) => quizReady(w)), wish.only)
       : pickCards(collectedWords, SESSION);
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
@@ -144,7 +144,8 @@ export default function ReviewScreen() {
               key={session}
               words={reviewWords}
               clock={quizClock}
-              onStage={(first) => setWish({ first })}
+              only={wish.only}
+              onOnly={(only) => setWish({ only })}
               onReview={reviewWord}
               onRecall={recallWord}
               onAgain={deal}

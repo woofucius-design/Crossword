@@ -7,6 +7,7 @@ import { fmtWait } from '@/data/dates';
 import { quizNext, quizReady, stage, type Stage } from '@/data/retention';
 import { useApp } from '@/stores/AppStore';
 
+const MIX = { label: 'Mix', says: 'A mix of every step', color: colors.yellow as string };
 const STEPS: { label: string; says: string; color: string }[] = [
   { label: 'Meaning', says: 'pick the meaning', color: masteryColor.familiar },
   { label: 'Sentence', says: 'complete a sentence', color: masteryColor.strong },
@@ -14,22 +15,24 @@ const STEPS: { label: string; says: string; color: string }[] = [
 ];
 
 /**
- * The way to master a word, always in view: the three questions it goes through,
- * how many words are ready for each, or how long until one is, and which step this
- * is. Tapping a step starts a quiz with those words.
+ * What to be quizzed on: a mix, or only one step on the way to mastering a word.
+ * Always in view, so the way there is too. Each shows how many words are ready,
+ * or how long until one is. In a mix, a line marks the step of this question.
  */
 export function QuizPath({
+  only,
   current,
   onPick,
 }: {
+  only?: Stage;
   current?: Stage;
-  onPick: (s: Stage) => void;
+  onPick: (s?: Stage) => void;
 }) {
   const { collectedWords } = useApp();
   const [, tick] = useState(0);
   const now = Date.now();
-  const steps = STEPS.map((step, i) => {
-    const words = collectedWords.filter((w) => stage(w) === i);
+  const steps = [MIX, ...STEPS].map((step, i) => {
+    const words = i === 0 ? collectedWords : collectedWords.filter((w) => stage(w) === i - 1);
     const ready = words.filter((w) => quizReady(w, now)).length;
     const next = ready > 0 ? undefined : quizNext(words, now);
     return { ...step, ready, wait: next && next.at - now };
@@ -42,29 +45,33 @@ export function QuizPath({
   }, [ticking]);
 
   return (
-    <View style={styles.row}>
+    <View style={styles.row} accessibilityRole="radiogroup">
       {steps.map((step, i) => {
-        const on = current === i;
+        const pick = i === 0 ? undefined : ((i - 1) as Stage);
+        const chosen = only === pick;
+        const here = !chosen && only === undefined && current === pick;
         const status = step.wait === undefined ? `${step.ready} ready` : `in ${fmtWait(step.wait)}`;
         return (
           <React.Fragment key={step.label}>
-            {i > 0 && <Ionicons name="chevron-forward" size={14} color={colors.textDim} />}
+            {i === 1 && <View style={styles.divider} />}
+            {i > 1 && <Ionicons name="chevron-forward" size={12} color={colors.textDim} />}
             <Pressable
-              onPress={() => onPick(i as Stage)}
-              disabled={step.ready === 0}
+              onPress={() => onPick(pick)}
+              disabled={chosen || step.ready === 0}
               style={({ pressed }) => [
                 styles.step,
-                on && { borderColor: step.color, backgroundColor: 'rgba(255,255,255,0.06)' },
+                chosen && { borderColor: step.color, backgroundColor: 'rgba(255,255,255,0.07)' },
                 pressed && { opacity: 0.7 },
               ]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on, disabled: step.ready === 0 }}
-              accessibilityLabel={`Step ${i + 1}: ${step.says}. ${step.wait === undefined ? status : `Next one ${status}`}`}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: chosen, disabled: step.ready === 0 }}
+              accessibilityLabel={`${i === 0 ? '' : `Step ${i}: `}${step.says}. ${step.wait === undefined ? status : `Next one ${status}`}`}
             >
-              <Text style={[styles.label, (on || step.ready > 0) && { color: step.color }]} numberOfLines={1}>
+              <Text style={[styles.label, (chosen || step.ready > 0) && { color: step.color }]} numberOfLines={1}>
                 {step.label}
               </Text>
-              <Text style={styles.count}>{status}</Text>
+              <Text style={styles.count} numberOfLines={1}>{status}</Text>
+              <View style={[styles.line, here && { backgroundColor: step.color }]} />
             </Pressable>
           </React.Fragment>
         );
@@ -74,7 +81,7 @@ export function QuizPath({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 2, marginBottom: 14 },
   step: {
     flex: 1,
     minHeight: 46,
@@ -84,6 +91,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  label: { fontFamily: fonts.bodyExtra, fontSize: 13.5, color: colors.textMuted },
-  count: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 1, fontVariant: ['tabular-nums'] },
+  divider: { width: 1, height: 26, marginHorizontal: 3, backgroundColor: colors.border },
+  line: { width: 22, height: 2.5, borderRadius: 2, marginTop: 3 },
+  label: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.textMuted },
+  count: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted, marginTop: 1, fontVariant: ['tabular-nums'] },
 });

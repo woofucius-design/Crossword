@@ -263,17 +263,17 @@ export const stage = (w: Pick<CollectedWord, 'mastery'>): Stage =>
 /**
  * A quiz, from the words that are ready: an even mix of words just met, words on
  * their way up and words to master, dealt in turn so that no kind crowds out the
- * rest. When one runs out the others fill in. `first` puts one kind ahead.
+ * rest. When one runs out the others fill in. With `only`, just that kind.
  */
-export function pickQuiz(ready: CollectedWord[], first?: Stage): CollectedWord[] {
+export function pickQuiz(ready: CollectedWord[], only?: Stage): CollectedWord[] {
   const order = reviewOrder(ready);
-  const lead = order.filter((w) => stage(w) === first);
-  const piles = [0, 1, 2].filter((s) => s !== first).map((s) => order.filter((w) => stage(w) === s));
+  if (only !== undefined) return order.filter((w) => stage(w) === only).slice(0, QUIZ_LENGTH);
+  const piles = [0, 1, 2].map((s) => order.filter((w) => stage(w) === s));
   const dealt: CollectedWord[] = [];
   for (let i = 0; piles.some((p) => p.length > i); i++) {
     dealt.push(...piles.flatMap((p) => p.slice(i, i + 1)));
   }
-  return [...lead, ...dealt].slice(0, QUIZ_LENGTH);
+  return dealt.slice(0, QUIZ_LENGTH);
 }
 
 /** When the word and its meaning were last in front of the player. */
