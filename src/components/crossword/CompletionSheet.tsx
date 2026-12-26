@@ -26,6 +26,7 @@ import { easing } from '@/theme/animations';
 import { buildShareText, challengeLink } from '@/data/share';
 import { ReminderOffer } from '@/components/ReminderOffer';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
+import { TierBadge } from '@/components/TierBadge';
 import { PackCard } from '@/components/PackCard';
 import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
@@ -35,7 +36,7 @@ import type { Teaser } from '@/game/teasers';
 import { QuizCard } from '@/components/QuizStatus';
 import { shareMessage } from '@/shareMessage';
 import { select } from '@/theme/haptics';
-import type { Puzzle, Solve } from '@/types/models';
+import type { Puzzle, PuzzleCompletion, Solve } from '@/types/models';
 
 export interface RecapWord {
   word: string;
@@ -77,6 +78,8 @@ interface CompletionSheetProps {
   expert: boolean;
   words: RecapWord[];
   difficulty: Puzzle['difficulty'];
+  /** Set when looking back at an earlier solve: news and offers are left out. */
+  past?: PuzzleCompletion;
   /** Answers to be proud of, best first. */
   best: BestWord[];
   /** Clues to pass on, given the word being shown off and the one that came back. */
@@ -101,6 +104,10 @@ interface CompletionSheetProps {
   onDone: () => void;
   onDismiss: () => void;
 }
+
+/** "Dec 25" */
+const solvedOn = (c: PuzzleCompletion) =>
+  new Date(c.completedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 function fmtDuration(total: number): string {
   const m = Math.floor(total / 60);
@@ -131,6 +138,7 @@ export function CompletionSheet({
   expert,
   words,
   difficulty,
+  past,
   best,
   tease,
   remembered,
@@ -146,10 +154,11 @@ export function CompletionSheet({
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
-  const { streak: { earnedToday }, markGuessed, proveWord } = useApp();
+  const { streak: { earnedToday }, markGuessed, proveWord, amendResult, collectedWords } = useApp();
+  const levelOf = new Map(collectedWords.map((w) => [w.word, w.mastery]));
   /** Said to have come back, but known all along. */
-  const [knewIt, setKnewIt] = useState(false);
-  const [guessed, setGuessed] = useState<string[]>([]);
+  const [knewIt, setKnewIt] = useState(!!past?.result?.knewIt);
+  const [guessed, setGuessed] = useState<string[]>(past?.result?.guessed ?? []);
   const [copied, setCopied] = useState(false);
   const reduceMotion = useReducedMotion();
   const mark = useSharedValue(reduceMotion ? 1 : 0);
@@ -240,6 +249,7 @@ export function CompletionSheet({
               {name}
               {expert ? ' · Expert clues' : ` · ${difficulty}`}
               {hints === 0 && !assisted ? ' · no hints' : ''}
+              {past ? ` · ${solvedOn(past)}` : ''}
             </Text>
           </View>
 
@@ -259,11 +269,12 @@ export function CompletionSheet({
                   ? "And now it's mastered."
                   : 'It moved up to Strong.'}
               </Text>
-              {back.today && !knewIt && (
+              {back.today && !knewIt && !past && (
                 <Pressable
                   onPress={() => {
                     setKnewIt(true);
                     proveWord(back.word, true);
+                    amendResult(puzzleId, { knewIt: true });
                   }}
                   hitSlop={8}
                   style={styles.guess}
@@ -298,7 +309,7 @@ export function CompletionSheet({
               {rescued} counts again. Your streak is {streak} {streak === 1 ? 'day' : 'days'}, thanks to your friend!
             </Text>
           )}
-          {earnedToday && (
+          {earnedToday && !past && (
             <Text style={[styles.versus, { color: colors.masteryNew }]}>
               {streak} days! You earned a streak saver.
             </Text>
@@ -337,11 +348,14 @@ export function CompletionSheet({
 
           {/* Shown once ever, so it can afford the good spot. */}
           {offerReminder && <ReminderOffer />}
-          <ShareSolvesOffer />
-
-          <View style={{ marginTop: 14 }}>
-            <PackCard quiet />
-          </View>
+          {!past && (
+            <>
+              <ShareSolvesOffer />
+              <View style={{ marginTop: 14 }}>
+                <PackCard quiet />
+              </View>
+            </>
+          )}
 
           {theme && (
             <View style={styles.theme}>
@@ -362,7 +376,7 @@ export function CompletionSheet({
             <>
               <View style={styles.recapHeader}>
                 <Text style={styles.sectionLabel}>WORDS FROM THIS PUZZLE</Text>
-                {newCount > 0 && (
+                {newCount > 0 && !past && (
                   <Text style={styles.newSummary}>
                     {newCount} new to your collection
                   </Text>
@@ -410,31 +424,37 @@ export function CompletionSheet({
                 >
                   <View style={styles.wordRow}>
                     <Text style={styles.word}>{w.word}</Text>
-                    {w.how && (
-                      <Text
-                        style={[
-                          styles.how,
-                          { color: guessed.includes(w.word) ? colors.orange : HOW[w.how].color },
-                        ]}
-                      >
-                        {guessed.includes(w.word)
-                          ? "We'll practice it"
-                          : w.how === 'sight' && w.waits
-                          ? HOW.cold.label
-                          : HOW[w.how].label}
-                      </Text>
+                    {levelOf.has(w.word) && (
+                      <View style={styles.level}>
+                        <TierBadge tier={levelOf.get(w.word)!} />
+                      </View>
                     )}
                   </View>
+                  {w.how && (
+                    <Text
+                      style={[
+                        styles.how,
+                        { color: guessed.includes(w.word) ? colors.orange : HOW[w.how].color },
+                      ]}
+                    >
+                      {guessed.includes(w.word)
+                        ? "We'll practice it"
+                        : w.how === 'sight' && w.waits
+                        ? HOW.cold.label
+                        : HOW[w.how].label}
+                    </Text>
+                  )}
                   {/* For a phrase, their own answer is the first part of the meaning. */}
                   <Text style={styles.definition}>
                     {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
                     {w.definition}
                   </Text>
                   {/* Only where we gave credit, and only for a first meeting. */}
-                  {w.isNew && (w.how === 'sight' || w.how === 'cold' || w.how === 'partly') && !guessed.includes(w.word) && (
+                  {w.isNew && !past && (w.how === 'sight' || w.how === 'cold' || w.how === 'partly') && !guessed.includes(w.word) && (
                     <Pressable
                       onPress={() => {
-                        setGuessed((g) => [...g, w.word]);
+                        setGuessed([...guessed, w.word]);
+                        amendResult(puzzleId, { guessed: [...guessed, w.word] });
                         markGuessed(w.word);
                       }}
                       hitSlop={8}
@@ -451,15 +471,18 @@ export function CompletionSheet({
           )}
 
           {/* Not these words: their meanings are right above. */}
-          <QuizCard onQuiz={onQuiz} earlier />
+          <QuizCard onQuiz={onQuiz} earlier={!past} />
 
-          <View style={styles.week}>
-            <StreakStrip />
-          </View>
-          {tomorrow && <Text style={styles.tomorrow}>{tomorrow}</Text>}
+          {!past && (
+            <View style={styles.week}>
+              <StreakStrip />
+            </View>
+          )}
+          {tomorrow && !past && <Text style={styles.tomorrow}>{tomorrow}</Text>}
         </ScrollView>
 
         <View style={styles.actions}>
+          {past && <Button label="See the grid" variant="secondary" onPress={onDismiss} style={{ flex: 1 }} />}
           <Button label="Done" onPress={onDone} style={{ flex: 1 }} />
         </View>
       </View>
@@ -667,8 +690,9 @@ const styles = StyleSheet.create({
     color: colors.yellow,
     letterSpacing: 0.4,
   },
+  level: { marginLeft: 'auto' },
   how: {
-    marginLeft: 'auto',
+    marginTop: 1,
     fontFamily: fonts.bodyExtra,
     fontSize: 12.5,
   },

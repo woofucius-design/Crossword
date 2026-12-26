@@ -86,7 +86,9 @@ design/                     Original design handoff + HTML references
 - **Collection and review.** Solved SAT words are kept and scheduled by a
   forgetting curve; flashcards and a quiz bring back what is fading.
   A quiz asks for a word's meaning, among others from the whole app; going the
-  other way is left to mastery rounds, which offer no choices. It only asks words
+  other way is left to mastery rounds, which offer no choices. From Familiar on it
+  asks as the SAT does, with a sentence to complete (`puzzle-pipeline/context.py`;
+  every wrong word was checked by a solver who couldn't see the answers). It only asks words
   that have rested for 30 minutes since a puzzle or a
   quiz, and that have something to gain (`quizReady`).
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one

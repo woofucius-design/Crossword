@@ -1,3 +1,6 @@
+import type { BestWord } from '@/game/bestWord';
+import type { Remembered } from '@/game/remembered';
+
 export type MasteryTier = 'new' | 'learning' | 'familiar' | 'strong' | 'mastered';
 
 export type PartOfSpeech = 'noun' | 'verb' | 'adjective' | 'adverb';
@@ -79,6 +82,24 @@ export interface PuzzleWord {
   expertClue?: string;
 }
 
+/** What the results of a first solve said, kept so they can be looked at again. */
+export interface SolveResult {
+  /** How each SAT word went. */
+  how: Record<string, Solve>;
+  /** SAT words this solve added to the collection. */
+  fresh: string[];
+  /** Ones recalled too soon to be mastered that day. */
+  waits: string[];
+  best: BestWord[];
+  remembered: Remembered[];
+  /** The clue that held them up, by id. */
+  stuck?: string;
+  /** Words the player then said they had guessed. */
+  guessed?: string[];
+  /** They already knew the word that "came back". */
+  knewIt?: boolean;
+}
+
 export interface PuzzleCompletion {
   puzzleId: string;
   /** Fingerprint of the grid that was solved. */
@@ -95,6 +116,8 @@ export interface PuzzleCompletion {
   days: string[];
   /** The missed day this won back, when a friend's link opened it in time. */
   rescued?: string;
+  /** Missing for solves from before results were kept. */
+  result?: SolveResult;
   /** Time with Expert clues, if it was ever solved that way. May come from a
    *  later solve than the rest. */
   expertSeconds?: number;
@@ -154,6 +177,9 @@ export interface Evidence {
   /** Clues first looked at with none of their letters in. Missing from games
    *  saved before this was kept. */
   early?: string[];
+  /** For each word, when it was first right: how many letters had come from its
+   *  own clue, and looks at it. Missing from games saved before this was kept. */
+  got?: Record<string, [own: number, looks: number]>;
   /** Words first completed with a wrong letter of their own. */
   missed: string[];
   /** Words a reveal was asked for. */

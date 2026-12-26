@@ -94,7 +94,7 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
     if (correct) setScore((s) => s + 1);
     if (correct) answerCorrect();
     else answerWrong();
-    const toRead = q.word.length + q.options.join('').length;
+    const toRead = (q.sentence ?? q.word).length + q.options.join('').length;
     const pace =
       shownAt.current === null ? undefined : paceOf(Date.now() - shownAt.current, toRead);
     const speed = speedOf(pace, quizPace);
@@ -127,9 +127,13 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
         Question {index + 1} of {questions.length}
       </Text>
       <View style={styles.wordCard}>
-        <Text style={styles.word}>{q.word}</Text>
+        {q.sentence ? (
+          <Blank sentence={q.sentence} word={picked === null ? undefined : q.word} />
+        ) : (
+          <Text style={styles.word}>{q.word}</Text>
+        )}
       </View>
-      <Text style={styles.prompt}>Which definition fits?</Text>
+      <Text style={styles.prompt}>{q.sentence ? 'Which word completes the sentence?' : 'Which definition fits?'}</Text>
 
       {q.options.map((option, i) => {
         const isCorrect = i === q.correctIndex;
@@ -154,12 +158,18 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
             <View style={styles.optionPrefix}>
               <Text style={styles.optionPrefixText}>{PREFIX[i]}</Text>
             </View>
-            <Text style={styles.optionText}>{option}</Text>
+            <Text style={[styles.optionText, q.sentence !== undefined && styles.optionWord]}>{option}</Text>
           </Pressable>
         );
       })}
       {picked !== null && picked !== q.correctIndex ? (
         <View onLayout={onNeedRoom}>
+          {q.sentence && (
+            <Text style={styles.meaning}>
+              <Text style={styles.meaningWord}>{q.word}: </Text>
+              {q.definition}
+            </Text>
+          )}
           <Button
             label={index + 1 < questions.length ? 'Next question' : 'See my score'}
             onPress={next}
@@ -175,7 +185,33 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
   );
 }
 
+/** The sentence, with the word in place once it has been answered. */
+function Blank({ sentence, word }: { sentence: string; word?: string }) {
+  const [before, after] = sentence.split('_');
+  // Sentences that open with the word need it capitalized.
+  const shown = word && (before.trim() === '' ? word[0] + word.slice(1).toLowerCase() : word.toLowerCase());
+  return (
+    <Text style={styles.sentence} accessibilityLabel={`${before} ${word ? shown : 'blank'} ${after}`}>
+      {before}
+      <Text style={shown ? styles.filledIn : styles.gap}>{shown ?? '\u00A0______\u00A0'}</Text>
+      {after}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
+  sentence: {
+    fontFamily: fonts.serif,
+    fontSize: 18.5,
+    lineHeight: 27,
+    color: colors.text,
+    paddingHorizontal: 18,
+  },
+  gap: { color: colors.yellow },
+  filledIn: { fontFamily: fonts.bodyExtra, color: colors.yellow },
+  optionWord: { fontFamily: fonts.bodyExtra, letterSpacing: 0.4 },
+  meaning: { fontFamily: fonts.serif, fontSize: 15, lineHeight: 21, color: colors.text, marginVertical: 6 },
+  meaningWord: { fontFamily: fonts.bodyExtra, color: colors.mint },
   restTitle: { fontFamily: fonts.display, fontSize: 19, color: colors.text, marginTop: 8 },
   empty: {
     fontFamily: fonts.body,

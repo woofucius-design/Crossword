@@ -1,6 +1,5 @@
 import type { Evidence, PuzzleWord } from '@/types/models';
-import { howSolved } from './evidence';
-import { keyOf, wordCells } from './logic';
+import { howSolved, lettersGiven } from './evidence';
 
 /** The answer most worth being proud of. */
 export interface BestWord {
@@ -36,7 +35,7 @@ export function bestWords(words: PuzzleWord[], e: Evidence, aided: boolean): Bes
   return words
     .map((w) => {
       const how = howSolved(w, e);
-      const given = wordCells(w).filter((c) => e.via[keyOf(c)] !== w.direction).length;
+      const given = lettersGiven(w, e);
       return { w, how, given, score: surprise(w, given, how === 'sight') };
     })
     .filter(({ w, how, score }) =>

@@ -25,6 +25,9 @@ export interface PackedCorpus {
   levels?: Record<string, number>;
   /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
   phrases?: Record<string, [string, string]>;
+  /** Fill-in-the-blank questions: a sentence with _ for the word, then wrong words
+   *  checked not to fit. */
+  context?: Record<string, [sentence: string, ...wrong: string[]]>;
   /** SAT words too close in meaning to tell apart in a quiz. */
   synonyms?: string[][];
 }

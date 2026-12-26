@@ -31,6 +31,7 @@ from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
+from context import questions
 from curate import expert_problems, load_curated, load_expert, load_extra, load_levels, load_lively, problems, sat_set
 from evenness import level, spread_of
 from make_puzzles import alike, answers
@@ -389,6 +390,7 @@ def main() -> None:
                    for w in used if "phrase" in cur[w]}},
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
+        "context": questions(sat),
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.
         "levels": {**{w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] != "W"},

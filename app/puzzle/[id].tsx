@@ -49,8 +49,8 @@ import { bestWords } from '@/game/bestWord';
 import { rememberedWords } from '@/game/remembered';
 import { waitsForTomorrow } from '@/data/retention';
 import { canRescue, streakAfter, weekday } from '@/data/rescue';
-import { teasers } from '@/game/teasers';
-import { howSolved, noEvidence } from '@/game/evidence';
+import { stickingPoint, teasers } from '@/game/teasers';
+import { howSolved } from '@/game/evidence';
 import { closeTo } from '@/navigation';
 import { HAS_KEYBOARD } from '@/theme/platform';
 
@@ -198,8 +198,8 @@ function Board({
   const [assisted, setAssisted] = useState(past?.assisted ?? saved?.assisted ?? false);
   const [toast, setToast] = useState<PuzzleWord[]>([]);
   const [showHints, setShowHints] = useState(false);
-  // Racing a friend over a puzzle already solved: straight to the result.
-  const [showSummary, setShowSummary] = useState(!!past && (rival !== undefined || asking));
+  // Solved before: the results come first, with the grid behind them.
+  const [showSummary, setShowSummary] = useState(!!past);
   /** Looking back over a solved grid, square by square. */
   const [browsing, setBrowsing] = useState(false);
   // Decided on opening: a friend's link to a day that was missed.
@@ -375,6 +375,49 @@ function Board({
   // A puzzle begun at 23:50 and finished after midnight counts for both days.
   const openedOn = useRef(localISODate());
 
+  // ── Results ─────────────────────────────────────────────────
+  // Only the first solve says what the player knew; a replay starts with the
+  // answers fresh in mind.
+  const [firstSolve] = useState(() => !solvedIds.has(puzzle.id));
+
+  // Theme words first: they are what the puzzle was built around. The summary
+  // then moves the ones that need work to the top.
+  // The collection as it was on opening, to tell what this solve changed.
+  const [before] = useState(() => new Map(collectedWords.map((w) => [w.word, w])));
+  const kept = past?.result;
+  const remembered = useMemo(
+    () =>
+      kept ? kept.remembered : solved && firstSolve
+        ? rememberedWords(puzzle.words, evidence, assisted || confirmWords, before, puzzle.id)
+        : [],
+    [kept, solved, firstSolve, puzzle, evidence, assisted, confirmWords, before],
+  );
+
+  const recapWords = useMemo<RecapWord[]>(
+    () =>
+      puzzle.words
+        .filter((w) => w.isSATVocab)
+        .sort((a, b) => Number(!!b.isMarquee) - Number(!!a.isMarquee))
+        .map((w) => ({
+          word: w.vocab!,
+          phrase: w.phrase,
+          definition: w.definition || w.clue,
+          isNew: (kept?.fresh ?? fresh).includes(w.vocab!),
+          waits: kept
+            ? kept.waits.includes(w.vocab!)
+            : before.has(w.vocab!) && waitsForTomorrow(before.get(w.vocab!)!),
+          how: kept
+            ? kept.how[w.vocab!]
+            : solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined,
+        })),
+    [kept, puzzle, fresh, solved, firstSolve, evidence, assisted, confirmWords, before],
+  );
+
+  const best = useMemo(
+    () => (kept ? kept.best : solved && firstSolve ? bestWords(puzzle.words, evidence, assisted || confirmWords) : []),
+    [kept, solved, firstSolve, puzzle, evidence, assisted, confirmWords],
+  );
+
   // ── Finish ──────────────────────────────────────────────────
   useEffect(() => {
     if (!solved || past) return;
@@ -396,48 +439,19 @@ function Board({
       days: [...new Set([openedOn.current, localISODate()])],
       rescued: rescue ? puzzle.id : undefined,
       expertSeconds: expert ? clock.current : undefined,
+      result: {
+        how: Object.fromEntries(solves),
+        fresh: freshNow.current,
+        waits: recapWords.filter((w) => w.waits).map((w) => w.word),
+        best: best.slice(0, 3),
+        remembered,
+        stuck: stickingPoint(puzzle.words, evidence),
+      },
     }, Object.fromEntries(solves));
     const id = setTimeout(() => setShowSummary(true), summaryDelay(puzzle));
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved]);
-
-  // Only the first solve says what the player knew; a replay starts with the
-  // answers fresh in mind.
-  const [firstSolve] = useState(() => !solvedIds.has(puzzle.id));
-
-  // Theme words first: they are what the puzzle was built around. The summary
-  // then moves the ones that need work to the top.
-  // The collection as it was on opening, to tell what this solve changed.
-  const [before] = useState(() => new Map(collectedWords.map((w) => [w.word, w])));
-  const remembered = useMemo(
-    () =>
-      solved && firstSolve
-        ? rememberedWords(puzzle.words, evidence, assisted || confirmWords, before, puzzle.id)
-        : [],
-    [solved, firstSolve, puzzle, evidence, assisted, confirmWords, before],
-  );
-
-  const recapWords = useMemo<RecapWord[]>(
-    () =>
-      puzzle.words
-        .filter((w) => w.isSATVocab)
-        .sort((a, b) => Number(!!b.isMarquee) - Number(!!a.isMarquee))
-        .map((w) => ({
-          word: w.vocab!,
-          phrase: w.phrase,
-          definition: w.definition || w.clue,
-          isNew: fresh.includes(w.vocab!),
-          waits: before.has(w.vocab!) && waitsForTomorrow(before.get(w.vocab!)!),
-          how: solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined,
-        })),
-    [puzzle, fresh, solved, firstSolve, evidence, assisted, confirmWords, before],
-  );
-
-  const best = useMemo(
-    () => (solved && firstSolve ? bestWords(puzzle.words, evidence, assisted || confirmWords) : []),
-    [solved, firstSolve, puzzle, evidence, assisted, confirmWords],
-  );
 
   // ── What next ───────────────────────────────────────────────
   // A pack leads into its own next puzzle, then to today's. Once the day is
@@ -800,7 +814,12 @@ function Board({
           theme={puzzle.theme}
           difficulty={puzzle.difficulty}
           best={best}
-          tease={(picks) => teasers(puzzle.words, firstSolve ? evidence : noEvidence(), expert, picks)}
+          past={past}
+          tease={(picks) =>
+            teasers(puzzle.words, expert, {
+              ...picks, stuck: kept ? kept.stuck : firstSolve ? stickingPoint(puzzle.words, evidence) : undefined,
+            })
+          }
           remembered={remembered}
           // Times only compare when the clues were the same.
           result={
@@ -830,7 +849,7 @@ function Board({
               ? `Your next daily, with ${satCount(tomorrowsPuzzle() ?? puzzle)} SAT words, arrives in ${untilTomorrow()}.`
               : undefined
           }
-          offerReminder={puzzle.kind === 'daily'}
+          offerReminder={puzzle.kind === 'daily' && !past}
           onQuiz={() => {
             setShowSummary(false);
             // Back down to the tabs already underneath; replace would stack a

@@ -118,6 +118,9 @@ export const wordLevel = (word: string): number => load().levels?.[word] ?? 2;
 export const satDefinitions = (): [word: string, definition: string][] =>
   Object.entries(load().sat).map(([word, [definition]]) => [word, definition]);
 
+/** A sentence with a blank for this word, and words that don't fit it. */
+export const wordInContext = (word: string) => load().context?.[word];
+
 /** Whether two SAT words mean nearly the same, so a quiz can't ask which. */
 export function nearSynonyms(a: string, b: string): boolean {
   return (load().synonyms ?? []).some((group) => group.includes(a) && group.includes(b));

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
 import { QUIZ_WAIT, quizNext, quizReady, applySolve, canProve, pickMastery, readyTomorrow, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
-import { howSolved } from '@/game/evidence';
+import { howSolved, lettersGiven } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
-import { teasers } from '@/game/teasers';
+import { stickingPoint, teasers } from '@/game/teasers';
 import { sortWords, type WordSort } from '@/data/wordSort';
 import { metWhen, rememberedWords } from '@/game/remembered';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
@@ -310,23 +310,23 @@ test('in a quiz an untested word takes the level it shows, and stops being untes
 test('a result shares the clue of the best word and of the one that held you up', () => {
   const { words, e } = solved(['PREHENSILE', 5, 0], ['DEIST', 4, 0], ['VENAL', 4, 0, 6], ['RUE', 2, 3]);
   words.forEach((w) => (w.clue = `clue ${w.id}`));
-  const kinds = (picks: { cold?: string; back?: string }) => teasers(words, e, false, picks).map((t) => `${t.kind} ${t.id}`);
+  const kinds = (picks: { cold?: string; back?: string }) => teasers(words, false, { ...picks, stuck: stickingPoint(words, e) }).map((t) => `${t.kind} ${t.id}`);
   assert.deepEqual(kinds({ cold: '1A' }), ['cold 1A', 'stuck 3A']);
   assert.deepEqual(kinds({ cold: '1A', back: 'DEIST' }), ['cold 1A', 'back 2A'], 'two at most, proudest first');
   assert.deepEqual(kinds({ cold: '2A', back: 'DEIST' }), ['cold 2A', 'stuck 3A'], 'never the same one twice');
-  const said = JSON.stringify(teasers(words, e, false, { cold: '1A' }));
+  const said = JSON.stringify(teasers(words, false, { cold: '1A' }));
   for (const w of words) assert.ok(!said.includes(w.answer), `gives away ${w.answer}`);
 });
 
 test('with nothing to boast of, the hardest SAT word asks for itself', () => {
-  const { words, e } = solved(['RUE', 2, 3], ['VENAL', 4, 5], ['CWM', 5, 3]);
+  const { words } = solved(['RUE', 2, 3], ['VENAL', 4, 5], ['CWM', 5, 3]);
   words[1].clue = 'Open to bribery';
   words[2].clue = 'Welsh valley: Abbr.';
-  assert.deepEqual(teasers(words, e, false, {}), [{ id: '2A', clue: 'Open to bribery', size: '5', kind: 'try' }]);
+  assert.deepEqual(teasers(words, false, {}), [{ id: '2A', clue: 'Open to bribery', size: '5', kind: 'try' }]);
   words[1].phrase = 'VEN AL';
   words[1].expertClue = 'For sale';
-  assert.equal(teasers(words, e, false, {})[0].size, '5, 2 words');
-  assert.deepEqual([teasers(words, e, true, {})[0].clue, teasers(words, e, true, {})[0].size], ['For sale', '5'], 'Expert mode keeps its silence');
+  assert.equal(teasers(words, false, {})[0].size, '5, 2 words');
+  assert.deepEqual([teasers(words, true, {})[0].clue, teasers(words, true, {})[0].size], ['For sale', '5'], 'Expert mode keeps its silence');
 });
 
 // ── Trying the SAT clues first ─────────────────────────────────
@@ -401,4 +401,20 @@ test('the clock runs to the next words, or to midnight when all are strong', () 
   assert.deepEqual(quizNext([strong], T0 + 60 * MIN), { at: midnight.getTime(), words: 1 });
   assert.equal(quizReady(strong, midnight.getTime()), true);
   assert.deepEqual([754_000, 3_600_000, 18_720_000, 0].map(fmtWait), ['12:34', '1h 0m', '5h 12m', '0:00']);
+});
+
+test('changing a letter of a right answer and changing it back costs nothing', () => {
+  // RAVINE: typed whole, then the crossing tried another letter and put it back.
+  const answered = play(fresh(), go(A2), ...type('ARE'));
+  const doubted = play(answered, go('2D'), { type: 'tap', pos: { row: 1, col: 1 } }, ...type('X'));
+  assert.equal(doubted.letters['1,1'], 'X');
+  const back = play({ ...doubted, cursor: { row: 1, col: 1, direction: 'down' } }, ...type('R'));
+  assert.equal(back.evidence.via['1,1'], 'down', 'the crossing did type it last');
+  assert.deepEqual([how(back)(A2), lettersGiven(word(A2), back.evidence)], ['sight', 0]);
+  // But a letter that was there before the answer was right is still a given one.
+  const helped = play(fresh(), go('2D'), ...type('AR'), go(A2), ...type('AE'));
+  assert.equal(lettersGiven(word(A2), helped.evidence), 1);
+  // Answered wrong first, it was not known, whatever happens after.
+  const wrong = play(fresh(), go(A2), ...type('ARM'), go('3D'), ...type('TEN'));
+  assert.notEqual(how(wrong)(A2), 'sight');
 });

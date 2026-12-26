@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nearSynonyms, satDefinitions } from '@/data/puzzles';
+import { nearSynonyms, satDefinitions, wordInContext } from '@/data/puzzles';
 import { buildQuestions, wrongDefinitions } from '@/data/quiz';
 
 const all = satDefinitions();
 
 test('every SAT word gets a fair question: four different definitions, one right', () => {
   const meaning = new Map(all.map(([w, d]) => [d, w]));
-  const questions = buildQuestions(all.map(([word, definition]) => ({ word, definition })));
+  const questions = buildQuestions(all.map(([word, definition]) => ({ word, definition, mastery: 'learning' as const })));
   assert.equal(questions.length, all.length);
   for (const q of questions) {
     assert.equal(new Set(q.options).size, 4, q.word);
@@ -36,4 +36,31 @@ test('a definition that shares a key word could pass for right, so it is left ou
   ];
   assert.deepEqual(wrongDefinitions('RUCKUS', 'a loud commotion', pool).sort(),
     ['a lyric poem', 'a man vain about his clothes', 'the main part of a church']);
+});
+
+test('a word that is Familiar or better is asked in a sentence, others by meaning', () => {
+  const ask = (mastery: 'new' | 'learning' | 'familiar' | 'strong' | 'mastered') =>
+    buildQuestions([{ word: 'LUCID', definition: 'clearly expressed', mastery }])[0];
+  for (const m of ['new', 'learning'] as const) assert.equal(ask(m).sentence, undefined);
+  for (const m of ['familiar', 'strong', 'mastered'] as const) {
+    const q = ask(m);
+    assert.match(q.sentence!, /_/);
+    assert.equal(q.options[q.correctIndex], 'LUCID');
+    assert.equal(new Set(q.options).size, 4);
+  }
+  const none = buildQuestions([{ word: 'EUREKA', definition: 'a cry of triumph', mastery: 'strong' }])[0];
+  assert.equal(none.sentence, undefined, 'words that need no sentence keep the first kind');
+});
+
+test('every sentence has one blank and does not give its word away', () => {
+  const words = all.map(([w]) => w).filter((w) => wordInContext(w));
+  assert.ok(words.length > all.length * 0.95, `${words.length} of ${all.length}`);
+  for (const w of words) {
+    const [sentence, ...wrong] = wordInContext(w)!;
+    assert.equal(sentence.split('_').length, 2, w);
+    const root = w.toLowerCase().slice(0, Math.max(4, w.length - 3));
+    assert.ok(!sentence.toLowerCase().split(/[^a-z]+/).some((t) => t.startsWith(root)), `${w}: ${sentence}`);
+    assert.ok(wrong.length >= 3 && !wrong.includes(w), w);
+    for (const x of wrong) assert.ok(!nearSynonyms(w, x), `${w} / ${x}`);
+  }
 });

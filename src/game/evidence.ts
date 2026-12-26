@@ -1,5 +1,5 @@
 import type { Evidence, Puzzle, PuzzleWord, Solve } from '@/types/models';
-import { isWordFilled, keyOf, wordAt, wordCells, type Cursor, type Letters } from './logic';
+import { isWordCorrect, isWordFilled, keyOf, wordAt, wordCells, type Cursor, type Letters } from './logic';
 
 /**
  * How well a player knew a word, read from how they filled it in.
@@ -34,6 +34,25 @@ const ownMistake = (p: Puzzle, w: PuzzleWord, letters: Letters, e: Evidence) =>
     return letters[k] && e.via[k] === w.direction && letters[k] !== p.solution[c.row][c.col];
   });
 
+/** Letters typed under the word's own clue. */
+const typedIn = (w: PuzzleWord, e: Evidence) =>
+  wordCells(w).filter((c) => e.via[keyOf(c)] === w.direction).length;
+
+/**
+ * What the player had supplied and how often they had looked, as of the moment
+ * the word was first right. Changing a letter afterwards and putting it back
+ * from the crossing takes nothing away: they had already answered it.
+ */
+function credit(w: PuzzleWord, e: Evidence): { typed: number; looks: number | undefined } {
+  const first = e.got?.[w.id];
+  return first
+    ? { typed: Math.max(first[0], typedIn(w, e)), looks: first[1] }
+    : { typed: typedIn(w, e), looks: e.looks[w.id] };
+}
+
+/** Letters the crossings had supplied by the time it was right. */
+export const lettersGiven = (w: PuzzleWord, e: Evidence): number => w.length - credit(w, e).typed;
+
 /** After a letter goes in at `cur`. Retyping what is already there changes
  *  nothing: the crossing that supplied it still did. */
 export function noteTyped(
@@ -46,6 +65,12 @@ export function noteTyped(
   const key = keyOf(cur);
   if (before[key] === letters[key]) return e;
   const next = { ...e, via: { ...e.via, [key]: cur.direction } };
+  for (const d of ['across', 'down'] as const) {
+    const x = wordAt(p, cur, d);
+    if (x && !next.got?.[x.id] && isWordCorrect(x, letters)) {
+      next.got = { ...next.got, [x.id]: [typedIn(x, next), next.looks[x.id] ?? 0] };
+    }
+  }
   const w = wordAt(p, cur, cur.direction);
   // Only a finished word is an answer. Slips fixed on the way don't count.
   return w && isWordFilled(w, letters) && ownMistake(p, w, letters, next)
@@ -80,14 +105,14 @@ const STEPS: Solve[] = ['struggled', 'partly', 'cold'];
  *  player test guesses. */
 export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   if (e.helped.includes(w.id)) return 'revealed';
-  const typed = wordCells(w).filter((c) => e.via[keyOf(c)] === w.direction).length;
+  const { typed, looks: seen } = credit(w, e);
   const own = typed / w.length;
   const early = e.early?.includes(w.id) ? 1 : 0;
   // Every letter came from another word. If the player had also read its clue
   // with letters in, they were asked and didn't have it. Otherwise they weren't
   // asked, and it says nothing, however long the word.
-  if (own === 0) return (e.looks[w.id] ?? 0) > early ? 'struggled' : 'crossings';
-  const looks = e.looks[w.id] ?? 1;
+  if (own === 0) return (seen ?? 0) > early ? 'struggled' : 'crossings';
+  const looks = seen ?? 1;
   const missed = e.missed.includes(w.id);
   // Recalled from the clue alone, with at most one letter to go on.
   if (!aided && !missed && looks <= 1 && typed >= w.length - 1) return 'sight';

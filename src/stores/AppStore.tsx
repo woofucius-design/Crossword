@@ -12,6 +12,7 @@ import type {
   CollectedWord,
   PassageSubmission,
   PuzzleCompletion,
+  SolveResult,
   PuzzleWord,
   Settings,
   Solve,
@@ -79,6 +80,8 @@ interface AppStore extends PersistedState {
    *  review for words collected earlier. */
   recordCompletion: (c: PuzzleCompletion, solves?: Record<string, Solve>) => void;
   completionFor: (puzzleId: string) => PuzzleCompletion | undefined;
+  /** Changes the kept results when the player corrects them. */
+  amendResult: (puzzleId: string, patch: Partial<SolveResult>) => void;
   /** Ids of every puzzle solved at least once. */
   solvedIds: Set<string>;
   /** Keep a daily that a friend's link opened. */
@@ -330,6 +333,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const amendResult = useCallback<AppStore['amendResult']>((puzzleId, patch) => {
+    setState((s) => ({
+      ...s,
+      completions: s.completions.map((c) =>
+        c.puzzleId === puzzleId && c.result ? { ...c, result: { ...c.result, ...patch } } : c,
+      ),
+    }));
+  }, []);
+
   const addSubmission = useCallback((submission: PassageSubmission) => {
     setState((s) => ({ ...s, submissions: [submission, ...s.submissions] }));
   }, []);
@@ -411,6 +423,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addSubmission,
       recordCompletion,
       completionFor,
+      amendResult,
       solvedIds: new Set(state.completions.filter(isCurrent).map((c) => c.puzzleId)),
       addToBank,
       updateSettings,
@@ -421,7 +434,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       startOver,
     };
   }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, proveWord, reviewWord,
-      addSubmission, recordCompletion, completionFor, addToBank, updateSettings]);
+      addSubmission, recordCompletion, completionFor, amendResult, addToBank, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

@@ -29,10 +29,10 @@ const MOST = 2;
 const dull = (clue: string) => /abbr\.|: var\.|^___/i.test(clue);
 
 /** The clue that took the most coming back to, if any really did. */
-function sticking(words: PuzzleWord[], e: Evidence): PuzzleWord | undefined {
+export function stickingPoint(words: PuzzleWord[], e: Evidence): string | undefined {
   return words
     .filter((w) => w.length > 2 && howSolved(w, e) === 'struggled' && (e.looks[w.id] ?? 0) >= 3)
-    .sort((a, b) => (e.looks[b.id] ?? 0) - (e.looks[a.id] ?? 0) || b.length - a.length)[0];
+    .sort((a, b) => (e.looks[b.id] ?? 0) - (e.looks[a.id] ?? 0) || b.length - a.length)[0]?.id;
 }
 
 /**
@@ -41,16 +41,15 @@ function sticking(words: PuzzleWord[], e: Evidence): PuzzleWord | undefined {
  */
 export function teasers(
   words: PuzzleWord[],
-  e: Evidence,
   expert: boolean,
-  picks: { cold?: string; back?: string },
+  picks: { cold?: string; back?: string; stuck?: string },
 ): Teaser[] {
   const shown = (w: PuzzleWord) => (expert && w.expertClue) || w.clue;
   const good = words.filter((w) => !dull(shown(w)));
   const chosen: [Teaser['kind'], PuzzleWord | undefined][] = [
     ['cold', good.find((w) => w.id === picks.cold)],
     ['back', good.find((w) => w.vocab !== undefined && w.vocab === picks.back)],
-    ['stuck', sticking(good, e)],
+    ['stuck', good.find((w) => w.id === picks.stuck)],
   ];
   const out: Teaser[] = [];
   const add = (kind: Teaser['kind'], w?: PuzzleWord) => {

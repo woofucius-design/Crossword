@@ -1,7 +1,12 @@
-import { nearSynonyms, satDefinitions } from './puzzles';
+import type { CollectedWord } from '@/types/models';
+import { nearSynonyms, satDefinitions, wordInContext } from './puzzles';
 
 export interface Question {
   word: string;
+  definition: string;
+  /** A sentence with _ where the word goes, or none when the question is what the
+   *  word means. */
+  sentence?: string;
   options: string[];
   correctIndex: number;
 }
@@ -53,14 +58,22 @@ export function wrongDefinitions(
 }
 
 /**
- * One question a word: its meaning, among others. Never the other way round.
- * Given a meaning and four words, a player who knows three of them can work out
- * the fourth. Naming a word from its meaning is what mastery rounds are for,
- * where there is nothing to choose from.
+ * One question a word. First its meaning, among others. Never a meaning among
+ * words: a player who knows three of them can work out the fourth, and naming a
+ * word from its meaning is what mastery rounds are for.
+ *
+ * Once a word is Familiar, a sentence to complete, the way the SAT asks. That
+ * does offer words, but knowing them all isn't enough: they have to fit.
  */
-export function buildQuestions(words: { word: string; definition: string }[]): Question[] {
-  return shuffle(words).map(({ word, definition }) => {
-    const options = shuffle([definition, ...wrongDefinitions(word, definition)]);
-    return { word, options, correctIndex: options.indexOf(definition) };
+export function buildQuestions(
+  words: Pick<CollectedWord, 'word' | 'definition' | 'mastery'>[],
+): Question[] {
+  return shuffle(words).map(({ word, definition, mastery }) => {
+    const context = mastery === 'new' || mastery === 'learning' ? undefined : wordInContext(word);
+    const [sentence, ...others] = context ?? [];
+    const answer = context ? word : definition;
+    const wrong = context ? shuffle(others).slice(0, 3) : wrongDefinitions(word, definition);
+    const options = shuffle([answer, ...wrong]);
+    return { word, definition, sentence, options, correctIndex: options.indexOf(answer) };
   });
 }
