@@ -150,6 +150,8 @@ def main() -> None:
     ap.add_argument("--phrases", type=int, default=0,
                     help="at least this many phrase answers in each puzzle")
     ap.add_argument("--ban", help="file of answers not to use, nor their roots or clues")
+    ap.add_argument("--known", help="file of SAT words to use only as plain fill, so the rest are new ones")
+    ap.add_argument("--skip", help="file of answers not to use, though their relatives are fine")
     ap.add_argument("--weak", type=int, help="cap on weak entries, overriding the default")
     ap.add_argument("--max-rank", type=int, default=0,
                     help="only words this common (frequency rank), for beginner puzzles")
@@ -170,6 +172,7 @@ def main() -> None:
     cur = load_curated()
     banned = {k for w in Path(a.ban).read_text().split() for k in alike(w, cur)} if a.ban else set()
     rank = frequency_rank() if a.max_rank else {}
+    known, skip = (set(Path(f).read_text().split()) if f else set() for f in (a.known, a.skip))
     sat = sat_set()
     kind: dict[str, int] = {}
     roots: dict[str, int] = {}
@@ -179,9 +182,11 @@ def main() -> None:
                 continue
             if r["rating"] == "X" or len(w) > a.size or alike(w, cur) & banned:
                 continue
+            if w in skip:
+                continue
             if a.max_rank and rank.get(w, 1 << 30) > a.max_rank:
                 continue
-            kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else 0 if w in sat else 1
+            kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else 0 if w in sat and w not in known else 1
             tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{used[w]}\n")
     counts = [sum(k == i for k in kind.values()) for i in range(4)]
     print(f"pool: {counts[0]} SAT, {counts[1]} good, {counts[2]} weak, {counts[3]} phrases", flush=True)
@@ -208,7 +213,7 @@ def main() -> None:
                 continue
             made += 1
             out.write(json.dumps({
-                "g": g, "f": theme, "sat": sum(w in sat for w in ws),
+                "g": g, "f": theme, "sat": sum(w in sat and w not in known for w in ws),
                 "weak": sum(kind[w] == 2 for w in ws), "n": len(ws),
             }) + "\n")
             out.flush()

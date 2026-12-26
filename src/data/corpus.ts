@@ -30,6 +30,8 @@ export interface PackedCorpus {
   /** For SAT words, others with the same first letter and length that fit the
    *  definition too. */
   also?: Record<string, string[]>;
+  /** A pack that isn't part of the app: see addPack. */
+  extra?: { name: string; about: string; puzzles: PackedPuzzle[] };
   /** Fill-in-the-blank questions: a sentence with _ for the word, then wrong words
    *  checked not to fit. */
   context?: Record<string, [sentence: string, ...wrong: string[]]>;
@@ -112,6 +114,36 @@ export function unpackBonus(corpus: PackedCorpus, pack: number, index: number): 
     ...unpackGrid(corpus, corpus.bonus[pack][index]),
   };
 }
+
+export const extraId = (index: number) => `extra-${index + 1}`;
+
+export function unpackExtra(corpus: PackedCorpus, index: number): Puzzle {
+  return {
+    id: extraId(index),
+    kind: 'bonus',
+    number: index + 1,
+    name: `${corpus.extra!.name} · Puzzle ${index + 1}`,
+    ...unpackGrid(corpus, corpus.extra!.puzzles[index]),
+  };
+}
+
+/** A pack kept outside the app: its puzzles, and the words they bring. */
+export type ExtraPack = Pick<PackedCorpus, 'clues' | 'sat'> &
+  Partial<Pick<PackedCorpus, 'levels' | 'phrases' | 'fair' | 'also' | 'context'>> &
+  Required<Pick<PackedCorpus, 'extra'>>;
+
+/** The corpus with such a pack added. What the app already has wins. */
+export const addPack = (corpus: PackedCorpus, pack: ExtraPack): PackedCorpus => ({
+  ...corpus,
+  extra: pack.extra,
+  clues: { ...pack.clues, ...corpus.clues },
+  sat: { ...pack.sat, ...corpus.sat },
+  levels: { ...pack.levels, ...corpus.levels },
+  phrases: { ...pack.phrases, ...corpus.phrases },
+  fair: { ...pack.fair, ...corpus.fair },
+  also: { ...pack.also, ...corpus.also },
+  context: { ...pack.context, ...corpus.context },
+});
 
 export const expertId = (index: number) => `expert-${index + 1}`;
 

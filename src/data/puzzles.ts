@@ -1,15 +1,19 @@
 import type { Puzzle } from '@/types/models';
 import {
   addDays,
+  addPack,
   bonusId,
   daysBetween,
   expertId,
+  extraId,
   isDate,
   starterId,
   unpackBonus,
   unpackDaily,
   unpackExpert,
   unpackStarter,
+  unpackExtra,
+  type ExtraPack,
   type PackedCorpus,
 } from './corpus';
 import { localISODate } from './dates';
@@ -24,7 +28,13 @@ const unpacked = new Map<string, Puzzle>();
 
 function load(): PackedCorpus {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  if (!corpus) corpus = require('./corpus.json') as PackedCorpus;
+  if (!corpus) {
+    corpus = require('./corpus.json') as PackedCorpus;
+    // Puzzles to be sold can't ship in the app, or in this repository: both are
+    // public. A private preview hands one in like this.
+    const pack = (globalThis as { __EXTRA_PACK?: ExtraPack }).__EXTRA_PACK;
+    if (pack) corpus = addPack(corpus, pack);
+  }
   return corpus;
 }
 
@@ -53,6 +63,14 @@ export function expertIds(): string[] {
   return (load().experts ?? []).map((_, i) => expertId(i));
 }
 
+/** A pack from outside the app, if there is one. */
+export function extraPack(): { name: string; about: string; ids: string[] } | undefined {
+  const { extra } = load();
+  return extra && { name: extra.name, about: extra.about, ids: extra.puzzles.map((_, i) => extraId(i)) };
+}
+
+const extraIds = (): string[] => extraPack()?.ids ?? [];
+
 /** Where a bonus puzzle sits, or undefined for any other id. */
 function bonusAt(id: string): { pack: number; index: number } | undefined {
   const pack = packs().findIndex((ids) => ids.includes(id));
@@ -73,7 +91,7 @@ export function openableId(
   bank: string[],
   today: string = dailyId(),
 ): { id: string; expired: boolean } {
-  if (starterIds().includes(id) || bonusAt(id) || expertIds().includes(id) || bank.includes(id)) {
+  if (starterIds().includes(id) || bonusAt(id) || expertIds().includes(id) || extraIds().includes(id) || bank.includes(id)) {
     return { id, expired: false };
   }
   const { anchor } = load();
@@ -91,15 +109,18 @@ export function getPuzzle(id: string): Puzzle {
   const starter = starterIds().indexOf(id);
   const bonus = bonusAt(id);
   const expert = expertIds().indexOf(id);
+  const extra = extraIds().indexOf(id);
   const today = dailyId();
   // A friend whose clock is ahead can share tomorrow's.
   const lastOpen = dailyId(addDays(today, 1));
   const known =
-    starter >= 0 || !!bonus || expert >= 0 || (isDate(id) && id >= c.anchor && id <= lastOpen);
+    starter >= 0 || !!bonus || expert >= 0 || extra >= 0 || (isDate(id) && id >= c.anchor && id <= lastOpen);
   const key = known ? id : today;
   let puzzle = unpacked.get(key);
   if (!puzzle) {
-    puzzle = expert >= 0
+    puzzle = extra >= 0
+      ? unpackExtra(c, extra)
+      : expert >= 0
       ? unpackExpert(c, expert)
       : bonus
       ? unpackBonus(c, bonus.pack, bonus.index)

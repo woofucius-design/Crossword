@@ -8,7 +8,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
-import { dailyId, expertIds, getPuzzle, hasExpert, packs as allPacks, satCount, sizeLabel, starterIds } from '@/data/puzzles';
+import { dailyId, expertIds, extraPack, getPuzzle, hasExpert, packs as allPacks, satCount, sizeLabel, starterIds } from '@/data/puzzles';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
@@ -32,6 +32,7 @@ export default function PuzzlesScreen() {
   const starters = starterIds();
   const packIds = allPacks();
   const experts = expertIds();
+  const extra = extraPack();
   const earlier = bank.filter((id) => id < today).sort().reverse();
 
   const daily = (id: string) => {
@@ -126,6 +127,19 @@ export default function PuzzlesScreen() {
           : 'Everyone gets the same puzzle each day.'}
       </Text>
       {daily(today)}
+
+      {extra && (
+        <>
+          <View style={styles.sectionRow}>
+            <Text style={styles.section}>{extra.name}</Text>
+            <Text style={styles.sectionNote}>
+              {extra.ids.filter((id) => solvedIds.has(id)).length} of {extra.ids.length} solved
+            </Text>
+          </View>
+          <Text style={styles.about}>{extra.about}</Text>
+          {tiles(extra.ids)}
+        </>
+      )}
 
       <View style={styles.sectionRow}>
         <Text style={styles.section}>Starter pack</Text>
@@ -262,6 +276,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
   cardMeta: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
   status: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.text },
+  about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, marginTop: -4, marginBottom: 10 },
   empty: {
     fontFamily: fonts.body,
     fontSize: 14,

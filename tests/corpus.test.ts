@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { unpackBonus, unpackDaily, unpackExpert, unpackStarter, type PackedCorpus } from '@/data/corpus';
+import { addPack, unpackBonus, unpackExtra, unpackDaily, unpackExpert, unpackStarter, type PackedCorpus } from '@/data/corpus';
 import { hasExpert, nearSynonyms } from '@/data/puzzles';
 import corpusJson from '../src/data/corpus.json';
 
@@ -201,4 +201,18 @@ test('bonus packs get harder slowly', () => {
     assert.ok(x >= steps[i - 1], `pack ${i + 1} is no easier than the one before: ${steps}`);
     assert.ok(x - steps[i - 1] <= 1, 'and not a shock');
   });
+});
+
+test('a pack from outside the app adds its puzzles and words, and changes nothing else', () => {
+  const pack = {
+    extra: { name: 'Test Pack', about: '', puzzles: [{ g: 'CATAPETAR', f: ['CAT'] }] },
+    clues: { CAT: 'x', APE: 'theirs', TAR: 'z' }, sat: { CAT: ['d', 'a'] as [string, string] },
+  };
+  const own = { ...corpus, clues: { ...corpus.clues, APE: 'ours' } };
+  const both = addPack(own, pack);
+  const p = unpackExtra(both, 0);
+  assert.deepEqual([p.id, p.name, p.kind], ['extra-1', 'Test Pack · Puzzle 1', 'bonus']);
+  assert.equal(p.words.find((w) => w.answer === 'APE')!.clue, 'ours');
+  assert.deepEqual([both.starters, both.puzzles, both.bonus], [corpus.starters, corpus.puzzles, corpus.bonus]);
+  assert.equal(corpus.extra, undefined, 'the app itself ships without one');
 });
