@@ -15,16 +15,16 @@ import { Button } from '@/components/Button';
 import { TierBadge } from '@/components/TierBadge';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
-import { LevelMeter } from '@/components/LevelMeter';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, masteryColor, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { dailyId, nextStarter } from '@/data/puzzles';
+import { TIER_NAME, TIERS } from '@/data/retention';
 import { sortWords } from '@/data/wordSort';
 import { SortMenu } from '@/components/SortMenu';
-import type { CollectedWord } from '@/types/models';
+import type { CollectedWord, MasteryTier } from '@/types/models';
 
-type Tab = 'all' | 'untested' | 'learning' | 'mastered';
+type Tab = 'all' | MasteryTier;
 
 export default function CollectionScreen() {
   const router = useRouter();
@@ -35,9 +35,12 @@ export default function CollectionScreen() {
   const [tab, setTab] = useState<Tab>('all');
   const [detail, setDetail] = useState<CollectedWord | null>(null);
 
-  const mastered = collectedWords.filter((w) => w.mastery === 'mastered');
-  const learning = collectedWords.filter((w) => w.mastery === 'learning' || w.mastery === 'familiar');
-  const untested = collectedWords.filter((w) => w.mastery === 'new');
+  // Every word is at one level, so these add up to the total.
+  const levels = TIERS.map((tier) => ({
+    tier,
+    count: collectedWords.filter((w) => w.mastery === tier).length,
+  }));
+  const mastered = levels.find((l) => l.tier === 'mastered')!.count;
 
   const justCollected = useMemo(
     () =>
@@ -48,9 +51,8 @@ export default function CollectionScreen() {
   );
 
   const filtered = useMemo(() => {
-    const base = { mastered, learning, untested, all: collectedWords }[tab];
+    const base = tab === 'all' ? collectedWords : collectedWords.filter((w) => w.mastery === tab);
     return sortWords(base, sort);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, collectedWords, sort]);
 
   const rows: CollectedWord[][] = [];
@@ -80,26 +82,34 @@ export default function CollectionScreen() {
           </Pressable>
         </View>
 
-        {/* Stats strip */}
-        <View style={styles.statsStrip}>
-          <View style={styles.heroTile}>
-            <Text style={styles.heroNumber}>{collectedWords.length}</Text>
-            <Text style={styles.heroLabel}>Words Collected</Text>
-          </View>
-          <View style={styles.stackedColumn}>
-            <View style={styles.smallTile}>
-              <Text style={[styles.smallValue, { color: colors.masteryMastered }]}>
-                {mastered.length}
-              </Text>
-              <Text style={styles.smallLabel}>Mastered</Text>
+        <View style={styles.hero}>
+          <View style={styles.heroRow}>
+            <View>
+              <Text style={styles.heroNumber}>{collectedWords.length}</Text>
+              <Text style={styles.heroLabel}>Words collected</Text>
             </View>
-            <View style={styles.smallTile}>
-              <Text style={[styles.smallValue, { color: colors.masteryLearning }]}>
-                {learning.length}
-              </Text>
-              <Text style={styles.smallLabel}>Still learning</Text>
+            <View>
+              <Text style={[styles.heroNumber, { color: colors.masteryMastered }]}>{mastered}</Text>
+              <Text style={styles.heroLabel}>Mastered</Text>
             </View>
           </View>
+          {collectedWords.length > 0 && (
+            <View
+              style={styles.bar}
+              accessible
+              accessibilityLabel={levels
+                .filter((l) => l.count > 0)
+                .map((l) => `${l.count} ${TIER_NAME[l.tier]}`)
+                .join(', ')}
+            >
+              {levels.map(
+                (l) =>
+                  l.count > 0 && (
+                    <View key={l.tier} style={[styles.barPart, { flex: l.count, backgroundColor: masteryColor[l.tier] }]} />
+                  ),
+              )}
+            </View>
+          )}
         </View>
 
         {/* Nothing to shelve yet: say how it fills up instead of showing
@@ -143,18 +153,26 @@ export default function CollectionScreen() {
         {/* Tabs */}
         <View style={styles.tabBar}>
           <TabButton label="All" count={collectedWords.length} active={tab === 'all'} onPress={() => setTab('all')} />
-          {(untested.length > 0 || tab === 'untested') && (
-            <TabButton label="Untested" count={untested.length} active={tab === 'untested'} onPress={() => setTab('untested')} />
+          {levels.map(
+            ({ tier, count }) =>
+              (count > 0 || tab === tier) && (
+                <TabButton
+                  key={tier}
+                  label={TIER_NAME[tier]}
+                  dot={masteryColor[tier]}
+                  count={count}
+                  active={tab === tier}
+                  onPress={() => setTab(tier)}
+                />
+              ),
           )}
-          <TabButton label="Learning" count={learning.length} active={tab === 'learning'} onPress={() => setTab('learning')} />
-          <TabButton label="Mastered" count={mastered.length} active={tab === 'mastered'} onPress={() => setTab('mastered')} />
         </View>
 
         {filtered.length > 1 && (
           <SortMenu value={sort} onChange={(wordSort) => updateSettings({ wordSort })} />
         )}
 
-        {tab === 'untested' && untested.length > 0 && (
+        {tab === 'new' && filtered.length > 0 && (
           <Text style={styles.about}>
             Filled in by their crossings before you were asked. Answer one in a puzzle or a quiz and it
             takes the level you show.
@@ -170,7 +188,8 @@ export default function CollectionScreen() {
               {row.map((w) => (
                 <WordCard key={w.id} word={w} onPress={setDetail} />
               ))}
-              {row.length === 1 && <View style={{ flex: 1 }} />}
+              {/* As much padding as a card, or the last one comes out wider. */}
+              {row.length === 1 && <View style={{ flex: 1, paddingHorizontal: 14 }} />}
             </View>
           ))
         )}
@@ -188,11 +207,14 @@ export default function CollectionScreen() {
 
 function TabButton({
   label,
+  dot,
   count,
   active,
   onPress,
 }: {
   label: string;
+  /** The level's colour in the bar above. */
+  dot?: string;
   count: number;
   active: boolean;
   onPress: () => void;
@@ -202,6 +224,7 @@ function TabButton({
       onPress={onPress}
       style={[styles.tabButton, active && styles.tabButtonActive]}
     >
+      {dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
       <Text style={[styles.tabLabel, active && { color: colors.text }]}>{label}</Text>
       <View style={[styles.tabCount, active && { backgroundColor: colors.yellow }]}>
         <Text style={[styles.tabCountText, active && { color: '#3A2A00' }]}>
@@ -241,23 +264,18 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   gear: { fontSize: 20, color: colors.textMuted },
-  statsStrip: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: spacing.sectionGap,
-  },
-  heroTile: {
-    flex: 1.3,
+  hero: {
     backgroundColor: 'rgba(255,229,102,0.08)',
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: 'rgba(255,229,102,0.22)',
     padding: 16,
-    justifyContent: 'center',
+    marginBottom: spacing.sectionGap,
   },
+  heroRow: { flexDirection: 'row', gap: 32 },
   heroNumber: {
     fontFamily: fonts.display,
-    fontSize: 40,
+    fontSize: 36,
     color: colors.yellow,
   },
   heroLabel: {
@@ -266,29 +284,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: 2,
   },
-  stackedColumn: {
-    flex: 1,
-    gap: 8,
-  },
-  smallTile: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 11,
-    justifyContent: 'center',
-  },
-  smallValue: {
-    fontFamily: fonts.display,
-    fontSize: 20,
-  },
-  smallLabel: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 1,
-  },
+  bar: { flexDirection: 'row', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 14 },
+  barPart: { minWidth: 4 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   sectionLabel: {
     fontFamily: fonts.bodyExtra,
     fontSize: 11,
