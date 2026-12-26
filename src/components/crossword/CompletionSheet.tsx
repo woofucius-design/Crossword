@@ -32,6 +32,7 @@ import { useApp } from '@/stores/AppStore';
 import { helpGiven, LEVEL_NAME, type BestWord } from '@/game/bestWord';
 import { metWhen, type Remembered } from '@/game/remembered';
 import type { Teaser } from '@/game/teasers';
+import { QuizCard } from '@/components/QuizStatus';
 import { shareMessage } from '@/shareMessage';
 import { select } from '@/theme/haptics';
 import type { Puzzle, Solve } from '@/types/models';
@@ -95,7 +96,8 @@ interface CompletionSheetProps {
   offerReminder?: boolean;
   /** When the next daily arrives, once there is none left to play today. */
   tomorrow?: string;
-  onReview: () => void;
+  /** Goes to a quiz of the words that are ready. */
+  onQuiz: () => void;
   onDone: () => void;
   onDismiss: () => void;
 }
@@ -139,7 +141,7 @@ export function CompletionSheet({
   next,
   tomorrow,
   offerReminder,
-  onReview,
+  onQuiz,
   onDone,
   onDismiss,
 }: CompletionSheetProps) {
@@ -448,6 +450,9 @@ export function CompletionSheet({
             </>
           )}
 
+          {/* Not these words: their meanings are right above. */}
+          <QuizCard onQuiz={onQuiz} earlier />
+
           <View style={styles.week}>
             <StreakStrip />
           </View>
@@ -455,15 +460,7 @@ export function CompletionSheet({
         </ScrollView>
 
         <View style={styles.actions}>
-          {words.length > 0 && (
-            <Button label="Review These Words" onPress={onReview} style={{ flex: 1 }} />
-          )}
-          <Button
-            label="Done"
-            variant={words.length > 0 ? 'secondary' : 'primary'}
-            onPress={onDone}
-            style={words.length > 0 ? undefined : { flex: 1 }}
-          />
+          <Button label="Done" onPress={onDone} style={{ flex: 1 }} />
         </View>
       </View>
     </Modal>

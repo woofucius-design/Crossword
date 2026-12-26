@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { applySolve, canProve, pickMastery, readyTomorrow, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, applySolve, canProve, pickMastery, readyTomorrow, pickSession, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
+import { fmtWait } from '@/data/dates';
 import { teasers } from '@/game/teasers';
 import { sortWords, type WordSort } from '@/data/wordSort';
 import { metWhen, rememberedWords } from '@/game/remembered';
@@ -300,7 +301,7 @@ test('a word its crossings filled in costs nothing: knowing it later the same da
 
 test('in a quiz an untested word takes the level it shows, and stops being untested', () => {
   const w = collected('RUE', 'crossings');
-  const after = (right: boolean, speed?: 'quick' | 'steady' | 'slow') => applyReview(w, right, T0 + 60_000, speed).mastery;
+  const after = (right: boolean, speed?: 'quick' | 'steady' | 'slow') => applyReview(w, right, T0 + 30 * 60_000, speed).mastery;
   assert.deepEqual([after(true, 'quick'), after(true), after(true, 'slow')], ['strong', 'familiar', 'learning']);
   assert.equal(after(false), 'learning', 'now we know');
 });
@@ -358,4 +359,46 @@ test('an untested word that then gives trouble is being learned, not untested', 
   assert.equal(applySolve(collected('RUE', 'crossings'), 'struggled', T0 + DAY).mastery, 'learning');
   assert.equal(applySolve(collected('RUE', 'crossings'), 'crossings', T0 + DAY).mastery, 'new');
   assert.equal(applySolve(collected('RUE', 'cold'), 'struggled', T0 + DAY).mastery, 'strong', 'nothing is taken away');
+});
+
+// ── When a quiz may ask ────────────────────────────────────────
+const MIN = 60_000;
+
+test('a word rests after a puzzle and after a quiz, right or wrong', () => {
+  const w = collected('A', 'struggled');
+  assert.deepEqual([0, QUIZ_WAIT - 1, QUIZ_WAIT].map((m) => quizReady(w, T0 + m * MIN)), [false, false, true]);
+  for (const right of [true, false]) {
+    const after = applyReview(w, right, T0 + 40 * MIN);
+    assert.deepEqual([60, 40 + QUIZ_WAIT].map((m) => quizReady(after, T0 + m * MIN)), [false, true]);
+  }
+  const met = { ...w, seenAt: new Date(T0 + 40 * MIN).toISOString() };
+  assert.equal(quizReady(met, T0 + 60 * MIN), false, 'met again in a puzzle');
+  assert.deepEqual(quizNext([w, met], T0 + 60 * MIN), { at: T0 + 70 * MIN, words: 1 });
+});
+
+test('every right answer to a ready word counts, up to strong on the day', () => {
+  let w = collected('A', 'struggled');
+  const levels = [1, 2, 3].map((n) => (w = applyReview(w, true, T0 + n * QUIZ_WAIT * MIN)).mastery);
+  assert.deepEqual(levels, ['familiar', 'strong', 'strong']);
+  assert.equal(quizReady(w, T0 + 5 * 60 * MIN), false, 'nothing left to gain today');
+  assert.equal(quizReady(w, T0 + DAY), true);
+  assert.equal(applyReview(w, true, T0 + DAY).mastery, 'mastered');
+});
+
+test('mastered words are left alone until they fade', () => {
+  const w = collected('A', 'sight');
+  assert.equal(quizReady(w, T0 + 3 * DAY), false);
+  assert.equal(quizReady({ ...w, retention: 60 }, T0 + 40 * DAY), true);
+  assert.equal(quizNext([w], T0), undefined);
+});
+
+test('the clock runs to the next words, or to midnight when all are strong', () => {
+  const later = (m: number) => ({ ...collected('B', 'partly'), collectedAt: new Date(T0 + m * MIN).toISOString() });
+  const strong = collected('C', 'cold');
+  assert.deepEqual(quizNext([later(0), later(5), later(50), strong], T0 + 6 * MIN), { at: T0 + 30 * MIN, words: 2 });
+  const midnight = new Date(T0);
+  midnight.setHours(24, 0, 0, 0);
+  assert.deepEqual(quizNext([strong], T0 + 60 * MIN), { at: midnight.getTime(), words: 1 });
+  assert.equal(quizReady(strong, midnight.getTime()), true);
+  assert.deepEqual([754_000, 3_600_000, 18_720_000, 0].map(fmtWait), ['12:34', '1h 0m', '5h 12m', '0:00']);
 });

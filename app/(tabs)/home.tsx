@@ -18,7 +18,7 @@ import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { Difficulty } from '@/components/Difficulty';
 import { dailyId, getPuzzle, satCount, sizeLabel, hasExpert } from '@/data/puzzles';
-import { isDue } from '@/data/retention';
+import { QuizCard } from '@/components/QuizStatus';
 import { aiAvailable } from '@/data/ai';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { RescueCard } from '@/components/RescueCard';
@@ -75,13 +75,6 @@ export default function HomeScreen() {
     const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
     return { collected: collectedWords.length, mastered };
   }, [collectedWords]);
-
-  // Which words could use a review is worked out quietly. No counts, dates or
-  // percentages: just an invitation when there is something worth doing.
-  const toRefresh = useMemo(
-    () => collectedWords.filter(isDue).sort((a, b) => a.retention - b.retention),
-    [collectedWords],
-  );
 
   const featured = todayPuzzle.words.filter((w) => w.isMarquee && (w.isSATVocab || todayPuzzle.theme)).slice(0, 4);
 
@@ -317,35 +310,9 @@ export default function HomeScreen() {
             </View>
           )}
 
-        {/* An invitation to review */}
-        {toRefresh.length > 0 && (
-          <Pressable
-            style={styles.aiBanner}
-            onPress={() =>
-              router.navigate({
-                pathname: '/(tabs)/review',
-                params: { focus: toRefresh.map((w) => w.word).join(',') },
-              })
-            }
-          >
-            <Text style={styles.aiIcon}>🧠</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.aiTitle}>
-                {toRefresh.length === 1 ? 'Keep it fresh' : 'Keep them fresh'}
-              </Text>
-              <Text style={styles.aiBody}>
-                A quick review of{' '}
-                <Text style={styles.aiWords}>
-                  {toRefresh.slice(0, 3).map((w) => w.word).join(', ')}
-                </Text>{' '}
-                will help {toRefresh.length === 1 ? 'it' : 'them'} stick.
-              </Text>
-            </View>
-            <View style={styles.aiCta}>
-              <Text style={styles.aiCtaText}>Review →</Text>
-            </View>
-          </Pressable>
-        )}
+        <View style={{ marginBottom: 18 }}>
+          <QuizCard onQuiz={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })} />
+        </View>
 
         {/* Quick actions */}
         <Text style={styles.sectionLabel}>QUICK ACCESS</Text>
@@ -693,17 +660,6 @@ const styles = StyleSheet.create({
     padding: 12,
     marginTop: 12,
   },
-  aiBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(96,165,250,0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(96,165,250,0.3)',
-    borderRadius: radius.card,
-    padding: 12,
-    marginBottom: spacing.sectionGap,
-  },
   aiIcon: { fontSize: 20 },
   aiTitle: {
     fontFamily: fonts.bodyExtra,
@@ -716,10 +672,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: 2,
     lineHeight: 15,
-  },
-  aiWords: {
-    fontFamily: fonts.bodyExtra,
-    color: colors.text,
   },
   aiCta: {
     backgroundColor: colors.masteryNew,

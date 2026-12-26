@@ -25,3 +25,9 @@ export function untilTomorrow(now: Date = new Date()): string {
 export function fmtClock(total: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
+
+/** A countdown: "12:34" within the hour, "5h 12m" beyond it. */
+export function fmtWait(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return s < 3600 ? fmtClock(s) : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+}

@@ -37,7 +37,7 @@ test('spaced successes climb to mastered, with growing gaps', () => {
 test('tapping "Got it" repeatedly in one sitting is not mastery', () => {
   let w = word;
   for (let i = 0; i < 6; i++) w = applyReview(w, true, T0 + i * 1000);
-  assert.equal(w.mastery, 'familiar');
+  assert.equal(w.mastery, 'new');
 });
 
 test('a miss and a recovery in the same minute is not progress', () => {

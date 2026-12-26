@@ -19,7 +19,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { dailyId, nextStarter } from '@/data/puzzles';
-import { reviewOrder } from '@/data/retention';
+import { quizReady, reviewOrder } from '@/data/retention';
 import { sortWords } from '@/data/wordSort';
 import { SortMenu } from '@/components/SortMenu';
 import type { CollectedWord } from '@/types/models';
@@ -29,8 +29,12 @@ type Tab = 'all' | 'untested' | 'learning' | 'mastered';
 export default function CollectionScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
-  const practise = (word: string) =>
-    router.navigate({ pathname: '/(tabs)/review', params: { focus: word } });
+  // A word that isn't ready for a quiz can still be studied.
+  const practise = (w: CollectedWord) =>
+    router.navigate({
+      pathname: '/(tabs)/review',
+      params: { focus: w.word, mode: quizReady(w) ? 'quiz' : 'cards' },
+    });
   const insets = useSafeAreaInsets();
   const { collectedWords, solvedIds, settings, updateSettings } = useApp();
   const sort = settings.wordSort;
@@ -51,7 +55,7 @@ export default function CollectionScreen() {
 
   const focusQueue = useMemo(
     () =>
-      reviewOrder(collectedWords).slice(0, 6),
+      reviewOrder(collectedWords.filter((w) => quizReady(w))).slice(0, 6),
     [collectedWords],
   );
 
@@ -148,7 +152,9 @@ export default function CollectionScreen() {
           ))}
         </ScrollView>
 
-        {/* What gave trouble first */}
+        {/* What gave trouble first, once it has rested */}
+        {focusQueue.length > 0 && (
+          <>
         <View style={styles.focusHeader}>
           <Text style={styles.sectionLabel}>REVIEW NEXT</Text>
           <Text style={styles.focusCount}>trickiest first</Text>
@@ -163,7 +169,7 @@ export default function CollectionScreen() {
               <Pressable
                 key={w.id}
                 style={styles.focusCard}
-                onPress={() => practise(w.word)}
+                onPress={() => practise(w)}
               >
                 <TierBadge tier={w.mastery} />
                 <View style={styles.focusBody}>
@@ -184,6 +190,8 @@ export default function CollectionScreen() {
             );
           })}
         </ScrollView>
+          </>
+        )}
 
         {/* Tabs */}
         <View style={styles.tabBar}>
@@ -228,7 +236,7 @@ export default function CollectionScreen() {
         onClose={() => setDetail(null)}
         onPractice={(w) => {
           setDetail(null);
-          practise(w.word);
+          practise(w);
         }}
         onProve={(w) => {
           setDetail(null);

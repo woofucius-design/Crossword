@@ -85,6 +85,8 @@ design/                     Original design handoff + HTML references
   answers. The link opens on the first (`src/game/teasers.ts`).
 - **Collection and review.** Solved SAT words are kept and scheduled by a
   forgetting curve; flashcards and a two-way quiz bring back what is fading.
+  A quiz only asks words that have rested for 30 minutes since a puzzle or a
+  quiz, and that have something to gain (`quizReady`).
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one
   streak saver, spent automatically on a missed day; every 7 days earns another,
   two at most.

@@ -4,15 +4,18 @@ import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { paceOf, speedOf, type Speed } from '@/data/pace';
-import { applyReview, TIER_NAME } from '@/data/retention';
+import { applyReview, nWords, TIER_NAME } from '@/data/retention';
 import { nearSynonyms } from '@/data/puzzles';
 import { satWords } from '@/data/satWords';
 import { useApp } from '@/stores/AppStore';
 import { answerCorrect, answerWrong } from '@/theme/haptics';
+import { QuizWait, type QuizClock } from '@/components/QuizStatus';
 import type { CollectedWord } from '@/types/models';
 
 interface QuizTabProps {
   words: CollectedWord[];
+  /** Words still ready to be asked, or how long until some are. */
+  clock: QuizClock;
   onReview: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
   /** Deals a new session, which remounts this. */
   onAgain: () => void;
@@ -75,13 +78,13 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, onReview, onAgain, onNeedRoom }: QuizTabProps) {
+export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTabProps) {
   const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
-  const { quizPace } = useApp();
+  const { quizPace, collectedWords } = useApp();
   /** What the last answer did for the word. */
   const [note, setNote] = useState<{ text: string; color: string }>();
   // When this question appeared, or null once something interrupted it.
@@ -96,8 +99,21 @@ export function QuizTab({ words, onReview, onAgain, onNeedRoom }: QuizTabProps) 
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  const more =
+    clock.ready > 0 ? null : clock.wait ? (
+      <QuizWait wait={clock.wait} />
+    ) : (
+      <Text style={styles.empty}>Solve a puzzle to collect {collectedWords.length > 0 ? 'more ' : ''}words to quiz yourself on.</Text>
+    );
+
   if (words.length === 0) {
-    return <Text style={styles.empty}>Solve a puzzle to collect words to quiz yourself on.</Text>;
+    // The clock ran out while they watched.
+    return more ?? (
+      <View style={styles.results}>
+        <Text style={styles.restTitle}>{nWords(clock.ready)} ready</Text>
+        <Button label="Start the quiz" onPress={onAgain} style={{ marginTop: 18, alignSelf: 'stretch' }} />
+      </View>
+    );
   }
 
   const q = questions[index];
@@ -141,7 +157,7 @@ export function QuizTab({ words, onReview, onAgain, onNeedRoom }: QuizTabProps) 
         <Text style={styles.resultLabel}>
           {score} of {questions.length} correct
         </Text>
-        <Button label="Next Words" onPress={onAgain} style={{ marginTop: 18 }} />
+        {more ?? <Button label="Next Words" onPress={onAgain} style={{ marginTop: 18 }} />}
       </View>
     );
   }
@@ -208,12 +224,14 @@ const styles = StyleSheet.create({
     color: colors.text,
     textAlign: 'center',
   },
+  restTitle: { fontFamily: fonts.display, fontSize: 19, color: colors.text, marginTop: 8 },
   empty: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textMuted,
     textAlign: 'center',
-    marginTop: 30,
+    marginTop: 14,
   },
   counter: {
     fontFamily: fonts.bodyBold,

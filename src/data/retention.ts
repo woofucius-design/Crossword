@@ -47,10 +47,16 @@ export const TIER_NAME: Record<MasteryTier, string> = {
   mastered: 'Mastered',
 };
 
+/** Minutes a word rests after a puzzle or a quiz. Asked sooner, the player
+ *  would only be repeating what is still in front of their eyes. */
+export const QUIZ_WAIT = 30;
+
+const restedAt = (w: CollectedWord) => lastSeen(w) + QUIZ_WAIT * 60_000;
+
 /**
- * The outcome of one review. A tier is only earned when half a day has passed
- * since the last one, otherwise tapping "Got it" five times in a minute would
- * call a word mastered.
+ * The outcome of one review. A level is only earned once the word has rested,
+ * and mastery not before the day after it was last seen. Otherwise tapping
+ * "Got it" five times in a minute would call a word mastered.
  *
  * A quick right answer can skip a tier, though never straight to mastered. A
  * slow one keeps the tier: they got there, but the word isn't ready for a
@@ -63,11 +69,8 @@ export function applyReview(
   speed: Speed = 'steady',
 ): CollectedWord {
   const tier = TIERS.indexOf(w.mastery);
-  // A new word moves on at its first review. Any other level was earned, if
-  // only by solving the word, and the next takes time.
-  const spaced =
-    (w.lastReviewAt === null && tier === 0) ||
-    now - Date.parse(w.lastReviewAt ?? w.collectedAt) >= DAY / 2;
+  const rested = now >= restedAt(w);
+  const top = Math.max(tier, TIERS.indexOf(seenOn(w, now) ? 'strong' : 'mastered'));
   // Off the scale so far, an untested word joins it as if from its first step.
   const from = Math.max(tier, 1);
   const up = Math.min(from + 1, TIERS.length - 1);
@@ -78,7 +81,7 @@ export function applyReview(
       ? Math.max(tier, 1)
       : up;
   const next = gotIt
-    ? spaced ? earned : tier
+    ? rested ? Math.min(earned, top) : tier
     : Math.max(tier - 1, 1);
   return {
     ...w,
@@ -131,6 +134,40 @@ export function applySolve(
 export function isDue(w: CollectedWord): boolean {
   return w.retention < DUE_BELOW;
 }
+
+/**
+ * Whether a quiz should ask this word now. Besides having rested, it has to
+ * have something to gain: a strong word can only be mastered another day, and a
+ * mastered one is left alone until it fades. Expects live retention.
+ */
+export function quizReady(w: CollectedWord, now: number = Date.now()): boolean {
+  if (now < restedAt(w)) return false;
+  if (w.mastery === 'mastered') return isDue(w);
+  return w.mastery !== 'strong' || !seenOn(w, now);
+}
+
+/** When it will be, if only time is needed. */
+function readyAt(w: CollectedWord, now: number): number | undefined {
+  if (w.mastery === 'mastered') return undefined;
+  if (w.mastery !== 'strong' || !seenOn(w, now)) return restedAt(w);
+  const d = new Date(now);
+  return Math.max(restedAt(w), new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime());
+}
+
+/** When a quiz will next have something to ask, and how many words will be ready
+ *  within half an hour of that. */
+export function quizNext(
+  words: CollectedWord[],
+  now: number = Date.now(),
+): { at: number; words: number } | undefined {
+  const times = words.map((w) => readyAt(w, now)).filter((t): t is number => t !== undefined && t > now);
+  if (times.length === 0) return undefined;
+  const at = Math.min(...times);
+  return { at, words: times.filter((t) => t <= at + QUIZ_WAIT * 60_000).length };
+}
+
+/** "12 words", "1 word". */
+export const nWords = (n: number): string => `${n} ${n === 1 ? 'word' : 'words'}`;
 
 /** Not reviewed yet, and the solve didn't show the player knew it. */
 const needsWork = (w: CollectedWord) =>

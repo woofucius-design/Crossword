@@ -6,12 +6,13 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { StoryTab } from '@/components/review/StoryTab';
 import { FlashcardTab } from '@/components/review/FlashcardTab';
 import { MasteryTab } from '@/components/review/MasteryTab';
+import { useQuizClock } from '@/components/QuizStatus';
 import { QuizTab } from '@/components/review/QuizTab';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { localISODate } from '@/data/dates';
-import { pickMastery, pickSession, readyTomorrow } from '@/data/retention';
+import { nWords, pickMastery, pickSession, quizReady, readyTomorrow } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
@@ -33,8 +34,7 @@ const SESSION = 8;
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
   const { collectedWords, profile, reviewWord, proveWord, proofMisses, hydrated } = useApp();
-  // Set when arriving from a solved puzzle, so "Review These Words" actually
-  // reviews those words, or from tapping a word to practise it.
+  // Set when arriving from tapping a word to practise it.
   const { focus, mode } = useLocalSearchParams<{ focus?: string; mode?: string }>();
   const [tab, setTab] = useState<Tab>(
     mode === 'master' || mode === 'quiz' ? mode : 'cards',
@@ -53,7 +53,7 @@ export default function ReviewScreen() {
     setPinned({ words: parseFocus(focus), at: Date.now() });
     // Reviewing words means cards or a quiz, whichever was open last.
     setTab((t) =>
-      mode === 'master' ? 'master' : mode === 'quiz' ? 'quiz' : t === 'master' ? 'cards' : t,
+      mode === 'master' || mode === 'quiz' || mode === 'cards' ? mode : t === 'master' ? 'cards' : t,
     );
     // Consume it: the param lives on the tab's route, so leaving it set
     // would re-pin these words every later visit. Cleared to '' rather than
@@ -67,7 +67,12 @@ export default function ReviewScreen() {
   useFocusEffect(useCallback(() => () => setPinned({ words: [], at: 0 }), []));
 
   const pick = () => ({
-    review: pickSession(collectedWords, SESSION, pinned.words, pinned.at),
+    // Cards are for studying, so any word will do. A quiz only asks what has
+    // had time to be forgotten.
+    review: pickSession(
+      tab === 'quiz' ? collectedWords.filter((w) => quizReady(w)) : collectedWords,
+      SESSION, pinned.words, pinned.at,
+    ),
     master: pickMastery(collectedWords, proofMisses, localISODate(), pinned.words),
   });
 
@@ -90,6 +95,9 @@ export default function ReviewScreen() {
   useFocusEffect(deal);
   useEffect(deal, [deal, tab, pinned, hydrated]);
 
+  // Follows every answer, unlike the session.
+  const quizClock = useQuizClock();
+
   const scroller = useRef<ScrollView>(null);
   const highlight = reviewWords.slice(0, 2).map((w) => w.word);
 
@@ -110,7 +118,9 @@ export default function ReviewScreen() {
             <Text style={styles.subtitle}>
               {tab === 'master'
                 ? "Name the word and it's mastered"
-                : `${reviewWords.length} ${reviewWords.length === 1 ? 'word' : 'words'}, trickiest first`}
+                : tab === 'quiz'
+                ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
+                : `${nWords(reviewWords.length)}, trickiest first`}
             </Text>
           </View>
           <View style={styles.streakChip}>
@@ -167,6 +177,7 @@ export default function ReviewScreen() {
             <QuizTab
               key={session}
               words={reviewWords}
+              clock={quizClock}
               onReview={reviewWord}
               onAgain={deal}
               // On a small phone the button to go on starts below the screen.

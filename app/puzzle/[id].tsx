@@ -831,13 +831,13 @@ function Board({
               : undefined
           }
           offerReminder={puzzle.kind === 'daily'}
-          onReview={() => {
+          onQuiz={() => {
             setShowSummary(false);
             // Back down to the tabs already underneath; replace would stack a
             // second copy of them on every solve.
             closeTo(router, {
               pathname: '/(tabs)/review',
-              params: { focus: recapWords.map((w) => w.word).join(',') },
+              params: { mode: 'quiz' },
             });
           }}
           onDone={() => {
