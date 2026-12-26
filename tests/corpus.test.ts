@@ -163,7 +163,7 @@ test('a new week starts Easy and does not let up by Saturday', () => {
     if (new Date(`${d.id}T00:00:00Z`).getUTCDay() !== 1 || !corpus.puzzles[i].k) return;
     const week = dailies.slice(i, i + 6).map((x) => ['Easy', 'Medium', 'Hard'].indexOf(x.difficulty));
     assert.equal(week[0], 0, `${d.id}: Mondays are Easy`);
-    if (week.length === 6) assert.ok(week[5] >= 1 && week[5] >= week[4], `${d.id}: ${week}`);
+    if (week.length === 6) assert.ok(week[5] === 2, `${d.id}: Saturdays are Hard, not ${week}`);
   });
 });
 

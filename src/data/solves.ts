@@ -9,7 +9,9 @@ import { gridOf } from './savedGames';
  * the doubt.
  */
 export function isCurrent(c: PuzzleCompletion): boolean {
-  if (!c.grid) return true;
+  // Expert 7 and up came after grids were noted, so an unmarked one is a sample
+  // that once sat in its place.
+  if (!c.grid) return !/^expert-([7-9]|\d\d)/.test(c.puzzleId);
   const puzzle = getPuzzle(c.puzzleId);
   return puzzle.id !== c.puzzleId || gridOf(puzzle) === c.grid;
 }

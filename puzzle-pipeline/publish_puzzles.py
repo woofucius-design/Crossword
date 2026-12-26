@@ -109,11 +109,13 @@ def share(p: dict) -> float:
 # scale comes from playing: 1.15 felt easy to medium, and Expert 1, at 1.9,
 # properly hard. A puzzle whose own hardest area is above its day's target is
 # brought up to that instead.
-TARGET = [0.80, 0.92, 1.08, 1.22, 1.50, 1.85, 1.25]
+# Saturday may leave a good solver with a few squares to work at. Anything harder
+# than that goes on the Expert shelf.
+TARGET = [0.80, 0.92, 1.05, 1.15, 1.40, 1.75, 1.20]
 
 # Where Medium and Hard begin, for the middling area of a finished puzzle.
 # Nothing is capped: a puzzle may be as hard as it likes, if it says so.
-MEDIUM, HARD = 0.98, 1.35
+MEDIUM, HARD = 0.98, 1.28
 
 
 def tricky_share(p: dict) -> float:
@@ -143,7 +145,7 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
         aim = TARGET[weekday]
         # Late in the week it is mostly the clues that make a puzzle hard, so
         # look for one with plenty written.
-        clues = 60 if weekday in (4, 5) else 0
+        clues = 40 if weekday in (4, 5) else 0
         size = 15 if day_of(len(cal)).weekday() == 6 else 11
         themed = Counter(w for p in cal[-THEME_GAP:] for w in p["f"])
         met = Counter(k for p in cal[-THEME_GAP:] for w in answers(p["g"], side(p))

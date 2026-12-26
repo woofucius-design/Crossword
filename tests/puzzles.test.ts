@@ -54,6 +54,7 @@ test('a solve belongs to its grid, not to the place the puzzle had', () => {
   };
   assert.ok(isCurrent({ ...c, grid: gridOf(getPuzzle('expert-1')) }));
   assert.ok(isCurrent(c), 'from before grids were noted');
+  assert.ok(!isCurrent({ ...c, puzzleId: 'expert-7' }), 'which is before there was an Expert 7');
   const old = { ...c, grid: 'other' };
   assert.ok(!isCurrent(old), 'the puzzle there was replaced');
   const aside = setAside(old);
