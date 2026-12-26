@@ -79,7 +79,7 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
   if (goal === undefined) return null;
   const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
   const left = goal - mastered;
-  const ready = toMaster(collectedWords) > 0;
+  const ready = toMaster(collectedWords);
   const waiting = masterLater(collectedWords);
   return (
     <View style={styles.card}>
@@ -90,20 +90,17 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
           </Text>
           <Text style={styles.body}>
             Master {left} more to open Pack {open + 1}, with {packs()[open].length} new puzzles.
-            {!ready && waiting > 0
+            {ready > 0
+              ? ` ${ready} ${ready === 1 ? 'word is' : 'words are'} ready to try now.`
+              : waiting > 0
               ? ` ${waiting} ${waiting === 1 ? 'word is' : 'words are'} ready to try tomorrow.`
               : ''}
           </Text>
         </View>
         {!quiet && collectedWords.length > 0 && (
           <Go
-            label={ready ? 'Master' : 'Quiz'}
-            onPress={() =>
-              router.navigate({
-                pathname: '/(tabs)/review',
-                params: { mode: ready ? 'master' : 'quiz' },
-              })
-            }
+            label="Quiz"
+            onPress={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })}
           />
         )}
       </View>

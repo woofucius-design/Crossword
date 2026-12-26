@@ -260,20 +260,29 @@ export type Stage = 0 | 1 | 2;
 export const stage = (w: Pick<CollectedWord, 'mastery'>): Stage =>
   w.mastery === 'strong' ? 2 : w.mastery === 'new' || w.mastery === 'learning' ? 0 : 1;
 
+/** Recall gets every other question while there are words for it. Players can't
+ *  choose the kind, and this is the one they come for: with an even split, someone
+ *  who had played a lot at once would sit through forty questions to reach the
+ *  last word they could master. */
+const TURNS: Stage[] = [2, 0, 2, 1, 2];
+
 /**
- * A quiz, from the words that are ready: an even mix of words just met, words on
- * their way up and words to master, dealt in turn so that no kind crowds out the
- * rest. When one runs out the others fill in. With `only`, just that kind.
+ * A quiz, from the words that are ready: always a mix of the three kinds, dealt in
+ * turn so that whatever there is most of can't crowd out the rest. When one runs
+ * out the others fill in.
  */
-export function pickQuiz(ready: CollectedWord[], only?: Stage): CollectedWord[] {
+export function pickQuiz(ready: CollectedWord[]): CollectedWord[] {
   const order = reviewOrder(ready);
-  if (only !== undefined) return order.filter((w) => stage(w) === only).slice(0, QUIZ_LENGTH);
   const piles = [0, 1, 2].map((s) => order.filter((w) => stage(w) === s));
-  const dealt: CollectedWord[] = [];
-  for (let i = 0; piles.some((p) => p.length > i); i++) {
-    dealt.push(...piles.flatMap((p) => p.slice(i, i + 1)));
+  // The last turn is a word just met, unless a second old one is fading: those are
+  // always outnumbered, and nothing else would bring them back.
+  const fading = piles[1][1] && isDue(piles[1][1]);
+  const dealt = [...TURNS, fading ? 1 : 0].map((s) => piles[s].shift()).filter((w): w is CollectedWord => !!w);
+  // Turns nobody could take, shared out from the start of the train.
+  while (dealt.length < QUIZ_LENGTH && piles.some((p) => p.length > 0)) {
+    for (const p of piles) if (p.length > 0 && dealt.length < QUIZ_LENGTH) dealt.push(p.shift()!);
   }
-  return dealt.slice(0, QUIZ_LENGTH);
+  return dealt;
 }
 
 /** When the word and its meaning were last in front of the player. */

@@ -4,7 +4,7 @@ import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { paceOf, speedOf, type Speed } from '@/data/pace';
-import { applyReview, nWords, quizReady, stage, TIER_NAME, type Stage } from '@/data/retention';
+import { applyReview, nWords, stage, TIER_NAME, type Stage } from '@/data/retention';
 import { PackCard } from '@/components/PackCard';
 import { QuizPath } from './QuizPath';
 import { RecallQuestion } from './RecallQuestion';
@@ -18,9 +18,6 @@ interface QuizTabProps {
   words: CollectedWord[];
   /** Words still ready to be asked, or how long until some are. */
   clock: QuizClock;
-  /** Asking only one kind of question, or a mix. */
-  only?: Stage;
-  onOnly: (s?: Stage) => void;
   onReview: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
   /** The answer to a word named from its meaning. */
   onRecall: (word: string, right: boolean) => void;
@@ -44,7 +41,7 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, clock, only, onOnly, onReview, onRecall, onAgain, onNeedRoom }: QuizTabProps) {
+export function QuizTab({ words, clock, onReview, onRecall, onAgain, onNeedRoom }: QuizTabProps) {
   const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -66,24 +63,10 @@ export function QuizTab({ words, clock, only, onOnly, onReview, onRecall, onAgai
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const path = (current?: Stage) => <QuizPath only={only} current={current} onPick={onOnly} />;
-
-  const leftHere =
-    only === undefined
-      ? clock.ready
-      : collectedWords.filter((w) => stage(w) === only && quizReady(w)).length;
+  const path = (current?: Stage) => <QuizPath current={current} />;
 
   const more =
-    leftHere > 0 ? null : clock.ready > 0 ? (
-      <View style={{ alignSelf: 'stretch', alignItems: 'center' }}>
-        <Text style={styles.empty}>That's every word ready for this step.</Text>
-        <Button
-          label={`Mix in the other ${clock.ready}`}
-          onPress={() => onOnly(undefined)}
-          style={{ marginTop: 14 }}
-        />
-      </View>
-    ) : clock.wait ? (
+    clock.ready > 0 ? null : clock.wait ? (
       <QuizWait wait={clock.wait} />
     ) : (
       <Text style={styles.empty}>Solve a puzzle to collect {collectedWords.length > 0 ? 'more ' : ''}words to quiz yourself on.</Text>
@@ -100,7 +83,7 @@ export function QuizTab({ words, clock, only, onOnly, onReview, onRecall, onAgai
       // The clock ran out while they watched.
       <View style={styles.results}>
         {path()}
-        <Text style={styles.restTitle}>{nWords(leftHere)} ready</Text>
+        <Text style={styles.restTitle}>{nWords(clock.ready)} ready</Text>
         <Button label="Start the quiz" onPress={onAgain} style={{ marginTop: 18, alignSelf: 'stretch' }} />
       </View>
     );

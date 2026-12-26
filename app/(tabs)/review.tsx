@@ -10,7 +10,7 @@ import { QuizTab } from '@/components/review/QuizTab';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { nWords, pickCards, pickQuiz, quizReady, type Stage } from '@/data/retention';
+import { nWords, pickCards, pickQuiz, quizReady } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
@@ -27,19 +27,15 @@ const SESSION = 8;
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
   const { collectedWords, profile, reviewWord, recallWord, studyWord, hydrated } = useApp();
-  // "quiz", or "master" for a quiz of only the words to master.
+  // "quiz" to land on the quiz.
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [tab, setTab] = useState<Tab>(mode ? 'quiz' : 'cards');
-  /** The one kind of question to ask, or a mix. A new object each time, so that
-   *  asking again deals again. */
-  const [wish, setWish] = useState<{ only?: Stage }>({ only: mode === 'master' ? 2 : undefined });
   // Screen-scoped, not router.setParams: the latter dispatches without a
   // source, so it lands on the root navigator's focused route rather than
   // this screen's own params, and the mode would never clear.
   const navigation = useNavigation();
   useEffect(() => {
     if (!mode) return;
-    setWish({ only: mode === 'master' ? 2 : undefined });
     setTab('quiz');
     // Consume it: the param lives on the tab's route, so leaving it set
     // would apply again on every later visit. Cleared to '' rather than
@@ -48,14 +44,11 @@ export default function ReviewScreen() {
     navigation.setParams({ mode: '' } as never);
   }, [mode, navigation]);
 
-  // It belongs to this visit. Coming back later gives the usual mix.
-  useFocusEffect(useCallback(() => () => setWish({}), []));
-
   // Cards are for studying, so any word will do. A quiz only asks what has had
   // time to be forgotten.
   const pick = () =>
     tab === 'quiz'
-      ? pickQuiz(collectedWords.filter((w) => quizReady(w)), wish.only)
+      ? pickQuiz(collectedWords.filter((w) => quizReady(w)))
       : pickCards(collectedWords, SESSION);
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
@@ -71,7 +64,7 @@ export default function ReviewScreen() {
     setSession((n) => n + 1);
   }, []);
   useFocusEffect(deal);
-  useEffect(deal, [deal, tab, wish, hydrated]);
+  useEffect(deal, [deal, tab, hydrated]);
 
   // Follows every answer, unlike the session.
   const quizClock = useQuizClock();
@@ -144,8 +137,6 @@ export default function ReviewScreen() {
               key={session}
               words={reviewWords}
               clock={quizClock}
-              only={wish.only}
-              onOnly={(only) => setWish({ only })}
               onReview={reviewWord}
               onRecall={recallWord}
               onAgain={deal}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { QUIZ_WAIT, quizNext, quizReady, applyRecall, applySolve, applyStudy, masterLater, nextStep, type Stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, applyRecall, applySolve, applyStudy, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
@@ -178,17 +178,16 @@ test('a card the player did not know comes up sooner, and rests like any other',
   assert.equal(new Set([...first, ...second]).size, 4, 'the next cards are other words');
 });
 
-test('a quiz is an even mix, whatever there is most of', () => {
+test('a quiz is always a mix, with recall every other question', () => {
   const many = (h: Solve, n: number) => Array.from({ length: n }, (_, i) => collected(`${h}${i}`, h));
-  const mix = (words: CollectedWord[], only?: Stage) => {
-    const kinds = pickQuiz(words, only).map((w) => w.mastery);
-    return ['new', 'learning', 'familiar', 'strong', 'mastered'].map((m) => kinds.filter((k) => k === m).length).join('');
-  };
-  const lots = [...many('struggled', 40), ...many('partly', 9), ...many('cold', 3)];
-  assert.equal(mix(lots), '02220', 'two of each');
-  assert.equal(mix([...many('struggled', 40), ...many('cold', 1)]), '05010', 'others fill in');
-  assert.equal(mix(many('cold', 9)), '00060');
-  assert.deepEqual([mix(lots, 0), mix(lots, 1), mix(lots, 2)], ['06000', '00600', '00030'], 'one kind means only that kind');
+  const kinds = (words: CollectedWord[]) => pickQuiz(words).map((w) => 'MSR'[stage(w)]).join('');
+  const lots = [...many('struggled', 40), ...many('partly', 9)];
+  assert.equal(kinds([...lots, ...many('cold', 9)]), 'RMRSRM');
+  assert.equal(kinds([...lots, ...many('cold', 1)]), 'RMSMMS', 'the others take the turns left over');
+  assert.equal(kinds([...many('struggled', 40), ...many('cold', 1)]), 'RMMMMM');
+  assert.equal(kinds(many('cold', 9)), 'RRRRRR');
+  assert.equal(kinds([...many('partly', 1), ...many('cold', 1)]), 'RS');
+  assert.equal(new Set(pickQuiz(lots).map((w) => w.word)).size, 6, 'no word twice');
 });
 
 test('review starts with what gave trouble and leaves known words for later', () => {

@@ -87,8 +87,8 @@ design/                     Original design handoff + HTML references
   forgetting curve; flashcards and a quiz bring back what is fading.
 - **Each level has its own question.** Up to Learning, pick the word's meaning.
   At Familiar, complete a sentence with it, the way the SAT asks. At Strong, type
-  it from its meaning, which masters it. A quiz mixes all three, or asks only one
-  (`src/data/quiz.ts`). Sentences are in `puzzle-pipeline/context.py`; every
+  it from its meaning, which masters it. A quiz always mixes all three,
+  with recall every other question (`src/data/quiz.ts`). Sentences are in `puzzle-pipeline/context.py`; every
   wrong word was checked by a solver who couldn't see the answers. A word is asked
   once it has rested for 30 minutes and has something to gain, and mastered no
   sooner than the next day (`quizReady`). Cards are for studying and prove nothing.

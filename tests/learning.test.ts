@@ -70,6 +70,9 @@ test('fading words keep their place in a quiz, however many new ones there are',
   const quiz = pickQuiz(ready).map((w) => w.word);
   assert.deepEqual(quiz.filter((w) => w.startsWith('R')), ['R30', 'R55', 'R65'], 'most faded first');
   assert.equal(quiz.length, 6);
+  // Also when recall takes its half.
+  const strong = fresh.map((w) => ({ ...w, word: `S${w.word}`, mastery: 'strong' as const }));
+  assert.equal(pickQuiz([...ready, ...strong]).filter((w) => w.word.startsWith('R')).length, 2);
 });
 
 test('cards keep two of the first six for fading words, and drop nothing', () => {
