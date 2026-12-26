@@ -98,7 +98,8 @@ design/                     Original design handoff + HTML references
   "Still learning" brings one round again, and "I know it" takes it off the list
   until a quiz says otherwise. A word ready to be recalled stays out of the cards,
   which would give it away and cost a day (`recallFirst`).
-  With nothing to study, a refresher goes over older words of every level, the
+  A Strong or Mastered word shows its example sentence, unless that is about to be
+  asked again (`sentenceKnown`). With nothing to study, a refresher goes over older words of every level, the
   shakiest first (`pickRefresh`). A mastered word is checked by the quiz after about
   a month, then two, then every four, for as long as it is still known.
 - **Rarity, not difficulty.** Players see how hard a word is as Common, Uncommon or

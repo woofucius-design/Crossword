@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, studyReason, recallFirst, canRefresh, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, studyReason, recallFirst, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven } from '@/game/evidence';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
@@ -500,6 +500,13 @@ test('a refresher goes over older words of every level, without getting in the w
   const chance = () => (x = (x * 16807) % 2147483647) / 2147483647;
   assert.ok(new Set(Array.from({ length: 20 }, () => deck(chance).join())).size > 5, 'not always the same');
   assert.equal(deck(() => 0, 20).length, 8);
+});
+
+test('a word shows its example sentence once the quiz has no more need of it', () => {
+  const at = (h: Solve, retention = 100) => sentenceKnown({ ...collected('A', h), retention });
+  assert.deepEqual([at('crossings'), at('struggled'), at('partly')], [false, false, false], 'still to be asked');
+  assert.deepEqual([at('cold'), at('sight')], [true, true]);
+  assert.equal(at('sight', 60), false, 'faded, so it will be asked again');
 });
 
 test('a card proves nothing, and admitting a word is gone brings it back', () => {

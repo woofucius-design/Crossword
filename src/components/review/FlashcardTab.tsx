@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ExampleSentence } from '@/components/ExampleSentence';
 import { FitWord } from '@/components/FitWord';
 import { useIsFocused } from '@react-navigation/native';
 import Animated, {
@@ -12,8 +13,8 @@ import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { durations, easing } from '@/theme/animations';
 import { HAS_KEYBOARD, NEEDS_BACKFACE_GUARD } from '@/theme/platform';
-import { getPuzzle } from '@/data/puzzles';
-import { daysSince, lastSeen, nWords, studyReason } from '@/data/retention';
+import { getPuzzle, wordInContext } from '@/data/puzzles';
+import { daysSince, lastSeen, nWords, sentenceKnown, studyReason } from '@/data/retention';
 import type { CollectedWord } from '@/types/models';
 
 interface FlashcardTabProps {
@@ -158,7 +159,8 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
     );
   }
 
-  const met = whereMet(card);
+  // One reminder is enough, and all the card has room for.
+  const met = sentenceKnown(card) && wordInContext(card.word) ? undefined : whereMet(card);
   const got = words.length - queue.length;
   return (
     <View>
@@ -184,6 +186,7 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
         <Animated.View style={[styles.card, styles.cardBack, backStyle]}>
           <Text style={styles.backWord}>{card.word}</Text>
           <Text style={styles.backDef}>{card.definition}</Text>
+          <ExampleSentence word={card} style={styles.example} />
           {met && <Text style={styles.met}>{met}</Text>}
         </Animated.View>
       </Pressable>
@@ -244,6 +247,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     textAlign: 'center',
   },
+  example: { textAlign: 'center' },
   met: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, textAlign: 'center' },
   answerRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
   foot: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 10 },

@@ -261,6 +261,11 @@ export const recallFirst = (w: CollectedWord, now: number = Date.now()): boolean
 export const toStudy = (w: CollectedWord, now: number = Date.now()): boolean =>
   !!studyReason(w) && !recallFirst(w, now);
 
+/** Whether the player may see the word's quiz sentence complete. Completing it is
+ *  what makes a word strong, and checks a mastered one that has faded. */
+export const sentenceKnown = (w: CollectedWord): boolean =>
+  w.mastery === 'strong' || (w.mastery === 'mastered' && !isDue(w));
+
 /** How sure the app is of a word at each level, whatever its age. */
 const SURE: Record<MasteryTier, number> = { new: 0.5, learning: 0.6, familiar: 0.75, strong: 0.9, mastered: 1 };
 

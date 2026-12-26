@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { FitWord } from '@/components/FitWord';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './Button';
+import { ExampleSentence } from './ExampleSentence';
 import { LevelMeter } from './LevelMeter';
 import { RarityLabel } from './RarityLabel';
 import { TierBadge } from './TierBadge';
@@ -66,6 +67,7 @@ export function WordDetailSheet({ word, onClose }: WordDetailSheetProps) {
           </View>
 
           <Text style={styles.definition}>{word.definition}</Text>
+          <ExampleSentence word={word} style={styles.example} />
 
           <View style={styles.insight}>
             <Text style={styles.insightIcon}>🧠</Text>
@@ -152,6 +154,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginTop: 14,
   },
+  example: { marginTop: 8 },
   insight: {
     flexDirection: 'row',
     gap: 8,
