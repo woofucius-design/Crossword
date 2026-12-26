@@ -299,6 +299,7 @@ export function CompletionSheet({
               <Text style={styles.bestWord} adjustsFontSizeToFit numberOfLines={1}>
                 {top.word}
               </Text>
+              <Text style={styles.bestClue}>“{top.clue}”</Text>
               <Text style={styles.bestFeat}>{top.length} letters, {helpGiven(top.given)}</Text>
             </View>
           )}
@@ -579,6 +580,7 @@ const styles = StyleSheet.create({
     color: colors.masteryMasteredLight,
   },
   bestWord: { fontFamily: fonts.display, fontSize: 27, color: colors.text, marginTop: 4, letterSpacing: 1 },
+  bestClue: { fontFamily: fonts.serif, fontSize: 15.5, lineHeight: 21, color: colors.text, textAlign: 'center', marginTop: 2 },
   bestFeat: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
   versus: {
     fontFamily: fonts.bodyExtra,

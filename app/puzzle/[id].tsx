@@ -414,8 +414,8 @@ function Board({
   );
 
   const best = useMemo(
-    () => (kept ? kept.best : solved && firstSolve ? bestWords(puzzle.words, evidence, assisted || confirmWords) : []),
-    [kept, solved, firstSolve, puzzle, evidence, assisted, confirmWords],
+    () => (kept ? kept.best : solved && firstSolve ? bestWords(puzzle.words, evidence, assisted || confirmWords, expert) : []),
+    [kept, solved, firstSolve, puzzle, evidence, assisted, confirmWords, expert],
   );
 
   // ── Finish ──────────────────────────────────────────────────

@@ -475,3 +475,17 @@ test('mastery waits for a night: the next day, and at least eight hours', () => 
   assert.equal(quizNext([seen(at(1, 23, 50))], at(2, 0, 20))?.at, at(2, 7, 50), 'and so does the clock');
   assert.match(nextStep(seen(at(1, 23, 50)), at(2, 0, 20)), /Ready in 8 hours\.$/, 'not "tomorrow", when it is today');
 });
+
+test('an everyday word can be the best one if its clue was sly and nothing was given', () => {
+  // Starter 10: "Pink slip's message", eleven letters on an empty grid.
+  const { words, e } = solved(['ORATOR', 3, 1], ['TERMINATION', 2, 0], ['ARRANGEMENT', 2, 0]);
+  words[1].sly = true;
+  assert.deepEqual(bestWords(words, e, false).map((b) => b.word), ['TERMINATION', 'ORATOR'], 'a plain clue is still no feat');
+  const helped = solved(['TERMINATION', 2, 1]);
+  helped.words[0].sly = true;
+  assert.equal(bestWords(helped.words, helped.e, false).length, 0, 'nor with a letter showing');
+  // A rare word still beats it.
+  const rare = solved(['TERMINATION', 2, 0], ['PREHENSILE', 5, 0]);
+  rare.words[0].sly = true;
+  assert.equal(bestWords(rare.words, rare.e, false)[0].word, 'PREHENSILE');
+});

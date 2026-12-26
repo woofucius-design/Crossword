@@ -175,6 +175,7 @@ function unpackGrid(
           // For a phrase the clue is the vocabulary, so its meaning is the hint.
           // Behind a playful clue, the plain one.
           altClue: phrase ? sat?.[0] : playful ? corpus.clues[answer] : sat?.[1],
+          sly: playful ? true : undefined,
           expertClue: shared ? undefined : corpus.expert?.[answer],
           isMarquee: theme.has(answer),
         });

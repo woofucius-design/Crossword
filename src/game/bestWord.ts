@@ -15,35 +15,46 @@ export interface BestWord {
   level: number;
 }
 
-/** What to call a word of this difficulty. Easier ones are never singled out. */
-export const LEVEL_NAME: Record<number, string> = { 3: 'tricky', 4: 'hard', 5: 'rare' };
+/** What made it hard. An everyday word is only here for its clue. */
+export const LEVEL_NAME: Record<number, string> = { 1: 'sly clue', 2: 'sly clue', 3: 'tricky', 4: 'hard', 5: 'rare' };
 
 /** Below this a solve was good, but nothing to stop the show for. */
 const WORTH_SAYING = 11;
+/** An everyday word needs to be this long, on top of a sly clue and no letters. */
+const LONG = 8;
 
 /**
- * How surprising it was to get a word: mostly how hard the word is, then how
- * long, then how little there was to go on. A long everyday word is no feat.
+ * How surprising it was to get a word: mostly how hard the word is and its clue,
+ * then how long, then how little there was to go on. A long everyday word with a
+ * plain clue is no feat.
  */
-const surprise = (w: PuzzleWord, given: number, sight: boolean) =>
-  3 * (w.level - 1) + 0.7 * w.length + (sight ? 2 : -0.3 * given);
+const surprise = (w: PuzzleWord, given: number, sight: boolean, sly: boolean) =>
+  3 * (w.level - 1) + (sly ? 3 : 0) + 0.7 * w.length + (sight ? 2 : 0) - 0.5 * given;
 
 /** Best first. Empty when nothing stood out, or when the game was confirming
  *  words as they went in. */
-export function bestWords(words: PuzzleWord[], e: Evidence, aided: boolean): BestWord[] {
+export function bestWords(
+  words: PuzzleWord[],
+  e: Evidence,
+  aided: boolean,
+  expert = false,
+): BestWord[] {
   if (aided) return [];
   return words
     .map((w) => {
       const how = howSolved(w, e);
       const given = lettersGiven(w, e);
-      return { w, how, given, score: surprise(w, given, how === 'sight') };
+      const sly = expert ? !!w.expertClue || !!w.sly : !!w.sly;
+      return { w, how, given, sly, score: surprise(w, given, how === 'sight', sly) };
     })
-    .filter(({ w, how, score }) =>
+    .filter(({ w, how, given, sly, score }) =>
       // Three letters is crossword filler, however rare.
-      w.level > 2 && w.length > 3 && (how === 'sight' || how === 'cold') && score >= WORTH_SAYING)
+      w.length > 3 && (how === 'sight' || how === 'cold') && score >= WORTH_SAYING &&
+      (w.level > 2 || (sly && given === 0 && w.length >= LONG)))
     .sort((a, b) => b.score - a.score)
     .map(({ w, given }) => ({
-      id: w.id, word: w.phrase ?? w.answer, vocab: w.vocab, clue: w.clue,
+      id: w.id, word: w.phrase ?? w.answer, vocab: w.vocab,
+      clue: (expert && w.expertClue) || w.clue,
       length: w.length, given, level: w.level,
     }));
 }

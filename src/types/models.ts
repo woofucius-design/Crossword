@@ -80,6 +80,8 @@ export interface PuzzleWord {
   altClue?: string;
   /** Trickier clue for Expert mode, where one has been written. */
   expertClue?: string;
+  /** Its clue is a playful or tricky one, harder to answer than the plain one. */
+  sly?: boolean;
 }
 
 /** What the results of a first solve said, kept so they can be looked at again. */
