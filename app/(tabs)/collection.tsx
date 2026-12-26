@@ -29,12 +29,8 @@ type Tab = 'all' | 'untested' | 'learning' | 'mastered';
 export default function CollectionScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
-  // A word that isn't ready for a quiz can still be studied.
   const practise = (w: CollectedWord) =>
-    router.navigate({
-      pathname: '/(tabs)/review',
-      params: { focus: w.word, mode: quizReady(w) ? 'quiz' : 'cards' },
-    });
+    router.navigate({ pathname: '/(tabs)/review', params: { focus: w.word, mode: 'quiz' } });
   const insets = useSafeAreaInsets();
   const { collectedWords, solvedIds, settings, updateSettings } = useApp();
   const sort = settings.wordSort;
@@ -234,10 +230,6 @@ export default function CollectionScreen() {
       <WordDetailSheet
         word={detail}
         onClose={() => setDetail(null)}
-        onPractice={(w) => {
-          setDetail(null);
-          practise(w);
-        }}
         onProve={(w) => {
           setDetail(null);
           router.navigate({

@@ -14,7 +14,6 @@ import { useApp } from '@/stores/AppStore';
 interface WordDetailSheetProps {
   word: CollectedWord | null;
   onClose: () => void;
-  onPractice: (word: CollectedWord) => void;
   onProve: (word: CollectedWord) => void;
 }
 
@@ -26,7 +25,7 @@ const HOW_IT_STANDS: Record<CollectedWord['mastery'], string> = {
   mastered: 'Locked in.',
 };
 
-export function WordDetailSheet({ word, onClose, onPractice, onProve }: WordDetailSheetProps) {
+export function WordDetailSheet({ word, onClose, onProve }: WordDetailSheetProps) {
   const { proofMisses } = useApp();
   const insets = useSafeAreaInsets();
   return (
@@ -102,13 +101,8 @@ export function WordDetailSheet({ word, onClose, onPractice, onProve }: WordDeta
             <Text style={styles.tomorrow}>◆ You can master this one tomorrow.</Text>
           )}
           <View style={styles.actions}>
-            <Button
-              label="Practice Now"
-              variant={canProve(word, proofMisses, localISODate()) ? 'secondary' : 'primary'}
-              onPress={() => onPractice(word)}
-              style={{ flex: 1 }}
-            />
-            <Button label="Close" variant="secondary" onPress={onClose} />
+            {/* No practice from here: the meaning is on screen. */}
+            <Button label="Close" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
           </View>
         </View>
       )}
