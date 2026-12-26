@@ -58,6 +58,18 @@ export function wrongCells(p: Puzzle, letters: Letters): string[] {
   });
 }
 
+/**
+ * The letters that still stand: all but the ones a check marked wrong. To the
+ * player those are as good as empty, so moving to the next gap stops at them
+ * too. Only for finding gaps: the letters stay on the board until replaced.
+ */
+export function standing(letters: Letters, wrong: string[]): Letters {
+  if (wrong.length === 0) return letters;
+  const left = { ...letters };
+  for (const k of wrong) delete left[k];
+  return left;
+}
+
 /** Clue order: all across, then all down, as printed. */
 export function clueOrder(p: Puzzle): PuzzleWord[] {
   const pick = (d: Direction) =>

@@ -31,6 +31,7 @@ import {
   isFull,
   isWordCorrect,
   isWordFilled,
+  standing,
   keyOf,
   wordCells,
 } from '@/game/logic';
@@ -217,7 +218,9 @@ function Board({
   const confirmed = useWordSet(puzzle, (w) =>
     solved || confirmWords ? isWordCorrect(w, letters) : isWordKnown(w, known),
   );
-  const filled = useWordSet(puzzle, (w) => isWordFilled(w, letters));
+  // A clue whose answer has a letter marked wrong isn't done.
+  const good = standing(letters, wrong);
+  const filled = useWordSet(puzzle, (w) => isWordFilled(w, good));
   const stuck = !solved && isFull(puzzle, letters);
 
   // A finished grid shows no cursor. Left glowing, the last square looks like

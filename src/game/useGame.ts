@@ -6,6 +6,7 @@ import {
   eraseTarget,
   isBlack,
   isFull,
+  standing,
   isSolved,
   keyOf,
   moveCursor,
@@ -139,12 +140,14 @@ export function gameReducer(p: Puzzle) {
           ? s.letters
           : { ...s.letters, [key]: a.letter };
         const word = activeWordOf(p, s.cursor);
-        const looked = lookAt(s.evidence, word, s.letters, s.lastLook);
+        const before = standing(s.letters, s.wrong);
+        const after = standing(letters, s.wrong.filter((k) => k !== key));
+        const looked = lookAt(s.evidence, word, before, s.lastLook);
         return {
           ...put([key], letters),
           evidence: noteTyped(p, looked, s.cursor, s.letters, letters),
           lastLook: word.id,
-          cursor: afterType(p, letters, s.cursor, !!s.letters[key]),
+          cursor: afterType(p, after, s.cursor, !!before[key]),
         };
       }
       case 'erase': {
@@ -182,16 +185,16 @@ export function gameReducer(p: Puzzle) {
       case 'step':
         return {
           ...s,
-          cursor: stepClue(p, s.letters, activeWordOf(p, s.cursor), a.by),
+          cursor: stepClue(p, standing(s.letters, s.wrong), activeWordOf(p, s.cursor), a.by),
         };
       case 'select':
-        return { ...s, cursor: enterWord(a.word, s.letters) };
+        return { ...s, cursor: enterWord(a.word, standing(s.letters, s.wrong)) };
       case 'look': {
         const word = activeWordOf(p, s.cursor);
         if (s.solved || s.lastLook === word.id) return s;
         return {
           ...s,
-          evidence: lookAt(s.evidence, word, s.letters, s.lastLook),
+          evidence: lookAt(s.evidence, word, standing(s.letters, s.wrong), s.lastLook),
           lastLook: word.id,
         };
       }

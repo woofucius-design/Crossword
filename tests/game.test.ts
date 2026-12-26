@@ -217,3 +217,30 @@ test('a puzzle solved before opens finished, and stays that way', () => {
   assert.deepEqual(typed.letters, s.letters);
   assert.deepEqual(initialGame(p, null).letters, {}, 'playing again starts clean');
 });
+
+test('letters marked wrong count as blanks for the cursor', () => {
+  // CXT / O O / DOZ : X and Z are wrong, and a check marks them.
+  const full = play(fresh(), ...type('CXT'), ...type('DOZ'), ...type('O'), ...type('O'));
+  const s = play(full, { type: 'check' });
+  assert.deepEqual([...s.wrong].sort(), ['0,1', '2,2']);
+  assert.equal(s.letters['0,1'], 'X', 'still on the board');
+
+  // Picking a clue lands on its wrong letter, not its start.
+  assert.deepEqual(play(s, { type: 'select', word: p.words[0] }).cursor, { row: 0, col: 1, direction: 'across' });
+  // Stepping goes to clues that have one.
+  const from1A = play(s, { type: 'select', word: p.words[0] }, { type: 'step', by: 1 });
+  assert.deepEqual(from1A.cursor, { row: 2, col: 2, direction: 'across' });
+
+  // Fixing one goes straight to the other, over everything that is right.
+  const fixed = play(s, { type: 'select', word: p.words[0] }, ...type('A'));
+  assert.deepEqual([fixed.wrong, fixed.cursor.row, fixed.cursor.col], [['2,2'], 2, 2]);
+  assert.equal(play(fixed, ...type('G')).solved, true);
+
+  // Even when it is replaced with another wrong letter, which isn't marked.
+  const tried = play(s, { type: 'select', word: p.words[0] }, ...type('U'));
+  assert.deepEqual([tried.letters['0,1'], tried.wrong], ['U', ['2,2']]);
+
+  // Backspace clears the red letter itself, never the good one before it.
+  const erased = play(s, { type: 'select', word: p.words[0] }, { type: 'erase' });
+  assert.deepEqual([erased.letters['0,1'], erased.letters['0,0']], [undefined, 'C']);
+});
