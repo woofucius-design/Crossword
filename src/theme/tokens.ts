@@ -16,6 +16,7 @@ export const colors = {
   redLight: '#FCA5A5',
 
   masteryNew: '#60A5FA',
+  untested: '#A3B3C7',
   masteryLearning: '#F97316',
   masteryFamiliar: '#EAB308',
   masteryStrong: '#22C55E',
@@ -84,7 +85,7 @@ export const shadows = {
 import type { MasteryTier } from '@/types/models';
 
 export const masteryColor: Record<MasteryTier, string> = {
-  new: colors.masteryNew,
+  new: colors.untested,
   learning: colors.masteryLearning,
   familiar: colors.masteryFamiliar,
   strong: colors.masteryStrong,

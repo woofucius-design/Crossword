@@ -88,9 +88,9 @@ design/                     Original design handoff + HTML references
   streak saver, spent automatically on a missed day; every 7 days earns another,
   two at most.
 - **Words start where the player is.** A word's first level comes from how it
-  was solved: letters typed from its own clue, separate looks at that clue,
-  wrong answers and reveals (`src/game/evidence.ts`). Filled only by crossings
-  means new. Nothing is shown until the word is confirmed.
+  was solved: how much was already filled in, looks at the clue, wrong tries. One
+  its crossings filled in is *untested*, off the scale: the player was never
+  asked, so it costs nothing, and knowing it later the same day counts in full.
 - **Mastering a word.** Recall it in a puzzle with at most one letter showing, or
   name it from its meaning in a mastery round, or keep getting it right in
   quizzes. A round only takes words last seen before today: naming a word

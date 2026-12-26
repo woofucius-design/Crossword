@@ -391,7 +391,8 @@ def main() -> None:
         "expert": {w: expert[w] for w in used if w in ready},
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.
-        "levels": {w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] != "W"},
+        "levels": {**{w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] != "W"},
+                   **{t: LEVELS[t] for w in used if (t := cur[w].get("teaches")) and LEVELS[t] > 2}},
         "puzzles": [packed(p) for p in cal],
         "starters": [packed(p) for p in starters],
         "bonus": [[packed(p) for p in pack] for pack in packs],

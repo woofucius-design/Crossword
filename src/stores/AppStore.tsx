@@ -301,6 +301,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               ? {
                   ...w,
                   ...STARTS_AT.sight,
+                  missed: false,
                   reviewCount: w.reviewCount + 1,
                   lastReviewAt: new Date().toISOString(),
                 }

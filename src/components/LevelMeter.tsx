@@ -1,20 +1,21 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { masteryColor } from '@/theme/tokens';
-import { TIERS } from '@/data/retention';
+import { TIER_NAME, TIERS } from '@/data/retention';
 import type { MasteryTier } from '@/types/models';
 
-/** Five steps from new to mastered. When a word will be asked again is our
+/** Four steps from learning to mastered, none lit for an untested word. When a word will be asked again is our
  *  business, not the player's: this is the only measure they see. */
 export function LevelMeter({ tier, thick = 4 }: { tier: MasteryTier; thick?: number }) {
-  const step = TIERS.indexOf(tier) + 1;
+  const steps = TIERS.slice(1);
+  const step = steps.indexOf(tier) + 1;
   return (
     <View
       style={styles.row}
       accessibilityRole="image"
-      accessibilityLabel={`Level ${step} of ${TIERS.length}: ${tier}`}
+      accessibilityLabel={step ? `Level ${step} of ${steps.length}: ${TIER_NAME[tier]}` : 'Not tested yet'}
     >
-      {TIERS.map((t, i) => (
+      {steps.map((t, i) => (
         <View
           key={t}
           style={[

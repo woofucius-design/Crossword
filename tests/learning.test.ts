@@ -25,7 +25,7 @@ test('a new word fades and is due the next day', () => {
 test('spaced successes climb to mastered, with growing gaps', () => {
   let w = word;
   let now = T0;
-  for (const [tier, gap] of [['learning', 1], ['familiar', 2.5], ['strong', 6], ['mastered', 14]] as const) {
+  for (const [tier, gap] of [['familiar', 1], ['strong', 6], ['mastered', 14]] as const) {
     now += gap * DAY;
     assert.equal(dueAfter(w, 0, now), true, `due before ${tier}`);
     w = applyReview(w, true, now);
@@ -37,7 +37,7 @@ test('spaced successes climb to mastered, with growing gaps', () => {
 test('tapping "Got it" repeatedly in one sitting is not mastery', () => {
   let w = word;
   for (let i = 0; i < 6; i++) w = applyReview(w, true, T0 + i * 1000);
-  assert.equal(w.mastery, 'learning');
+  assert.equal(w.mastery, 'familiar');
 });
 
 test('a miss and a recovery in the same minute is not progress', () => {
@@ -214,7 +214,7 @@ const tierAfter = (mastery: CollectedWord['mastery'], speed: 'quick' | 'steady' 
 
 test('a quick answer moves a word further, a slow one holds it, neither masters it early', () => {
   assert.deepEqual((['new', 'learning', 'familiar', 'strong', 'mastered'] as const).map((m) => tierAfter(m, 'quick')),
-    ['familiar', 'strong', 'strong', 'mastered', 'mastered']);
+    ['strong', 'strong', 'strong', 'mastered', 'mastered']);
   assert.deepEqual((['new', 'learning', 'familiar', 'strong', 'mastered'] as const).map((m) => tierAfter(m, 'slow')),
     ['learning', 'learning', 'familiar', 'strong', 'mastered']);
   assert.equal(tierAfter('strong', 'quick', false), tierAfter('strong', 'slow', false), 'a miss is a miss');

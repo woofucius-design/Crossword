@@ -51,9 +51,9 @@ export interface RecapWord {
 /** Words that need work come first: those are the definitions to read. */
 const HOW: Record<Solve, { label: string; color: string; order: number }> = {
   revealed: { label: 'Revealed', color: colors.redLight, order: 0 },
-  crossings: { label: 'Filled by crossings', color: masteryColor.new, order: 1 },
-  struggled: { label: 'Took some work', color: masteryColor.learning, order: 2 },
-  partly: { label: 'Nearly there', color: masteryColor.familiar, order: 3 },
+  crossings: { label: 'Filled by crossings', color: masteryColor.new, order: 3 },
+  struggled: { label: 'Took some work', color: masteryColor.learning, order: 1 },
+  partly: { label: 'Nearly there', color: masteryColor.familiar, order: 2 },
   cold: { label: 'Knew it', color: masteryColor.strong, order: 4 },
   sight: { label: 'Mastered on sight', color: colors.masteryMasteredLight, order: 5 },
 };
@@ -137,7 +137,9 @@ export function CompletionSheet({
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
-  const { streak: { earnedToday }, markGuessed } = useApp();
+  const { streak: { earnedToday }, markGuessed, proveWord } = useApp();
+  /** Said to have come back, but known all along. */
+  const [knewIt, setKnewIt] = useState(false);
   const [guessed, setGuessed] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -179,8 +181,9 @@ export function CompletionSheet({
   const sight = words.filter((w) => w.how === 'sight' && !w.waits && !guessed.includes(w.word));
   const knew = words.filter((w) => (w.how === 'cold' || (w.how === 'sight' && w.waits)) && !guessed.includes(w.word));
   const work = ordered.filter(
-    (w) => guessed.includes(w.word) || (w.how && HOW[w.how].order <= HOW.struggled.order),
+    (w) => guessed.includes(w.word) || w.how === 'revealed' || w.how === 'struggled',
   );
+  const untested = words.filter((w) => w.how === 'crossings');
 
   const onShare = async () => {
     select();
@@ -238,12 +241,27 @@ export function CompletionSheet({
               </Text>
               <Text style={styles.bestFeat}>{metWhen(back.days)} This time you knew it.</Text>
               <Text style={styles.backNext}>
-                {back.today
+                {knewIt
+                  ? "Mastered, then. Thanks for telling us."
+                  : back.today
                   ? 'Still know it tomorrow? Then you can master it.'
                   : back.sight
                   ? "And now it's mastered."
                   : 'It moved up to Strong.'}
               </Text>
+              {back.today && !knewIt && (
+                <Pressable
+                  onPress={() => {
+                    setKnewIt(true);
+                    proveWord(back.word, true);
+                  }}
+                  hitSlop={8}
+                  style={styles.guess}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.guessText}>I already knew this word</Text>
+                </Pressable>
+              )}
               {alsoBack.length > 0 && (
                 <Text style={styles.backNext}>
                   Also back: {alsoBack.slice(0, 3).map((r) => r.word).join(', ')}
@@ -336,7 +354,7 @@ export function CompletionSheet({
                 )}
               </View>
 
-              {(sight.length > 0 || knew.length > 0 || work.length > 0) && (
+              {words.some((w) => w.how) && (
                 <View style={styles.read}>
                   {sight.length > 0 && (
                     <Text style={styles.readLine}>
@@ -354,6 +372,12 @@ export function CompletionSheet({
                     <Text style={styles.readLine}>
                       <Text style={{ color: colors.orange }}>Worth another look: </Text>
                       {names(work)}
+                    </Text>
+                  )}
+                  {untested.length > 0 && (
+                    <Text style={styles.readLine}>
+                      <Text style={{ color: masteryColor.new }}>Not tested, filled by crossings: </Text>
+                      {names(untested)}
                     </Text>
                   )}
                   <Text style={styles.readWhy}>

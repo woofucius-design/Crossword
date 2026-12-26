@@ -1,5 +1,6 @@
 import type { CollectedWord, MasteryTier, Solve } from '@/types/models';
 import { localISODate } from './dates';
+import { wordLevel } from './puzzles';
 import type { Speed } from './pace';
 
 const DAY = 86_400_000;
@@ -34,7 +35,17 @@ export function retentionNow(w: CollectedWord, now: number = Date.now()): number
   return Math.round(w.retention * 0.5 ** (days / HALF_LIFE[w.mastery]));
 }
 
+/** `new` is off the scale, not at the bottom of it: its crossings filled the
+ *  word in, so the player was never asked. Everything after it was shown. */
 export const TIERS: MasteryTier[] = ['new', 'learning', 'familiar', 'strong', 'mastered'];
+
+export const TIER_NAME: Record<MasteryTier, string> = {
+  new: 'Untested',
+  learning: 'Learning',
+  familiar: 'Familiar',
+  strong: 'Strong',
+  mastered: 'Mastered',
+};
 
 /**
  * The outcome of one review. A tier is only earned when half a day has passed
@@ -57,16 +68,18 @@ export function applyReview(
   const spaced =
     (w.lastReviewAt === null && tier === 0) ||
     now - Date.parse(w.lastReviewAt ?? w.collectedAt) >= DAY / 2;
-  const up = Math.min(tier + 1, TIERS.length - 1);
+  // Off the scale so far, an untested word joins it as if from its first step.
+  const from = Math.max(tier, 1);
+  const up = Math.min(from + 1, TIERS.length - 1);
   const earned =
     speed === 'quick'
-      ? Math.max(up, Math.min(tier + 2, TIERS.indexOf('strong')))
+      ? Math.max(up, Math.min(from + 2, TIERS.indexOf('strong')))
       : speed === 'slow'
       ? Math.max(tier, 1)
       : up;
   const next = gotIt
     ? spaced ? earned : tier
-    : Math.min(tier, Math.max(tier - 1, 1));
+    : Math.max(tier - 1, 1);
   return {
     ...w,
     mastery: TIERS[next],
@@ -96,8 +109,8 @@ export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention
  * counts as a review and asking for it as a miss. Anything in between says
  * too little to move it.
  *
- * Recalling a word met earlier the same day is worth celebrating, but it isn't
- * mastery yet: that waits until tomorrow, as it does for a mastery round.
+ * Recalling a word learned earlier the same day is worth celebrating, but it
+ * isn't mastery yet: see waitsForTomorrow.
  */
 export function applySolve(
   w: CollectedWord,
@@ -109,7 +122,7 @@ export function applySolve(
   const next = applyReview(w, true, now);
   const shown = STARTS_AT[how].mastery;
   const level = Math.max(TIERS.indexOf(shown), TIERS.indexOf(next.mastery));
-  const most = w.mastery !== 'mastered' && seenOn(w, now) ? TIERS.indexOf('strong') : level;
+  const most = waitsForTomorrow(w, now) ? TIERS.indexOf('strong') : level;
   return { ...next, mastery: TIERS[Math.min(level, most)] };
 }
 
@@ -133,6 +146,8 @@ export function reviewOrder(words: CollectedWord[]): CollectedWord[] {
   return [...words].sort(
     (a, b) =>
       Number(needsWork(b)) - Number(needsWork(a)) ||
+      // Real trouble before words that were simply never asked.
+      Number(a.mastery === 'new') - Number(b.mastery === 'new') ||
       a.retention - b.retention ||
       Number(a.reviewCount > 0) - Number(b.reviewCount > 0) ||
       TIERS.indexOf(a.mastery) - TIERS.indexOf(b.mastery) ||
@@ -184,6 +199,22 @@ export const lastSeen = (w: CollectedWord) =>
 /** Whether that was on the same calendar day as `now`. */
 export const seenOn = (w: CollectedWord, now: number) =>
   localISODate(new Date(lastSeen(w))) === localISODate(new Date(now));
+
+/**
+ * Whether the word was news to this player. Its crossings filling it in proves
+ * nothing: they were never asked. So unless they have shown they didn't know
+ * it, only words that few people know get the benefit of the doubt.
+ */
+export const wasNews = (w: CollectedWord): boolean =>
+  !!w.missed || ((w.mastery === 'new' || w.mastery === 'learning') && wordLevel(w.word) >= 4);
+
+/**
+ * Whether recalling this word now would come too soon to call it mastered. A
+ * word learned today may be gone tomorrow. But one that was only ever filled in
+ * by its crossings wasn't learned today, so knowing it counts in full.
+ */
+export const waitsForTomorrow = (w: CollectedWord, now: number = Date.now()): boolean =>
+  w.mastery !== 'mastered' && seenOn(w, now) && (w.mastery !== 'new' || wasNews(w));
 
 /**
  * Ready for a mastery round: known fairly well, and not seen since yesterday.

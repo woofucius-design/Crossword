@@ -111,6 +111,9 @@ export function getPuzzle(id: string): Puzzle {
   return puzzle;
 }
 
+/** How hard an SAT word is, 2 to 5. See PuzzleWord.level. */
+export const wordLevel = (word: string): number => load().levels?.[word] ?? 2;
+
 /** Whether two SAT words mean nearly the same, so a quiz can't ask which. */
 export function nearSynonyms(a: string, b: string): boolean {
   return (load().synonyms ?? []).some((group) => group.includes(a) && group.includes(b));

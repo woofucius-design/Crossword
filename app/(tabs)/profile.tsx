@@ -24,7 +24,7 @@ const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 const REMINDER_HOURS = [7, 16, 19];
 
 const TIERS: { key: MasteryTier; label: string }[] = [
-  { key: 'new', label: 'New' },
+  { key: 'new', label: 'Untested' },
   { key: 'learning', label: 'Learning' },
   { key: 'familiar', label: 'Familiar' },
   { key: 'strong', label: 'Strong' },

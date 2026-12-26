@@ -19,7 +19,7 @@ interface WordDetailSheetProps {
 }
 
 const HOW_IT_STANDS: Record<CollectedWord['mastery'], string> = {
-  new: 'Just getting started.',
+  new: "Its crossings filled it in, so we don't know yet if you know it.",
   learning: 'Still settling in.',
   familiar: 'Getting there.',
   strong: 'You know this well.',

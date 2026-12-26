@@ -174,7 +174,7 @@ test('it takes the best known first, or those asked for', () => {
 test('review starts with what gave trouble and leaves known words for later', () => {
   const words = [collected('KNEW', 'cold'), collected('NEAR', 'partly'), collected('HARD', 'struggled'),
     collected('CROSS', 'crossings'), collected('ASKED', 'revealed')];
-  assert.deepEqual(reviewOrder(words).map((w) => w.word), ['ASKED', 'CROSS', 'HARD', 'NEAR', 'KNEW']);
+  assert.deepEqual(reviewOrder(words).map((w) => w.word), ['ASKED', 'HARD', 'CROSS', 'NEAR', 'KNEW']);
   assert.equal(pickSession(words, 5).length, 5);
 });
 
@@ -280,4 +280,25 @@ test('the collection sorts four ways, alphabetically where words tie', () => {
   assert.equal(order('least'), 'CANDID VENAL ARDOR LUCID');
   assert.equal(order('best'), 'LUCID ARDOR CANDID VENAL');
   assert.equal(words[0].word, 'LUCID', 'the list itself is left alone');
+});
+
+// ── Untested words ─────────────────────────────────────────────
+test('a word its crossings filled in costs nothing: knowing it later the same day is mastery', () => {
+  const hour = 3_600_000;
+  // RUE, as an advanced player would meet it: filled in, then answered cold.
+  const rue = collected('RUE', 'crossings');
+  assert.equal(applySolve(rue, 'sight', T0 + hour).mastery, 'mastered');
+  assert.equal(applySolve({ ...rue, seenAt: new Date(T0 + hour).toISOString() }, 'sight', T0 + 2 * hour).mastery, 'mastered', 'filled in twice');
+  assert.equal(applySolve(rue, 'cold', T0 + hour).mastery, 'strong');
+  // Shown not to know it, or a word few people do: learned today, so it waits.
+  assert.equal(applySolve({ ...rue, missed: true }, 'sight', T0 + hour).mastery, 'strong');
+  assert.equal(applySolve(collected('DEIST', 'crossings'), 'sight', T0 + hour).mastery, 'strong');
+  assert.equal(applySolve(collected('RUE', 'struggled'), 'sight', T0 + hour).mastery, 'strong');
+});
+
+test('in a quiz an untested word takes the level it shows, and stops being untested', () => {
+  const w = collected('RUE', 'crossings');
+  const after = (right: boolean, speed?: 'quick' | 'steady' | 'slow') => applyReview(w, right, T0 + 60_000, speed).mastery;
+  assert.deepEqual([after(true, 'quick'), after(true), after(true, 'slow')], ['strong', 'familiar', 'learning']);
+  assert.equal(after(false), 'learning', 'now we know');
 });

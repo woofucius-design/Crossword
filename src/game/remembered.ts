@@ -1,7 +1,7 @@
 import type { CollectedWord, Evidence, PuzzleWord } from '@/types/models';
 import { daysBetween } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
-import { seenOn } from '@/data/retention';
+import { wasNews, waitsForTomorrow } from '@/data/retention';
 import { howSolved } from './evidence';
 
 /** A word learned here before, and recalled in this puzzle. */
@@ -14,15 +14,6 @@ export interface Remembered {
   /** Recalled with at most one letter showing. */
   sight: boolean;
 }
-
-/**
- * Whether the word was news to this player. A word filled in by its crossings
- * proves nothing: they were never asked. So unless they have shown they didn't
- * know it, only words that few people know get the benefit of the doubt.
- * Telling someone they have learned a word they always knew is an insult.
- */
-const wasNews = (had: CollectedWord, level: number) =>
-  had.missed || (level >= 4 && (had.mastery === 'new' || had.mastery === 'learning'));
 
 /**
  * The words that came back: ones the player hadn't known when they first met
@@ -43,12 +34,12 @@ export function rememberedWords(
     const how = howSolved(w, e);
     if (!had || had.puzzleId === puzzleId || (how !== 'sight' && how !== 'cold')) return [];
     // Known well already: no surprise that it still is.
-    if (had.mastery === 'strong' || had.mastery === 'mastered' || !wasNews(had, w.level)) return [];
+    if (had.mastery === 'strong' || had.mastery === 'mastered' || !wasNews(had)) return [];
     const met = localISODate(new Date(had.collectedAt));
     return [{
       word: had.word,
       days: daysBetween(met, localISODate(new Date(now))),
-      today: seenOn(had, now),
+      today: waitsForTomorrow(had, now),
       sight: how === 'sight',
     }];
   }).sort((a, b) => Number(b.sight) - Number(a.sight) || b.days - a.days);

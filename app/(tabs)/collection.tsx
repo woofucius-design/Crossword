@@ -24,7 +24,7 @@ import { sortWords } from '@/data/wordSort';
 import { SortMenu } from '@/components/SortMenu';
 import type { CollectedWord } from '@/types/models';
 
-type Tab = 'all' | 'learning' | 'mastered';
+type Tab = 'all' | 'untested' | 'learning' | 'mastered';
 
 export default function CollectionScreen() {
   const router = useRouter();
@@ -38,7 +38,8 @@ export default function CollectionScreen() {
   const [detail, setDetail] = useState<CollectedWord | null>(null);
 
   const mastered = collectedWords.filter((w) => w.mastery === 'mastered');
-  const learning = collectedWords.filter((w) => w.mastery === 'new' || w.mastery === 'learning');
+  const learning = collectedWords.filter((w) => w.mastery === 'learning' || w.mastery === 'familiar');
+  const untested = collectedWords.filter((w) => w.mastery === 'new');
 
   const justCollected = useMemo(
     () =>
@@ -55,8 +56,7 @@ export default function CollectionScreen() {
   );
 
   const filtered = useMemo(() => {
-    const base =
-      tab === 'mastered' ? mastered : tab === 'learning' ? learning : collectedWords;
+    const base = { mastered, learning, untested, all: collectedWords }[tab];
     return sortWords(base, sort);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, collectedWords, sort]);
@@ -188,12 +188,22 @@ export default function CollectionScreen() {
         {/* Tabs */}
         <View style={styles.tabBar}>
           <TabButton label="All" count={collectedWords.length} active={tab === 'all'} onPress={() => setTab('all')} />
+          {(untested.length > 0 || tab === 'untested') && (
+            <TabButton label="Untested" count={untested.length} active={tab === 'untested'} onPress={() => setTab('untested')} />
+          )}
           <TabButton label="Learning" count={learning.length} active={tab === 'learning'} onPress={() => setTab('learning')} />
           <TabButton label="Mastered" count={mastered.length} active={tab === 'mastered'} onPress={() => setTab('mastered')} />
         </View>
 
         {filtered.length > 1 && (
           <SortMenu value={sort} onChange={(wordSort) => updateSettings({ wordSort })} />
+        )}
+
+        {tab === 'untested' && untested.length > 0 && (
+          <Text style={styles.about}>
+            Filled in by their crossings before you were asked. Answer one in a puzzle or a quiz and it
+            takes the level you show.
+          </Text>
         )}
 
         {/* Word grid */}
@@ -415,8 +425,10 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: colors.yellow,
   },
+  about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, marginBottom: 12 },
   tabBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
     marginTop: 16,
     marginBottom: 12,

@@ -4,7 +4,7 @@ import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { paceOf, speedOf, type Speed } from '@/data/pace';
-import { applyReview } from '@/data/retention';
+import { applyReview, TIER_NAME } from '@/data/retention';
 import { nearSynonyms } from '@/data/puzzles';
 import { satWords } from '@/data/satWords';
 import { useApp } from '@/stores/AppStore';
@@ -67,7 +67,7 @@ function buildQuestions(words: CollectedWord[]): Question[] {
 function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string } | undefined {
   const { mastery } = applyReview(w, true, Date.now(), speed);
   if (mastery === w.mastery) return undefined;
-  const level = mastery[0].toUpperCase() + mastery.slice(1);
+  const level = TIER_NAME[mastery];
   return speed === 'quick'
     ? { text: `Quick! ${w.word} is now ${level}.`, color: colors.yellow }
     : { text: `${w.word} is now ${level}.`, color: colors.mint };
