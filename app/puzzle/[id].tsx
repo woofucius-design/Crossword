@@ -59,6 +59,13 @@ const WAVE_STEP = 30;
 /** Border and padding around the squares. */
 const GRID_EDGE = 8;
 
+/** What a hint adds. A phrase has the same clue in both modes, so in Expert mode
+ *  its help is the meaning, and that it is more than one word. */
+function easierClue(w: PuzzleWord, expert: boolean): string | undefined {
+  if (!expert) return w.altClue;
+  return w.phrase ? `${w.altClue} (${w.phrase.split(' ').length} words)` : w.clue;
+}
+
 /** Long enough to read a clue. */
 const LOOK_AFTER = 1500;
 
@@ -555,7 +562,7 @@ function Board({
     <ClueBar
       word={active}
       expert={expert}
-      extraClue={reclued.includes(active.id) ? (expert ? active.clue : active.altClue) : undefined}
+      extraClue={reclued.includes(active.id) ? easierClue(active, expert) : undefined}
       onTurn={() => dispatch({ type: 'turn' })}
       onStep={(by) => dispatch({ type: 'step', by })}
     />
