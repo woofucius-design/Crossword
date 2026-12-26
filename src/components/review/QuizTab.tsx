@@ -4,7 +4,7 @@ import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { paceOf, speedOf, type Speed } from '@/data/pace';
-import { applyReview, nWords, quizReady, stage, TIER_NAME, type Stage } from '@/data/retention';
+import { applyReview, nWords, stage, TIER_NAME, type Stage } from '@/data/retention';
 import { PackCard } from '@/components/PackCard';
 import { QuizPath } from './QuizPath';
 import { RecallQuestion } from './RecallQuestion';
@@ -65,10 +65,7 @@ export function QuizTab({ words, clock, onStage, onReview, onRecall, onAgain, on
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // Counts follow every answer, so words can be seen moving along.
-  const ready: [number, number, number] = [0, 0, 0];
-  for (const w of collectedWords) if (quizReady(w)) ready[stage(w)] += 1;
-  const path = (current?: Stage) => <QuizPath ready={ready} current={current} onPick={onStage} />;
+  const path = (current?: Stage) => <QuizPath current={current} onPick={onStage} />;
 
   const more =
     clock.ready > 0 ? null : clock.wait ? (
