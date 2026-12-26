@@ -78,9 +78,8 @@ export default function ProfileScreen() {
           <Avatar avatar={profile.avatar} size={72} glow />
           <Text style={styles.username}>{profile.username}</Text>
           <Text style={styles.meta}>
-            {onboarded
-              ? `${profile.level} · Goal ${profile.goal}`
-              : `${completions.length} ${completions.length === 1 ? 'puzzle' : 'puzzles'} solved`}
+            {onboarded ? `Goal ${profile.goal} · ` : ''}
+            {completions.length} {completions.length === 1 ? 'puzzle' : 'puzzles'} solved
           </Text>
         </View>
 

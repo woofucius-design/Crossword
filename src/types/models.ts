@@ -101,7 +101,6 @@ export interface PuzzleCompletion {
 export type Avatar = 'owl' | 'fox' | 'lion' | 'shark' | 'wolf' | 'eagle';
 export type Goal = '1200+' | '1400+' | '1500+' | '1600';
 export type TestDate = '1month' | '3months' | '6months' | '1year' | 'unsure';
-export type Level = 'Beginner' | 'Developing' | 'Intermediate' | 'Advanced';
 
 export interface UserProfile {
   id: string;
@@ -109,7 +108,6 @@ export interface UserProfile {
   avatar: Avatar;
   goal: Goal;
   testDate: TestDate;
-  level: Level;
   /** Derived from solve history on read; never trust a stored value. */
   streak: number;
   classId?: string;

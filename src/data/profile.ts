@@ -12,7 +12,6 @@ export function guestProfile(): UserProfile {
     avatar: 'owl',
     goal: '1400+',
     testDate: 'unsure',
-    level: 'Beginner',
     streak: 0,
     classId: undefined,
     createdAt: new Date().toISOString(),

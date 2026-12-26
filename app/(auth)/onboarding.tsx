@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -19,13 +19,11 @@ import { Avatar, avatarEmoji, avatarOrder } from '@/components/Avatar';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { satWords, buildQuiz } from '@/data/satWords';
 import { closeTo } from '@/navigation';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import type {
   Avatar as AvatarType,
   Goal,
-  Level,
   TestDate,
 } from '@/types/models';
 
@@ -44,13 +42,6 @@ const TEST_DATES: { key: TestDate; label: string }[] = [
   { key: 'unsure', label: 'Not sure' },
 ];
 
-function levelFromScore(score: number): Level {
-  if (score >= 4) return 'Advanced';
-  if (score >= 3) return 'Intermediate';
-  if (score >= 2) return 'Developing';
-  return 'Beginner';
-}
-
 export default function Onboarding() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -58,27 +49,19 @@ export default function Onboarding() {
 
   // The app opens on a puzzle, not on this, so there is no splash or pitch
   // here: people arrive having already played.
-  const [step, setStep] = useState(2);
+  const [step, setStep] = useState(1);
   const [avatar, setAvatar] = useState<AvatarType>(profile.avatar);
   const [username, setUsername] = useState(
     profile.username === 'Player' ? '' : profile.username,
   );
   const [goal, setGoal] = useState<Goal>(profile.goal);
   const [testDate, setTestDate] = useState<TestDate>(profile.testDate);
-  const [quizIndex, setQuizIndex] = useState(0);
-  const [quizScore, setQuizScore] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-
-  const quiz = useMemo(() => buildQuiz(satWords, 5), []);
-  const level = levelFromScore(quizScore);
-
   const finish = () => {
     completeOnboarding({
       username: username.trim() || 'Player',
       avatar,
       goal,
       testDate,
-      level,
     });
     closeTo(router, '/(tabs)/home');
   };
@@ -86,66 +69,37 @@ export default function Onboarding() {
   // Android back walks the steps instead of popping the route, which would
   // lose everything the student just entered.
   const onAndroidBack = useCallback(() => {
-    if (step === 2) return false; // first step; let it close
-    if (step === 5) return true; // quiz already scored; finish via the button
-    if (step === 4) {
-      // Leaving mid-quiz: reset so re-entry can't double-count the score.
-      setQuizIndex(0);
-      setQuizScore(0);
-      setPicked(null);
-      setStep(3);
-      return true;
-    }
+    if (step === 1) return false; // let it close
     setStep((s) => s - 1);
     return true;
   }, [step]);
 
   useAndroidBack(onAndroidBack);
 
-  const answerQuiz = (optionIndex: number) => {
-    if (picked !== null) return;
-    setPicked(optionIndex);
-    const correct = optionIndex === quiz[quizIndex].correctIndex;
-    if (correct) setQuizScore((s) => s + 1);
-    setTimeout(() => {
-      if (quizIndex + 1 >= quiz.length) {
-        setStep(5);
-      } else {
-        setQuizIndex((i) => i + 1);
-        setPicked(null);
-      }
-    }, 900);
-  };
-
   return (
     <ScreenBackground floatingOpacity={0.3}>
       <View style={{ flex: 1, paddingTop: insets.top + 12 }}>
-        {/* Progress dots for steps 2-4 */}
-        {step >= 2 && step <= 4 && (
-          <View style={styles.dots}>
-            {[2, 3, 4].map((s) => (
-              <View
-                key={s}
-                style={[
-                  styles.dot,
-                  { backgroundColor: s <= step ? colors.yellow : 'rgba(255,255,255,0.15)' },
-                ]}
-              />
-            ))}
-          </View>
-        )}
+        <View style={styles.dots}>
+          {[1, 2].map((s) => (
+            <View
+              key={s}
+              style={[
+                styles.dot,
+                { backgroundColor: s <= step ? colors.yellow : 'rgba(255,255,255,0.15)' },
+              ]}
+            />
+          ))}
+        </View>
 
-        {step < 5 && (
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
-            hitSlop={12}
-            style={[styles.close, { top: insets.top + 6 }]}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-          >
-            <Ionicons name="close" size={24} color={colors.textMuted} />
-          </Pressable>
-        )}
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
+          hitSlop={12}
+          style={[styles.close, { top: insets.top + 6 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        >
+          <Ionicons name="close" size={24} color={colors.textMuted} />
+        </Pressable>
 
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -162,8 +116,8 @@ export default function Onboarding() {
           keyboardShouldPersistTaps="handled"
         >
           <Animated.View key={step} entering={FadeIn.duration(260)} exiting={FadeOut.duration(120)}>
-            {/* Step 2 — Profile Setup */}
-            {step === 2 && (
+            {/* Step 1: who you are */}
+            {step === 1 && (
               <View>
                 <Text style={styles.stepTitle}>Make it yours</Text>
                 <View style={styles.avatarPreview}>
@@ -199,19 +153,19 @@ export default function Onboarding() {
                   autoCorrect={false}
                   returnKeyType="done"
                   textContentType="nickname"
-                  onSubmitEditing={() => username.trim() && setStep(3)}
+                  onSubmitEditing={() => username.trim() && setStep(2)}
                 />
                 <Button
                   label={username.trim() ? `Looks good, ${username.trim()}!` : 'Choose a name'}
-                  onPress={() => setStep(3)}
+                  onPress={() => setStep(2)}
                   disabled={!username.trim()}
                   style={{ marginTop: 24 }}
                 />
               </View>
             )}
 
-            {/* Step 3 — SAT Goal */}
-            {step === 3 && (
+            {/* Step 2: what you're aiming for */}
+            {step === 2 && (
               <View>
                 <Text style={styles.stepTitle}>What's your target?</Text>
                 <View style={styles.goalGrid}>
@@ -258,65 +212,15 @@ export default function Onboarding() {
                 <View style={styles.insight}>
                   <Text style={styles.insightText}>
                     A puzzle a day brings about{' '}
-                    <Text style={styles.insightBold}>8 SAT words</Text>. Reviewing them the
+                    <Text style={styles.insightBold}>11 SAT words</Text>. Reviewing them the
                     next day is what makes them stick.
                   </Text>
                 </View>
 
-                <Button label="Continue" onPress={() => setStep(4)} style={{ marginTop: 22 }} />
+                <Button label="Done" onPress={finish} style={{ marginTop: 22 }} />
               </View>
             )}
 
-            {/* Step 4 — Level Check */}
-            {step === 4 && (
-              <View>
-                <Text style={styles.stepTitle}>Quick level check</Text>
-                <Text style={styles.stepBody}>
-                  Question {quizIndex + 1} of {quiz.length}
-                </Text>
-                <View style={styles.quizWordCard}>
-                  <Text style={styles.quizWord}>{quiz[quizIndex].word}</Text>
-                </View>
-                {quiz[quizIndex].options.map((option, i) => {
-                  const isCorrect = i === quiz[quizIndex].correctIndex;
-                  const isPicked = i === picked;
-                  let bg: string = colors.surface;
-                  let border: string = colors.border;
-                  if (picked !== null) {
-                    if (isCorrect) {
-                      bg = 'rgba(52,211,153,0.15)';
-                      border = colors.mint;
-                    } else if (isPicked) {
-                      bg = 'rgba(239,68,68,0.15)';
-                      border = colors.red;
-                    }
-                  }
-                  return (
-                    <Pressable
-                      key={i}
-                      onPress={() => answerQuiz(i)}
-                      style={[styles.quizOption, { backgroundColor: bg, borderColor: border }]}
-                    >
-                      <Text style={styles.quizOptionText}>{option}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-
-            {/* Step 5 — Welcome */}
-            {step === 5 && (
-              <View style={styles.centered}>
-                <Avatar avatar={avatar} size={90} glow />
-                <Text style={styles.welcomeTitle}>Ready, {username.trim() || 'Player'}!</Text>
-                <Text style={styles.levelPill}>{level} level</Text>
-                <Button
-                  label="Done"
-                  onPress={finish}
-                  style={{ marginTop: 32, alignSelf: 'stretch' }}
-                />
-              </View>
-            )}
           </Animated.View>
         </ScrollView>
         </KeyboardAvoidingView>
@@ -338,22 +242,11 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: 3,
   },
-  centered: {
-    alignItems: 'center',
-  },
   stepTitle: {
     fontFamily: fonts.display,
     fontSize: 26,
     color: colors.text,
     textAlign: 'center',
-  },
-  stepBody: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 19,
   },
   avatarPreview: {
     alignItems: 'center',
@@ -450,49 +343,5 @@ const styles = StyleSheet.create({
   insightBold: {
     fontFamily: fonts.bodyExtra,
     color: colors.mint,
-  },
-  quizWordCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.cardLarge,
-    borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.25)',
-    paddingVertical: 24,
-    alignItems: 'center',
-    marginVertical: 16,
-  },
-  quizWord: {
-    fontFamily: fonts.display,
-    fontSize: 30,
-    color: colors.yellow,
-    letterSpacing: 0.5,
-  },
-  quizOption: {
-    borderRadius: radius.card,
-    borderWidth: 1,
-    padding: 13,
-    marginBottom: 8,
-  },
-  quizOptionText: {
-    fontFamily: fonts.serif,
-    fontSize: 13,
-    color: colors.text,
-    lineHeight: 18,
-  },
-  welcomeTitle: {
-    fontFamily: fonts.display,
-    fontSize: 28,
-    color: colors.text,
-    marginTop: 16,
-  },
-  levelPill: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
-    color: colors.yellow,
-    backgroundColor: 'rgba(255,229,102,0.12)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    marginTop: 10,
-    overflow: 'hidden',
   },
 });

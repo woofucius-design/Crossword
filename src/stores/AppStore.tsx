@@ -63,7 +63,7 @@ interface AppStore extends PersistedState {
   /** Personalise the profile. Never touches words or solve history: this is
    *  offered to people who have already been playing. */
   completeOnboarding: (
-    choices: Pick<UserProfile, 'username' | 'avatar' | 'goal' | 'testDate' | 'level'>,
+    choices: Pick<UserProfile, 'username' | 'avatar' | 'goal' | 'testDate'>,
   ) => void;
   collectWord: (word: PuzzleWord, puzzleId: string, how: Solve) => void;
   /** A mastery round answer. Right is mastered; a miss only rests the word

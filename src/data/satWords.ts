@@ -3,7 +3,7 @@ import type { SATWord } from '@/types/models';
 /**
  * A small curated slice of the SAT word bank. The production app fetches the
  * full 1,500-word list from the puzzle pipeline; this seed set powers the
- * onboarding level check, starter pack, and offline fallbacks.
+ * wrong answers in a first quiz, and offline fallbacks.
  */
 export const satWords: SATWord[] = [
   { id: 1, word: 'LUCID', definition: 'clear, coherent; easy to understand', partOfSpeech: 'adjective' },
@@ -31,30 +31,3 @@ export const satWords: SATWord[] = [
 export const satWordMap: Record<string, SATWord> = Object.fromEntries(
   satWords.map((w) => [w.word, w]),
 );
-
-export interface QuizQuestion {
-  word: string;
-  definition: string;
-  options: string[];
-  correctIndex: number;
-}
-
-/** Multiple-choice questions for the onboarding level check + Review quiz tab. */
-export function buildQuiz(words: SATWord[], count: number): QuizQuestion[] {
-  const pool = [...words];
-  const pick = pool.sort(() => Math.random() - 0.5).slice(0, count);
-  return pick.map((w) => {
-    const distractors = words
-      .filter((d) => d.id !== w.id)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3)
-      .map((d) => d.definition);
-    const options = [...distractors, w.definition].sort(() => Math.random() - 0.5);
-    return {
-      word: w.word,
-      definition: w.definition,
-      options,
-      correctIndex: options.indexOf(w.definition),
-    };
-  });
-}

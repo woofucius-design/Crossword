@@ -7,7 +7,7 @@ import type { CollectedWord, PuzzleCompletion, UserProfile } from '@/types/model
 
 const at = (day: number, hour = 12) => new Date(Date.UTC(2026, 9, day, hour)).toISOString();
 const profile = (username: string, updatedAt?: string): UserProfile => ({
-  id: 'local', username, avatar: 'owl', goal: '1400+', testDate: 'unsure', level: 'Beginner',
+  id: 'local', username, avatar: 'owl', goal: '1400+', testDate: 'unsure',
   streak: 0, createdAt: at(1), updatedAt,
 });
 const word = (w: string, o: Partial<CollectedWord> = {}): CollectedWord => ({
