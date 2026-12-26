@@ -85,12 +85,13 @@ design/                     Original design handoff + HTML references
   answers. The link opens on the first (`src/game/teasers.ts`).
 - **Collection and review.** Solved SAT words are kept and scheduled by a
   forgetting curve; flashcards and a quiz bring back what is fading.
-  A quiz asks for a word's meaning, among others from the whole app; going the
-  other way is left to mastery rounds, which offer no choices. From Familiar on it
-  asks as the SAT does, with a sentence to complete (`puzzle-pipeline/context.py`;
-  every wrong word was checked by a solver who couldn't see the answers). It only asks words
-  that have rested for 30 minutes since a puzzle or a
-  quiz, and that have something to gain (`quizReady`).
+- **Each level has its own question.** Up to Learning, pick the word's meaning.
+  At Familiar, complete a sentence with it, the way the SAT asks. At Strong, type
+  it from its meaning, which masters it. One quiz mixes all three
+  (`src/data/quiz.ts`). Sentences are in `puzzle-pipeline/context.py`; every
+  wrong word was checked by a solver who couldn't see the answers. A word is asked
+  once it has rested for 30 minutes and has something to gain, and mastered no
+  sooner than the next day (`quizReady`). Cards are for studying and prove nothing.
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one
   streak saver, spent automatically on a missed day; every 7 days earns another,
   two at most.
@@ -102,10 +103,9 @@ design/                     Original design handoff + HTML references
   first look with nothing filled in is free, so trying the ★ clues first pays. One
   its crossings filled in, its clue never worked on, is *untested*, off the scale: the player was never
   asked, so it costs nothing, and knowing it later the same day counts in full.
-- **Mastering a word.** Recall it in a puzzle with at most one letter showing, or
-  name it from its meaning in a mastery round, or keep getting it right in
-  quizzes. A round only takes words last seen before today: naming a word
-  minutes after reading its definition proves nothing.
+- **Mastering a word** always means recalling it: at Strong, from its meaning in
+  a quiz or cold in a puzzle on another day, or on sight in a puzzle with at most
+  one letter showing.
 - **Quiz answers count by speed.** A quick right answer can skip a level and a
   slow one stays put, judged against the length of the question and the
   player's own pace (`src/data/pace.ts`). No timer is ever shown.

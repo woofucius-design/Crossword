@@ -21,7 +21,7 @@ import type {
 import { canonical, mergeProgress, parseProgress, type Progress } from '@/account/progress';
 import { clearAllGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
-import { applyReview, applySolve, retentionNow, STARTS_AT } from '@/data/retention';
+import { applyRecall, applyReview, applySolve, applyStudy, retentionNow, STARTS_AT } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { dailyId } from '@/data/puzzles';
 import { isCurrent, setAside } from '@/data/solves';
@@ -50,8 +50,6 @@ interface PersistedState {
   /** Recent quiz answers, as time taken over time expected. Stays on this
    *  device: it only tells how fast this player reads. */
   quizPace: number[];
-  /** The day each word was last missed in a mastery round. */
-  proofMisses: Record<string, string>;
   settings: Settings;
   onboarded: boolean;
   /** Account this progress belongs to, or null for a guest. */
@@ -67,9 +65,10 @@ interface AppStore extends PersistedState {
     choices: Pick<UserProfile, 'username' | 'avatar' | 'goal' | 'testDate'>,
   ) => void;
   collectWord: (word: PuzzleWord, puzzleId: string, how: Solve) => void;
-  /** A mastery round answer. Right is mastered; a miss only rests the word
-   *  until tomorrow. */
-  proveWord: (word: string, right: boolean) => void;
+  /** Naming a word from its meaning: right is mastered, a miss costs nothing. */
+  recallWord: (word: string, right: boolean) => void;
+  /** Going over a word on a card. */
+  studyWord: (word: string, knew: boolean) => void;
   /** The player says a word shown as known was a guess. */
   markGuessed: (word: string) => void;
   /** `answer` is how fast a quiz question was answered, when that is known. */
@@ -114,7 +113,6 @@ function defaultState(): PersistedState {
     reviewLog: {},
     packs: 0,
     quizPace: [],
-    proofMisses: {},
     settings: { haptics: true, confirmWords: false, expertClues: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false, installAsked: false, shareSolves: null, wordSort: 'newest', packSeen: 0 },
     onboarded: false,
     owner: null,
@@ -294,33 +292,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const proveWord = useCallback((word: string, right: boolean) => {
+  /** One word answered or gone over, which counts towards the day's reviews. */
+  const reviewed = useCallback((word: string, change: (w: CollectedWord) => CollectedWord) => {
     const today = localISODate();
     setState((s) => ({
       ...s,
-      collectedWords: right
-        ? s.collectedWords.map((w) =>
-            w.word === word
-              ? {
-                  ...w,
-                  ...STARTS_AT.sight,
-                  missed: false,
-                  reviewCount: w.reviewCount + 1,
-                  lastReviewAt: new Date().toISOString(),
-                }
-              : w,
-          )
-        : s.collectedWords,
-      // Only today's matter.
-      proofMisses: right
-        ? s.proofMisses
-        : {
-            ...Object.fromEntries(Object.entries(s.proofMisses).filter(([, d]) => d === today)),
-            [word]: today,
-          },
+      collectedWords: s.collectedWords.map((w) => (w.word === word ? change(w) : w)),
       reviewLog: { ...s.reviewLog, [today]: (s.reviewLog[today] ?? 0) + 1 },
     }));
   }, []);
+  const recallWord = useCallback(
+    (word: string, right: boolean) => reviewed(word, (w) => applyRecall(w, right)),
+    [reviewed],
+  );
+  const studyWord = useCallback(
+    (word: string, knew: boolean) => reviewed(word, (w) => applyStudy(w, knew)),
+    [reviewed],
+  );
 
   const markGuessed = useCallback((word: string) => {
     setState((s) => ({
@@ -418,7 +406,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       completeOnboarding,
       collectWord,
       markGuessed,
-      proveWord,
+      recallWord,
+      studyWord,
       reviewWord,
       addSubmission,
       recordCompletion,
@@ -433,7 +422,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       disown,
       startOver,
     };
-  }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, proveWord, reviewWord,
+  }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, recallWord, studyWord, reviewWord,
       addSubmission, recordCompletion, completionFor, amendResult, addToBank, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

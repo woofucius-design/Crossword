@@ -4,10 +4,9 @@ import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-import { localISODate } from '@/data/dates';
 import { PACK_AT } from '@/data/packs';
 import { getPuzzle, nextBonus, packs, sizeLabel } from '@/data/puzzles';
-import { canProve, readyTomorrow } from '@/data/retention';
+import { masterLater, toMaster } from '@/data/retention';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
 
@@ -75,14 +74,13 @@ export function PackCard({ quiet = false }: { quiet?: boolean }) {
 /** How close the next pack is, and the way to get there. */
 export function PackGoal({ quiet = false }: { quiet?: boolean }) {
   const router = useRouter();
-  const { packs: open, collectedWords, proofMisses } = useApp();
+  const { packs: open, collectedWords } = useApp();
   const goal = PACK_AT[open];
   if (goal === undefined) return null;
   const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
   const left = goal - mastered;
-  const today = localISODate();
-  const ready = collectedWords.some((w) => canProve(w, proofMisses, today));
-  const waiting = readyTomorrow(collectedWords, proofMisses, today);
+  const ready = toMaster(collectedWords) > 0;
+  const waiting = masterLater(collectedWords);
   return (
     <View style={styles.card}>
       <View style={styles.row}>
@@ -99,7 +97,7 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
         </View>
         {!quiet && collectedWords.length > 0 && (
           <Go
-            label={ready ? 'Master' : 'Review'}
+            label={ready ? 'Master' : 'Quiz'}
             onPress={() =>
               router.navigate({
                 pathname: '/(tabs)/review',

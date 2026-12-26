@@ -38,18 +38,21 @@ test('a definition that shares a key word could pass for right, so it is left ou
     ['a lyric poem', 'a man vain about his clothes', 'the main part of a church']);
 });
 
-test('a word that is Familiar or better is asked in a sentence, others by meaning', () => {
-  const ask = (mastery: 'new' | 'learning' | 'familiar' | 'strong' | 'mastered') =>
-    buildQuestions([{ word: 'LUCID', definition: 'clearly expressed', mastery }])[0];
-  for (const m of ['new', 'learning'] as const) assert.equal(ask(m).sentence, undefined);
-  for (const m of ['familiar', 'strong', 'mastered'] as const) {
+test('each level has its own question', () => {
+  const ask = (mastery: 'new' | 'learning' | 'familiar' | 'strong' | 'mastered', word = 'LUCID') =>
+    buildQuestions([{ word, definition: 'clearly expressed', mastery }])[0];
+  for (const m of ['new', 'learning'] as const) {
+    assert.deepEqual([ask(m).sentence, ask(m).recall, ask(m).options.length], [undefined, undefined, 4]);
+  }
+  for (const m of ['familiar', 'mastered'] as const) {
     const q = ask(m);
     assert.match(q.sentence!, /_/);
     assert.equal(q.options[q.correctIndex], 'LUCID');
     assert.equal(new Set(q.options).size, 4);
   }
-  const none = buildQuestions([{ word: 'EUREKA', definition: 'a cry of triumph', mastery: 'strong' }])[0];
-  assert.equal(none.sentence, undefined, 'words that need no sentence keep the first kind');
+  assert.deepEqual([ask('strong').recall, ask('strong').options], [true, []], 'nothing to choose from');
+  const none = ask('familiar', 'EUREKA');
+  assert.deepEqual([none.sentence, none.options.length], [undefined, 4], 'no sentence for it: ask the meaning');
 });
 
 test('every sentence has one blank and does not give its word away', () => {

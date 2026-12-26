@@ -6,7 +6,7 @@ import { fonts } from '@/theme/typography';
 import { localISODate, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
 import { dailyId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
-import { readyTomorrow } from '@/data/retention';
+import { masterLater } from '@/data/retention';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
 
@@ -16,7 +16,7 @@ import { useApp } from '@/stores/AppStore';
  */
 export function TomorrowCard() {
   const openPuzzle = useOpenPuzzle();
-  const { completions, collectedWords, proofMisses, streak } = useApp();
+  const { completions, collectedWords, streak } = useApp();
   const [left, setLeft] = useState(() => untilTomorrow());
   useEffect(() => {
     const id = setInterval(() => setLeft(untilTomorrow()), 30_000);
@@ -27,7 +27,7 @@ export function TomorrowCard() {
   const solved = completions.filter((c) => c.days?.includes(today)).length;
   const words = collectedWords.filter((w) => localISODate(new Date(w.collectedAt)) === today);
   const mastered = words.filter((w) => w.mastery === 'mastered').length;
-  const toMaster = readyTomorrow(collectedWords, proofMisses, today);
+  const toMaster = masterLater(collectedWords);
   const next = tomorrowsPuzzle();
   // Their lengths are a tease; the words themselves would be answers.
   const theme = next?.words.filter((w) => w.isMarquee && (w.isSATVocab || next.theme)).slice(0, 4) ?? [];

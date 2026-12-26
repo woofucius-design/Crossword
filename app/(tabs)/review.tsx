@@ -5,27 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { StoryTab } from '@/components/review/StoryTab';
 import { FlashcardTab } from '@/components/review/FlashcardTab';
-import { MasteryTab } from '@/components/review/MasteryTab';
 import { useQuizClock } from '@/components/QuizStatus';
 import { QuizTab } from '@/components/review/QuizTab';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { localISODate } from '@/data/dates';
-import { nWords, pickMastery, pickSession, quizReady, readyTomorrow } from '@/data/retention';
+import { nWords, pickCards, pickQuiz, quizReady, type Stage } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
-type Tab = 'story' | 'cards' | 'quiz' | 'master';
-
-function parseFocus(raw?: string): string[] {
-  return raw ? raw.split(',').filter(Boolean) : [];
-}
+type Tab = 'story' | 'cards' | 'quiz';
 
 const TABS: { key: Tab; icon: string; label: string }[] = [
   { key: 'cards', icon: '⟳', label: 'Cards' },
   { key: 'quiz', icon: '◉', label: 'Quiz' },
-  { key: 'master', icon: '◆', label: 'Master' },
   ...(aiAvailable ? [{ key: 'story' as const, icon: '✨', label: 'Story' }] : []),
 ];
 
@@ -33,58 +26,43 @@ const SESSION = 8;
 
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
-  const { collectedWords, profile, reviewWord, proveWord, proofMisses, hydrated } = useApp();
-  // Set when arriving from tapping a word to practise it.
-  const { focus, mode } = useLocalSearchParams<{ focus?: string; mode?: string }>();
-  const [tab, setTab] = useState<Tab>(
-    mode === 'master' || mode === 'quiz' ? mode : 'cards',
-  );
+  const { collectedWords, profile, reviewWord, recallWord, studyWord, hydrated } = useApp();
+  // "quiz", or "master" for a quiz that starts with the words to master.
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const [tab, setTab] = useState<Tab>(mode ? 'quiz' : 'cards');
+  /** The kind of question to start with, if one was asked for. A new object each
+   *  time, so that asking again deals again. */
+  const [wish, setWish] = useState<{ first?: Stage }>({ first: mode === 'master' ? 2 : undefined });
   // Screen-scoped, not router.setParams: the latter dispatches without a
   // source, so it lands on the root navigator's focused route rather than
-  // this screen's own params, and the focus string would never clear.
+  // this screen's own params, and the mode would never clear.
   const navigation = useNavigation();
-
-  // Captured into state rather than read straight from the param. Lazily
-  // initialising covers a fresh mount (no frame of unpinned order), and the
-  // effect covers arriving at an already-mounted tab with new params.
-  const [pinned, setPinned] = useState(() => ({ words: parseFocus(focus), at: Date.now() }));
   useEffect(() => {
-    if (!focus && !mode) return;
-    setPinned({ words: parseFocus(focus), at: Date.now() });
-    // Reviewing words means cards or a quiz, whichever was open last.
-    setTab((t) =>
-      mode === 'master' || mode === 'quiz' || mode === 'cards' ? mode : t === 'master' ? 'cards' : t,
-    );
+    if (!mode) return;
+    setWish({ first: mode === 'master' ? 2 : undefined });
+    setTab('quiz');
     // Consume it: the param lives on the tab's route, so leaving it set
-    // would re-pin these words every later visit. Cleared to '' rather than
-    // undefined — expo-router runs values through decodeURIComponent, which
+    // would apply again on every later visit. Cleared to '' rather than
+    // undefined: expo-router runs values through decodeURIComponent, which
     // turns undefined into the literal string "undefined" and stays truthy.
-    navigation.setParams({ focus: '', mode: '' } as never);
-  }, [focus, mode, navigation]);
+    navigation.setParams({ mode: '' } as never);
+  }, [mode, navigation]);
 
-  // The pin belongs to the session the student arrived in. Coming back to
-  // Review later should give the normal ordering.
-  useFocusEffect(useCallback(() => () => setPinned({ words: [], at: 0 }), []));
+  // It belongs to this visit. Coming back later gives the usual mix.
+  useFocusEffect(useCallback(() => () => setWish({}), []));
 
-  const pick = () => ({
-    // Cards are for studying, so any word will do. A quiz only asks what has
-    // had time to be forgotten.
-    review: pickSession(
-      tab === 'quiz' ? collectedWords.filter((w) => quizReady(w)) : collectedWords,
-      SESSION, pinned.words, pinned.at,
-    ),
-    master: pickMastery(collectedWords, proofMisses, localISODate(), pinned.words),
-  });
+  // Cards are for studying, so any word will do. A quiz only asks what has had
+  // time to be forgotten.
+  const pick = () =>
+    tab === 'quiz'
+      ? pickQuiz(collectedWords.filter((w) => quizReady(w)), wish.first)
+      : pickCards(collectedWords, SESSION);
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
   // changes. It must not follow `collectedWords` live: every answer changes a
   // word's retention, and re-sorting under a running quiz or card deck swaps
   // the current question and skips others.
-  const [dealt, setDealt] = useState<{ review: CollectedWord[]; master: CollectedWord[] }>({
-    review: [],
-    master: [],
-  });
-  const reviewWords = dealt.review;
+  const [reviewWords, setDealt] = useState<CollectedWord[]>([]);
   const latestPick = useRef(pick);
   latestPick.current = pick;
   const [session, setSession] = useState(0);
@@ -93,7 +71,7 @@ export default function ReviewScreen() {
     setSession((n) => n + 1);
   }, []);
   useFocusEffect(deal);
-  useEffect(deal, [deal, tab, pinned, hydrated]);
+  useEffect(deal, [deal, tab, wish, hydrated]);
 
   // Follows every answer, unlike the session.
   const quizClock = useQuizClock();
@@ -116,11 +94,9 @@ export default function ReviewScreen() {
           <View>
             <Text style={styles.title}>Review Session</Text>
             <Text style={styles.subtitle}>
-              {tab === 'master'
-                ? "Name the word and it's mastered"
-                : tab === 'quiz'
+              {tab === 'quiz'
                 ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
-                : `${nWords(reviewWords.length)}, trickiest first`}
+                : `${nWords(reviewWords.length)}, to study`}
             </Text>
           </View>
           <View style={styles.streakChip}>
@@ -161,24 +137,16 @@ export default function ReviewScreen() {
         <View style={{ marginTop: 16 }}>
           {tab === 'story' && <StoryTab key={session} words={reviewWords} />}
           {tab === 'cards' && (
-            <FlashcardTab key={session} words={reviewWords} onReview={reviewWord} onAgain={deal} />
-          )}
-          {tab === 'master' && (
-            <MasteryTab
-              key={session}
-              words={dealt.master}
-              tomorrow={readyTomorrow(collectedWords, proofMisses, localISODate())}
-              onProve={proveWord}
-              onAgain={deal}
-              onNeedRoom={() => scroller.current?.scrollToEnd()}
-            />
+            <FlashcardTab key={session} words={reviewWords} onReview={studyWord} onAgain={deal} />
           )}
           {tab === 'quiz' && (
             <QuizTab
               key={session}
               words={reviewWords}
               clock={quizClock}
+              onStage={(first) => setWish({ first })}
               onReview={reviewWord}
+              onRecall={recallWord}
               onAgain={deal}
               // On a small phone the button to go on starts below the screen.
               onNeedRoom={() => scroller.current?.scrollToEnd()}

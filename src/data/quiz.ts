@@ -7,6 +7,8 @@ export interface Question {
   /** A sentence with _ where the word goes, or none when the question is what the
    *  word means. */
   sentence?: string;
+  /** Nothing to choose from: type the word from its meaning. */
+  recall?: boolean;
   options: string[];
   correctIndex: number;
 }
@@ -58,17 +60,20 @@ export function wrongDefinitions(
 }
 
 /**
- * One question a word. First its meaning, among others. Never a meaning among
- * words: a player who knows three of them can work out the fourth, and naming a
- * word from its meaning is what mastery rounds are for.
+ * One question a word, in the order given, by how far along it is:
+ *   up to Learning   pick its meaning
+ *   Familiar         complete a sentence with it, the way the SAT asks
+ *   Strong           type it from its meaning, which masters it
+ * A mastered word that has faded gets a sentence, as a light check.
  *
- * Once a word is Familiar, a sentence to complete, the way the SAT asks. That
- * does offer words, but knowing them all isn't enough: they have to fit.
+ * Never a meaning to match with one of four words: a player who knows three of
+ * them can work out the fourth.
  */
 export function buildQuestions(
   words: Pick<CollectedWord, 'word' | 'definition' | 'mastery'>[],
 ): Question[] {
-  return shuffle(words).map(({ word, definition, mastery }) => {
+  return words.map(({ word, definition, mastery }) => {
+    if (mastery === 'strong') return { word, definition, recall: true, options: [], correctIndex: -1 };
     const context = mastery === 'new' || mastery === 'learning' ? undefined : wordInContext(word);
     const [sentence, ...others] = context ?? [];
     const answer = context ? word : definition;

@@ -2,52 +2,41 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { Button } from '@/components/Button';
-import { PackCard } from '@/components/PackCard';
 import { Keyboard } from '@/components/crossword/Keyboard';
-import { answerCorrect, answerWrong } from '@/theme/haptics';
 import { HAS_KEYBOARD } from '@/theme/platform';
 import { colors, masteryColor, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-import type { CollectedWord } from '@/types/models';
-
-interface MasteryTabProps {
-  words: CollectedWord[];
-  /** Words that will be ready tomorrow: seen or missed today. */
-  tomorrow: number;
-  onProve: (word: string, right: boolean) => void;
-  onAgain: () => void;
-  onNeedRoom?: () => void;
-}
 
 const GAP = 3;
 
 /**
- * The way to go after mastery: name the word from its meaning, given its
- * length and first letter. Harder than the quiz, so one right answer is
- * enough, and a miss costs nothing.
- *
- * `words` must be a fixed list for the session, as in QuizTab.
+ * The last question before mastery: name the word from its meaning, given its
+ * length and first letter. Nothing to choose from, so one right answer is
+ * enough, and a miss costs nothing. Mount one for each question.
  */
-export function MasteryTab({ words, tomorrow, onProve, onAgain, onNeedRoom }: MasteryTabProps) {
+export function RecallQuestion({
+  word,
+  definition,
+  nextLabel,
+  onAnswer,
+  onNext,
+  onNeedRoom,
+}: {
+  word: string;
+  definition: string;
+  nextLabel: string;
+  onAnswer: (right: boolean) => void;
+  onNext: () => void;
+  onNeedRoom?: () => void;
+}) {
   const { width } = useWindowDimensions();
   const focused = useIsFocused();
-  const [index, setIndex] = useState(0);
   /** Everything after the given first letter. */
   const [typed, setTyped] = useState('');
   const [result, setResult] = useState<'right' | 'wrong'>();
-  const [won, setWon] = useState<string[]>([]);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(timer.current), []);
 
-  const word = words[index]?.word ?? '';
   const guess = word.slice(0, 1) + typed;
-  const full = !!word && guess.length === word.length;
-
-  const next = useCallback(() => {
-    setIndex((i) => i + 1);
-    setTyped('');
-    setResult(undefined);
-  }, []);
+  const full = guess.length === word.length;
 
   const type = useCallback(
     (letter: string) => {
@@ -60,18 +49,13 @@ export function MasteryTab({ words, tomorrow, onProve, onAgain, onNeedRoom }: Ma
   }, [result]);
 
   const answer = (right: boolean) => {
-    if (result || !word) return;
+    if (result) return;
     setResult(right ? 'right' : 'wrong');
-    onProve(word, right);
-    if (right) {
-      answerCorrect();
-      setWon((w) => [...w, word]);
-      timer.current = setTimeout(next, 1300);
-    } else answerWrong();
+    onAnswer(right);
   };
 
   const enter = () => {
-    if (result === 'wrong') next();
+    if (result === 'wrong') onNext();
     else if (!result && full) answer(guess === word);
   };
 
@@ -80,7 +64,7 @@ export function MasteryTab({ words, tomorrow, onProve, onAgain, onNeedRoom }: Ma
   const latest = useRef({ type, erase, enter });
   latest.current = { type, erase, enter };
   useEffect(() => {
-    if (Platform.OS !== 'web' || !focused || !word) return;
+    if (Platform.OS !== 'web' || !focused) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (/^[a-z]$/i.test(e.key)) latest.current.type(e.key.toUpperCase());
@@ -92,49 +76,7 @@ export function MasteryTab({ words, tomorrow, onProve, onAgain, onNeedRoom }: Ma
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [focused, word]);
-
-  if (words.length === 0) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.mark}>◆</Text>
-        <Text style={styles.title}>
-          {tomorrow > 0
-            ? `${tomorrow} ${tomorrow === 1 ? 'word' : 'words'} ready tomorrow`
-            : 'Nothing to master yet'}
-        </Text>
-        <Text style={styles.body}>
-          {tomorrow > 0
-            ? "You've seen them today, so they're still fresh. Come back and name them tomorrow, when it proves something."
-            : 'Words show up here once you know them fairly well. Solve a puzzle, or take a quiz to move yours up.'}
-        </Text>
-      </View>
-    );
-  }
-
-  if (index >= words.length) {
-    const missed = words.filter((w) => !won.includes(w.word));
-    return (
-      <View style={styles.center}>
-        <Text style={styles.mark}>◆</Text>
-        <Text style={styles.title}>
-          {won.length === 0
-            ? 'Good effort'
-            : `${won.length} ${won.length === 1 ? 'word' : 'words'} mastered`}
-        </Text>
-        {won.length > 0 && <Text style={styles.wonWords}>{won.join(', ')}</Text>}
-        {missed.length > 0 && (
-          <Text style={styles.body}>
-            Try again tomorrow: {missed.map((w) => w.word).join(', ')}. Nothing lost.
-          </Text>
-        )}
-        <View style={{ alignSelf: 'stretch', marginTop: 14 }}>
-          <PackCard />
-        </View>
-        <Button label="Keep going" onPress={onAgain} style={{ marginTop: 18, alignSelf: 'stretch' }} />
-      </View>
-    );
-  }
+  }, [focused]);
 
   const room = Math.min(width, maxContentWidth) - spacing.screen * 2;
   const size = Math.min(42, Math.floor((room - GAP * (word.length - 1)) / word.length));
@@ -142,11 +84,9 @@ export function MasteryTab({ words, tomorrow, onProve, onAgain, onNeedRoom }: Ma
 
   return (
     <View>
-      <Text style={styles.counter}>
-        Word {index + 1} of {words.length}
-      </Text>
       <View style={styles.card}>
-        <Text style={styles.meaning}>{words[index].definition}</Text>
+        <Text style={styles.label}>◆ NAME IT TO MASTER IT</Text>
+        <Text style={styles.meaning}>{definition}</Text>
       </View>
 
       <View
@@ -193,10 +133,7 @@ export function MasteryTab({ words, tomorrow, onProve, onAgain, onNeedRoom }: Ma
 
       {result === 'wrong' ? (
         <View onLayout={onNeedRoom}>
-          <Button
-            label={index + 1 < words.length ? 'Next word' : 'See how I did'}
-            onPress={next}
-          />
+          <Button label={nextLabel} onPress={onNext} />
         </View>
       ) : (
         <View style={result && { opacity: 0 }} pointerEvents={result ? 'none' : 'auto'}>
@@ -211,7 +148,12 @@ export function MasteryTab({ words, tomorrow, onProve, onAgain, onNeedRoom }: Ma
               style={{ flex: 1 }}
             />
           </View>
-          {!HAS_KEYBOARD && <Keyboard onKey={type} onDelete={erase} />}
+          {/* On a small phone the keys would start below the screen. */}
+          {!HAS_KEYBOARD && (
+            <View onLayout={onNeedRoom}>
+              <Keyboard onKey={type} onDelete={erase} />
+            </View>
+          )}
         </View>
       )}
     </View>
@@ -219,20 +161,22 @@ export function MasteryTab({ words, tomorrow, onProve, onAgain, onNeedRoom }: Ma
 }
 
 const styles = StyleSheet.create({
-  counter: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 12,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
   card: {
     marginTop: 10,
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingHorizontal: 16,
+    gap: 8,
     borderRadius: radius.cardLarge,
     borderWidth: 1,
     borderColor: 'rgba(168,85,247,0.4)',
     backgroundColor: colors.card,
+  },
+  label: {
+    fontFamily: fonts.bodyExtra,
+    fontSize: 11.5,
+    letterSpacing: 0.8,
+    color: colors.masteryMasteredLight,
+    textAlign: 'center',
   },
   meaning: {
     fontFamily: fonts.serifItalic,
@@ -263,21 +207,4 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
   pass: { minHeight: 46, paddingHorizontal: 12, justifyContent: 'center' },
   passText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.textMuted },
-  center: { alignItems: 'center', paddingVertical: 32, gap: 8 },
-  mark: { fontSize: 44, color: masteryColor.mastered },
-  title: { fontFamily: fonts.display, fontSize: 24, color: colors.text, textAlign: 'center' },
-  body: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-  wonWords: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.masteryMasteredLight,
-    textAlign: 'center',
-  },
 });

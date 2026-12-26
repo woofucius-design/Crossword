@@ -4,7 +4,10 @@ import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { paceOf, speedOf, type Speed } from '@/data/pace';
-import { applyReview, nWords, TIER_NAME } from '@/data/retention';
+import { applyReview, nWords, quizReady, stage, TIER_NAME, type Stage } from '@/data/retention';
+import { PackCard } from '@/components/PackCard';
+import { QuizPath } from './QuizPath';
+import { RecallQuestion } from './RecallQuestion';
 import { buildQuestions } from '@/data/quiz';
 import { useApp } from '@/stores/AppStore';
 import { answerCorrect, answerWrong } from '@/theme/haptics';
@@ -15,7 +18,11 @@ interface QuizTabProps {
   words: CollectedWord[];
   /** Words still ready to be asked, or how long until some are. */
   clock: QuizClock;
+  /** Starts over with the words at one step. */
+  onStage: (s: Stage) => void;
   onReview: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
+  /** The answer to a word named from its meaning. */
+  onRecall: (word: string, right: boolean) => void;
   /** Deals a new session, which remounts this. */
   onAgain: () => void;
   /** Something new appeared at the bottom that has to be seen. */
@@ -23,7 +30,6 @@ interface QuizTabProps {
 }
 
 const PREFIX = ['A', 'B', 'C', 'D'];
-const LENGTH = 6;
 
 /** Says when a word moves up. Nothing is ever said about being slow. */
 function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string } | undefined {
@@ -37,12 +43,13 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTabProps) {
-  const questions = useMemo(() => buildQuestions(words.slice(0, LENGTH)), [words]);
+export function QuizTab({ words, clock, onStage, onReview, onRecall, onAgain, onNeedRoom }: QuizTabProps) {
+  const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
+  const [mastered, setMastered] = useState<string[]>([]);
   const { quizPace, collectedWords } = useApp();
   /** What the last answer did for the word. */
   const [note, setNote] = useState<{ text: string; color: string }>();
@@ -58,6 +65,11 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // Counts follow every answer, so words can be seen moving along.
+  const ready: [number, number, number] = [0, 0, 0];
+  for (const w of collectedWords) if (quizReady(w)) ready[stage(w)] += 1;
+  const path = (current?: Stage) => <QuizPath ready={ready} current={current} onPick={onStage} />;
+
   const more =
     clock.ready > 0 ? null : clock.wait ? (
       <QuizWait wait={clock.wait} />
@@ -66,9 +78,16 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
     );
 
   if (words.length === 0) {
-    // The clock ran out while they watched.
-    return more ?? (
+    if (collectedWords.length === 0) return more;
+    return more ? (
+      <View>
+        {path()}
+        {more}
+      </View>
+    ) : (
+      // The clock ran out while they watched.
       <View style={styles.results}>
+        {path()}
         <Text style={styles.restTitle}>{nWords(clock.ready)} ready</Text>
         <Button label="Start the quiz" onPress={onAgain} style={{ marginTop: 18, alignSelf: 'stretch' }} />
       </View>
@@ -85,6 +104,15 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
     setIndex(index + 1);
     setPicked(null);
     setNote(undefined);
+  };
+
+  const recall = (right: boolean) => {
+    onRecall(q.word, right);
+    if (!right) return answerWrong();
+    answerCorrect();
+    setScore((s) => s + 1);
+    setMastered((m) => [...m, q.word]);
+    timer.current = setTimeout(next, 1300);
   };
 
   const choose = (optionIndex: number) => {
@@ -116,16 +144,49 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
         <Text style={styles.resultLabel}>
           {score} of {questions.length} correct
         </Text>
+        {mastered.length > 0 && (
+          <>
+            <Text style={styles.masteredWords}>◆ Mastered: {mastered.join(', ')}</Text>
+            <View style={{ alignSelf: 'stretch', marginTop: 14 }}>
+              <PackCard />
+            </View>
+          </>
+        )}
         {more ?? <Button label="Next Words" onPress={onAgain} style={{ marginTop: 18 }} />}
+      </View>
+    );
+  }
+
+  const last = index + 1 >= questions.length;
+  const counter = (
+    <>
+      {path(stage(words.find((w) => w.word === q.word)!))}
+      <Text style={styles.counter}>
+        Question {index + 1} of {questions.length}
+      </Text>
+    </>
+  );
+
+  if (q.recall) {
+    return (
+      <View>
+        {counter}
+        <RecallQuestion
+          key={index}
+          word={q.word}
+          definition={q.definition}
+          nextLabel={last ? 'See my score' : 'Next question'}
+          onAnswer={recall}
+          onNext={next}
+          onNeedRoom={onNeedRoom}
+        />
       </View>
     );
   }
 
   return (
     <View>
-      <Text style={styles.counter}>
-        Question {index + 1} of {questions.length}
-      </Text>
+      {counter}
       <View style={styles.wordCard}>
         {q.sentence ? (
           <Blank sentence={q.sentence} word={picked === null ? undefined : q.word} />
@@ -171,7 +232,7 @@ export function QuizTab({ words, clock, onReview, onAgain, onNeedRoom }: QuizTab
             </Text>
           )}
           <Button
-            label={index + 1 < questions.length ? 'Next question' : 'See my score'}
+            label={last ? 'See my score' : 'Next question'}
             onPress={next}
             style={{ marginTop: 6 }}
           />
@@ -212,6 +273,14 @@ const styles = StyleSheet.create({
   optionWord: { fontFamily: fonts.bodyExtra, letterSpacing: 0.4 },
   meaning: { fontFamily: fonts.serif, fontSize: 15, lineHeight: 21, color: colors.text, marginVertical: 6 },
   meaningWord: { fontFamily: fonts.bodyExtra, color: colors.mint },
+  masteredWords: {
+    fontFamily: fonts.bodyExtra,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.masteryMasteredLight,
+    textAlign: 'center',
+    marginTop: 10,
+  },
   restTitle: { fontFamily: fonts.display, fontSize: 19, color: colors.text, marginTop: 8 },
   empty: {
     fontFamily: fonts.body,

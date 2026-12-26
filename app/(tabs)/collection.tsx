@@ -19,7 +19,6 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { dailyId, nextStarter } from '@/data/puzzles';
-import { quizReady, reviewOrder } from '@/data/retention';
 import { sortWords } from '@/data/wordSort';
 import { SortMenu } from '@/components/SortMenu';
 import type { CollectedWord } from '@/types/models';
@@ -29,8 +28,6 @@ type Tab = 'all' | 'untested' | 'learning' | 'mastered';
 export default function CollectionScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
-  const practise = (w: CollectedWord) =>
-    router.navigate({ pathname: '/(tabs)/review', params: { focus: w.word, mode: 'quiz' } });
   const insets = useSafeAreaInsets();
   const { collectedWords, solvedIds, settings, updateSettings } = useApp();
   const sort = settings.wordSort;
@@ -46,12 +43,6 @@ export default function CollectionScreen() {
       [...collectedWords]
         .sort((a, b) => +new Date(b.collectedAt) - +new Date(a.collectedAt))
         .slice(0, 5),
-    [collectedWords],
-  );
-
-  const focusQueue = useMemo(
-    () =>
-      reviewOrder(collectedWords.filter((w) => quizReady(w))).slice(0, 6),
     [collectedWords],
   );
 
@@ -148,47 +139,6 @@ export default function CollectionScreen() {
           ))}
         </ScrollView>
 
-        {/* What gave trouble first, once it has rested */}
-        {focusQueue.length > 0 && (
-          <>
-        <View style={styles.focusHeader}>
-          <Text style={styles.sectionLabel}>REVIEW NEXT</Text>
-          <Text style={styles.focusCount}>trickiest first</Text>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingBottom: 4 }}
-        >
-          {focusQueue.map((w) => {
-            return (
-              <Pressable
-                key={w.id}
-                style={styles.focusCard}
-                onPress={() => practise(w)}
-              >
-                <TierBadge tier={w.mastery} />
-                <View style={styles.focusBody}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.focusWord}>{w.word}</Text>
-                    <Text style={styles.focusDef} numberOfLines={2}>
-                      {w.definition}
-                    </Text>
-                  </View>
-                </View>
-                <View style={{ marginTop: 10 }}>
-                  <LevelMeter tier={w.mastery} />
-                </View>
-                <View style={styles.reviewBtn}>
-                  <Text style={styles.reviewBtnText}>Review</Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-          </>
-        )}
-
         {/* Tabs */}
         <View style={styles.tabBar}>
           <TabButton label="All" count={collectedWords.length} active={tab === 'all'} onPress={() => setTab('all')} />
@@ -230,13 +180,6 @@ export default function CollectionScreen() {
       <WordDetailSheet
         word={detail}
         onClose={() => setDetail(null)}
-        onProve={(w) => {
-          setDetail(null);
-          router.navigate({
-            pathname: '/(tabs)/review',
-            params: { focus: w.word, mode: 'master' },
-          });
-        }}
       />
     </ScreenBackground>
   );
@@ -373,57 +316,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: 3,
     lineHeight: 14,
-  },
-  focusHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-  },
-  focusCount: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginBottom: 8,
-  },
-  focusCard: {
-    width: 210,
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 12,
-  },
-  focusBody: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
-  },
-  focusWord: {
-    fontFamily: fonts.display,
-    fontSize: 16,
-    color: colors.text,
-  },
-  focusDef: {
-    fontFamily: fonts.serif,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
-    lineHeight: 14,
-  },
-  reviewBtn: {
-    backgroundColor: colors.card,
-    borderRadius: radius.pill,
-    paddingVertical: 8,
-    alignItems: 'center',
-    marginTop: 9,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  reviewBtnText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
-    color: colors.yellow,
   },
   about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, marginBottom: 12 },
   tabBar: {

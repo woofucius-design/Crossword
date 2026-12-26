@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, daysBetween, isDate } from '@/data/corpus';
 import { paceOf, rememberPace, speedOf } from '@/data/pace';
-import { applyReview, isDue, pickSession, retentionNow } from '@/data/retention';
+import { applyRecall, applyReview, isDue, pickCards, pickQuiz, quizReady, retentionNow } from '@/data/retention';
 import { buildShareText, challengeLink, parseChallenge, versus } from '@/data/share';
 import { hourLabel, planReminders, suggestedHour } from '@/data/reminders';
 import { lastWeek, streakOf } from '@/data/streak';
@@ -28,7 +28,7 @@ test('spaced successes climb to mastered, with growing gaps', () => {
   for (const [tier, gap] of [['familiar', 1], ['strong', 6], ['mastered', 14]] as const) {
     now += gap * DAY;
     assert.equal(dueAfter(w, 0, now), true, `due before ${tier}`);
-    w = applyReview(w, true, now);
+    w = tier === 'mastered' ? applyRecall(w, true, now) : applyReview(w, true, now);
     assert.equal(w.mastery, tier);
   }
   assert.equal(dueAfter(w, 25, now), false, 'mastered words stay away for weeks');
@@ -47,49 +47,37 @@ test('a miss and a recovery in the same minute is not progress', () => {
   assert.equal(w.mastery, 'learning');
 });
 
-test('repeated quizzes work through every unreviewed word before any repeats', () => {
-  const at = (n: number) => T0 + n * 60_000;
+test('repeated quizzes work through every word before any repeats', () => {
+  const at = (n: number) => T0 + (40 + n) * 60_000;
   let words = Array.from({ length: 20 }, (_, i) => ({ ...word, id: `W${i}`, word: `W${i}` }));
   const rounds: string[][] = [];
-  for (let r = 0; r < 7; r++) {
-    const live = words.map((w) => ({ ...w, retention: retentionNow(w, at(r)) }));
-    const asked = pickSession(live, 6).map((w) => w.word);
+  for (let r = 0; r < 5; r++) {
+    const asked = pickQuiz(words.filter((w) => quizReady(w, at(r)))).map((w) => w.word);
     rounds.push(asked);
     words = words.map((w) => (asked.includes(w.word) ? applyReview(w, true, at(r)) : w));
   }
-  assert.equal(new Set(rounds.slice(0, 3).flat()).size, 18);
-  assert.equal(new Set(rounds.slice(0, 4).flat()).size, 20, 'all 20 seen by round four');
-  assert.deepEqual(rounds[3].slice(0, 2), ['W18', 'W19'], 'the unreviewed ones lead');
-  for (let r = 1; r < 7; r++) {
-    assert.deepEqual(rounds[r].filter((w) => rounds[r - 1].includes(w)), [], `round ${r + 1} is new`);
-  }
+  assert.deepEqual(rounds.map((r) => r.length), [6, 6, 6, 2, 0], 'then they all rest');
+  assert.equal(new Set(rounds.flat()).size, 20);
 });
 
-test('two of six quiz spots go to fading words, even against a pile of new ones', () => {
+test('fading words keep their place in a quiz, however many new ones there are', () => {
   const fresh = Array.from({ length: 9 }, (_, i) => ({ ...word, word: `N${i}` }));
-  const reviewed = { ...word, reviewCount: 2, lastReviewAt: word.collectedAt };
-  const old = [55, 30, 45, 95].map((retention) => ({ ...reviewed, word: `R${retention}`, retention }));
-  const quiz = (words: CollectedWord[], asked?: string[]) =>
-    pickSession(words, 8, asked, T0 + DAY).slice(0, 6).map((w) => w.word);
-
-  assert.deepEqual(quiz([...old, ...fresh]), ['N0', 'N1', 'N2', 'N3', 'R30', 'R45']);
-  // Also right after a puzzle, which is when most people review.
-  assert.deepEqual(quiz([...old, ...fresh], fresh.map((w) => w.word)).slice(4), ['R30', 'R45']);
-  // Asking for fading words isn't padded with more of them.
-  assert.deepEqual(quiz([...old, ...fresh], ['R55', 'R30']), ['R30', 'R55', 'N0', 'N1', 'N2', 'N3']);
-  // Spots nobody needs go back to new words; a well-remembered one isn't fading.
-  assert.deepEqual(quiz([old[3], ...fresh]), ['N0', 'N1', 'N2', 'N3', 'N4', 'N5']);
-  const all = pickSession([...old, ...fresh], 13).map((w) => w.word);
-  assert.equal(new Set(all).size, 13, 'nothing dropped or doubled');
+  const old = [55, 30, 65, 95].map((retention) => ({
+    ...word, reviewCount: 2, lastReviewAt: word.collectedAt, mastery: 'mastered' as const, word: `R${retention}`, retention,
+  }));
+  const ready = [...old, ...fresh].filter((w) => quizReady(w, T0 + DAY));
+  assert.ok(!ready.some((w) => w.word === 'R95'), 'a well-remembered one is left alone');
+  const quiz = pickQuiz(ready).map((w) => w.word);
+  assert.deepEqual(quiz.filter((w) => w.startsWith('R')), ['R30', 'R55', 'R65'], 'most faded first');
+  assert.equal(quiz.length, 6);
 });
 
-test('words the player asked for lead until reviewed, then make way', () => {
-  const old = { ...word, reviewCount: 2, lastReviewAt: word.collectedAt };
-  const words = [{ ...old, word: 'A' }, { ...word, word: 'B' }, { ...word, word: 'C' }];
-  const visit = T0 + DAY;
-  assert.equal(pickSession(words, 2, ['A'], visit)[0].word, 'A');
-  words[0] = applyReview(words[0], true, visit + 1000);
-  assert.deepEqual(pickSession(words, 2, ['A'], visit).map((w) => w.word), ['B', 'C']);
+test('cards keep two of the first six for fading words, and drop nothing', () => {
+  const fresh = Array.from({ length: 9 }, (_, i) => ({ ...word, word: `N${i}` }));
+  const old = [55, 30, 45, 95].map((retention) => ({ ...word, reviewCount: 2, lastReviewAt: word.collectedAt, word: `R${retention}`, retention }));
+  const cards = (n: number) => pickCards([...old, ...fresh], n, T0 + DAY).map((w) => w.word);
+  assert.deepEqual(cards(6), ['N0', 'N1', 'N2', 'N3', 'R30', 'R45']);
+  assert.equal(new Set(cards(13)).size, 13);
 });
 
 test('a miss drops a tier and comes straight back', () => {
@@ -220,7 +208,7 @@ const tierAfter = (mastery: CollectedWord['mastery'], speed: 'quick' | 'steady' 
 
 test('a quick answer moves a word further, a slow one holds it, neither masters it early', () => {
   assert.deepEqual((['new', 'learning', 'familiar', 'strong', 'mastered'] as const).map((m) => tierAfter(m, 'quick')),
-    ['strong', 'strong', 'strong', 'mastered', 'mastered']);
+    ['strong', 'strong', 'strong', 'strong', 'mastered']);
   assert.deepEqual((['new', 'learning', 'familiar', 'strong', 'mastered'] as const).map((m) => tierAfter(m, 'slow')),
     ['learning', 'learning', 'familiar', 'strong', 'mastered']);
   assert.equal(tierAfter('strong', 'quick', false), tierAfter('strong', 'slow', false), 'a miss is a miss');

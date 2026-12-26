@@ -54,9 +54,10 @@ export const QUIZ_WAIT = 30;
 const restedAt = (w: CollectedWord) => lastSeen(w) + QUIZ_WAIT * 60_000;
 
 /**
- * The outcome of one review. A level is only earned once the word has rested,
- * and mastery not before the day after it was last seen. Otherwise tapping
- * "Got it" five times in a minute would call a word mastered.
+ * The outcome of one multiple-choice question. Each level has its own test: a
+ * definition to pick takes a word to Familiar, a sentence to complete takes it to
+ * Strong. Choosing goes no further: mastery takes recalling the word, in
+ * applyRecall or a puzzle. A level is only earned once the word has rested.
  *
  * A quick right answer can skip a tier, though never straight to mastered. A
  * slow one keeps the tier: they got there, but the word isn't ready for a
@@ -70,7 +71,7 @@ export function applyReview(
 ): CollectedWord {
   const tier = TIERS.indexOf(w.mastery);
   const rested = now >= restedAt(w);
-  const top = Math.max(tier, TIERS.indexOf(seenOn(w, now) ? 'strong' : 'mastered'));
+  const top = Math.max(tier, TIERS.indexOf('strong'));
   // Off the scale so far, an untested word joins it as if from its first step.
   const from = Math.max(tier, 1);
   const up = Math.min(from + 1, TIERS.length - 1);
@@ -91,6 +92,28 @@ export function applyReview(
     reviewCount: w.reviewCount + 1,
     missed: w.missed || !gotIt,
     lastReviewAt: new Date(now).toISOString(),
+  };
+}
+
+/**
+ * Naming a word from its meaning. Right is mastered. A miss costs nothing, but
+ * the answer has now been shown, so it can't be asked again until tomorrow.
+ */
+export function applyRecall(w: CollectedWord, right: boolean, now: number = Date.now()): CollectedWord {
+  const at = new Date(now).toISOString();
+  return right
+    ? { ...w, ...STARTS_AT.sight, missed: false, reviewCount: w.reviewCount + 1, lastReviewAt: at }
+    : { ...w, seenAt: at };
+}
+
+/** Going over a word on a card. It is for learning, so it proves nothing either
+ *  way: one the player didn't know is asked sooner. */
+export function applyStudy(w: CollectedWord, knew: boolean, now: number = Date.now()): CollectedWord {
+  return {
+    ...w,
+    retention: knew ? w.retention : Math.min(w.retention, DUE_BELOW - 10),
+    missed: w.missed || !knew,
+    seenAt: new Date(now).toISOString(),
   };
 }
 
@@ -124,7 +147,8 @@ export function applySolve(
   if (how === 'struggled' && w.mastery === 'new') return { ...w, mastery: 'learning' };
   if (how === 'struggled' || how === 'crossings') return w;
   const next = applyReview(w, true, now);
-  const shown = STARTS_AT[how].mastery;
+  // Mostly from the clue, on another day: a strong word has now been recalled.
+  const shown = how === 'cold' && w.mastery === 'strong' ? 'mastered' : STARTS_AT[how].mastery;
   const level = Math.max(TIERS.indexOf(shown), TIERS.indexOf(next.mastery));
   const most = waitsForTomorrow(w, now) ? TIERS.indexOf('strong') : level;
   return { ...next, mastery: TIERS[Math.min(level, most)] };
@@ -137,8 +161,9 @@ export function isDue(w: CollectedWord): boolean {
 
 /**
  * Whether a quiz should ask this word now. Besides having rested, it has to
- * have something to gain: a strong word can only be mastered another day, and a
- * mastered one is left alone until it fades. Expects live retention.
+ * have something to gain: a strong word can only be mastered another day, since
+ * naming a word soon after reading its meaning proves nothing, and a mastered
+ * one is left alone until it fades. Expects live retention.
  */
 export function quizReady(w: CollectedWord, now: number = Date.now()): boolean {
   if (now < restedAt(w)) return false;
@@ -180,7 +205,6 @@ const needsWork = (w: CollectedWord) =>
  * without them a tie deals the same words every time.
  */
 export function reviewOrder(words: CollectedWord[]): CollectedWord[] {
-  const seen = (w: CollectedWord) => Date.parse(w.lastReviewAt ?? w.collectedAt);
   return [...words].sort(
     (a, b) =>
       Number(needsWork(b)) - Number(needsWork(a)) ||
@@ -189,34 +213,22 @@ export function reviewOrder(words: CollectedWord[]): CollectedWord[] {
       a.retention - b.retention ||
       Number(a.reviewCount > 0) - Number(b.reviewCount > 0) ||
       TIERS.indexOf(a.mastery) - TIERS.indexOf(b.mastery) ||
-      seen(a) - seen(b),
+      lastSeen(a) - lastSeen(b),
   );
 }
 
-/** Within the first six words, which is one quiz: four from the front of the
- *  queue, two kept for words that are fading. */
+/** Within the first six words: four from the front of the queue, two kept for
+ *  words that are fading. */
 const LEAD = 4;
 const FADING_SPOTS = 2;
 
 /**
- * One session. `asked` are words the player came here for, from a solved
- * puzzle or a tap on a word. They lead until they've been reviewed on this
- * visit, then make way, so another round is never the same round.
- *
- * Two spots go to words that have come due after being known. A daily player collects
- * more new words than one quiz holds, so without them nothing old would ever
- * come back.
+ * One session of cards. Two spots go to words that have come due after being
+ * known. A daily player collects more new words than one session holds, so
+ * without them nothing old would ever come back.
  */
-export function pickSession(
-  words: CollectedWord[],
-  size: number,
-  asked: string[] = [],
-  since: number = 0,
-): CollectedWord[] {
-  const order = reviewOrder(words);
-  const wanted = (w: CollectedWord) =>
-    asked.includes(w.word) && (!w.lastReviewAt || Date.parse(w.lastReviewAt) < since);
-  const queue = [...order.filter(wanted), ...order.filter((w) => !wanted(w))];
+function pickSession(words: CollectedWord[], size: number): CollectedWord[] {
+  const queue = reviewOrder(words);
   const isFading = (w: CollectedWord) => !needsWork(w) && isDue(w);
 
   const lead = queue.slice(0, LEAD);
@@ -226,9 +238,43 @@ export function pickSession(
   return [...lead, ...fading, ...others.filter((w) => !fading.includes(w))].slice(0, size);
 }
 
-const ROUND = 10;
+/** Cards to study: any word will do, but ones just looked at go to the back. */
+export function pickCards(
+  words: CollectedWord[],
+  size: number,
+  now: number = Date.now(),
+): CollectedWord[] {
+  const rested = (w: CollectedWord) => now >= restedAt(w);
+  return [
+    ...pickSession(words.filter(rested), size),
+    ...pickSession(words.filter((w) => !rested(w)), size),
+  ].slice(0, size);
+}
 
-const wellKnown = (w: CollectedWord) => w.mastery === 'strong' || w.mastery === 'familiar';
+/** Questions in one quiz. */
+export const QUIZ_LENGTH = 6;
+
+/** Which of the three questions a word is up to: its meaning, a sentence, or
+ *  naming it. */
+export type Stage = 0 | 1 | 2;
+export const stage = (w: Pick<CollectedWord, 'mastery'>): Stage =>
+  w.mastery === 'strong' ? 2 : w.mastery === 'new' || w.mastery === 'learning' ? 0 : 1;
+
+/**
+ * A quiz, from the words that are ready: an even mix of words just met, words on
+ * their way up and words to master, dealt in turn so that no kind crowds out the
+ * rest. When one runs out the others fill in. `first` puts one kind ahead.
+ */
+export function pickQuiz(ready: CollectedWord[], first?: Stage): CollectedWord[] {
+  const order = reviewOrder(ready);
+  const lead = order.filter((w) => stage(w) === first);
+  const piles = [0, 1, 2].filter((s) => s !== first).map((s) => order.filter((w) => stage(w) === s));
+  const dealt: CollectedWord[] = [];
+  for (let i = 0; piles.some((p) => p.length > i); i++) {
+    dealt.push(...piles.flatMap((p) => p.slice(i, i + 1)));
+  }
+  return [...lead, ...dealt].slice(0, QUIZ_LENGTH);
+}
 
 /** When the word and its meaning were last in front of the player. */
 export const lastSeen = (w: CollectedWord) =>
@@ -254,34 +300,27 @@ export const wasNews = (w: CollectedWord): boolean =>
 export const waitsForTomorrow = (w: CollectedWord, now: number = Date.now()): boolean =>
   w.mastery !== 'mastered' && seenOn(w, now) && (w.mastery !== 'new' || wasNews(w));
 
-/**
- * Ready for a mastery round: known fairly well, and not seen since yesterday.
- * Naming a word minutes after reading its definition shows nothing. Doing it
- * the next day does. A word missed today has been seen, so it waits as well.
- */
-export const canProve = (w: CollectedWord, misses: Record<string, string>, today: string) =>
-  wellKnown(w) && misses[w.word] !== today && localISODate(new Date(lastSeen(w))) < today;
-
-/** How many more will be ready tomorrow. */
-export const readyTomorrow = (
-  words: CollectedWord[],
-  misses: Record<string, string>,
-  today: string,
-): number => words.filter((w) => wellKnown(w) && !canProve(w, misses, today)).length;
-
-/** A mastery round: words asked for by name, then the best known. */
-export function pickMastery(
-  words: CollectedWord[],
-  misses: Record<string, string>,
-  today: string,
-  asked: string[] = [],
-): CollectedWord[] {
-  return words
-    .filter((w) => canProve(w, misses, today))
-    .sort(
-      (a, b) =>
-        Number(asked.includes(b.word)) - Number(asked.includes(a.word)) ||
-        TIERS.indexOf(b.mastery) - TIERS.indexOf(a.mastery),
-    )
-    .slice(0, ROUND);
+/** What a word has to do next, and when it can. */
+export function nextStep(w: CollectedWord, now: number = Date.now()): string {
+  if (w.mastery === 'mastered') return "Mastered. If it fades, a quiz will check it's still there.";
+  const what = [
+    'pick its meaning',
+    'complete a sentence with it',
+    'name it from its meaning, and it\'s mastered',
+  ][stage(w)];
+  const at = readyAt(w, now)!;
+  const when = quizReady(w, now)
+    ? 'Ready now'
+    : at - now <= QUIZ_WAIT * 60_000
+    ? `Ready in ${Math.ceil((at - now) / 60_000)} min`
+    : 'Ready tomorrow';
+  return `Next in a quiz: ${what}. ${when}.`;
 }
+
+/** Strong words a quiz could master right now. */
+export const toMaster = (words: CollectedWord[], now: number = Date.now()): number =>
+  words.filter((w) => w.mastery === 'strong' && quizReady(w, now)).length;
+
+/** Strong words that have to wait, usually until tomorrow. */
+export const masterLater = (words: CollectedWord[], now: number = Date.now()): number =>
+  words.filter((w) => w.mastery === 'strong' && !quizReady(w, now)).length;

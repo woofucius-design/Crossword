@@ -7,14 +7,11 @@ import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
-import { localISODate } from '@/data/dates';
-import { canProve, daysSince, readyTomorrow } from '@/data/retention';
-import { useApp } from '@/stores/AppStore';
+import { daysSince, nextStep } from '@/data/retention';
 
 interface WordDetailSheetProps {
   word: CollectedWord | null;
   onClose: () => void;
-  onProve: (word: CollectedWord) => void;
 }
 
 const HOW_IT_STANDS: Record<CollectedWord['mastery'], string> = {
@@ -25,8 +22,7 @@ const HOW_IT_STANDS: Record<CollectedWord['mastery'], string> = {
   mastered: 'Locked in.',
 };
 
-export function WordDetailSheet({ word, onClose, onProve }: WordDetailSheetProps) {
-  const { proofMisses } = useApp();
+export function WordDetailSheet({ word, onClose }: WordDetailSheetProps) {
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -90,16 +86,7 @@ export function WordDetailSheet({ word, onClose, onProve }: WordDetailSheetProps
           </View>
           </ScrollView>
 
-          {canProve(word, proofMisses, localISODate()) && (
-            <Button
-              label="Prove you know it"
-              onPress={() => onProve(word)}
-              style={{ marginTop: 14 }}
-            />
-          )}
-          {readyTomorrow([word], proofMisses, localISODate()) > 0 && (
-            <Text style={styles.tomorrow}>◆ You can master this one tomorrow.</Text>
-          )}
+          <Text style={styles.next}>{nextStep(word)}</Text>
           <View style={styles.actions}>
             {/* No practice from here: the meaning is on screen. */}
             <Button label="Close" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
@@ -203,12 +190,12 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginTop: 3,
   },
-  tomorrow: {
-    marginTop: 14,
+  next: {
     fontFamily: fonts.bodyBold,
-    fontSize: 13.5,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.masteryMasteredLight,
-    textAlign: 'center',
+    marginTop: 14,
   },
   actions: {
     flexDirection: 'row',
