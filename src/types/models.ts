@@ -205,6 +205,8 @@ export interface Settings {
   accountOfferDismissed: boolean;
   /** The offer to add the website to the home screen was answered. */
   installAsked: boolean;
+  /** Packs open when their card was last dismissed from the results. */
+  packSeen: number;
   /** How the collection is sorted. */
   wordSort: 'newest' | 'az' | 'least' | 'best';
   /** Share how puzzles are solved, or null before being asked. */

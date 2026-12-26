@@ -14,15 +14,22 @@ import { useApp } from '@/stores/AppStore';
 /**
  * Bonus packs: the next puzzle of an open one, or how close the next is.
  * More puzzles are what a keen player wants, and learning words is what gets
- * them. `quiet` leaves out the button, for places that have their own.
+ * them. `quiet` is for the results of a puzzle, which have their own buttons:
+ * there an open pack is news, so it can be dismissed until another opens.
  */
 export function PackCard({ quiet = false }: { quiet?: boolean }) {
   const openPuzzle = useOpenPuzzle();
-  const { packs: open, solvedIds } = useApp();
+  const { packs: open, solvedIds, settings, updateSettings } = useApp();
 
   const next = nextBonus(solvedIds, open);
   if (next) {
-    const pack = packs().findIndex((ids) => ids.includes(next));
+    if (quiet && settings.packSeen >= open) return null;
+    // A pack just opened is the news, even with an earlier one unfinished.
+    const newest = open - 1;
+    const pack =
+      quiet && !packs()[newest].some((id) => solvedIds.has(id))
+        ? newest
+        : packs().findIndex((ids) => ids.includes(next));
     const ids = packs()[pack];
     const solved = ids.filter((id) => solvedIds.has(id)).length;
     const puzzle = getPuzzle(next);
@@ -39,7 +46,17 @@ export function PackCard({ quiet = false }: { quiet?: boolean }) {
                 : `Next: Puzzle ${puzzle.number}, ${sizeLabel(puzzle)}`}
             </Text>
           </View>
-          {!quiet && (
+          {quiet ? (
+            <Pressable
+              onPress={() => updateSettings({ packSeen: open })}
+              hitSlop={12}
+              style={styles.close}
+              accessibilityRole="button"
+              accessibilityLabel={`Dismiss Pack ${pack + 1}`}
+            >
+              <Ionicons name="close" size={20} color={colors.textMuted} />
+            </Pressable>
+          ) : (
             <Go icon="play" label={solved === 0 ? 'Play' : 'Next'} onPress={() => openPuzzle(next)} />
           )}
         </View>
@@ -148,6 +165,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     backgroundColor: '#8B3FD9',
   },
+  close: { alignSelf: 'flex-start' },
   goText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: '#fff' },
   pips: { flexDirection: 'row', gap: 4 },
   pip: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)' },
