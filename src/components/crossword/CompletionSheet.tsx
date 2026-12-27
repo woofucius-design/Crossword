@@ -432,7 +432,8 @@ export function CompletionSheet({
                   )}
                   <Text style={styles.readWhy}>
                     Our best guess from how you filled each one in: the letters already there,
-                    how often you came back to the clue, and wrong tries.
+                    how often you came back to the clue, wrong tries, and whether you had met the
+                    word in an earlier puzzle.
                   </Text>
                 </View>
               )}
