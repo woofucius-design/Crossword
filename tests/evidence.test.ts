@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, studyReason, recallFirst, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, startsAt, studyReason, recallFirst, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven, lookAt, noEvidence, noteTyped } from '@/game/evidence';
 import type { Letters } from '@/game/logic';
 import { bestWords } from '@/game/bestWord';
@@ -395,7 +395,8 @@ test('a word its crossings finished was still tested if the player had been work
 });
 
 test('an untested word that then gives trouble is being learned, not untested', () => {
-  assert.equal(applySolve(collected('RUE', 'crossings'), 'struggled', T0 + DAY).mastery, 'learning');
+  assert.equal(applySolve(collected('ODIUM', 'crossings'), 'struggled', T0 + DAY).mastery, 'learning');
+  assert.equal(applySolve(collected('RUE', 'crossings'), 'struggled', T0 + DAY).mastery, 'familiar', 'not a rare word, so likely known');
   assert.equal(applySolve(collected('RUE', 'crossings'), 'crossings', T0 + DAY).mastery, 'new');
   assert.equal(applySolve(collected('RUE', 'cold'), 'struggled', T0 + DAY).mastery, 'strong', 'nothing is taken away');
 });
@@ -468,17 +469,17 @@ test('a word says what its next step is, and when', () => {
 test('cards are words the player missed or struggled with, never just new or fading', () => {
   const now = T0 + 60 * MIN;
   const live = (w: CollectedWord, retention = w.retention) => ({ ...w, retention });
-  // RAPID is easy, ROTE harder and TYRO obscure.
+  // RAPID is common, ROTE uncommon, ODIUM rare and TYRO obscure.
   const words = [
-    collected('CROSSED', 'crossings'), collected('RAPID', 'struggled'), collected('ROTE', 'struggled'), collected('TYRO', 'struggled'),
+    collected('CROSSED', 'crossings'), collected('RAPID', 'struggled'), collected('ROTE', 'struggled'), collected('ODIUM', 'struggled'), collected('TYRO', 'struggled'),
     collected('NEARLY', 'partly'), collected('SIGHT', 'sight'), live(collected('FADED', 'sight'), 55),
     applyReview(collected('SLOWLY', 'crossings'), true, now, 'slow'),
     applyReview(collected('QUIZMISS', 'cold'), false, now), applyRecall(collected('RECALLMISS', 'cold'), false, now + MIN),
   ];
   const cards = (from: CollectedWord[]) => pickCards(from, 8, now + MIN).map((w) => w.word);
-  assert.deepEqual(cards(words), ['RECALLMISS', 'QUIZMISS', 'TYRO', 'ROTE'], 'misses, then the hardest');
+  assert.deepEqual(cards(words), ['RECALLMISS', 'QUIZMISS', 'TYRO', 'ODIUM'], 'misses, then the rarest; the others are likely known');
   const over = words.map((w) => (w.word === 'QUIZMISS' ? applyStudy(w, true, now) : w));
-  assert.deepEqual(cards(over), ['RECALLMISS', 'TYRO', 'ROTE'], 'gone over and known: off the list at once');
+  assert.deepEqual(cards(over), ['RECALLMISS', 'TYRO', 'ODIUM'], 'gone over and known: off the list at once');
   assert.deepEqual(over.map((w) => w.mastery), words.map((w) => w.mastery), 'but no level moves');
   const why = (w: CollectedWord) => studyReason(w);
   const missed = applyReview(collected('ROTE', 'cold'), false, now);
@@ -509,7 +510,7 @@ test('a refresher goes over older words of every level, without getting in the w
   assert.ok(can(old('A', 'crossings', 3)) && can(old('A', 'partly', 3)) && can(old('A', 'sight', 9, 90)));
   assert.equal(can(old('A', 'sight', 40, 60)), false, 'a mastered word due for a check: the quiz first');
   assert.equal(can(old('A', 'struggled', 3)), true, 'an easy word, so not one to study');
-  assert.equal(can(old('ROTE', 'struggled', 3)), false, 'one to study has its own deck');
+  assert.equal(can(old('TYRO', 'struggled', 3)), false, 'one to study has its own deck');
   assert.equal(can(old('A', 'cold', 3)), false, 'ready to be recalled');
   const today = old('A', 'cold', 0.2);
   assert.equal(can(today), true, 'waiting for tomorrow either way');
@@ -681,4 +682,12 @@ test('a word spelled one square at a time with the cursor the wrong way was stil
   const ends = put(put(put(finished, 0, 2, 'T'), 1, 2, 'E'), 2, 2, 'N');
   assert.deepEqual(['0,2', '1,2', '2,2'].map((k) => ends.evidence.via[k]), ['across', 'across', 'across']);
   assert.equal(how(ends)('3D'), 'crossings');
+});
+
+test('a word that gave trouble is likely known unless it is rare', () => {
+  assert.deepEqual(['REVERE', 'SEDATE', 'ODIUM', 'SAGACITY'].map((w) => startsAt(w, 'struggled').mastery),
+    ['familiar', 'familiar', 'learning', 'learning']);
+  assert.equal(startsAt('REVERE', 'helped').mastery, 'familiar', 'or mostly filled in for them');
+  assert.equal(startsAt('REVERE', 'revealed').mastery, 'learning', 'but not when they asked for it');
+  assert.equal(startsAt('REVERE', 'crossings').mastery, 'new', 'nor untested');
 });

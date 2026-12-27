@@ -94,12 +94,16 @@ def mmss(s):
 
 def tell(report, everything=False):
     r = read(report)
+    said = report.get('said') or {}
     say = lambda i: f"{r['words'][i][0]} ({clue_of(report, r['words'][i][0])})"
     print(f"\n== {report['puzzle']} · {report['difficulty']} · {report['day']}"
           f" · player {report.get('player', '?')}{' · replay' if report['replay'] else ''}")
     print(f"{'Solved' if report['solved'] else 'Left'} at {mmss(report['seconds'])},"
           f" {r['filled']}/{r['open']} squares right, {report['hints']} hints,"
           f" {len(r['wrong'])} wrong letters, {'touch' if report['touch'] else 'keyboard'}")
+    for what in ('known', 'guessed'):
+        if said.get(what):
+            print(f"They say they {'know' if what == 'known' else 'guessed'}: {', '.join(said[what])}")
     if r["early"]:
         print(f"Recorded from partway: {r['early']} squares were already in, and the last {mmss(r['clock'])} is here")
     order = sorted(r["done"].items(), key=lambda x: x[1])

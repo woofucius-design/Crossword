@@ -108,6 +108,8 @@ export interface SolveResult {
   stuck?: string;
   /** Words the player then said they had guessed. */
   guessed?: string[];
+  /** Words the player then said they knew well. */
+  known?: string[];
   /** They already knew the word that "came back". */
   knewIt?: boolean;
 }

@@ -153,6 +153,11 @@ export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention
  * Recalling a word learned earlier the same day is worth celebrating, but it
  * isn't mastery yet: see waitsForMorning.
  */
+/** The same for a particular word: one they didn't get by themselves is still
+ *  likely to be known unless it is rare, so it has less to go through. */
+export const startsAt = (word: string, how: Solve) =>
+  STARTS_AT[(how === 'struggled' || how === 'helped') && !maybeUnknown(word) ? 'partly' : how];
+
 export function applySolve(
   w: CollectedWord,
   how: Solve,
@@ -160,7 +165,7 @@ export function applySolve(
 ): CollectedWord {
   if (how === 'revealed') return applyReview(w, false, now);
   if (how === 'crossings') return w;
-  const mastery = w.mastery === 'new' ? 'learning' : w.mastery;
+  const mastery = w.mastery === 'new' ? startsAt(w.word, how).mastery : w.mastery;
   if (how === 'helped') return { ...w, mastery };
   if (how === 'struggled') {
     return { ...w, mastery, doubt: studyReason(w) === 'missed' ? 'missed' : 'struggled' };
@@ -234,8 +239,16 @@ export function reviewOrder(words: CollectedWord[]): CollectedWord[] {
   );
 }
 
-/** Below this a word is well known, so trouble with it was the clue's doing. */
-const HARD_ENOUGH = 3;
+/**
+ * Below this, rare, trouble with a word was most likely the clue's doing. A tester
+ * who went through the 54 words they had struggled with knew 23 of the 32 common and
+ * uncommon ones well and wanted no help with them, but only 4 of the 22 rare ones.
+ * Nothing about how they had solved them told the two apart nearly as well.
+ */
+const HARD_ENOUGH = 4;
+
+/** Whether struggling with this word suggests it isn't one the player knows. */
+export const maybeUnknown = (word: string): boolean => wordLevel(word) >= HARD_ENOUGH;
 
 /**
  * Why a word is worth studying, if it is: the player missed it, or struggled with
@@ -251,7 +264,7 @@ export function studyReason(w: CollectedWord): 'missed' | 'struggled' | undefine
       : w.mastery === 'learning' && w.reviewCount === 0
       ? 'struggled'
       : null;
-  if (doubt === 'struggled' && wordLevel(w.word) < HARD_ENOUGH) return undefined;
+  if (doubt === 'struggled' && !maybeUnknown(w.word)) return undefined;
   return doubt ?? undefined;
 }
 

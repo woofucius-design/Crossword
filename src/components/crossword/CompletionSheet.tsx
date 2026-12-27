@@ -36,6 +36,8 @@ import { metWhen, type Remembered } from '@/game/remembered';
 import type { Teaser } from '@/game/teasers';
 import { QuizCard } from '@/components/QuizStatus';
 import { shareMessage } from '@/shareMessage';
+import { maybeUnknown } from '@/data/retention';
+import { noteSaid, sendReports } from '@/reports/store';
 import { select } from '@/theme/haptics';
 import type { Puzzle, PuzzleCompletion, Solve } from '@/types/models';
 
@@ -62,6 +64,10 @@ const HOW: Record<Solve, { label: string; color: string; order: number }> = {
   cold: { label: 'Knew it', color: masteryColor.strong, order: 4 },
   sight: { label: 'Mastered on sight', color: colors.masteryMasteredLight, order: 5 },
 };
+
+/** Where we may have given too little credit, and too much. */
+const UNSURE: Solve[] = ['struggled', 'helped', 'crossings', 'partly'];
+const CREDITED: Solve[] = ['sight', 'cold', 'partly'];
 
 /** "TERSE, LUCID and 3 more" */
 function names(words: RecapWord[]): string {
@@ -156,11 +162,21 @@ export function CompletionSheet({
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
-  const { streak: { earnedToday }, markGuessed, recallWord, amendResult, collectedWords } = useApp();
+  const { streak: { earnedToday }, markGuessed, markKnown, recallWord, amendResult, collectedWords, settings } = useApp();
   const levelOf = new Map(collectedWords.map((w) => [w.word, w.mastery]));
   /** Said to have come back, but known all along. */
   const [knewIt, setKnewIt] = useState(!!past?.result?.knewIt);
   const [guessed, setGuessed] = useState<string[]>(past?.result?.guessed ?? []);
+  const [known, setKnown] = useState<string[]>(past?.result?.known ?? []);
+  /** Our reading of a word was wrong, and they told us. */
+  const correct = (word: string, knew: boolean) => {
+    const said = { known: knew ? [...known, word] : known, guessed: knew ? guessed : [...guessed, word] };
+    setKnown(said.known);
+    setGuessed(said.guessed);
+    amendResult(puzzleId, said);
+    (knew ? markKnown : markGuessed)(word);
+    void noteSaid(puzzleId, said).then(() => (settings.shareSolves ? sendReports() : undefined));
+  };
   const [copied, setCopied] = useState(false);
   const reduceMotion = useReducedMotion();
   const mark = useSharedValue(reduceMotion ? 1 : 0);
@@ -201,9 +217,11 @@ export function CompletionSheet({
   const sight = words.filter((w) => w.how === 'sight' && !w.waits && !guessed.includes(w.word));
   const knew = words.filter((w) => (w.how === 'cold' || (w.how === 'sight' && w.waits)) && !guessed.includes(w.word));
   const work = ordered.filter(
-    (w) => guessed.includes(w.word) || w.how === 'revealed' || w.how === 'struggled',
+    (w) =>
+      !known.includes(w.word) &&
+      (guessed.includes(w.word) || w.how === 'revealed' || (w.how === 'struggled' && maybeUnknown(w.word))),
   );
-  const untested = words.filter((w) => w.how === 'crossings');
+  const untested = words.filter((w) => w.how === 'crossings' && !known.includes(w.word));
 
   const onShare = async () => {
     select();
@@ -433,11 +451,13 @@ export function CompletionSheet({
                     <Text
                       style={[
                         styles.how,
-                        { color: guessed.includes(w.word) ? colors.orange : HOW[w.how].color },
+                        { color: guessed.includes(w.word) ? colors.orange : known.includes(w.word) ? HOW.cold.color : HOW[w.how].color },
                       ]}
                     >
                       {guessed.includes(w.word)
                         ? "We'll practice it"
+                        : known.includes(w.word)
+                        ? 'You know it'
                         : w.how === 'sight' && w.waits
                         ? HOW.cold.label
                         : HOW[w.how].label}
@@ -448,21 +468,24 @@ export function CompletionSheet({
                     {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
                     {w.definition}
                   </Text>
-                  {/* Only where we gave credit, and only for a first meeting. */}
-                  {w.isNew && !past && (w.how === 'sight' || w.how === 'cold' || w.how === 'partly') && !guessed.includes(w.word) && (
-                    <Pressable
-                      onPress={() => {
-                        setGuessed([...guessed, w.word]);
-                        amendResult(puzzleId, { guessed: [...guessed, w.word] });
-                        markGuessed(w.word);
-                      }}
-                      hitSlop={8}
-                      style={styles.guess}
-                      accessibilityRole="button"
-                      accessibilityLabel={`I guessed ${w.word}`}
-                    >
-                      <Text style={styles.guessText}>I guessed this one</Text>
-                    </Pressable>
+                  {/* Only on a first meeting, and only until they have said. */}
+                  {w.isNew && !past && w.how && !guessed.includes(w.word) && !known.includes(w.word) && (
+                    <View style={styles.correct}>
+                      {[true, false]
+                        .filter((knew) => (knew ? UNSURE : CREDITED).includes(w.how!))
+                        .map((knew) => (
+                          <Pressable
+                            key={String(knew)}
+                            onPress={() => correct(w.word, knew)}
+                            hitSlop={8}
+                            style={styles.guess}
+                            accessibilityRole="button"
+                            accessibilityLabel={knew ? `I know ${w.word} well` : `I guessed ${w.word}`}
+                          >
+                            <Text style={styles.guessText}>{knew ? 'I know this one' : 'I guessed this one'}</Text>
+                          </Pressable>
+                        ))}
+                    </View>
                   )}
                 </Animated.View>
               ))}
@@ -697,6 +720,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   guess: { alignSelf: 'flex-start', marginTop: 8 },
+  correct: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 },
   guessText: {
     fontFamily: fonts.bodyBold,
     fontSize: 12.5,

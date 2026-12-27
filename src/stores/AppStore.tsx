@@ -21,7 +21,7 @@ import type {
 import { canonical, mergeProgress, parseProgress, type Progress } from '@/account/progress';
 import { clearAllGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
-import { applyRecall, applyReview, applySolve, applyStudy, retentionNow, STARTS_AT } from '@/data/retention';
+import { applyRecall, applyReview, applySolve, applyStudy, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { dailyId } from '@/data/puzzles';
 import { isCurrent, setAside } from '@/data/solves';
@@ -71,6 +71,9 @@ interface AppStore extends PersistedState {
   studyWord: (word: string, knew: boolean) => void;
   /** The player says a word shown as known was a guess. */
   markGuessed: (word: string) => void;
+  /** The player says they know a word well. It counts as strong, so all that is
+   *  left is to recall it once another day. */
+  markKnown: (word: string) => void;
   /** `answer` is how fast a quiz question was answered, when that is known. */
   reviewWord: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
   addSubmission: (submission: PassageSubmission) => void;
@@ -269,7 +272,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         userId: s.profile.id,
         word: word.vocab,
         definition: word.definition ?? word.clue,
-        ...STARTS_AT[how],
+        ...startsAt(word.vocab, how),
         missed: how === 'revealed',
         doubt: how === 'revealed' ? 'missed' : how === 'struggled' ? 'struggled' : null,
         reviewCount: 0,
@@ -317,6 +320,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       collectedWords: s.collectedWords.map((w) =>
         w.word === word
           ? { ...w, ...STARTS_AT.revealed, missed: true, doubt: 'missed', reviewCount: 0, lastReviewAt: new Date().toISOString() }
+          : w,
+      ),
+    }));
+  }, []);
+
+  const markKnown = useCallback((word: string) => {
+    setState((s) => ({
+      ...s,
+      collectedWords: s.collectedWords.map((w) =>
+        w.word === word && w.mastery !== 'mastered'
+          ? { ...w, ...STARTS_AT.cold, missed: false, doubt: null }
           : w,
       ),
     }));
@@ -407,6 +421,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       completeOnboarding,
       collectWord,
       markGuessed,
+      markKnown,
       recallWord,
       studyWord,
       reviewWord,
@@ -423,7 +438,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       disown,
       startOver,
     };
-  }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, recallWord, studyWord, reviewWord,
+  }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, markKnown, recallWord, studyWord, reviewWord,
       addSubmission, recordCompletion, completionFor, amendResult, addToBank, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

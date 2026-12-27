@@ -26,8 +26,8 @@ export function ShareSolvesOffer() {
     <View style={styles.card}>
       <Text style={styles.title}>Help make the puzzles better?</Text>
       <Text style={styles.body}>
-        Share how you solve: which squares you fill, in what order, how long it takes and the hints
-        you use. Never your name or who you are.
+        Share how you solve: which squares you fill, in what order, how long it takes, the hints
+        you use, and the words you tell us you knew or guessed. Never your name or who you are.
       </Text>
       <View style={styles.row}>
         {[true, false].map((yes) => (

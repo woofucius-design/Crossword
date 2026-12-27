@@ -23,6 +23,8 @@ export interface SolveReport {
   touch: boolean;
   /** SAT words, and how each was got. */
   words: Record<string, Solve>;
+  /** What the player said when we had a word wrong. */
+  said?: { known: string[]; guessed: string[] };
   trace: string;
 }
 
@@ -88,6 +90,17 @@ export const sendReports = (andLatest = false) =>
       changed = true;
     }
     if (changed) await write(s);
+  });
+
+/** Adds what the player said about their words to the report of that solve. */
+export const noteSaid = (puzzle: string, said: NonNullable<SolveReport['said']>) =>
+  inTurn(async () => {
+    const s = await read();
+    const last = s.reports.filter((r) => r.report.puzzle === puzzle && r.report.solved).at(-1);
+    if (!last) return;
+    last.report = { ...last.report, said };
+    last.sent = false;
+    await write(s);
   });
 
 export const latestReport = () =>

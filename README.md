@@ -93,7 +93,10 @@ design/                     Original design handoff + HTML references
   once it has rested for 30 minutes and has something to gain, and mastered no
   sooner than the next morning and eight hours later (`sleptAt`). Cards hold only
   words the player has shown they don't know (`studyReason`): missed ones, then
-  hard ones that were a struggle in a puzzle. New and fading words are the app's
+  rare ones that were a struggle in a puzzle. A tester who struggled with 54 words knew
+  23 of the 32 that weren't rare well, and 4 of the 22 that were (`maybeUnknown`). When
+  we have a word wrong the results have a link to say so, "I know this one" or "I
+  guessed this one", and a shared solve report includes it. New and fading words are the app's
   own doubts, so those go to the quiz. Cards are for studying and prove nothing:
   "Still learning" shows one once more at the end, and "I know it" takes it off the list
   until a quiz says otherwise. A word ready to be recalled stays out of the cards,
