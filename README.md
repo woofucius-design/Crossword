@@ -129,6 +129,9 @@ design/                     Original design handoff + HTML references
   that isn't in the first.
 - **Mastering a word** always means recalling it: at Strong, from its meaning in
   a quiz or cold in a puzzle after a night, or on sight in a puzzle.
+- **Stuck on a recall question,** "I don't know" shows one more letter, then another for
+  each tap. The first tap is a miss for the day, as the player has met the word before;
+  the rest is for working it out.
 - **On sight** means the player typed at least half the word on the first real look at
   its clue, with no wrong try first. The question is whether they know the word, not how
   fast it came: letters given help people find a word but don't teach it, and most words

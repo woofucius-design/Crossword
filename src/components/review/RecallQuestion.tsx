@@ -13,8 +13,9 @@ const GAP = 3;
  * The last question before mastery: name the word from its meaning, given its
  * length and first letter. Nothing to choose from, so one right answer is
  * enough, and a miss costs nothing. Another word that fits the meaning isn't a
- * miss either: it gets another try, with one more letter to rule it out. Mount
- * one for each question.
+ * miss either: it gets another try, with one more letter to rule it out. Asking for
+ * help is a miss, since they have met the word before: the letters shown then are for
+ * working it out, which teaches more than reading it. Mount one for each question.
  */
 export function RecallQuestion({
   word,
@@ -30,6 +31,7 @@ export function RecallQuestion({
   /** Other words that fit it. */
   also?: string[];
   nextLabel: string;
+  /** Once, as soon as it is known. */
   onAnswer: (right: boolean) => void;
   onNext: () => void;
   onNeedRoom?: () => void;
@@ -42,7 +44,9 @@ export function RecallQuestion({
   const [other, setOther] = useState<string>();
   /** Everything after the given letters. */
   const [typed, setTyped] = useState('');
-  const [result, setResult] = useState<'right' | 'wrong'>();
+  const [result, setResult] = useState<'right' | 'wrong' | 'helped'>();
+  /** They have asked for letters, so today's try is over. */
+  const [asked, setAsked] = useState(false);
 
   const guess = word.slice(0, given) + typed;
   const full = guess.length === word.length;
@@ -59,8 +63,8 @@ export function RecallQuestion({
 
   const answer = (right: boolean) => {
     if (result) return;
-    setResult(right ? 'right' : 'wrong');
-    onAnswer(right);
+    setResult(!right ? 'wrong' : asked ? 'helped' : 'right');
+    if (!asked) onAnswer(right);
   };
 
   const check = () => {
@@ -72,7 +76,23 @@ export function RecallQuestion({
     setTyped('');
   };
 
-  const enter = () => (result === 'wrong' ? onNext() : check());
+  /** The next letter they don't have. What they had right before it stays. */
+  const showLetter = () => {
+    if (result) return;
+    const next = [...word].findIndex((ch, i) => ch !== guess[i]);
+    if (next < 0) return check();
+    if (!asked) onAnswer(false);
+    setAsked(true);
+    // The last letter left is the answer. Nearly theirs, if they typed some of it.
+    if (next === word.length - 1) return setResult(given < next ? 'helped' : 'wrong');
+    setGiven(next + 1);
+    setTyped('');
+    setOther(undefined);
+  };
+
+  /** Something to read, so it waits for them. */
+  const over = result === 'wrong' || result === 'helped';
+  const enter = () => (over ? onNext() : check());
 
   // A real keyboard, on the web. The tabs stay mounted behind a puzzle, so
   // listen only while this one is on screen.
@@ -118,7 +138,7 @@ export function RecallQuestion({
               i < given && styles.given,
               !result && i === guess.length && styles.cursor,
               result === 'right' && { backgroundColor: masteryColor.mastered },
-              result === 'wrong' && { backgroundColor: colors.mint },
+              over && { backgroundColor: colors.mint },
             ]}
           >
             <Text
@@ -141,22 +161,28 @@ export function RecallQuestion({
       >
         {result === 'right'
           ? `${word} is mastered!`
+          : result === 'helped'
+          ? `Yes, ${word}! Try it by yourself tomorrow.`
           : result === 'wrong'
           ? `${full ? `You wrote ${guess}. ` : ''}It's ${word}. Try it again tomorrow.`
           : other
           ? `${other} fits too! We're after another word.`
+          : asked
+          ? 'Back tomorrow. Can you work it out?'
           : ' '}
       </Text>
 
-      {result === 'wrong' ? (
+      {over ? (
         <View onLayout={onNeedRoom}>
           <Button label={nextLabel} onPress={onNext} />
         </View>
       ) : (
         <View style={result && { opacity: 0 }} pointerEvents={result ? 'none' : 'auto'}>
           <View style={styles.actions}>
-            <Pressable onPress={() => answer(false)} style={styles.pass} accessibilityRole="button">
-              <Text style={styles.passText}>I don't know</Text>
+            <Pressable onPress={showLetter} style={styles.pass} accessibilityRole="button">
+              <Text style={styles.passText}>
+                {!asked ? "I don't know" : given === word.length - 1 ? 'Show the word' : 'Show another letter'}
+              </Text>
             </Pressable>
             <Button
               label="Check"
