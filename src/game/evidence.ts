@@ -45,13 +45,31 @@ function misspells(written: string, word: string): boolean {
 const written = (w: PuzzleWord, letters: Letters) =>
   wordCells(w).map((c) => letters[keyOf(c)] ?? ' ').join('');
 
-/** A slip in a word the player mostly put in themselves, not one odd letter
- *  guessed among its crossings. */
-const isSlip = (p: Puzzle, w: PuzzleWord, letters: Letters, e: Evidence) =>
-  misspells(written(w, letters), w.answer) &&
-  wordCells(w).filter(
-    (c) => e.via[keyOf(c)] === w.direction && letters[keyOf(c)] === p.solution[c.row][c.col],
-  ).length >= 3;
+/** Letters that are easily taken for each other by ear. */
+const SOUNDS = ['AEIOUY', 'CSZ', 'CKQ', 'GJ'];
+
+/** One wrong letter that sounds right: ECSTACY. */
+const soundsRight = (now: string, word: string) => {
+  const off = [...word].findIndex((ch, i) => now[i] !== ch);
+  return (
+    now.slice(off + 1) === word.slice(off + 1) &&
+    SOUNDS.some((s) => s.includes(now[off]) && s.includes(word[off]))
+  );
+};
+
+/** A slip in a word the player knew: one they mostly put in themselves, or one
+ *  misspelled the way people do. Any other odd letter among the crossings may be
+ *  a guess. */
+const isSlip = (p: Puzzle, w: PuzzleWord, letters: Letters, e: Evidence) => {
+  const now = written(w, letters);
+  return (
+    misspells(now, w.answer) &&
+    (soundsRight(now, w.answer) ||
+      wordCells(w).filter(
+        (c) => e.via[keyOf(c)] === w.direction && letters[keyOf(c)] === p.solution[c.row][c.col],
+      ).length >= 3)
+  );
+};
 
 /** A wrong letter belongs to the clue it was typed under, not the crossing. One
  *  left over from an answer that also fitted the clue is no mistake: BERATE for

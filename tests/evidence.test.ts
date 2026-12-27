@@ -625,6 +625,13 @@ test('a misspelling, or half a word typed over an old one, is no wrong answer', 
   const [fixed] = put(slip, filled, 'S', 1);
   assert.equal(howSolved(w, fixed), 'cold', 'known, though not on sight');
   assert.ok(!isMissed(put(start, {}, 'ACCENDAN')[0]), 'nor is one not finished');
+  // Only the last open square filled in, the rest from crossings: a guess, unless it
+  // is the way people misspell the word.
+  const crossed = (letter: string) => {
+    const others = Object.fromEntries([...w.answer].map((ch, i) => [`0,${i}`, ch]).filter(([k]) => k !== '0,1'));
+    return isMissed(put(start, others, letter, 1)[0]);
+  };
+  assert.deepEqual([crossed('C'), crossed('T')], [false, true]);
   // Good enough to begin with, then typed over: only the end of a word is an answer.
   const other = { ...w, fair: ['UPSURGING'] } as PuzzleWord;
   q.words[0] = other;
