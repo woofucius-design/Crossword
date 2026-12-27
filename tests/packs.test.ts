@@ -26,7 +26,7 @@ test('packs can be paid for with words a player could have by then', () => {
 
 test('bonus puzzles open by id, from a link too, and never by a made-up one', () => {
   const [first] = packs()[0];
-  assert.equal(getPuzzle(first).name, 'Pack 1 · Puzzle 1');
+  assert.equal(getPuzzle(first).name, 'Pack 1 #1');
   assert.equal(getPuzzle(first).kind, 'bonus');
   assert.deepEqual(openableId(first, []), { id: first, expired: false });
   assert.equal(getPuzzle('pack-1-6').id, dailyId());

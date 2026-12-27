@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { ExtraPack, PackedPool, PackedPuzzle } from '@/data/corpus';
 import { drawPack, packsLeft, puzzlesHad } from '@/data/draw';
 import type { DrawnPack } from '@/types/models';
-import { getPuzzle, nextUp, openableId, pools } from '@/data/puzzles';
+import { getPuzzle, nextUp, openableId, pools, tagOf } from '@/data/puzzles';
 import corpusJson from '../src/data/corpus.json';
 
 // The app ships without a pool, so stand in one made of its dailies.
@@ -66,7 +66,10 @@ test('of a few hands, the one with the most new words wins', () => {
 test('a pool puzzle keeps its number, opens from a link and leads to the next in its pack', () => {
   assert.equal(pools().length, 1);
   const p = getPuzzle('medium-3');
-  assert.deepEqual([p.id, p.name, p.kind, p.number], ['medium-3', 'Medium #3', 'pool', 3]);
+  assert.deepEqual([p.id, p.name, p.kind, p.number, tagOf(p)], ['medium-3', 'Medium 11×11 #3', 'pool', 3, '#3']);
+  // Numbers count within a size: the 19th of the pool is the first big one.
+  assert.deepEqual([getPuzzle('medium-19').name, getPuzzle('medium-20').name], ['Medium 15×15 #1', 'Medium 15×15 #2']);
+  assert.equal(tagOf(getPuzzle('starter-2')), 'Starter 2');
   assert.deepEqual(openableId('medium-3', []), { id: 'medium-3', expired: false });
   assert.notEqual(getPuzzle('medium-99').id, 'medium-99');
   const pack = ['medium-3', 'medium-9', 'medium-5'];

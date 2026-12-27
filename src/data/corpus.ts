@@ -128,7 +128,7 @@ export function unpackBonus(corpus: PackedCorpus, pack: number, index: number): 
     id: bonusId(pack, index),
     kind: 'bonus',
     number: index + 1,
-    name: `Pack ${pack + 1} · Puzzle ${index + 1}`,
+    name: `Pack ${pack + 1} #${index + 1}`,
     ...unpackGrid(corpus, corpus.bonus[pack][index]),
   };
 }
@@ -140,7 +140,7 @@ export function unpackExtra(corpus: PackedCorpus, index: number): Puzzle {
     id: extraId(index),
     kind: 'bonus',
     number: index + 1,
-    name: `${corpus.extra!.name} · Puzzle ${index + 1}`,
+    name: `${corpus.extra!.name} #${index + 1}`,
     ...unpackGrid(corpus, corpus.extra!.puzzles[index]),
   };
 }
@@ -149,11 +149,15 @@ export const poolId = (key: string, index: number) => `${key}-${index + 1}`;
 
 export function unpackPool(corpus: PackedCorpus, key: string, index: number): Puzzle {
   const pool = corpus.pools!.find((p) => p.key === key)!;
+  const { g } = pool.puzzles[index];
+  const n = Math.sqrt(g.length);
+  // Counted among those of its size. The id counts all of them.
+  const number = pool.puzzles.slice(0, index + 1).filter((p) => p.g.length === g.length).length;
   return {
     id: poolId(key, index),
     kind: 'pool',
-    number: index + 1,
-    name: `${pool.name} #${index + 1}`,
+    number,
+    name: `${pool.name} ${n}×${n} #${number}`,
     ...unpackGrid(corpus, pool.puzzles[index]),
   };
 }

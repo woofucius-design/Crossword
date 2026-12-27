@@ -182,6 +182,9 @@ test('a shared result asks a clue, and has no link unless one is configured', ()
   assert.match(buildShareText({ ...base, link: 'https://x.test/p' }), /Can you beat me\? https/);
   assert.doesNotMatch(buildShareText({ ...base, teasers: [cold] }), /http|Type it in/);
   assert.doesNotMatch(buildShareText({ ...base, assisted: true }), /no hints/);
+  const first = (o: object) => buildShareText({ ...base, ...o }).split('\n')[0];
+  assert.equal(first({ name: 'Medium 9×9 #5', difficulty: 'Medium' }), 'LEXICON Medium 9×9 #5', 'not Medium twice');
+  assert.equal(first({ name: 'Expert 5', difficulty: 'Expert', expert: true }), 'LEXICON Expert 5 🎓');
   assert.match(buildShareText({ ...base, expert: true }), /^LEXICON Daily Puzzle #7 · Expert/);
 });
 

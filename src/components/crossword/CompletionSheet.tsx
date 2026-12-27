@@ -283,7 +283,8 @@ export function CompletionSheet({
             <Text style={styles.title}>Solved</Text>
             <Text style={styles.subtitle}>
               {name}
-              {expert ? ' · Expert clues' : ` · ${difficulty}`}
+              {/* "Expert 5" and "Medium 9×9 #5" have said it. */}
+              {name.startsWith(difficulty) ? '' : expert ? ' · Expert clues' : ` · ${difficulty}`}
               {hints === 0 && !assisted ? ' · no hints' : ''}
               {past ? ` · ${solvedOn(past)}` : ''}
             </Text>

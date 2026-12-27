@@ -25,7 +25,7 @@ import { colors, column, maxContentWidth, radius, spacing } from '@/theme/tokens
 import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
 import { parseChallenge, versus } from '@/data/share';
-import { dailyId, getPuzzle, hasExpert, nextUp, openableId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
+import { dailyId, dims, getPuzzle, hasExpert, nextUp, openableId, satCount, sizeLabel, tagOf, tomorrowsPuzzle } from '@/data/puzzles';
 import { clearGame, gridOf, loadGame, saveGame } from '@/data/savedGames';
 import {
   clueOrder,
@@ -743,12 +743,15 @@ function Board({
             <Ionicons name="arrow-back" size={22} color={colors.text} />
           </Pressable>
           <View style={{ flex: 1 }}>
+            {/* One quiet line. What it is matters here only for telling it apart. */}
             <Text style={styles.headerTitle} numberOfLines={1}>
-              {puzzle.name}
-            </Text>
-            <Text style={styles.headerMeta} numberOfLines={1}>
               <Difficulty of={puzzle} />
-              {expert && puzzle.difficulty !== 'Expert' ? ' · Expert clues' : ''}
+              {/* The grid shows its size. On the smallest phones a name needs the room. */}
+              {width >= 360 || tagOf(puzzle).startsWith('#') ? ` ${dims(puzzle)}` : ''}
+              <Text style={styles.headerMeta}>
+                {'  '}
+                {expert && puzzle.difficulty !== 'Expert' ? 'Expert clues' : tagOf(puzzle)}
+              </Text>
             </Text>
           </View>
           {solved ? (
@@ -892,6 +895,8 @@ function Board({
               label:
                 upNext.kind === 'daily'
                   ? "Today's puzzle"
+                  : upNext.kind === 'pool'
+                  ? upNext.name
                   : `${upNext.name}: ${sizeLabel(upNext)}`,
               onPress: () => {
                 setShowSummary(false);
@@ -1041,8 +1046,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontFamily: fonts.display, fontSize: 16, color: colors.text },
-  headerMeta: { fontFamily: fonts.bodyBold, fontSize: 12.5, lineHeight: 16, color: colors.textMuted },
+  headerTitle: { fontFamily: fonts.bodyExtra, fontSize: 15.5, color: colors.text },
+  headerMeta: { fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.textMuted },
   clock: {
     fontFamily: fonts.displayMedium,
     fontSize: 15,

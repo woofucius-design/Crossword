@@ -63,8 +63,13 @@ export function buildShareText(opts: {
   link?: string;
 }): string {
   const { name, durationSeconds, hints, assisted, streak, teasers } = opts;
+  // "Expert 5" and "Medium 9×9 #5" say it already.
+  const says =
+    opts.difficulty && name.startsWith(opts.difficulty)
+      ? opts.expert ? ' 🎓' : ''
+      : opts.expert ? ' · Expert 🎓' : opts.difficulty ? ` · ${opts.difficulty}` : '';
   const lines = [
-    `LEXICON ${name}${opts.expert ? ' · Expert 🎓' : opts.difficulty ? ` · ${opts.difficulty}` : ''}`,
+    `LEXICON ${name}${says}`,
     `⏱ ${fmtClock(durationSeconds)}` +
       (hints > 0 ? ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}` : assisted ? '' : ' · no hints') +
       (streak > 1 ? ` · 🔥 ${streak}-day streak` : ''),

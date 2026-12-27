@@ -8,7 +8,7 @@ import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
-import { dailyId, expertIds, extraPack, getPuzzle, hasExpert, packs as allPacks, pools, satCount, sizeLabel, sizeName, starterIds } from '@/data/puzzles';
+import { dailyId, expertIds, extraPack, getPuzzle, hasExpert, packs as allPacks, pools, satCount, dims, sizeLabel, starterIds } from '@/data/puzzles';
 import { packsLeft, puzzlesHad } from '@/data/draw';
 import { Button } from '@/components/Button';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
@@ -21,6 +21,9 @@ const dayLabel = (iso: string) =>
     month: 'short',
     day: 'numeric',
   });
+
+/** Digits beside sizes are hard to read: "2 9×9, 6 11×11". */
+const COUNTS: Record<number, string> = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' };
 
 /** Everything this player can play: today's puzzle, the starter pack, the
  *  bonus packs they've opened, and the dailies they showed up for. */
@@ -103,10 +106,12 @@ export default function PuzzlesScreen() {
             }`}
           >
             <View style={styles.tileTop}>
-              <Text style={styles.tileNumber}>{puzzle.number}</Text>
-              {done && <Ionicons name="checkmark-circle" size={18} color={colors.mint} />}
+              <Text style={styles.tileSize}>{dims(puzzle)}</Text>
+              <View style={styles.tileCorner}>
+                <Text style={styles.tileNumber}>#{puzzle.number}</Text>
+                {done && <Ionicons name="checkmark-circle" size={17} color={colors.mint} />}
+              </View>
             </View>
-            <Text style={styles.tileSize}>{sizeLabel(puzzle)}</Text>
             {puzzle.kind !== 'expert' && (
               <Text style={styles.tileState}><Difficulty of={puzzle} /></Text>
             )}
@@ -153,7 +158,7 @@ export default function PuzzlesScreen() {
       {pools().map((pool) => {
         const mine = drawn.filter((d) => d.pool === pool.key);
         const more = packsLeft(pool, puzzlesHad(drawn, completions));
-        const mix = Object.entries(pool.mix).map(([n, k]) => `${k} ${sizeName(Number(n))}`);
+        const mix = Object.entries(pool.mix).map(([n, k]) => `${COUNTS[k] ?? k} ${n}×${n}`);
         const size = Object.values(pool.mix).reduce((a, b) => a + b);
         return (
           <React.Fragment key={pool.key}>
@@ -301,6 +306,8 @@ const styles = StyleSheet.create({
   tile: {
     flexBasis: '30%',
     flexGrow: 1,
+    // Three to a row, and no stretching for one left over.
+    maxWidth: '32.4%',
     backgroundColor: colors.surface,
     borderRadius: radius.card,
     borderWidth: 1,
@@ -310,8 +317,9 @@ const styles = StyleSheet.create({
   tileDone: { borderColor: 'rgba(52,211,153,0.35)', backgroundColor: 'rgba(52,211,153,0.08)' },
   tileOpen: { borderColor: 'rgba(255,229,102,0.45)' },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  tileNumber: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
-  tileSize: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text, marginTop: 4 },
+  tileSize: { fontFamily: fonts.display, fontSize: 19, color: colors.text },
+  tileCorner: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  tileNumber: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
   expert: {
     fontFamily: fonts.bodyBold,
     fontSize: 12.5,

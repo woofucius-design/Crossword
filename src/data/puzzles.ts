@@ -179,14 +179,21 @@ export function nearSynonyms(a: string, b: string): boolean {
 
 const SIZE_NAMES: Record<number, string> = { 7: 'Mini', 9: 'Quick', 11: 'Classic', 15: 'Big' };
 
-/** "mini", for a sentence. */
-export const sizeName = (n: number): string => (SIZE_NAMES[n] ?? `${n}×${n}`).toLowerCase();
-
 /** "Mini 7×7". */
 export function sizeLabel(p: Puzzle): string {
   const n = p.size.cols;
   return `${SIZE_NAMES[n] ?? ''} ${n}×${n}`.trim();
 }
+
+/** "9×9". */
+export const dims = (p: Puzzle): string => `${p.size.cols}×${p.size.cols}`;
+
+/** What tells a puzzle apart once its difficulty and size have been said, as they are
+ *  on the puzzle's own screen: "Starter 2", or just "#5". */
+export const tagOf = (p: Puzzle): string =>
+  p.kind === 'pool' || p.kind === 'expert'
+    ? `#${p.number}`
+    : p.name.replace(new RegExp(`^${p.difficulty} `), '');
 
 /** Whether every clue has an Expert version. */
 export const hasExpert = (p: Puzzle): boolean => p.words.every((w) => !!w.expertClue);

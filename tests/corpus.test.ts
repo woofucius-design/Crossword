@@ -211,7 +211,7 @@ test('a pack from outside the app adds its puzzles and words, and changes nothin
   const own = { ...corpus, clues: { ...corpus.clues, APE: 'ours' } };
   const both = addPack(own, pack);
   const p = unpackExtra(both, 0);
-  assert.deepEqual([p.id, p.name, p.kind], ['extra-1', 'Test Pack · Puzzle 1', 'bonus']);
+  assert.deepEqual([p.id, p.name, p.kind], ['extra-1', 'Test Pack #1', 'bonus']);
   assert.equal(p.words.find((w) => w.answer === 'APE')!.clue, 'ours');
   assert.deepEqual([both.starters, both.puzzles, both.bonus], [corpus.starters, corpus.puzzles, corpus.bonus]);
   assert.equal(corpus.extra, undefined, 'the app itself ships without one');
