@@ -73,6 +73,10 @@ const HOW: Record<Solve, { label: string; color: string; order: number }> = {
 const UNSURE: Solve[] = ['struggled', 'helped', 'crossings', 'partly'];
 const CREDITED: Solve[] = ['sight', 'cold', 'partly'];
 
+/** On sight, yet not mastered: it had been in front of them too recently. The card has
+ *  to say so, or it looks like a mistake beside the new words that were. */
+const heldBack = (w: RecapWord) => w.how === 'sight' && !!w.waits;
+
 /** "TERSE, LUCID and 3 more" */
 function names(words: RecapWord[]): string {
   const shown = words.slice(0, 3).map((w) => w.word);
@@ -219,7 +223,7 @@ export function CompletionSheet({
   // Theme words lead within each group; sorting keeps their order.
   const ordered = [...words].sort((a, b) => (a.how && b.how ? HOW[a.how].order - HOW[b.how].order : 0));
   const sight = words.filter((w) => w.how === 'sight' && !w.waits && !guessed.includes(w.word));
-  const knew = words.filter((w) => (w.how === 'cold' || (w.how === 'sight' && w.waits)) && !guessed.includes(w.word));
+  const knew = words.filter((w) => (w.how === 'cold' || heldBack(w)) && !guessed.includes(w.word));
   const work = ordered.filter(
     (w) =>
       !known.includes(w.word) &&
@@ -456,14 +460,14 @@ export function CompletionSheet({
                     <Text
                       style={[
                         styles.how,
-                        { color: guessed.includes(w.word) ? colors.orange : known.includes(w.word) ? HOW.cold.color : HOW[w.how].color },
+                        { color: guessed.includes(w.word) ? colors.orange : known.includes(w.word) || heldBack(w) ? HOW.cold.color : HOW[w.how].color },
                       ]}
                     >
                       {guessed.includes(w.word)
                         ? "We'll practice it"
                         : known.includes(w.word)
                         ? 'You know it'
-                        : w.how === 'sight' && w.waits
+                        : heldBack(w)
                         ? HOW.cold.label
                         : HOW[w.how].label}
                     </Text>
@@ -473,10 +477,12 @@ export function CompletionSheet({
                     {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
                     {w.definition}
                   </Text>
-                  {(w.form || w.relative) && (
+                  {(w.form || w.relative || (heldBack(w) && !past)) && (
                     <Text style={styles.link}>
                       {[
                         w.form && `You solved ${w.form}.`,
+                        heldBack(w) && !past &&
+                          "You got this one on sight, but you'd seen it not long before. Get it again tomorrow to master it.",
                         w.relative && `You've mastered ${w.relative}, so this one starts at Strong.`,
                       ].filter(Boolean).join(' ')}
                     </Text>
