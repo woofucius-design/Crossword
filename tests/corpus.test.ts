@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addPack, unpackBonus, unpackExtra, unpackDaily, unpackExpert, unpackStarter, type PackedCorpus } from '@/data/corpus';
-import { hasExpert, nearSynonyms } from '@/data/puzzles';
+import { hasExpert, nearSynonyms, relativesOf } from '@/data/puzzles';
 import corpusJson from '../src/data/corpus.json';
 
 // The contract between the Python pipeline and the app. If this fails, a
@@ -18,7 +18,7 @@ test('every entry has a clue, and every SAT entry a definition and second clue',
   each((p) =>
     p.words.forEach((w) => {
       assert.ok(w.clue?.trim(), `${p.id} ${w.id} ${w.answer} has no clue`);
-      if (w.isSATVocab) assert.ok(w.definition && w.altClue, `${w.answer} is missing SAT data`);
+      if (w.isSATVocab) assert.ok(w.definition && (w.altClue || corpus.forms?.[w.answer]), `${w.answer} is missing SAT data`);
     }),
   );
 });
@@ -223,4 +223,34 @@ test("an Expert puzzle's own clue comes before the one from the list", () => {
   const word = (w: string) => unpackExpert(own, 0).words.find((x) => x.answer === w)!;
   assert.deepEqual([word('APE').expertClue, word('TAR').expertClue], ['its own', 'listed too']);
   assert.equal(word('APE').clue, 'y', 'with the plain one still there for a hint');
+});
+
+test('another form of an SAT word counts as the word', () => {
+  const small = {
+    ...corpus, sat: { APE: ['a big monkey', 'Gorilla'] }, forms: { APES: 'APE' }, levels: { APE: 4 },
+    clues: { ...corpus.clues, APES: 'Gorillas', PEAR: 'x' }, starters: [{ g: '####APES########', f: [] }],
+  } as unknown as PackedCorpus;
+  const [w] = unpackStarter(small, 0).words;
+  assert.deepEqual([w.answer, w.vocab, w.isSATVocab, w.definition, w.level], ['APES', 'APE', true, 'a big monkey', 4]);
+  assert.equal(w.clue, 'Gorillas');
+  assert.equal(w.altClue, undefined, "the word's other clue is no good for this form of it");
+  for (const [form, base] of Object.entries(corpus.forms!)) {
+    assert.ok(corpus.sat[base]?.[0] && !corpus.sat[form], form);
+  }
+  assert.equal(corpus.forms!.ABATED, 'ABATE');
+  assert.equal(corpus.forms!.LEAD, undefined, 'spelling is no proof');
+});
+
+test('no puzzle has two words of one family, and no quiz offers one for the other', () => {
+  const vocab = (w: { vocab?: string; answer: string }) => w.vocab ?? w.answer;
+  for (const p of puzzles) {
+    const words = p.words.filter((w) => w.isSATVocab).map(vocab);
+    assert.equal(new Set(words).size, words.length, p.id);
+    for (const w of words) for (const r of relativesOf(w)) assert.ok(!words.includes(r), `${p.id}: ${w} ${r}`);
+  }
+  assert.ok(relativesOf('RESILIENT').includes('RESILIENCE') && relativesOf('RESILIENCE').includes('RESILIENT'));
+  assert.ok(nearSynonyms('RESILIENT', 'RESILIENCE'));
+  for (const [w, [, ...wrong]] of Object.entries(corpus.context!)) {
+    assert.ok(!wrong.some((x) => relativesOf(w).includes(x)), w);
+  }
 });

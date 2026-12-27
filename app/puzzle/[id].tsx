@@ -48,7 +48,7 @@ import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
 import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
 import { bestWords } from '@/game/bestWord';
 import { rememberedWords } from '@/game/remembered';
-import { waitsForMorning } from '@/data/retention';
+import { headStart, waitsForMorning } from '@/data/retention';
 import { canRescue, streakAfter, weekday } from '@/data/rescue';
 import { stickingPoint, teasers } from '@/game/teasers';
 import { howSolved } from '@/game/evidence';
@@ -418,20 +418,28 @@ function Board({
   const recapWords = useMemo<RecapWord[]>(
     () =>
       puzzle.words
-        .filter((w) => w.isSATVocab)
+        // One that has come to count since they solved this isn't part of its results.
+        .filter((w) => w.isSATVocab && (!kept || kept.how[w.vocab!]))
         .sort((a, b) => Number(!!b.isMarquee) - Number(!!a.isMarquee))
-        .map((w) => ({
-          word: w.vocab!,
-          phrase: w.phrase,
-          definition: w.definition || w.clue,
-          isNew: (kept?.fresh ?? fresh).includes(w.vocab!),
-          waits: kept
-            ? kept.waits.includes(w.vocab!)
-            : before.has(w.vocab!) && waitsForMorning(before.get(w.vocab!)!),
-          how: kept
-            ? kept.how[w.vocab!]
-            : solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined,
-        })),
+        .map((w) => {
+          const vocab = w.vocab!;
+          const how = kept
+            ? kept.how[vocab]
+            : solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined;
+          return {
+            word: vocab,
+            phrase: w.phrase,
+            form: !w.phrase && vocab !== w.answer ? w.answer : undefined,
+            relative:
+              !kept && how && fresh.includes(vocab) ? headStart(vocab, how, [...before.values()]) : undefined,
+            definition: w.definition || w.clue,
+            isNew: (kept?.fresh ?? fresh).includes(vocab),
+            waits: kept
+              ? kept.waits.includes(vocab)
+              : before.has(vocab) && waitsForMorning(before.get(vocab)!),
+            how,
+          };
+        }),
     [kept, puzzle, fresh, solved, firstSolve, evidence, assisted, confirmWords, before],
   );
 

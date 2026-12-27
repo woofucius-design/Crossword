@@ -21,7 +21,7 @@ import type {
 import { canonical, mergeProgress, parseProgress, type Progress } from '@/account/progress';
 import { clearAllGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
-import { applyRecall, applyReview, applySolve, applyStudy, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
+import { applyRecall, applyReview, applySolve, applyStudy, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { dailyId } from '@/data/puzzles';
 import { isCurrent, setAside } from '@/data/solves';
@@ -267,14 +267,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => {
       // Keyed on the word itself. Clue numbers repeat in every puzzle.
       if (!word.vocab || s.collectedWords.some((w) => w.word === word.vocab)) return s;
+      // Someone who has mastered RESILIENT has only to recall RESILIENCE once.
+      const head = !!headStart(word.vocab, how, s.collectedWords);
       const collected: CollectedWord = {
         id: word.vocab,
         userId: s.profile.id,
         word: word.vocab,
         definition: word.definition ?? word.clue,
-        ...startsAt(word.vocab, how),
+        ...(head ? STARTS_AT.cold : startsAt(word.vocab, how)),
         missed: how === 'revealed',
-        doubt: how === 'revealed' ? 'missed' : how === 'struggled' ? 'struggled' : null,
+        doubt: how === 'revealed' ? 'missed' : how === 'struggled' && !head ? 'struggled' : null,
         reviewCount: 0,
         collectedAt: new Date().toISOString(),
         lastReviewAt: null,

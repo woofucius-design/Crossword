@@ -145,12 +145,18 @@ export const satDefinitions = (): [word: string, definition: string][] =>
 /** A sentence with a blank for this word, and words that don't fit it. */
 export const wordInContext = (word: string) => load().context?.[word];
 
-/** Whether two SAT words mean nearly the same, so a quiz can't ask which. */
+/** SAT words of the same family, ones the app teaches first. */
+export function relativesOf(word: string): string[] {
+  const all = load().related?.[word] ?? [];
+  return [...all.filter(isTaught), ...all.filter((w) => !isTaught(w))];
+}
+
 /** Other words of the same length and first letter that fit a word's meaning. */
 export const alsoFits = (word: string): string[] => load().also?.[word] ?? [];
 
+/** Whether two SAT words mean nearly the same, so a quiz can't ask which. */
 export function nearSynonyms(a: string, b: string): boolean {
-  return (load().synonyms ?? []).some((group) => group.includes(a) && group.includes(b));
+  return relativesOf(a).includes(b) || (load().synonyms ?? []).some((group) => group.includes(a) && group.includes(b));
 }
 
 const SIZE_NAMES: Record<number, string> = { 7: 'Mini', 9: 'Quick', 11: 'Classic', 15: 'Big' };

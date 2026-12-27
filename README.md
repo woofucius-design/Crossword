@@ -121,6 +121,12 @@ design/                     Original design handoff + HTML references
   first look with nothing filled in is free, so trying the ★ clues first pays. One
   its crossings filled in, its clue never worked on, is *untested*, off the scale: the player was never
   asked, so it costs nothing, and knowing it later the same day counts in full.
+- **Other forms of a word.** ABATED counts as ABATE: starred, collected and credited as
+  it (`puzzle-pipeline/data/forms.txt`). RESILIENT and RESILIENCE are separate words that
+  know about each other (`data/related.txt`): with one mastered the other starts at
+  Strong, their cards name each other, and no puzzle or quiz question has both. Both
+  lists are judged by hand, and `publish_puzzles.py` refuses a puzzle with a likely form
+  that isn't in the first.
 - **Mastering a word** always means recalling it: at Strong, from its meaning in
   a quiz or cold in a puzzle after a night, or on sight in a puzzle.
 - **On sight** means the player typed at least half the word on the first real look at

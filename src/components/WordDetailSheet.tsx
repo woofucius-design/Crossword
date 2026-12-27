@@ -6,6 +6,7 @@ import { Button } from './Button';
 import { ExampleSentence } from './ExampleSentence';
 import { LevelMeter } from './LevelMeter';
 import { RarityLabel } from './RarityLabel';
+import { Relatives } from './Relatives';
 import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -68,6 +69,7 @@ export function WordDetailSheet({ word, onClose }: WordDetailSheetProps) {
 
           <Text style={styles.definition}>{word.definition}</Text>
           <ExampleSentence word={word} style={styles.example} />
+          <Relatives word={word.word} style={styles.family} />
 
           <View style={styles.insight}>
             <Text style={styles.insightIcon}>🧠</Text>
@@ -155,6 +157,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   example: { marginTop: 8 },
+  family: { marginTop: 8 },
   insight: {
     flexDirection: 'row',
     gap: 8,

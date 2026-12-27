@@ -46,6 +46,10 @@ export interface RecapWord {
   definition: string;
   /** The phrase it clued, when the word was the clue rather than the answer. */
   phrase?: string;
+  /** The form of it they solved, if not the word itself. */
+  form?: string;
+  /** A mastered word so close that this one starts at Strong. */
+  relative?: string;
   /** Collected for the first time in this solve, rather than already owned. */
   isNew: boolean;
   /** Seen earlier today, so it can't be mastered before tomorrow. */
@@ -219,9 +223,9 @@ export function CompletionSheet({
   const work = ordered.filter(
     (w) =>
       !known.includes(w.word) &&
-      (guessed.includes(w.word) || w.how === 'revealed' || (w.how === 'struggled' && maybeUnknown(w.word))),
+      (guessed.includes(w.word) || w.how === 'revealed' || (w.how === 'struggled' && maybeUnknown(w.word) && !w.relative)),
   );
-  const untested = words.filter((w) => w.how === 'crossings' && !known.includes(w.word));
+  const untested = words.filter((w) => w.how === 'crossings' && !known.includes(w.word) && !w.relative);
 
   const onShare = async () => {
     select();
@@ -468,11 +472,19 @@ export function CompletionSheet({
                     {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
                     {w.definition}
                   </Text>
+                  {(w.form || w.relative) && (
+                    <Text style={styles.link}>
+                      {[
+                        w.form && `You solved ${w.form}.`,
+                        w.relative && `You've mastered ${w.relative}, so this one starts at Strong.`,
+                      ].filter(Boolean).join(' ')}
+                    </Text>
+                  )}
                   {/* Only on a first meeting, and only until they have said. */}
                   {w.isNew && !past && w.how && !guessed.includes(w.word) && !known.includes(w.word) && (
                     <View style={styles.correct}>
                       {[true, false]
-                        .filter((knew) => (knew ? UNSURE : CREDITED).includes(w.how!))
+                        .filter((knew) => (knew ? !w.relative && UNSURE.includes(w.how!) : CREDITED.includes(w.how!)))
                         .map((knew) => (
                           <Pressable
                             key={String(knew)}
@@ -720,6 +732,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   guess: { alignSelf: 'flex-start', marginTop: 8 },
+  link: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 6 },
   correct: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 },
   guessText: {
     fontFamily: fonts.bodyBold,

@@ -75,8 +75,8 @@ export interface PuzzleWord {
    *  4 hard, 5 obscure. */
   level: number;
   isSATVocab: boolean;
-  /** The SAT word this entry teaches: usually the answer itself, but for a
-   *  phrase it is the clue. RETALIATE clues GET EVEN. */
+  /** The SAT word this entry teaches: usually the answer itself, but ABATED
+   *  teaches ABATE, and for a phrase it is the clue. RETALIATE clues GET EVEN. */
   vocab?: string;
   /** The answer with its spaces, when it is a phrase. */
   phrase?: string;

@@ -32,7 +32,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from context import questions
-from curate import expert_problems, load_curated, load_expert, load_extra, load_levels, load_lively, problems, sat_set
+from curate import expert_problems, load_curated, load_expert, load_extra, load_forms, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
 from evenness import level, open_up, spread_of
 from make_puzzles import alike, answers, family
@@ -67,6 +67,11 @@ def side(p: dict) -> int:
 
 def alt_of(word: str, cur: dict) -> str:
     return cur[word]["alt"] if "alt" in cur.get(word, {}) else load_extra()[word][1]
+
+
+def meaning_of(word: str, cur: dict) -> str:
+    row = cur.get(word, {})
+    return row["definition"] if "definition" in row else load_extra()[word][0]
 
 
 def day_of(i: int) -> date:
@@ -449,6 +454,11 @@ def main() -> None:
             ready |= set(ws)
             if len({expert[w].lower() for w in ws}) != len(ws):
                 bad.append(f"two answers share an expert clue in {p['f']}")
+    forms, unrelated = load_forms()
+    bad += [f"{w}: is it a form of {sorted(roots(w) & sat)}? Say so in data/forms.txt"
+            for w in sorted(used) if w not in sat and w not in forms and w not in unrelated and roots(w) & sat]
+    taught = {forms.get(w, cur[w].get("teaches", w)) for w in used}
+    taught &= sat
     if bad:
         raise SystemExit("not published:\n  " + "\n  ".join(bad[:40]))
 
@@ -465,7 +475,11 @@ def main() -> None:
         "sat": {**{w: [cur[w]["definition"], cur[w]["alt"]]
                    for w in used if w in sat and "phrase" not in cur[w]},
                 **{cur[w]["teaches"]: [cur[w]["definition"], alt_of(cur[w]["teaches"], cur)]
-                   for w in used if "phrase" in cur[w]}},
+                   for w in used if "phrase" in cur[w]},
+                **{forms[w]: [meaning_of(forms[w], cur), alt_of(forms[w], cur)] for w in used if w in forms}},
+        # Answers that are another form of an SAT word, which count as it.
+        "forms": {w: forms[w] for w in used if w in forms},
+        "related": {w: [x for x in group if x != w] for group in load_related() for w in group if w in taught},
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
         "also": {w: o for w, o in fair_answers(ALSO).items() if w in sat},
@@ -474,7 +488,7 @@ def main() -> None:
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.
         "levels": {**{w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] != "W"},
-                   **{t: LEVELS[t] for w in used if (t := cur[w].get("teaches")) and LEVELS[t] > 2}},
+                   **{t: LEVELS[t] for w in used if (t := cur[w].get("teaches") or forms.get(w)) and LEVELS[t] > 2}},
         "puzzles": [packed(p) for p in cal],
         "starters": [packed(p) for p in starters],
         "bonus": [[packed(p) for p in pack] for pack in packs],

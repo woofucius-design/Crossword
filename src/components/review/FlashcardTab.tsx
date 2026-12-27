@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ExampleSentence } from '@/components/ExampleSentence';
 import { FitWord } from '@/components/FitWord';
+import { Relatives } from '@/components/Relatives';
 import { useIsFocused } from '@react-navigation/native';
 import Animated, {
   useAnimatedStyle,
@@ -200,6 +201,7 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
           <Text style={styles.backWord}>{card.word}</Text>
           <Text style={styles.backDef}>{card.definition}</Text>
           <ExampleSentence word={card} style={styles.example} />
+          <Relatives word={card.word} style={styles.family} />
           {met && <Text style={styles.met}>{met}</Text>}
         </Animated.View>
       </Pressable>
@@ -267,6 +269,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   example: { textAlign: 'center' },
+  family: { textAlign: 'center' },
   met: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, textAlign: 'center' },
   answerRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
   foot: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 10 },

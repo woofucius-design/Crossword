@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, startsAt, studyReason, recallFirst, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, headStart, knownRelative, startsAt, studyReason, recallFirst, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven, lookAt, noEvidence, noteTyped } from '@/game/evidence';
 import type { Letters } from '@/game/logic';
 import { bestWords } from '@/game/bestWord';
@@ -690,4 +690,13 @@ test('a word that gave trouble is likely known unless it is rare', () => {
   assert.equal(startsAt('REVERE', 'helped').mastery, 'familiar', 'or mostly filled in for them');
   assert.equal(startsAt('REVERE', 'revealed').mastery, 'learning', 'but not when they asked for it');
   assert.equal(startsAt('REVERE', 'crossings').mastery, 'new', 'nor untested');
+});
+
+test('mastering a word gives its closest relatives a head start', () => {
+  const have = [collected('RESILIENT', 'sight'), collected('ORATOR', 'cold')];
+  assert.equal(knownRelative('RESILIENCE', have), 'RESILIENT');
+  assert.equal(knownRelative('ORATION', have), undefined, 'strong is not yet mastered');
+  assert.equal(knownRelative('ODIUM', have), undefined);
+  const given = (h: Solve) => headStart('RESILIENCE', h, have);
+  assert.deepEqual([given('struggled'), given('crossings'), given('sight'), given('revealed')], ['RESILIENT', 'RESILIENT', undefined, undefined]);
 });

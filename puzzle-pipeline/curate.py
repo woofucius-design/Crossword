@@ -66,6 +66,46 @@ def load_extra() -> dict[str, tuple[str, str]]:
     return {w: (d, a) for w, d, a in (r.split("\t") for r in rows)}
 
 
+ENDINGS = ("S", "ES", "D", "ED", "ING", "IES", "IED", "R", "ER", "EST", "LY")
+
+
+def roots(w: str) -> set[str]:
+    """What an answer could be a plural, tense or the like of, by its spelling."""
+    out = set()
+    for end in ENDINGS:
+        if w.endswith(end) and len(w) - len(end) >= 3:
+            b = w[:-len(end)]
+            out |= {b, b + "E"}
+            if end in ("IES", "IED"):
+                out.add(b + "Y")
+            if len(b) > 3 and b[-1] == b[-2]:
+                out.add(b[:-1])
+    return out - {w}
+
+
+def load_forms() -> tuple[dict[str, str], set[str]]:
+    """{ABATED: ABATE}, and answers that only look like a form of an SAT word."""
+    forms: dict[str, str] = {}
+    unrelated: set[str] = set()
+    rest = False
+    for line in (HERE / "data/forms.txt").read_text().splitlines():
+        if line == "[not]":
+            rest = True
+        elif line and not line.startswith("#"):
+            first, *more = line.split()
+            if rest:
+                unrelated |= {first, *more}
+            else:
+                forms |= {f: first for f in more}
+    return forms, unrelated
+
+
+def load_related() -> list[list[str]]:
+    """Groups of SAT words where knowing one mostly means knowing the others."""
+    return [line.split() for line in (HERE / "data/related.txt").read_text().splitlines()
+            if line and not line.startswith("#")]
+
+
 def load_phrases() -> list[tuple[str, str]]:
     """(phrase, SAT word that means it)."""
     return [tuple(x.strip() for x in line.split("|"))

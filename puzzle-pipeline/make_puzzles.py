@@ -25,7 +25,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from curate import load_curated, sat_set
+from curate import load_curated, load_forms, load_related, sat_set
 from morphology import _stem
 from nyt_grid import make_nyt_grid
 
@@ -80,10 +80,19 @@ GROWN_LONG = {"R", "RS", "D", "EN", "EST", "ST"}
 STRANGERS = {("MET", "METER")}
 
 
+# ABATED is ABATE, and RESILIENT is all but RESILIENCE.
+FORMS = load_forms()[0]
+BASES = set(FORMS.values())
+KIN = {w: group[0] for group in load_related() for w in group}
+
+
 def family(ws: list[str]) -> bool:
     """EDIT with EDITORS, EERIE with EERIER, or MAKE with MAKING: one answer
     made from another."""
     have = set(ws)
+    kin = [KIN.get(b, b) for w in have if (b := FORMS.get(w, w)) in KIN or w in FORMS or w in BASES]
+    if len(set(kin)) < len(kin):
+        return True
     for w in ws:
         for k in range(3, len(w)):
             stem, end = w[:k], w[k:]

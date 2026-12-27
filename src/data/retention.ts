@@ -1,6 +1,6 @@
 import type { CollectedWord, MasteryTier, Solve } from '@/types/models';
 import { localISODate } from './dates';
-import { wordLevel } from './puzzles';
+import { relativesOf, wordLevel } from './puzzles';
 import type { Speed } from './pace';
 
 const DAY = 86_400_000;
@@ -157,6 +157,15 @@ export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention
  *  likely to be known unless it is rare, so it has less to go through. */
 export const startsAt = (word: string, how: Solve) =>
   STARTS_AT[(how === 'struggled' || how === 'helped') && !maybeUnknown(word) ? 'partly' : how];
+
+/** A mastered word that this one is so close to that they likely know it too. */
+export const knownRelative = (word: string, collected: CollectedWord[]): string | undefined =>
+  relativesOf(word).find((r) => collected.some((w) => w.word === r && w.mastery === 'mastered'));
+
+/** The relative that gives a word just met a head start, if it needs one: not when
+ *  the player mastered it anyway, nor when they asked for the answer. */
+export const headStart = (word: string, how: Solve, collected: CollectedWord[]): string | undefined =>
+  how === 'sight' || how === 'revealed' ? undefined : knownRelative(word, collected);
 
 export function applySolve(
   w: CollectedWord,
