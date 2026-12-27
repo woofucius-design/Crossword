@@ -191,8 +191,9 @@ export interface Evidence {
    *  saved before this was kept. */
   early?: string[];
   /** For each word, when it was first right: how many letters had come from its
-   *  own clue, and looks at it. Missing from games saved before this was kept. */
-  got?: Record<string, [own: number, looks: number]>;
+   *  own clue, looks at it, and whether the first letter was among them. Missing,
+   *  or without the last, from games saved before this was kept. */
+  got?: Record<string, [own: number, looks: number, first?: boolean]>;
   /** A good answer that wasn't the one, by word: see PuzzleWord.fair. Or the right
    *  one misspelled. */
   fair?: Record<string, string>;

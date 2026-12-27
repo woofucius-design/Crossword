@@ -89,21 +89,41 @@ const ownMistake = (p: Puzzle, w: PuzzleWord, letters: Letters, e: Evidence) =>
 /** Letters typed under the word's own clue. */
 const typedIn = (w: PuzzleWord, e: Evidence) =>
   wordCells(w).filter((c) => e.via[keyOf(c)] === w.direction).length;
+const beganIt = (w: PuzzleWord, e: Evidence) => e.via[keyOf(wordCells(w)[0])] === w.direction;
+
+/**
+ * What a letter is worth to someone looking for the word. We find words by how
+ * they start, so the first is worth two others: a tester got 67% of four- and
+ * five-letter answers at first look with only the first letter in, 66% with two
+ * others, 46% with one other and 39% with none. With three letters it was 79% with
+ * the first, 49% with another and 49% with none.
+ */
+const FIRST = 2;
+/** The most help an answer can have had and still be known on sight: one letter,
+ *  which hardly helps, and not the first. */
+const ON_SIGHT = 1;
 
 /**
  * What the player had supplied and how often they had looked, as of the moment
  * the word was first right. Changing a letter afterwards and putting it back
  * from the crossing takes nothing away: they had already answered it.
  */
-function credit(w: PuzzleWord, e: Evidence): { typed: number; looks: number | undefined } {
+function credit(w: PuzzleWord, e: Evidence): { typed: number; looks: number | undefined; began: boolean } {
   const first = e.got?.[w.id];
+  const began = beganIt(w, e);
   return first
-    ? { typed: Math.max(first[0], typedIn(w, e)), looks: first[1] }
-    : { typed: typedIn(w, e), looks: e.looks[w.id] };
+    ? { typed: Math.max(first[0], typedIn(w, e)), looks: first[1], began: began || !!first[2] }
+    : { typed: typedIn(w, e), looks: e.looks[w.id], began };
 }
 
 /** Letters the crossings had supplied by the time it was right. */
 export const lettersGiven = (w: PuzzleWord, e: Evidence): number => w.length - credit(w, e).typed;
+
+/** The same, with the first letter counted for what it is worth. */
+export function helpHad(w: PuzzleWord, e: Evidence): number {
+  const { typed, began } = credit(w, e);
+  return w.length - typed + (began ? 0 : FIRST - 1);
+}
 
 /**
  * A word spelled out with the cursor pointing the wrong way: one letter, a tap on
@@ -152,7 +172,7 @@ export function noteTyped(
   for (const d of ['across', 'down'] as const) {
     const x = wordAt(p, cur, d);
     if (x && !next.got?.[x.id] && isWordCorrect(x, letters)) {
-      next.got = { ...next.got, [x.id]: [typedIn(x, next), next.looks[x.id] ?? 0] };
+      next.got = { ...next.got, [x.id]: [typedIn(x, next), next.looks[x.id] ?? 0, beganIt(x, next)] };
     }
   }
   const w = wordAt(p, cur, next.via[key]);
@@ -201,8 +221,9 @@ const TROUBLE = 2;
  *  player test guesses. */
 export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   if (e.helped.includes(w.id)) return 'revealed';
-  const { typed, looks: seen } = credit(w, e);
-  const own = typed / w.length;
+  const { typed, looks: seen, began } = credit(w, e);
+  // Given the first letter, they were given more of the word.
+  const own = typed / (w.length + (began ? 0 : FIRST - 1));
   const early = e.early?.includes(w.id) ? 1 : 0;
   const missed = e.missed.includes(w.id);
   const other = e.fair?.[w.id] !== undefined;
@@ -215,11 +236,13 @@ export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   // letters in. They weren't asked, so it says nothing, however long the word.
   if (own === 0 && (seen ?? 0) <= spare && !other && !missed) return 'crossings';
   const looks = seen ?? 1;
-  // Recalled from the clue alone, with at most one letter to go on, and not after
+  // Recalled from the clue alone, or with one letter that wasn't the first, and not after
   // thinking of something else that fitted.
-  if (!aided && !missed && !other && looks <= 1 && typed >= w.length - 1) return 'sight';
+  if (!aided && !missed && !other && looks <= 1 && helpHad(w, e) <= ON_SIGHT) return 'sight';
   const back = Math.max(1, looks - spare);
-  const step = own >= 2 / 3 && back <= 1 ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
+  // One letter is never enough to take an answer below cold, even the first.
+  const cold = own >= 2 / 3 || typed >= w.length - 1;
+  const step = cold && back <= 1 ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
   const how = STEPS[Math.max(0, step - (missed ? 1 : 0))];
   // Not a struggle unless something shows it: a wrong answer, or coming back.
   return how === 'struggled' && !missed && back < TROUBLE ? 'helped' : how;

@@ -1,5 +1,5 @@
 import type { Evidence, PuzzleWord } from '@/types/models';
-import { howSolved, lettersGiven } from './evidence';
+import { helpHad, howSolved, lettersGiven } from './evidence';
 
 /** The answer most worth being proud of. */
 export interface BestWord {
@@ -29,8 +29,8 @@ const LONG = 8;
  * then how long, then how little there was to go on. A long everyday word with a
  * plain clue is no feat.
  */
-const surprise = (w: PuzzleWord, given: number, sight: boolean, sly: boolean) =>
-  3 * (w.level - 1) + (sly ? 3 : 0) + 0.7 * w.length + (sight ? 2 : 0) - 0.5 * given;
+const surprise = (w: PuzzleWord, help: number, sight: boolean, sly: boolean) =>
+  3 * (w.level - 1) + (sly ? 3 : 0) + 0.7 * w.length + (sight ? 2 : 0) - 0.5 * help;
 
 /** Best first. Empty when nothing stood out, or when the game was confirming
  *  words as they went in. */
@@ -46,7 +46,7 @@ export function bestWords(
       const how = howSolved(w, e);
       const given = lettersGiven(w, e);
       const sly = expert ? !!w.expertClue || !!w.sly : !!w.sly;
-      return { w, how, given, sly, score: surprise(w, given, how === 'sight', sly) };
+      return { w, how, given, sly, score: surprise(w, helpHad(w, e), how === 'sight', sly) };
     })
     .filter(({ w, how, given, sly, score }) =>
       // Three letters is crossword filler, however rare.

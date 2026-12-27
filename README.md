@@ -120,7 +120,9 @@ design/                     Original design handoff + HTML references
   asked, so it costs nothing, and knowing it later the same day counts in full.
 - **Mastering a word** always means recalling it: at Strong, from its meaning in
   a quiz or cold in a puzzle after a night, or on sight in a puzzle with at most
-  one letter showing.
+  one letter showing, not the first. People find words by how they start: a tester
+  got as many answers from the first letter alone as from two others, and hardly more
+  from one other than from none. So a first letter given counts as two (`evidence.ts`).
 - **Quiz answers count by speed.** A quick right answer can skip a level and a
   slow one stays put, judged against the length of the question and the
   player's own pace (`src/data/pace.ts`). No timer is ever shown.

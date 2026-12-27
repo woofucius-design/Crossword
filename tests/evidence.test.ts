@@ -43,11 +43,14 @@ test('recalled straight from the clue is known on sight; its crossings were neve
 
 test('letters already in place lower the reading', () => {
   // One of three from a crossing, then two of three.
-  let s = play(fresh(), go(D1), ...type('BAD'), go(A1), ...type('AT'));
+  const downs = p.words.filter((w) => w.direction === 'down');
+  let s = play(fresh(), go(downs[1].id), ...type('ARE'), go(A1), ...type('BT'));
   assert.equal(how(s)(A1), 'sight', 'one letter showing still counts');
+  s = play(fresh(), go(D1), ...type('BAD'), go(A1), ...type('AT'));
+  assert.equal(how(s)(A1), 'cold', 'but not the first: we find words by how they start');
   s = play(fresh(), go(p.words.filter((w) => w.direction === 'down')[0].id), ...type('BAD'));
-  s = play(s, go(p.words.filter((w) => w.direction === 'down')[1].id), ...type('ARE'), go(A1), ...type('T'));
-  assert.equal(how(s)(A1), 'partly');
+  s = play(s, go(downs[1].id), ...type('ARE'), go(A1), ...type('T'));
+  assert.equal(how(s)(A1), 'helped');
 });
 
 test('coming back to a clue again and again lowers it too', () => {
@@ -118,6 +121,15 @@ test('how many letters may be showing, on a longer word', () => {
     }, aided);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 7].map((n) => after(n)),
     ['sight', 'sight', 'cold', 'partly', 'partly', 'helped', 'helped'], 'one look is no struggle');
+  // The same number of letters, with the first among them.
+  const start = (showing: number) =>
+    howSolved(w, {
+      via: Object.fromEntries(Array.from({ length: 7 - showing }, (_, i) => [`0,${showing + i}`, 'across' as const])),
+      looks: { '1A': 1 }, missed: [], helped: [],
+    });
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(start), ['sight', 'cold', 'partly', 'partly', 'partly', 'helped']);
+  // Typed as an answer, then changed and put back by a crossing: still theirs.
+  assert.equal(howSolved(w, { via: {}, looks: { '1A': 1 }, got: { '1A': [7, 1, true] }, missed: [], helped: [] }), 'sight');
   assert.equal(after(5, { looks: { '1A': 2 } }), 'struggled', 'coming back is');
   assert.equal(after(5, { missed: ['1A'] }), 'struggled', 'and so is a wrong answer');
   assert.equal(after(5, { looks: { '1A': 2 }, early: ['1A'] }), 'helped', 'but the first try is free');
@@ -213,7 +225,8 @@ function solved(...list: [answer: string, level: number, given: number, looks?: 
   const e: Evidence = { via: {}, looks: {}, missed: [], helped: [] };
   const words = list.map(([answer, level, given, looks = 1], row) => {
     const id = `${row + 1}A`;
-    [...answer].forEach((_, col) => (e.via[`${row},${col}`] = col < given ? 'down' : 'across'));
+    // The last letters, since the first would be worth more.
+    [...answer].forEach((_, col) => (e.via[`${row},${col}`] = col >= answer.length - given ? 'down' : 'across'));
     e.looks[id] = looks;
     return {
       id, number: row + 1, direction: 'across', row, col: 0, length: answer.length,

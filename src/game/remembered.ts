@@ -11,7 +11,7 @@ export interface Remembered {
   days: number;
   /** Seen earlier today, so mastering it has to wait until tomorrow. */
   today: boolean;
-  /** Recalled with at most one letter showing. */
+  /** Recalled with at most one letter showing, and not the first. */
   sight: boolean;
 }
 
