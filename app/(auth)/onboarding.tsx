@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +17,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Button } from '@/components/Button';
 import { Avatar, avatarEmoji, avatarOrder } from '@/components/Avatar';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, column, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { closeTo } from '@/navigation';
@@ -45,6 +46,7 @@ const TEST_DATES: { key: TestDate; label: string }[] = [
 export default function Onboarding() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { completeOnboarding, profile } = useApp();
 
   // The app opens on a puzzle, not on this, so there is no splash or pitch
@@ -94,7 +96,7 @@ export default function Onboarding() {
         <Pressable
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
           hitSlop={12}
-          style={[styles.close, { top: insets.top + 6 }]}
+          style={[styles.close, { top: insets.top + 6, right: 16 + Math.max(0, (width - maxContentWidth) / 2) }]}
           accessibilityRole="button"
           accessibilityLabel="Close"
         >
@@ -107,6 +109,7 @@ export default function Onboarding() {
         >
         <ScrollView
           contentContainerStyle={{
+            ...column,
             flexGrow: 1,
             paddingHorizontal: 24,
             paddingBottom: insets.bottom + 24,
@@ -230,7 +233,7 @@ export default function Onboarding() {
 }
 
 const styles = StyleSheet.create({
-  close: { position: 'absolute', right: 16, zIndex: 1 },
+  close: { position: 'absolute', zIndex: 1 },
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',

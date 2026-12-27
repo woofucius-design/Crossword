@@ -5,7 +5,7 @@ import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Avatar } from '@/components/Avatar';
-import { colors, masteryColor, radius, spacing } from '@/theme/tokens';
+import { colors, column, masteryColor, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import type { MasteryTier } from '@/types/models';
@@ -67,6 +67,7 @@ export default function ProfileScreen() {
     <ScreenBackground floatingWords={false}>
       <ScrollView
         contentContainerStyle={{
+          ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
           paddingBottom: 32,

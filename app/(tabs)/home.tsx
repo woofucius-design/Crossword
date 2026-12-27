@@ -13,7 +13,7 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { GradientText } from '@/components/GradientText';
 import { Avatar } from '@/components/Avatar';
 import { WordChip } from '@/components/WordChip';
-import { colors, radius, shadows, spacing } from '@/theme/tokens';
+import { colors, column, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { Difficulty } from '@/components/Difficulty';
@@ -89,6 +89,7 @@ export default function HomeScreen() {
     <ScreenBackground floatingOpacity={0.7}>
       <ScrollView
         contentContainerStyle={{
+          ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
           paddingBottom: 28,

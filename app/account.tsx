@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Button } from '@/components/Button';
 import { GoogleButton } from '@/components/GoogleButton';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useAccount, type SyncState } from '@/account/AccountProvider';
 import { oldEnough, parseYear, recallAge, rememberAge, type Age } from '@/account/age';
@@ -47,6 +47,7 @@ function AccountScreen() {
     <ScreenBackground floatingWords={false}>
       <ScrollView
         contentContainerStyle={{
+          ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen + 4,
           paddingBottom: insets.bottom + 32,

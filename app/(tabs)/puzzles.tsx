@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PackGoal } from '@/components/PackCard';
 import { ScreenBackground } from '@/components/ScreenBackground';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
@@ -201,6 +201,7 @@ export default function PuzzlesScreen() {
         renderItem={({ item }) => daily(item)}
         ListHeaderComponent={header}
         contentContainerStyle={{
+          ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
           paddingBottom: 28,

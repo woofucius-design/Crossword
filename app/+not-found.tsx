@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Button } from '@/components/Button';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, column, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 
 /**
@@ -16,7 +16,7 @@ export default function NotFound() {
 
   return (
     <ScreenBackground floatingWords={false}>
-      <View style={styles.wrap}>
+      <View style={[column, styles.wrap]}>
         <Text style={styles.mark}>◆</Text>
         <Text style={styles.title}>This page went missing</Text>
         <Text style={styles.body}>

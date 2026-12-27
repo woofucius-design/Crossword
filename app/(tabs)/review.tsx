@@ -7,7 +7,7 @@ import { StoryTab } from '@/components/review/StoryTab';
 import { FlashcardTab } from '@/components/review/FlashcardTab';
 import { useQuizClock } from '@/components/QuizStatus';
 import { QuizTab } from '@/components/review/QuizTab';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { canRefresh, nWords, pickCards, pickQuiz, pickRefresh, quizReady, recallFirst, toStudy } from '@/data/retention';
@@ -92,6 +92,7 @@ export default function ReviewScreen() {
       <ScrollView
         ref={scroller}
         contentContainerStyle={{
+          ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
           paddingBottom: 32,

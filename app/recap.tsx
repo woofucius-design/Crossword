@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Button } from '@/components/Button';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
@@ -56,6 +56,7 @@ export default function RecapScreen() {
     <ScreenBackground floatingWords={false}>
       <ScrollView
         contentContainerStyle={{
+          ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
           paddingBottom: insets.bottom + 28,

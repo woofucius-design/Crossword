@@ -43,6 +43,13 @@ export const colors = {
  */
 export const maxContentWidth = 520;
 
+/**
+ * That centred column, for what is inside a scroll view (its contentContainerStyle)
+ * or beside one. Never the scroll view itself: it has to fill the window, or
+ * scrolling with the pointer or a finger beside the column does nothing.
+ */
+export const column = { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' } as const;
+
 export const spacing = {
   screen: 14,
   cardGap: 8,

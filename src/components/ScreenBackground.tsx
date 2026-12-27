@@ -1,6 +1,5 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { maxContentWidth } from '@/theme/tokens';
 import { MeshBg } from './backgrounds/MeshBg';
 import { FloatingWords } from './backgrounds/FloatingWords';
 
@@ -8,7 +7,8 @@ interface ScreenBackgroundProps {
   children: React.ReactNode;
   floatingWords?: boolean;
   floatingOpacity?: number;
-  /** Overrides the phone-width cap for screens with a large-screen layout. */
+  /** For a large-screen layout. Otherwise children fill the window, and keep to
+   *  `column` themselves. */
   maxWidth?: number;
 }
 
@@ -16,7 +16,7 @@ export function ScreenBackground({
   children,
   floatingWords = true,
   floatingOpacity = 1,
-  maxWidth = maxContentWidth,
+  maxWidth,
 }: ScreenBackgroundProps) {
   return (
     <View style={styles.root}>

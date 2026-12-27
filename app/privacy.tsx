@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accountsAvailable } from '@/account/config';
 import { reportsAvailable } from '@/reports/config';
 import { ScreenBackground } from '@/components/ScreenBackground';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, column, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 
 /**
@@ -92,6 +92,7 @@ export default function PrivacyScreen() {
     <ScreenBackground floatingWords={false}>
       <ScrollView
         contentContainerStyle={{
+          ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
           paddingBottom: insets.bottom + 32,

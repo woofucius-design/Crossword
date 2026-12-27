@@ -17,7 +17,7 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { Button } from '@/components/Button';
 import { WordChip } from '@/components/WordChip';
 import { ScoreRing } from '@/components/ScoreRing';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { aiAvailable, gradePassage } from '@/data/ai';
@@ -157,6 +157,7 @@ function WriteScreen() {
       >
       <ScrollView
         contentContainerStyle={{
+          ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
           paddingBottom: 36,

@@ -15,7 +15,7 @@ import { Button } from '@/components/Button';
 import { TierBadge } from '@/components/TierBadge';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
-import { colors, masteryColor, radius, spacing } from '@/theme/tokens';
+import { colors, column, masteryColor, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { dailyId, nextStarter } from '@/data/puzzles';
@@ -64,6 +64,7 @@ export default function CollectionScreen() {
     <ScreenBackground floatingWords={false}>
       <ScrollView
         contentContainerStyle={{
+          ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
           paddingBottom: 28,

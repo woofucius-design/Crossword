@@ -21,7 +21,7 @@ import { ClueBar } from '@/components/crossword/ClueBar';
 import { HintSheet, type Hint } from '@/components/crossword/HintSheet';
 import { CollectionToast } from '@/components/crossword/CollectionToast';
 import { CompletionSheet, type RecapWord } from '@/components/crossword/CompletionSheet';
-import { colors, maxContentWidth, radius, spacing } from '@/theme/tokens';
+import { colors, column, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
 import { parseChallenge, versus } from '@/data/share';
@@ -249,6 +249,8 @@ function Board({
 
   // ── Layout ──────────────────────────────────────────────────
   const wide = width >= WIDE;
+  /** Beside the column, on a window too narrow for two. */
+  const beside = wide ? 0 : Math.max(0, (width - maxContentWidth) / 2);
   const big = puzzle.size.cols > 11;
   const gutter = big ? 4 : spacing.screen;
   const cellSize = Math.min(
@@ -728,7 +730,7 @@ function Board({
   return (
     <ScreenBackground floatingWords={false} maxWidth={wide ? 1120 : undefined}>
       <View style={{ flex: 1, paddingTop: insets.top + 4 }}>
-        <View style={styles.header}>
+        <View style={[styles.header, !wide && column]}>
           <Pressable
             onPress={leave}
             hitSlop={12}
@@ -800,8 +802,8 @@ function Board({
           </View>
         ) : (
           <>
-            <View style={styles.clueBarPinned}>{clueBar}</View>
-            {notice && <View style={styles.noticePinned}>{notice}</View>}
+            <View style={[column, styles.clueBarPinned]}>{clueBar}</View>
+            {notice && <View style={[column, styles.noticePinned]}>{notice}</View>}
             <ScrollView
               ref={scroller}
               onLayout={(e) => {
@@ -811,7 +813,7 @@ function Board({
               }}
               onScroll={(e) => (view.current.top = e.nativeEvent.contentOffset.y)}
               scrollEventThrottle={32}
-              contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: 16 }}
+              contentContainerStyle={{ ...column, paddingHorizontal: gutter, paddingBottom: 16 }}
               showsVerticalScrollIndicator={false}
             >
               {/* What is above the grid comes and goes. Its height is what tells where
@@ -835,12 +837,16 @@ function Board({
 
         {!HAS_KEYBOARD && !solved && (
           <View style={[styles.keyboardWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-            <Keyboard onKey={onKey} onDelete={onDelete} />
+            <View style={wide ? undefined : column}>
+              <Keyboard onKey={onKey} onDelete={onDelete} />
+            </View>
           </View>
         )}
 
         {toast.length > 0 && !sheetOpen && (
-          <CollectionToast key={toast[0].id} words={toast} onDismiss={dismissToast} />
+          <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { left: beside, right: beside }]}>
+            <CollectionToast key={toast[0].id} words={toast} onDismiss={dismissToast} />
+          </View>
         )}
 
         <HintSheet
