@@ -153,7 +153,7 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
     kind: 'expert',
     number: index + 1,
     name: `Expert ${index + 1}`,
-    ...unpackGrid(corpus, corpus.experts![index]),
+    ...unpackGrid(corpus, corpus.experts![index], true),
     difficulty: 'Expert',
   };
 }
@@ -161,6 +161,8 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
 function unpackGrid(
   corpus: PackedCorpus,
   { g, f, d = 1, k = {}, c: sharedClue, n: notes = [] }: PackedPuzzle,
+  /** A clue of the puzzle's own comes before the Expert one from the list. */
+  ownFirst = false,
 ): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty'> {
   const n = Math.sqrt(g.length);
   const at = (r: number, c: number) =>
@@ -190,7 +192,9 @@ function unpackGrid(
         const answer =
           direction === 'across' ? read(r, c, 0, 1) : read(r, c, 1, 0);
         const shared = sharedClue && theme.has(answer) ? sharedClue : undefined;
-        const playful: string | undefined = k[answer];
+        const own: string | undefined = k[answer];
+        // An Expert puzzle keeps the plain clue to fall back on, for a hint.
+        const playful = ownFirst ? undefined : own;
         // Under a shared clue, a phrase no longer stands for its SAT word.
         const [phrase, clueWord] = shared ? [] : corpus.phrases?.[answer] ?? [];
         const vocab = clueWord ?? (corpus.sat[answer] ? answer : undefined);
@@ -214,7 +218,7 @@ function unpackGrid(
           altClue: phrase ? sat?.[0] : playful ? corpus.clues[answer] : sat?.[1],
           sly: playful ? true : undefined,
           fair: corpus.fair?.[answer],
-          expertClue: shared ? undefined : corpus.expert?.[answer],
+          expertClue: shared ? undefined : (ownFirst && own) || corpus.expert?.[answer],
           isMarquee: theme.has(answer),
         });
       }

@@ -216,3 +216,11 @@ test('a pack from outside the app adds its puzzles and words, and changes nothin
   assert.deepEqual([both.starters, both.puzzles, both.bonus], [corpus.starters, corpus.puzzles, corpus.bonus]);
   assert.equal(corpus.extra, undefined, 'the app itself ships without one');
 });
+
+test("an Expert puzzle's own clue comes before the one from the list", () => {
+  const own = { ...corpus, experts: [{ g: 'CATAPETAR', f: ['CAT'], k: { APE: 'its own' } }],
+    clues: { ...corpus.clues, CAT: 'x', APE: 'y', TAR: 'z' }, expert: { APE: 'listed', TAR: 'listed too' } } as PackedCorpus;
+  const word = (w: string) => unpackExpert(own, 0).words.find((x) => x.answer === w)!;
+  assert.deepEqual([word('APE').expertClue, word('TAR').expertClue], ['its own', 'listed too']);
+  assert.equal(word('APE').clue, 'y', 'with the plain one still there for a hint');
+});

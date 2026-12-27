@@ -33,6 +33,7 @@ from pathlib import Path
 
 from context import questions
 from curate import expert_problems, load_curated, load_expert, load_extra, load_levels, load_lively, problems, sat_set
+import cold
 from evenness import level, open_up, spread_of
 from make_puzzles import alike, answers, family
 
@@ -51,6 +52,7 @@ OUT = HERE.parent / "src" / "data" / "corpus.json"
 SAT = sat_set()
 LEVELS = load_levels()
 CLUES = {1: load_lively(), 2: load_expert()}      # playful, tricky
+CURATED = load_curated()
 
 # Day one. Players only ever get dailies from the day they first open the app,
 # so nothing before launch is reachable: move this to launch week before the
@@ -118,7 +120,7 @@ def told(p: dict, cur: dict, expert: bool = False) -> list[str]:
         if w in skip or "phrase" in cur[w]:
             continue
         kind = 2 if expert and w in CLUES[2] else p.get("k", {}).get(w)
-        clue = CLUES[kind][w] if kind else cur[w]["clue"]
+        clue = p.get("o", {}).get(w) or (CLUES[kind][w] if kind else cur[w]["clue"])
         out += [f"{x} is in the clue for {w}: {clue}"
                 for x in sorted({t.upper() for t in re.findall(r"[A-Za-z]+", clue)} & ws - {w})]
     return out
@@ -177,9 +179,26 @@ def peak(p: dict) -> float:
     return spread_of(p["g"], LEVELS)[-1]
 
 
+# The same lines once a puzzle's clues have been solved cold, in seconds a square.
+PACE = 5.15, 6.6, 9.4
+MEASURED = cold.load()
+
+
+def shown(p: dict) -> dict[str, str | None]:
+    """The clue each answer has in this puzzle, None for one clued by a word."""
+    cur = CURATED
+    lone = set(p["f"]) if "t" in p else set()
+    return {w: None if w in lone or "phrase" in cur[w]
+            else p.get("o", {}).get(w) or (CLUES[k][w] if (k := p.get("k", {}).get(w)) else cur[w]["clue"])
+            for w in answers(p["g"], side(p))}
+
+
 def rating(p: dict) -> int:
-    parts = spread_of(p["g"], LEVELS, p.get("k"))
+    parts = spread_of(p["g"], LEVELS, p.get("k", {}) | {w: 2 for w in p.get("o", {})})
     mid = parts[len(parts) // 2]
+    measured = cold.score(shown(p), MEASURED)
+    if measured and measured[2] > 0.95:
+        return 1 + sum(cold.pace(measured[0], mid) >= line for line in PACE)
     return 1 + sum(mid >= line for line in (MEDIUM, HARD, EXPERT))
 
 
@@ -219,8 +238,10 @@ def packed(p: dict) -> dict:
     """A puzzle as the app gets it: rated, and with a synonym Sunday's shared
     clue and notes."""
     p = {**p, "d": rating(p)}
-    if "k" in p:
-        p["k"] = {w: CLUES[k][w] for w, k in sorted(p["k"].items())}
+    # Clues of its own come on top of those picked from the lists.
+    if "k" in p or "o" in p:
+        own = p.pop("o", {})
+        p["k"] = dict(sorted(({w: CLUES[k][w] for w, k in p.get("k", {}).items()} | own).items()))
     if "t" not in p:
         return p
     t = next(t for t in json.loads(THEMES.read_text()) if t["title"] == p["t"])
@@ -387,6 +408,10 @@ def main() -> None:
             + [(f"starter {i}", p) for i, p in enumerate(starters, 1)]
             + [(f"pack {a}.{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]
             + [(f"expert {i}", p) for i, p in enumerate(experts, 1)] for e in told(p, cur) + (told(p, cur, True) if side(p) >= 11 else [])]
+    for name, p in ([(str(day_of(i)), p) for i, p in enumerate(cal)] + [(f"starter {i}", p) for i, p in enumerate(starters, 1)]
+                    + [(f"pack {a}.{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]
+                    + [(f"expert {i}", p) for i, p in enumerate(experts, 1)]):
+        bad += [f"{name}: {w}: {e}" for w, c in p.get("o", {}).items() for e in expert_problems(w, c, cur[w]["clue"] if name.startswith("expert") else "")]
     # Days played already stay as they were.
     bad += [f"{name}: one answer made from another" for name, p in
             [(str(day_of(i)), p) for i, p in enumerate(cal) if day_of(i) > date.today()]

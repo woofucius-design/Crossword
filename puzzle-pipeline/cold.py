@@ -1,0 +1,163 @@
+"""
+How hard each clue is with no letters in, measured by having it solved cold.
+
+  python3 cold.py --ask DIR --batches 8   writes DIR/q1.txt ... for solvers
+  python3 cold.py --read DIR              takes in their DIR/a1.txt ...
+  python3 cold.py --report                every puzzle's score
+
+A solver answers each clue from its length alone, says how many of 100 good
+solvers would write that answer at once, and which others fit. evenness.py used to
+count every tricky clue as equally hard, and a puzzle full of transparent ones was
+called Hard; a tester found it easy. These scores put that tester's solves in the
+right order.
+
+data/cold.tsv keeps them: answer, clue, chance of writing it cold, others that fit.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+from datetime import date
+from pathlib import Path
+
+HERE = Path(__file__).parent
+COLD = HERE / "data" / "cold.tsv"
+# Already rated clues that go into every batch, to compare solvers by.
+ANCHORS = 20
+# Few enough to solve with care in one sitting.
+KNOWN_BY_HEART = 0.85
+
+
+def load() -> dict[tuple[str, str], tuple[float, list[str]]]:
+    out = {}
+    if COLD.exists():
+        for line in COLD.read_text().splitlines():
+            if line and not line.startswith("#"):
+                word, clue, p, others = (line.split("\t") + [""])[:4]
+                out[word, clue] = (float(p), others.split())
+    return out
+
+
+def save(rows: dict[tuple[str, str], tuple[float, list[str]]]) -> None:
+    COLD.write_text(
+        "# answer, clue, chance of writing it with no letters in, others that fit. See cold.py.\n"
+        + "".join(f"{w}\t{c}\t{p:.2f}\t{' '.join(o)}\n" for (w, c), (p, o) in sorted(rows.items())))
+
+
+def cost(p: float) -> float:
+    """What an answer takes: nothing when everyone knows it, 1 when half do."""
+    return -math.log2(min(0.97, max(0.02, p)))
+
+
+def score(clues: dict[str, str | None], rows: dict) -> tuple[float, float, float] | None:
+    """A puzzle's average cost, the share of answers nearly everyone has at once,
+    and the share of its clues that were measured. A phrase's clue is one SAT word,
+    and never easy."""
+    costs = {w: 2.0 if c is None else cost(rows[w, c][0]) if (w, c) in rows else None
+             for w, c in clues.items()}
+    got = [x for x in costs.values() if x is not None]
+    if not got:
+        return None
+    easy = sum(x < cost(KNOWN_BY_HEART) + 1e-9 for x in got) / len(got)
+    return sum(got) / len(got), easy, len(got) / len(costs)
+
+
+def pace(measured: float, modeled: float) -> float:
+    """Seconds a square the tester should take, from this score and the one in
+    evenness.py. Fitted to 24 of their solves: neither does better alone, and each
+    catches puzzles the other misjudges."""
+    return math.exp(0.73 + 0.44 * measured + 0.72 * modeled)
+
+
+def puzzles() -> list[tuple[str, dict[str, str | None]]]:
+    """Every puzzle in the app with the clues it shows, None for a phrase."""
+    from make_puzzles import answers
+    from publish_puzzles import OUT, day_of
+    c = json.loads(OUT.read_text())
+
+    def clues(p: dict, expert: bool = False) -> dict[str, str | None]:
+        def one(w: str) -> str | None:
+            if w in c["phrases"] or ("c" in p and w in p["f"]):
+                return None
+            own = p.get("k", {}).get(w)
+            return own or (expert and c["expert"].get(w)) or c["clues"][w]
+        return {w: one(w) for w in answers(p["g"], round(len(p["g"]) ** 0.5))}
+
+    return ([(f"starter-{i}", clues(p)) for i, p in enumerate(c["starters"], 1)]
+            + [(f"pack-{a}-{i}", clues(p)) for a, x in enumerate(c["bonus"], 1) for i, p in enumerate(x, 1)]
+            + [(f"expert-{i}", clues(p, True)) for i, p in enumerate(c["experts"], 1)]
+            + [(day_of(i).isoformat(), clues(p)) for i, p in enumerate(c["puzzles"])])
+
+
+def ask(out: Path, batches: int, extra: list[tuple[str, str]] = ()) -> None:
+    rows = load()
+    todo = list(dict.fromkeys(
+        [(w, c) for _, q in puzzles() for w, c in q.items() if c and (w, c) not in rows]
+        + [x for x in extra if x not in rows]))
+    rng = random.Random(len(todo))
+    rng.shuffle(todo)
+    # Spread from the hardest to the easiest.
+    known = sorted(rows, key=lambda k: rows[k][0])
+    anchors = [known[(i * 2 + 1) * len(known) // (2 * ANCHORS)] for i in range(ANCHORS)] if known else []
+    out.mkdir(parents=True, exist_ok=True)
+    key = []
+    for b in range(batches):
+        part = todo[b * len(todo) // batches:(b + 1) * len(todo) // batches] + anchors
+        rng.shuffle(part)
+        first = len(key)
+        key += [[w, c, (w, c) in rows] for w, c in part]
+        (out / f"q{b + 1}.txt").write_text(
+            "".join(f"{first + i + 1}. {c} ({len(w)})\n" for i, (w, c) in enumerate(part)))
+    (out / "key.json").write_text(json.dumps(key))
+    print(f"{len(todo)} clues to rate in {batches} batches")
+
+
+def read(src: Path) -> None:
+    rows, key = load(), json.loads((src / "key.json").read_text())
+    for f in sorted(src.glob("a*.txt")):
+        got = {}
+        for line in f.read_text().splitlines():
+            t = line.split()
+            if len(t) < 3 or not t[0].rstrip(".").isdigit():
+                continue
+            word, clue, anchor = key[int(t[0].rstrip(".")) - 1]
+            said = min(0.97, max(0.02, float(t[2].rstrip("%")) / 100))
+            fits = [] if len(t) < 4 or t[3] == "-" else [x for x in t[3].split(",") if len(x) == len(word)]
+            # Right: as many as they say. Wrong: only some of the rest would.
+            p = said if t[1] == word else (1 - said) * (0.35 if word in fits else 0.12)
+            others = [x for x in dict.fromkeys([t[1], *fits]) if x != word and len(x) == len(word)]
+            got[word, clue] = (max(0.02, p), others, anchor)
+        both = [(cost(p), cost(rows[k][0])) for k, (p, _, anchor) in got.items() if anchor]
+        # How much freer with their percentages this solver is, within reason.
+        scale = 1.0
+        if len(both) >= ANCHORS // 2:
+            scale = min(1.4, max(0.7, sum(b for _, b in both) / max(0.1, sum(a for a, _ in both))))
+        new = {k: (2 ** (-cost(p) * scale), o) for k, (p, o, anchor) in got.items() if not anchor}
+        rows |= new
+        print(f"{f.name}: {len(new)} rated, scaled by {scale:.2f}")
+    save(rows)
+
+
+def report() -> None:
+    rows = load()
+    for name, q in puzzles():
+        s = score(q, rows)
+        if s:
+            print(f"{name:12} {s[0]:.2f}  easy {s[1]:4.0%}  measured {s[2]:4.0%}")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ask", type=Path)
+    ap.add_argument("--batches", type=int, default=8)
+    ap.add_argument("--read", type=Path)
+    ap.add_argument("--report", action="store_true")
+    a = ap.parse_args()
+    if a.ask:
+        ask(a.ask, a.batches)
+    if a.read:
+        read(a.read)
+    if a.report:
+        report()

@@ -60,6 +60,19 @@ Publishing also refuses a clue that contains another answer of the same puzzle
 EERIER). `data/also.txt` lists other words that fit an SAT word's definition with
 the same first letter and length: in the quiz they get another try, not a miss.
 
+**How hard a puzzle is.** Two measures, used together (`cold.pace`). `evenness.py`
+models it from the words and the kind of clue. `cold.py` measures it: solvers answer
+every clue with no letters in, and say how many people would. The model alone called
+a puzzle Hard whose playful clues gave the answers away. Neither beats the other over
+a tester's 24 solves, so a label only moves when both together say so. New clues:
+
+    python3 cold.py --ask DIR --batches 8    # questions for the solvers
+    python3 cold.py --read DIR               # their answers, into data/cold.tsv
+    python3 cold.py --report
+
+A puzzle can have clues of its own, under `o` in its file, on top of those picked from
+the lists. They are how a puzzle that plays too easy is fixed without touching others.
+
 **`make_theme.py`, synonym Sundays.** Four long answers share one clue.
 `data/themes.json` has each group, its clue, and a note on what sets each word
 apart, shown after the solve. `publish_puzzles.py --theme DATE FILE` puts one on
