@@ -119,10 +119,12 @@ design/                     Original design handoff + HTML references
   its crossings filled in, its clue never worked on, is *untested*, off the scale: the player was never
   asked, so it costs nothing, and knowing it later the same day counts in full.
 - **Mastering a word** always means recalling it: at Strong, from its meaning in
-  a quiz or cold in a puzzle after a night, or on sight in a puzzle with at most
-  one letter showing, not the first. People find words by how they start: a tester
-  got as many answers from the first letter alone as from two others, and hardly more
-  from one other than from none. So a first letter given counts as two (`evidence.ts`).
+  a quiz or cold in a puzzle after a night, or on sight in a puzzle.
+- **On sight** means the player typed at least half the word on the first real look at
+  its clue, with no wrong try first. The question is whether they know the word, not how
+  fast it came: letters given help people find a word but don't teach it, and most words
+  are ones they knew already. A first letter given counts as two. Below half, a lucky
+  guess is possible (`evidence.ts`).
 - **Quiz answers count by speed.** A quick right answer can skip a level and a
   slow one stays put, judged against the length of the question and the
   player's own pace (`src/data/pace.ts`). No timer is ever shown.

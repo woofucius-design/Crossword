@@ -47,7 +47,7 @@ test('letters already in place lower the reading', () => {
   let s = play(fresh(), go(downs[1].id), ...type('ARE'), go(A1), ...type('BT'));
   assert.equal(how(s)(A1), 'sight', 'one letter showing still counts');
   s = play(fresh(), go(D1), ...type('BAD'), go(A1), ...type('AT'));
-  assert.equal(how(s)(A1), 'cold', 'but not the first: we find words by how they start');
+  assert.equal(how(s)(A1), 'sight', 'even the first: they typed the rest of a word they knew');
   s = play(fresh(), go(p.words.filter((w) => w.direction === 'down')[0].id), ...type('BAD'));
   s = play(s, go(downs[1].id), ...type('ARE'), go(A1), ...type('T'));
   assert.equal(how(s)(A1), 'helped');
@@ -59,7 +59,7 @@ test('coming back to a clue again and again lowers it too', () => {
     for (let i = 1; i < n; i++) s = play(s, go(A1), look, go(A2), look);
     return how(play(s, go(A1), look, ...type('BAT')))(A1);
   };
-  assert.deepEqual([1, 2, 3, 4, 9].map(visits), ['sight', 'cold', 'partly', 'partly', 'struggled']);
+  assert.deepEqual([1, 2, 3, 4, 9].map(visits), ['sight', 'sight', 'cold', 'partly', 'struggled']);
 });
 
 test('staying on a clue, or passing through others, is one look', () => {
@@ -102,7 +102,7 @@ test('retyping letters the crossings supplied earns nothing', () => {
 });
 
 test('evidence survives leaving, and older saves still open', () => {
-  const s = play(fresh(), look, go(A2), look);
+  const s = play(fresh(), look, go(A2), look, go(A1), look, go(A2), look);
   const saved = {
     letters: s.letters, seconds: 1, hints: 0, revealed: [], known: [], assisted: false, offBy: null,
     fresh: [], evidence: JSON.parse(JSON.stringify(s.evidence)),
@@ -120,14 +120,21 @@ test('how many letters may be showing, on a longer word', () => {
       looks: { '1A': 1 }, missed: [], helped: [], ...o,
     }, aided);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 7].map((n) => after(n)),
-    ['sight', 'sight', 'cold', 'partly', 'partly', 'helped', 'helped'], 'one look is no struggle');
-  // The same number of letters, with the first among them.
+    ['sight', 'sight', 'sight', 'sight', 'cold', 'helped', 'helped'], 'one look is no struggle');
+  // The same number of letters, with the first among them, which gives away more.
   const start = (showing: number) =>
     howSolved(w, {
       via: Object.fromEntries(Array.from({ length: 7 - showing }, (_, i) => [`0,${showing + i}`, 'across' as const])),
       looks: { '1A': 1 }, missed: [], helped: [],
     });
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map(start), ['sight', 'cold', 'partly', 'partly', 'partly', 'helped']);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(start), ['sight', 'sight', 'sight', 'sight', 'cold', 'helped']);
+  // Two of five letters showing, and they type the other three: a word they know.
+  const five = { ...w, answer: 'POSIT', length: 5 } as PuzzleWord;
+  const typed = (cols: number[], o: Partial<Evidence> = {}) =>
+    howSolved(five, { via: Object.fromEntries(cols.map((c) => [`0,${c}`, 'across' as const])), looks: { '1A': 1 }, missed: [], helped: [], ...o });
+  assert.equal(typed([2, 3, 4]), 'sight');
+  assert.equal(typed([3, 4]), 'cold', 'two could be a guess');
+  assert.equal(typed([2, 3, 4], { missed: ['1A'] }), 'partly', 'and so could a second try');
   // Typed as an answer, then changed and put back by a crossing: still theirs.
   assert.equal(howSolved(w, { via: {}, looks: { '1A': 1 }, got: { '1A': [7, 1, true] }, missed: [], helped: [] }), 'sight');
   assert.equal(after(5, { looks: { '1A': 2 } }), 'struggled', 'coming back is');
@@ -135,7 +142,7 @@ test('how many letters may be showing, on a longer word', () => {
   assert.equal(after(5, { looks: { '1A': 2 }, early: ['1A'] }), 'helped', 'but the first try is free');
   assert.equal(after(7, { looks: {} }), 'crossings', 'its clue was never read');
   assert.equal(after(0, { missed: ['1A'] }), 'partly');
-  assert.equal(after(0, { looks: { '1A': 2 } }), 'partly');
+  assert.equal(after(0, { looks: { '1A': 2 } }), 'cold');
   assert.equal(after(0, { helped: ['1A'] }), 'revealed');
   assert.equal(after(0, {}, true), 'cold', 'confirming words as they go in allows guessing');
 });
@@ -364,15 +371,15 @@ test('trying a clue on an empty word and coming back scores as if it were the fi
   // Look at 2A with nothing in, leave, get its first letter from a crossing, return.
   const tried = play(fresh(), go(A2), look, go(A1), look, go('1D'), ...type('BA'), go(A2), ...type('RE'));
   assert.deepEqual([tried.evidence.looks[A2], tried.evidence.early?.includes(A2)], [2, true]);
-  assert.equal(how(tried)(A2), 'cold');
+  assert.equal(how(tried)(A2), 'sight');
   // The same, but the letter was already there at the first look: that one counts.
   const late = play(fresh(), go('1D'), ...type('BA'), go(A2), look, go(A1), look, go(A2), ...type('RE'));
-  assert.equal(how(late)(A2), 'partly');
-  // Only one try is free, and mastery on sight still means the first look.
+  assert.equal(how(late)(A2), 'cold');
+  // Only one try is free.
   const twice = play(fresh(), go(A2), look, go(A1), look, go(A2), look, go(A1), look, go(A2), ...type('ARE'));
-  assert.equal(how(twice)(A2), 'partly');
+  assert.equal(how(twice)(A2), 'cold');
   const blank = play(fresh(), go(A2), look, go(A1), look, go(A2), ...type('ARE'));
-  assert.equal(how(blank)(A2), 'cold');
+  assert.equal(how(blank)(A2), 'sight');
 });
 
 test('a word its crossings finished was still tested if the player had been working on it', () => {

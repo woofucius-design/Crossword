@@ -46,11 +46,11 @@ export function bestWords(
       const how = howSolved(w, e);
       const given = lettersGiven(w, e);
       const sly = expert ? !!w.expertClue || !!w.sly : !!w.sly;
-      return { w, how, given, sly, score: surprise(w, helpHad(w, e), how === 'sight', sly) };
+      return { w, how, given, sly, score: surprise(w, helpHad(w, e), how === 'sight' && given <= 1, sly) };
     })
     .filter(({ w, how, given, sly, score }) =>
       // Three letters is crossword filler, however rare.
-      w.length > 3 && (how === 'sight' || how === 'cold') && score >= WORTH_SAYING &&
+      w.length > 3 && (how === 'sight' || how === 'cold') && given <= w.length / 3 && score >= WORTH_SAYING &&
       (w.level > 2 || (sly && given === 0 && w.length >= LONG)))
     .sort((a, b) => b.score - a.score)
     .map(({ w, given }) => ({

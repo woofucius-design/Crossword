@@ -132,8 +132,8 @@ export function applyStudy(w: CollectedWord, knew: boolean, now: number = Date.n
 }
 
 /**
- * Where a word starts, from how it was solved. Only recalling it with next to
- * nothing showing starts at the top: that is as hard as a mastery round. A word filled in by its crossings is new, since nobody was asked it.
+ * Where a word starts, from how it was solved. One the player plainly knew starts
+ * at the top: there is nothing to teach, and a check comes later anyway. A word filled in by its crossings is new, since nobody was asked it.
  */
 export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention'>> = {
   sight: { mastery: 'mastered', retention: 100 },

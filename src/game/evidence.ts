@@ -92,16 +92,21 @@ const typedIn = (w: PuzzleWord, e: Evidence) =>
 const beganIt = (w: PuzzleWord, e: Evidence) => e.via[keyOf(wordCells(w)[0])] === w.direction;
 
 /**
- * What a letter is worth to someone looking for the word. We find words by how
+ * What a letter given is worth to someone looking for the word. We find words by how
  * they start, so the first is worth two others: a tester got 67% of four- and
  * five-letter answers at first look with only the first letter in, 66% with two
  * others, 46% with one other and 39% with none. With three letters it was 79% with
  * the first, 49% with another and 49% with none.
  */
 const FIRST = 2;
-/** The most help an answer can have had and still be known on sight: one letter,
- *  which hardly helps, and not the first. */
-const ON_SIGHT = 1;
+/**
+ * How much of a word the player has to put in for it to be one they know. The
+ * letters given help them find a word, which isn't the same as knowing it: nobody
+ * types the last three letters of a word they have never met, and most words are
+ * ones they knew before the puzzle. Below half it may be a guess. With two letters
+ * to go, one to seven everyday words fit; with one, hardly ever more than three.
+ */
+const KNOWN = 1 / 2;
 
 /**
  * What the player had supplied and how often they had looked, as of the moment
@@ -211,7 +216,7 @@ export function noteRevealed(e: Evidence, word: PuzzleWord, keys: string[]): Evi
   return { ...e, via, helped: add(e.helped, word.id) };
 }
 
-const STEPS: Solve[] = ['struggled', 'partly', 'cold'];
+const STEPS: Solve[] = ['struggled', 'partly', 'cold', 'sight'];
 
 /** Real looks at a clue before it counts as trouble. After only one, the crossings
  *  simply got there first; coming back and still not having it is a struggle. */
@@ -235,14 +240,15 @@ export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   // Every letter came from another word, and the player never read its clue with
   // letters in. They weren't asked, so it says nothing, however long the word.
   if (own === 0 && (seen ?? 0) <= spare && !other && !missed) return 'crossings';
-  const looks = seen ?? 1;
-  // Recalled from the clue alone, or with one letter that wasn't the first, and not after
-  // thinking of something else that fitted.
-  if (!aided && !missed && !other && looks <= 1 && helpHad(w, e) <= ON_SIGHT) return 'sight';
-  const back = Math.max(1, looks - spare);
-  // One letter is never enough to take an answer below cold, even the first.
-  const cold = own >= 2 / 3 || typed >= w.length - 1;
-  const step = cold && back <= 1 ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
+  const back = Math.max(1, (seen ?? 1) - spare);
+  const known = own >= KNOWN && typed > 1;
+  // Known the first time they worked on it; then on coming back once, or with less
+  // of it their own; then with more trouble than that.
+  let step =
+    known && back <= 1 ? 3 : (known && back <= 2) || (own >= 1 / 3 && back <= 1) ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
+  // Confirming words as they go in allows guessing, and a good answer that wasn't
+  // this one means the crossings had a say.
+  if (aided || other || missed) step = Math.min(step, 2);
   const how = STEPS[Math.max(0, step - (missed ? 1 : 0))];
   // Not a struggle unless something shows it: a wrong answer, or coming back.
   return how === 'struggled' && !missed && back < TROUBLE ? 'helped' : how;
