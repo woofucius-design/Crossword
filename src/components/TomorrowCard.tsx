@@ -6,7 +6,7 @@ import { fonts } from '@/theme/typography';
 import { localISODate, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
 import { dailyId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
-import { masterLater } from '@/data/retention';
+import { masterLater, nWords } from '@/data/retention';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
 
@@ -25,8 +25,15 @@ export function TomorrowCard() {
 
   const today = localISODate();
   const solved = completions.filter((c) => c.days?.includes(today)).length;
-  const words = collectedWords.filter((w) => localISODate(new Date(w.collectedAt)) === today);
-  const mastered = words.filter((w) => w.mastery === 'mastered').length;
+  const met = collectedWords.filter((w) => localISODate(new Date(w.collectedAt)) === today).length;
+  const words = nWords(met).replace('word', 'new word');
+  // The heading is about one puzzle, so numbers for more have to say so.
+  const sum =
+    solved > 1
+      ? `In all today, you solved ${solved} puzzles${met > 0 ? ` and met ${words}` : ''}.`
+      : met > 0 && solved === 1
+      ? `It gave you ${words}.`
+      : undefined;
   const toMaster = masterLater(collectedWords);
   const next = tomorrowsPuzzle();
   // Their lengths are a tease; the words themselves would be answers.
@@ -40,11 +47,7 @@ export function TomorrowCard() {
       style={[styles.card, shadows.card]}
     >
       <Text style={styles.done}>✓ Today's puzzle is done</Text>
-      <View style={styles.sums}>
-        <Sum value={solved} label={solved === 1 ? 'puzzle' : 'puzzles'} />
-        <Sum value={words.length} label={words.length === 1 ? 'new word' : 'new words'} />
-        <Sum value={mastered} label="mastered" />
-      </View>
+      {sum && <Text style={styles.sum}>{sum}</Text>}
 
       {next && (
         <View style={styles.tomorrow}>
@@ -86,15 +89,6 @@ export function TomorrowCard() {
   );
 }
 
-function Sum({ value, label }: { value: number; label: string }) {
-  return (
-    <View style={styles.sum}>
-      <Text style={styles.sumValue}>{value}</Text>
-      <Text style={styles.sumLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   card: {
     padding: 16,
@@ -104,10 +98,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   done: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.mint },
-  sums: { flexDirection: 'row', gap: 22, marginTop: 8 },
-  sum: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  sumValue: { fontFamily: fonts.display, fontSize: 24, color: colors.text },
-  sumLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: 'rgba(255,255,255,0.7)' },
+  sum: { fontFamily: fonts.bodyBold, fontSize: 14.5, lineHeight: 20, color: colors.text, marginTop: 4 },
   tomorrow: {
     marginTop: 14,
     padding: 14,
