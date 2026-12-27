@@ -641,3 +641,24 @@ test('a misspelling, or half a word typed over an old one, is no wrong answer', 
 });
 
 const isMissed = (e: Evidence) => e.missed.length > 0;
+
+test('a word spelled one square at a time with the cursor the wrong way was still answered', () => {
+  const tap = (row: number, col: number): GameAction => ({ type: 'tap', pos: { row, col } });
+  const across = (s: GameState, row: number, col: number) => {
+    const at = play(s, tap(row, col));
+    return at.cursor.direction === 'across' ? at : play(at, { type: 'turn' });
+  };
+  const put = (s: GameState, row: number, col: number, ch: string) => play(across(s, row, col), ...type(ch));
+  // TEN, down the last column, each letter dropped into an unfinished across answer.
+  const spelled = put(put(put(fresh(), 0, 2, 'T'), 1, 2, 'E'), 2, 2, 'N');
+  assert.deepEqual(['0,2', '1,2', '2,2'].map((k) => spelled.evidence.via[k]), ['down', 'down', 'down']);
+  assert.equal(how(spelled)('3D'), 'sight');
+  // Turning the cursor for the last letter makes no difference.
+  const turned = play(put(put(fresh(), 0, 2, 'T'), 1, 2, 'E'), go('3D'), tap(2, 2), ...type('N'));
+  assert.equal(how({ ...turned })('3D') !== 'crossings', true);
+  // Finishing one across answer after another is answering those.
+  const finished = play(fresh(), go(A1), ...type('BA'), go(A2), ...type('AR'), go(A3), ...type('DE'));
+  const ends = put(put(put(finished, 0, 2, 'T'), 1, 2, 'E'), 2, 2, 'N');
+  assert.deepEqual(['0,2', '1,2', '2,2'].map((k) => ends.evidence.via[k]), ['across', 'across', 'across']);
+  assert.equal(how(ends)('3D'), 'crossings');
+});

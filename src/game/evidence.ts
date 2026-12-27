@@ -105,6 +105,38 @@ function credit(w: PuzzleWord, e: Evidence): { typed: number; looks: number | un
 /** Letters the crossings had supplied by the time it was right. */
 export const lettersGiven = (w: PuzzleWord, e: Evidence): number => w.length - credit(w, e).typed;
 
+/**
+ * A word spelled out with the cursor pointing the wrong way: one letter, a tap on
+ * the next square, one letter. Each lands in an answer that crosses the word and is
+ * left unfinished, so it was for the word. Changes who the letters are credited to.
+ */
+function strung(p: Puzzle, e: Evidence, cur: Cursor, letters: Letters): Evidence {
+  const key = keyOf(cur);
+  const along = wordAt(p, cur, cur.direction);
+  const other = cur.direction === 'across' ? 'down' : 'across';
+  const last = e.last;
+  // Typed straight after another letter of the same answer, it was for that answer.
+  const run = !!along && !!last && last.key !== key && e.via[last.key] === cur.direction &&
+    wordCells(along).some((c) => keyOf(c) === last.key);
+  const usual = { ...e, last: { key, run } };
+  // Either the crossing word at last, or, once the cursor was turned, this one.
+  const word = [wordAt(p, cur, other), along].find(
+    (w) =>
+      w && last && !last.run && last.key !== key && e.via[last.key] !== undefined &&
+      wordCells(w).some((c) => keyOf(c) === last.key) &&
+      (e.via[last.key] !== w.direction || last.strung === w.id),
+  );
+  if (!word || !last) return usual;
+  const [row, col] = last.key.split(',').map(Number);
+  const passed = wordAt(p, { row, col }, word.direction === 'across' ? 'down' : 'across');
+  // An answer finished with that letter was being answered.
+  if (last.strung !== word.id && passed && isWordFilled(passed, letters)) return usual;
+  const via = { ...e.via, [last.key]: word.direction };
+  // The end of the word has no next letter to show what it was for.
+  if (isWordFilled(word, letters)) via[key] = word.direction;
+  return { ...e, via, last: { key, strung: word.id } };
+}
+
 /** After a letter goes in at `cur`. Retyping what is already there changes
  *  nothing: the crossing that supplied it still did. */
 export function noteTyped(
@@ -116,14 +148,14 @@ export function noteTyped(
 ): Evidence {
   const key = keyOf(cur);
   if (before[key] === letters[key]) return e;
-  const next = { ...e, via: { ...e.via, [key]: cur.direction } };
+  const next = strung(p, { ...e, via: { ...e.via, [key]: cur.direction } }, cur, letters);
   for (const d of ['across', 'down'] as const) {
     const x = wordAt(p, cur, d);
     if (x && !next.got?.[x.id] && isWordCorrect(x, letters)) {
       next.got = { ...next.got, [x.id]: [typedIn(x, next), next.looks[x.id] ?? 0] };
     }
   }
-  const w = wordAt(p, cur, cur.direction);
+  const w = wordAt(p, cur, next.via[key]);
   if (!w) return next;
   const now = written(w, letters);
   if (isSlip(p, w, letters, next) || w.fair?.some((f) => f === now || misspells(now, f))) {

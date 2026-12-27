@@ -196,6 +196,10 @@ export interface Evidence {
   /** A good answer that wasn't the one, by word: see PuzzleWord.fair. Or the right
    *  one misspelled. */
   fair?: Record<string, string>;
+  /** The last letter typed, and the word it was really for if that was the one
+   *  crossing it: see `strung` in src/game/evidence.ts. `run` when the letter
+   *  before it went into the same answer. */
+  last?: { key: string; strung?: string; run?: boolean };
   /** Words first completed with a wrong letter of their own. */
   missed: string[];
   /** Words a reveal was asked for. */
