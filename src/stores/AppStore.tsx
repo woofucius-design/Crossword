@@ -10,6 +10,7 @@ import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   CollectedWord,
+  DrawnPack,
   PassageSubmission,
   PuzzleCompletion,
   SolveResult,
@@ -23,7 +24,8 @@ import { clearAllGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
 import { applyRecall, applyReview, applySolve, applyStudy, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
-import { dailyId } from '@/data/puzzles';
+import { drawPack, puzzlesHad } from '@/data/draw';
+import { dailyId, pools } from '@/data/puzzles';
 import { isCurrent, setAside } from '@/data/solves';
 import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
@@ -47,6 +49,8 @@ interface PersistedState {
   reviewLog: Record<string, number>;
   /** Bonus packs opened so far. */
   packs: number;
+  /** Packs drawn from a pool, first to last. */
+  drawn: DrawnPack[];
   /** Recent quiz answers, as time taken over time expected. Stays on this
    *  device: it only tells how fast this player reads. */
   quizPace: number[];
@@ -86,6 +90,8 @@ interface AppStore extends PersistedState {
   amendResult: (puzzleId: string, patch: Partial<SolveResult>) => void;
   /** Ids of every puzzle solved at least once. */
   solvedIds: Set<string>;
+  /** Picks a pack for this player from a pool. False when it can't be filled. */
+  getPack: (pool: string) => boolean;
   /** Keep a daily that a friend's link opened. */
   addToBank: (puzzleId: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
@@ -115,6 +121,7 @@ function defaultState(): PersistedState {
     bank: [],
     reviewLog: {},
     packs: 0,
+    drawn: [],
     quizPace: [],
     settings: { haptics: true, confirmWords: false, expertClues: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false, installAsked: false, shareSolves: null, wordSort: 'newest', packSeen: 0 },
     onboarded: false,
@@ -351,14 +358,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, submissions: [submission, ...s.submissions] }));
   }, []);
 
+  const getPack = useCallback<AppStore['getPack']>(
+    (key) => {
+      const pool = pools().find((p) => p.key === key);
+      const words = new Set(state.collectedWords.map((w) => w.word));
+      const pack = pool && drawPack(pool, puzzlesHad(state.drawn, state.completions), words);
+      if (!pack) return false;
+      // A double tap deals twice from the same state. The second would repeat puzzles.
+      const taken = (s: PersistedState) => {
+        const had = puzzlesHad(s.drawn, s.completions);
+        return pack.ids.some((id) => had.has(id));
+      };
+      setState((s) => (taken(s) ? s : { ...s, drawn: [...s.drawn, pack] }));
+      return true;
+    },
+    [state.collectedWords, state.drawn, state.completions],
+  );
+
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
   }, []);
 
-  const { profile, onboarded, collectedWords, completions, bank, reviewLog, packs } = state;
+  const { profile, onboarded, collectedWords, completions, bank, reviewLog, packs, drawn } = state;
   const progress = useMemo<Progress>(
-    () => ({ profile, onboarded, collectedWords, completions, bank, reviewLog, packs }),
-    [profile, onboarded, collectedWords, completions, bank, reviewLog, packs],
+    () => ({ profile, onboarded, collectedWords, completions, bank, reviewLog, packs, drawn }),
+    [profile, onboarded, collectedWords, completions, bank, reviewLog, packs, drawn],
   );
 
   const mergeIn = useCallback((userId: string, remote: Progress) => {
@@ -379,7 +403,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const disown = useCallback(() => setState((s) => ({ ...s, owner: null })), []);
   const startOver = useCallback(() => {
     void clearAllGames();
-    setState((s) => ({ ...defaultState(), settings: s.settings, bank: [dailyId()] }));
+    // Packs stay: once they are sold, starting over mustn't cost someone one.
+    setState((s) => ({ ...defaultState(), settings: s.settings, bank: [dailyId()], drawn: s.drawn }));
   }, []);
 
   // Also recomputed when `foregrounded` ticks: a new day changes the streak.
@@ -433,6 +458,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       amendResult,
       solvedIds: new Set(state.completions.filter(isCurrent).map((c) => c.puzzleId)),
       addToBank,
+      getPack,
       updateSettings,
       progress,
       mergeIn,
@@ -441,7 +467,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       startOver,
     };
   }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, markKnown, recallWord, studyWord, reviewWord,
-      addSubmission, recordCompletion, completionFor, amendResult, addToBank, updateSettings]);
+      addSubmission, recordCompletion, completionFor, amendResult, addToBank, getPack, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

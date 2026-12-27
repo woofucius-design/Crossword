@@ -58,7 +58,7 @@ test('the request opens that day for a friend, and a rescue survives syncing', (
   assert.match(text, /https:\/\/x\.test\/puzzle\/2026-12-25\?ask=1$/);
   assert.doesNotMatch(text, /beat=/, 'it must not work as a rescue for the one asking');
   assert.doesNotMatch(rescueRequest('2026-12-25', 12, ''), /http/);
-  const base = { profile: { id: 'local', username: 'Player', avatar: 'owl', goal: '1400+', testDate: 'unsure', createdAt: '2026-12-01' }, onboarded: false, collectedWords: [], bank: [], reviewLog: {} };
+  const base = { profile: { id: 'local', username: 'Player', avatar: 'owl', goal: '1400+', testDate: 'unsure', createdAt: '2026-12-01' }, onboarded: false, collectedWords: [], bank: [], drawn: [], reviewLog: {} };
   const a = { ...base, completions: [solved(day(3), day(1), day(1))] } as never;
   const b = { ...base, completions: [solved(day(3), day(1))] } as never;
   for (const [x, y] of [[a, b], [b, a]]) assert.equal(mergeProgress(x, y).completions[0].rescued, day(1));

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,7 +8,9 @@ import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
-import { dailyId, expertIds, extraPack, getPuzzle, hasExpert, packs as allPacks, satCount, sizeLabel, starterIds } from '@/data/puzzles';
+import { dailyId, expertIds, extraPack, getPuzzle, hasExpert, packs as allPacks, pools, satCount, sizeLabel, sizeName, starterIds } from '@/data/puzzles';
+import { packsLeft, puzzlesHad } from '@/data/draw';
+import { Button } from '@/components/Button';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
@@ -24,8 +26,15 @@ const dayLabel = (iso: string) =>
  *  bonus packs they've opened, and the dailies they showed up for. */
 export default function PuzzlesScreen() {
   const openPuzzle = useOpenPuzzle();
-  const { bank, solvedIds, completionFor, packs } = useApp();
+  const { bank, solvedIds, completionFor, packs, drawn, completions, getPack } = useApp();
   const insets = useSafeAreaInsets();
+  /** For a moment after a pack is drawn, so that a double tap gets one. */
+  const [justGot, setJustGot] = useState(false);
+  useEffect(() => {
+    if (!justGot) return;
+    const id = setTimeout(() => setJustGot(false), 1500);
+    return () => clearTimeout(id);
+  }, [justGot]);
   const started = useGamesInProgress();
 
   const today = dailyId();
@@ -141,6 +150,53 @@ export default function PuzzlesScreen() {
         </>
       )}
 
+      {pools().map((pool) => {
+        const mine = drawn.filter((d) => d.pool === pool.key);
+        const more = packsLeft(pool, puzzlesHad(drawn, completions));
+        const mix = Object.entries(pool.mix).map(([n, k]) => `${k} ${sizeName(Number(n))}`);
+        const size = Object.values(pool.mix).reduce((a, b) => a + b);
+        return (
+          <React.Fragment key={pool.key}>
+            <View style={styles.offer}>
+              <Text style={styles.offerTitle}>
+                {mine.length === 0 ? `${pool.name} pack` : `Another ${pool.name} pack`}
+              </Text>
+              <Text style={styles.offerBody}>
+                {more > 0
+                  ? `${size} ${pool.name.toLowerCase()} puzzles picked for you, never one you've had: ${mix.slice(0, -1).join(', ')} and ${mix.at(-1)}.`
+                  : `You've had every ${pool.name.toLowerCase()} puzzle we can fill a pack with. More are on the way.`}
+              </Text>
+              {more > 0 && (
+                <Button
+                  label={justGot ? '✓ Added below' : mine.length === 0 ? `Get a ${pool.name} pack` : 'Get another'}
+                  disabled={justGot}
+                  onPress={() => setJustGot(getPack(pool.key))}
+                  style={{ marginTop: 12 }}
+                />
+              )}
+              {more > 0 && (
+                <Text style={styles.offerNote}>Free while we try it out · {more} left for you</Text>
+              )}
+            </View>
+            {/* The newest first. Under the button, which mustn't move: a second tap
+                would open whatever took its place. */}
+            {mine
+              .map((d, i) => (
+                <React.Fragment key={d.at}>
+                  <View style={styles.sectionRow}>
+                    <Text style={styles.section}>{pool.name} pack {i + 1}</Text>
+                    <Text style={styles.sectionNote}>
+                      {d.ids.filter((id) => solvedIds.has(id)).length} of {d.ids.length} solved
+                    </Text>
+                  </View>
+                  {tiles(d.ids)}
+                </React.Fragment>
+              ))
+              .reverse()}
+          </React.Fragment>
+        );
+      })}
+
       <View style={styles.sectionRow}>
         <Text style={styles.section}>Starter pack</Text>
         <Text style={styles.sectionNote}>
@@ -221,6 +277,17 @@ const styles = StyleSheet.create({
     marginTop: 2,
     marginBottom: 14,
   },
+  offer: {
+    marginTop: 18,
+    padding: 16,
+    borderRadius: radius.cardLarge,
+    borderWidth: 1,
+    borderColor: 'rgba(255,229,102,0.35)',
+    backgroundColor: colors.card,
+  },
+  offerTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
+  offerBody: { fontFamily: fonts.body, fontSize: 14.5, lineHeight: 21, color: 'rgba(255,255,255,0.8)', marginTop: 4 },
+  offerNote: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 9 },
   sectionRow: {
     flexDirection: 'row',
     alignItems: 'baseline',

@@ -1,5 +1,6 @@
 import type {
   CollectedWord,
+  DrawnPack,
   PuzzleCompletion,
   UserProfile,
 } from '@/types/models';
@@ -17,6 +18,8 @@ export interface Progress {
   reviewLog: Record<string, number>;
   /** Bonus packs opened. They stay open if a mastered word later slips. */
   packs: number;
+  /** Packs drawn from a pool, first to last. */
+  drawn: DrawnPack[];
 }
 
 const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
@@ -89,6 +92,9 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   return {
     profile,
     packs: Math.max(a.packs, b.packs),
+    drawn: byKey(a.drawn, b.drawn, (d) => `${d.at} ${d.pool}`, (x, y) => (canonical(y) < canonical(x) ? y : x)).sort(
+      (x, y) => time(x.at) - time(y.at) || (x.pool < y.pool ? -1 : 1),
+    ),
     onboarded: a.onboarded || b.onboarded,
     collectedWords: byKey(a.collectedWords, b.collectedWords, (w) => w.word, joinWord).sort(
       (x, y) => time(y.collectedAt) - time(x.collectedAt) || (x.word < y.word ? -1 : 1),
@@ -134,6 +140,7 @@ export function parseProgress(x: unknown, fallback: Progress): Progress {
       o.completions, (c) => typeof c.puzzleId === 'string' && !!time(c.completedAt),
     ),
     packs: typeof o.packs === 'number' ? o.packs : 0,
+    drawn: list<DrawnPack>(o.drawn, (d) => typeof d.pool === 'string' && Array.isArray(d.ids) && !!time(d.at)),
     bank: list<string>(o.bank, (d) => typeof d === 'string'),
     reviewLog: Object.fromEntries(
       Object.entries(o.reviewLog ?? {}).filter(([, n]) => typeof n === 'number'),

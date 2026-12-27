@@ -37,11 +37,24 @@ export interface PackedCorpus {
   also?: Record<string, string[]>;
   /** A pack that isn't part of the app: see addPack. */
   extra?: { name: string; about: string; puzzles: PackedPuzzle[] };
+  /** Puzzles that packs are drawn from, also not part of the app. */
+  pools?: PackedPool[];
   /** Fill-in-the-blank questions: a sentence with _ for the word, then wrong words
    *  checked not to fit. */
   context?: Record<string, [sentence: string, ...wrong: string[]]>;
   /** SAT words too close in meaning to tell apart in a quiz. */
   synonyms?: string[][];
+}
+
+export interface PackedPool {
+  /** Starts the ids of its puzzles: `medium` has medium-1, medium-2... */
+  key: string;
+  /** "Medium" */
+  name: string;
+  /** How many of each size make a pack: { 9: 2, 11: 6, 15: 2 }. */
+  mix: Record<string, number>;
+  /** In order of number. Only ever added to, since players keep the numbers. */
+  puzzles: PackedPuzzle[];
 }
 
 export interface PackedPuzzle {
@@ -132,15 +145,29 @@ export function unpackExtra(corpus: PackedCorpus, index: number): Puzzle {
   };
 }
 
-/** A pack kept outside the app: its puzzles, and the words they bring. */
+export const poolId = (key: string, index: number) => `${key}-${index + 1}`;
+
+export function unpackPool(corpus: PackedCorpus, key: string, index: number): Puzzle {
+  const pool = corpus.pools!.find((p) => p.key === key)!;
+  return {
+    id: poolId(key, index),
+    kind: 'pool',
+    number: index + 1,
+    name: `${pool.name} #${index + 1}`,
+    ...unpackGrid(corpus, pool.puzzles[index]),
+  };
+}
+
+/** Puzzles kept outside the app, and the words they bring. */
 export type ExtraPack = Pick<PackedCorpus, 'clues' | 'sat'> &
   Partial<Pick<PackedCorpus, 'levels' | 'phrases' | 'forms' | 'related' | 'fair' | 'also' | 'context'>> &
-  Required<Pick<PackedCorpus, 'extra'>>;
+  Pick<PackedCorpus, 'extra' | 'pools'>;
 
 /** The corpus with such a pack added. What the app already has wins. */
 export const addPack = (corpus: PackedCorpus, pack: ExtraPack): PackedCorpus => ({
   ...corpus,
   extra: pack.extra,
+  pools: pack.pools,
   clues: { ...pack.clues, ...corpus.clues },
   sat: { ...pack.sat, ...corpus.sat },
   levels: { ...pack.levels, ...corpus.levels },

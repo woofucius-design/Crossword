@@ -127,6 +127,12 @@ design/                     Original design handoff + HTML references
   Strong, their cards name each other, and no puzzle or quiz question has both. Both
   lists are judged by hand, and `publish_puzzles.py` refuses a puzzle with a likely form
   that isn't in the first.
+- **Packs from a pool** (`src/data/draw.ts`). Puzzles kept outside the app, numbered for good
+  (Medium #27), from which each player is dealt packs: the same number of each size, at
+  random, never one they have had. Of a few hands it keeps the one with the most words new
+  to them, but promises nothing about words. None is offered unless it can be filled. The
+  public app has no pool; a private preview hands one in through `__EXTRA_PACK`. Once packs
+  are sold, the dealing has to move to a server.
 - **Mastering a word** always means recalling it: at Strong, from its meaning in
   a quiz or cold in a puzzle after a night, or on sight in a puzzle.
 - **Stuck on a recall question,** "I don't know" shows one more letter, then another for

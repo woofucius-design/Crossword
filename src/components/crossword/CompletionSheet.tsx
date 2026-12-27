@@ -54,6 +54,8 @@ export interface RecapWord {
   isNew: boolean;
   /** Seen earlier today, so it can't be mastered before tomorrow. */
   waits?: boolean;
+  /** Mastered before this puzzle, which a solve never undoes. */
+  already?: boolean;
   /** How it was solved, or undefined on a replay. */
   how?: Solve;
 }
@@ -64,10 +66,15 @@ const HOW: Record<Solve, { label: string; color: string; order: number }> = {
   crossings: { label: 'Filled by crossings', color: masteryColor.new, order: 3 },
   helped: { label: 'Mostly from crossings', color: masteryColor.learning, order: 1.5 },
   struggled: { label: 'Took some work', color: masteryColor.learning, order: 1 },
-  partly: { label: 'Nearly there', color: masteryColor.familiar, order: 2 },
+  // Said of the solve. "Nearly there" read as a level, and beside a word already
+  // mastered as a contradiction.
+  partly: { label: 'Got there in the end', color: masteryColor.familiar, order: 2 },
   cold: { label: 'Knew it', color: masteryColor.strong, order: 4 },
   sight: { label: 'Mastered on sight', color: colors.masteryMasteredLight, order: 5 },
 };
+
+/** A solve that might make someone wonder why a word is still mastered. */
+const KEPT_IN_SPITE: Solve[] = ['partly', 'helped', 'struggled', 'crossings'];
 
 /** Where we may have given too little credit, and too much. */
 const UNSURE: Solve[] = ['struggled', 'helped', 'crossings', 'partly'];
@@ -222,14 +229,15 @@ export function CompletionSheet({
   const newCount = words.filter((w) => w.isNew).length;
   // Theme words lead within each group; sorting keeps their order.
   const ordered = [...words].sort((a, b) => (a.how && b.how ? HOW[a.how].order - HOW[b.how].order : 0));
-  const sight = words.filter((w) => w.how === 'sight' && !w.waits && !guessed.includes(w.word));
-  const knew = words.filter((w) => (w.how === 'cold' || heldBack(w)) && !guessed.includes(w.word));
+  const sight = words.filter((w) => w.how === 'sight' && !w.waits && !w.already && !guessed.includes(w.word));
+  const knew = words.filter((w) => (w.how === 'cold' || heldBack(w)) && !w.already && !guessed.includes(w.word));
   const work = ordered.filter(
     (w) =>
       !known.includes(w.word) &&
       (guessed.includes(w.word) || w.how === 'revealed' || (w.how === 'struggled' && maybeUnknown(w.word) && !w.relative)),
   );
-  const untested = words.filter((w) => w.how === 'crossings' && !known.includes(w.word) && !w.relative);
+  const untested = words.filter((w) => w.how === 'crossings' && !known.includes(w.word) && !w.relative && !w.already);
+  const already = words.filter((w) => w.already && w.how !== 'revealed' && !work.includes(w));
 
   const onShare = async () => {
     select();
@@ -416,6 +424,12 @@ export function CompletionSheet({
                       {names(sight)}
                     </Text>
                   )}
+                  {already.length > 0 && (
+                    <Text style={styles.readLine}>
+                      <Text style={{ color: colors.masteryMasteredLight }}>Already mastered: </Text>
+                      {names(already)}
+                    </Text>
+                  )}
                   {knew.length > 0 && (
                     <Text style={styles.readLine}>
                       <Text style={{ color: masteryColor.strong }}>You knew these cold: </Text>
@@ -469,6 +483,8 @@ export function CompletionSheet({
                         ? 'You know it'
                         : heldBack(w)
                         ? HOW.cold.label
+                        : w.already && (w.how === 'sight' || w.how === 'cold')
+                        ? 'Still got it'
                         : HOW[w.how].label}
                     </Text>
                   )}
@@ -477,10 +493,14 @@ export function CompletionSheet({
                     {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
                     {w.definition}
                   </Text>
-                  {(w.form || w.relative || (heldBack(w) && !past)) && (
+                  {(w.form || w.relative || (heldBack(w) && !past) || (w.already && KEPT_IN_SPITE.includes(w.how!))) && (
                     <Text style={styles.link}>
                       {[
                         w.form && `You solved ${w.form}.`,
+                        w.already && KEPT_IN_SPITE.includes(w.how!) &&
+                          (work.includes(w)
+                            ? "You'd mastered this one before. It gave you trouble, so it's back in your cards."
+                            : "You'd mastered this one before, and it stays mastered."),
                         heldBack(w) && !past &&
                           "You got this one on sight, but you'd seen it not long before. Get it again tomorrow to master it.",
                         w.relative && `You've mastered ${w.relative}, so this one starts at Strong.`,

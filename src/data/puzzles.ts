@@ -13,6 +13,9 @@ import {
   unpackExpert,
   unpackStarter,
   unpackExtra,
+  unpackPool,
+  poolId,
+  type PackedPool,
   type ExtraPack,
   type PackedCorpus,
 } from './corpus';
@@ -69,6 +72,18 @@ export function extraPack(): { name: string; about: string; ids: string[] } | un
   return extra && { name: extra.name, about: extra.about, ids: extra.puzzles.map((_, i) => extraId(i)) };
 }
 
+/** What packs can be drawn from. None in the public app yet. */
+export const pools = (): PackedPool[] => load().pools ?? [];
+
+/** Where a pool puzzle sits, or undefined for any other id. */
+function poolAt(id: string): { key: string; index: number } | undefined {
+  for (const { key, puzzles } of pools()) {
+    const index = puzzles.findIndex((_, i) => poolId(key, i) === id);
+    if (index >= 0) return { key, index };
+  }
+  return undefined;
+}
+
 const extraIds = (): string[] => extraPack()?.ids ?? [];
 
 /** Where a bonus puzzle sits, or undefined for any other id. */
@@ -91,7 +106,7 @@ export function openableId(
   bank: string[],
   today: string = dailyId(),
 ): { id: string; expired: boolean } {
-  if (starterIds().includes(id) || bonusAt(id) || expertIds().includes(id) || extraIds().includes(id) || bank.includes(id)) {
+  if (starterIds().includes(id) || bonusAt(id) || expertIds().includes(id) || extraIds().includes(id) || poolAt(id) || bank.includes(id)) {
     return { id, expired: false };
   }
   const { anchor } = load();
@@ -110,15 +125,18 @@ export function getPuzzle(id: string): Puzzle {
   const bonus = bonusAt(id);
   const expert = expertIds().indexOf(id);
   const extra = extraIds().indexOf(id);
+  const pool = poolAt(id);
   const today = dailyId();
   // A friend whose clock is ahead can share tomorrow's.
   const lastOpen = dailyId(addDays(today, 1));
   const known =
-    starter >= 0 || !!bonus || expert >= 0 || extra >= 0 || (isDate(id) && id >= c.anchor && id <= lastOpen);
+    starter >= 0 || !!bonus || expert >= 0 || extra >= 0 || !!pool || (isDate(id) && id >= c.anchor && id <= lastOpen);
   const key = known ? id : today;
   let puzzle = unpacked.get(key);
   if (!puzzle) {
-    puzzle = extra >= 0
+    puzzle = pool
+      ? unpackPool(c, pool.key, pool.index)
+      : extra >= 0
       ? unpackExtra(c, extra)
       : expert >= 0
       ? unpackExpert(c, expert)
@@ -161,6 +179,9 @@ export function nearSynonyms(a: string, b: string): boolean {
 
 const SIZE_NAMES: Record<number, string> = { 7: 'Mini', 9: 'Quick', 11: 'Classic', 15: 'Big' };
 
+/** "mini", for a sentence. */
+export const sizeName = (n: number): string => (SIZE_NAMES[n] ?? `${n}×${n}`).toLowerCase();
+
 /** "Mini 7×7". */
 export function sizeLabel(p: Puzzle): string {
   const n = p.size.cols;
@@ -193,9 +214,13 @@ export function nextUp(
   open: number,
   after?: Puzzle['kind'],
   today: string = dailyId(),
+  /** The puzzles of the pack just played from, if it was a drawn one. */
+  pack: string[] = [],
 ): string | undefined {
   const starter = nextStarter(solved);
   const bonus = nextBonus(solved, open);
+  const rest = pack.find((id) => !solved.has(id));
+  if (after === 'pool' && rest) return rest;
   if (after === 'starter' && starter) return starter;
   if (after === 'bonus' && bonus) return bonus;
   return !solved.has(today) ? today : starter ?? bonus;

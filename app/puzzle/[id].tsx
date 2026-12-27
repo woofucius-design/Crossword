@@ -184,7 +184,7 @@ function Board({
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const {
-    profile, collectWord, collectedWords, recordCompletion, completions, solvedIds, packs, settings,
+    profile, collectWord, collectedWords, recordCompletion, completions, solvedIds, packs, drawn, settings,
     updateSettings,
   } = useApp();
   const { confirmWords } = settings;
@@ -439,6 +439,7 @@ function Board({
             waits: kept
               ? kept.waits.includes(vocab)
               : before.has(vocab) && waitsForMorning(before.get(vocab)!),
+            already: kept ? !!kept.already?.includes(vocab) : before.get(vocab)?.mastery === 'mastered',
             how,
           };
         }),
@@ -475,6 +476,7 @@ function Board({
         how: Object.fromEntries(solves),
         fresh: freshNow.current,
         waits: recapWords.filter((w) => w.waits).map((w) => w.word),
+        already: recapWords.filter((w) => w.already).map((w) => w.word),
         best: best.slice(0, 3),
         remembered,
         stuck: stickingPoint(puzzle.words, evidence),
@@ -489,7 +491,7 @@ function Board({
   // A pack leads into its own next puzzle, then to today's. Once the day is
   // done, say when there will be another.
   const today = dailyId();
-  const nextId = nextUp(solvedIds, packs, puzzle.kind);
+  const nextId = nextUp(solvedIds, packs, puzzle.kind, undefined, drawn.find((d) => d.ids.includes(puzzle.id))?.ids);
   const upNext = nextId && nextId !== puzzle.id ? getPuzzle(nextId) : undefined;
 
   // ── Input ───────────────────────────────────────────────────

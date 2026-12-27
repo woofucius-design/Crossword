@@ -48,7 +48,7 @@ export interface CollectedWord {
 export interface Puzzle {
   /** The calendar date for a daily, "starter-3" for a starter. */
   id: string;
-  kind: 'daily' | 'starter' | 'bonus' | 'expert';
+  kind: 'daily' | 'starter' | 'bonus' | 'expert' | 'pool';
   number: number;
   /** "Daily Puzzle #8", "Starter 3". */
   name: string;
@@ -102,6 +102,8 @@ export interface SolveResult {
   fresh: string[];
   /** Ones recalled too soon to be mastered that day. */
   waits: string[];
+  /** Ones already mastered before it. Missing from older results. */
+  already?: string[];
   best: BestWord[];
   remembered: Remembered[];
   /** The clue that held them up, by id. */
@@ -112,6 +114,14 @@ export interface SolveResult {
   known?: string[];
   /** They already knew the word that "came back". */
   knewIt?: boolean;
+}
+
+/** A pack a player got: puzzles picked for them from a pool. See data/draw.ts. */
+export interface DrawnPack {
+  pool: string;
+  /** In playing order. */
+  ids: string[];
+  at: string; // ISO timestamp
 }
 
 export interface PuzzleCompletion {
