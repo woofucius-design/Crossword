@@ -88,6 +88,14 @@ def read(report):
                 filled=sum(held.get(k) == ch for k, ch in enumerate(grid) if ch != "#"))
 
 
+def away(report):
+    """Seconds probably spent away from the puzzle. A pause is recorded as three
+    minutes at most, so what the clock has beyond the trace belongs to those."""
+    gaps = [int(re.match(r"\d+", e)[0]) / 10 for e in report["trace"].split()]
+    long = [g for g in gaps if g >= 170]
+    return sum(long) + max(0, report["seconds"] - sum(gaps)) if long else 0
+
+
 def mmss(s):
     return f"{int(s // 60)}:{int(s % 60):02}"
 
@@ -101,6 +109,8 @@ def tell(report, everything=False):
     print(f"{'Solved' if report['solved'] else 'Left'} at {mmss(report['seconds'])},"
           f" {r['filled']}/{r['open']} squares right, {report['hints']} hints,"
           f" {len(r['wrong'])} wrong letters, {'touch' if report['touch'] else 'keyboard'}")
+    if away(report):
+        print(f"Up to {mmss(away(report))} of that in pauses of three minutes or more: maybe away")
     for what in ('known', 'guessed'):
         if said.get(what):
             print(f"They say they {'know' if what == 'known' else 'guessed'}: {', '.join(said[what])}")
