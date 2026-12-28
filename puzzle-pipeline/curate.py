@@ -105,7 +105,9 @@ def load_forms() -> tuple[dict[str, str], set[str]]:
                 unrelated |= {first, *more}
             else:
                 forms |= {f: first for f in more}
-    return forms, unrelated
+    # DEPTHS taught DEPTH only while DEPTH was taught.
+    gone = set(dropped())
+    return {w: base for w, base in forms.items() if base not in gone}, unrelated | {w for w, base in forms.items() if base in gone}
 
 
 def load_related() -> list[list[str]]:
@@ -214,6 +216,12 @@ def sat_set() -> set[str]:
     words = json.loads((HERE / "data/sat_words.json").read_text())
     phrases = {p.replace(" ", "") for p, _ in load_phrases()}
     return ({e["word"] for e in words} - everyday) | set(load_extra()) | set(load_arcane()) | phrases
+
+
+def dropped() -> list[str]:
+    """Words that were taught once: the last part of data/not_sat.txt."""
+    part = (HERE / "data/not_sat.txt").read_text().split("# Once taught.")[1]
+    return sorted(w for line in part.splitlines()[1:] if not line.startswith("#") for w in line.split())
 
 
 def main() -> None:

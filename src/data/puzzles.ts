@@ -157,6 +157,9 @@ export const isTaught = (word: string): boolean => word in load().sat;
 export const wordLevel = (word: string): number => load().levels?.[word] ?? 2;
 
 /** Whether a word is from beyond the SAT: a trophy, never homework. */
+/** Whether it was taught once but no longer counts. */
+export const isDropped = (word: string): boolean => !!load().dropped?.includes(word);
+
 export const isArcane = (word: string): boolean => !!load().arcane?.includes(word);
 
 /** Every SAT word in the app with its definition. */

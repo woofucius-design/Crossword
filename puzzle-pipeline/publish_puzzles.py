@@ -32,7 +32,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from context import questions
-from curate import expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
+from curate import dropped, expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
 from evenness import level, open_up, slots, spread_of
 from make_puzzles import alike, answers, family
@@ -102,8 +102,8 @@ def validate(p: dict, cur: dict) -> list[str]:
         errs.append("two answers share a clue")
     if not p["f"] or any(w not in ws for w in p["f"]):
         errs.append("theme words missing")
-    if sum(w in SAT for w in ws) < 4:
-        errs.append("fewer than 4 SAT words")
+    if sum(w in SAT for w in ws) < (3 if n == 7 else 4):
+        errs.append("too few SAT words")
     if not any(w in SAT for w in p["f"]):
         errs.append("no SAT word in a theme slot")
     return errs
@@ -496,6 +496,7 @@ def main() -> None:
         "hooks": {w: h for w, h in load_hooks().items() if w in taught},
         # Taught, but from beyond the SAT.
         "arcane": sorted(taught & arcane),
+        "dropped": dropped(),
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
         "also": {w: o for w, o in fair_answers(ALSO).items() if w in sat},

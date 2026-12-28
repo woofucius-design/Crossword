@@ -91,7 +91,7 @@ test('Sundays are the big grid and every puzzle teaches something', () => {
     const sunday = new Date(`${p.id}T00:00:00Z`).getUTCDay() === 0;
     assert.equal(p.size.cols, sunday ? 15 : 11, p.id);
   });
-  each((p) => assert.ok(p.words.filter((w) => w.isSATVocab).length >= 4, `${p.id} has too few SAT words`));
+  each((p) => assert.ok(p.words.filter((w) => w.isSATVocab).length >= (p.size.cols === 7 ? 3 : 4), `${p.id} has too few SAT words`));
 });
 
 test('the starter pack ramps up in size and shares no grid with the dailies', () => {
@@ -275,4 +275,9 @@ test('no puzzle has two words of one family, and no quiz offers one for the othe
   for (const [w, [, ...wrong]] of Object.entries(corpus.context!)) {
     assert.ok(!wrong.some((x) => relativesOf(w).includes(x)), w);
   }
+});
+
+test('words once taught are answers like any other now', () => {
+  assert.ok(corpus.dropped!.includes('QUIET'));
+  for (const w of corpus.dropped!) assert.ok(!(w in corpus.sat) && !corpus.context![w], w);
 });

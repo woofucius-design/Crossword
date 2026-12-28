@@ -318,7 +318,7 @@ test('the collection sorts five ways, alphabetically where words tie', () => {
   assert.equal(order('least'), 'CANDID VENAL ARDOR LUCID');
   assert.equal(order('best'), 'LUCID ARDOR CANDID VENAL');
   assert.equal(order('rarest'), 'VENAL LUCID ARDOR CANDID');
-  assert.deepEqual(['VENAL', 'LUCID', 'TENSE', 'NOSUCHWORD'].map(rarityOf), ['Rare', 'Uncommon', 'Common', undefined]);
+  assert.deepEqual(['VENAL', 'LUCID', 'ABBEY', 'NOSUCHWORD'].map(rarityOf), ['Rare', 'Uncommon', 'Common', undefined]);
   assert.equal(words[0].word, 'LUCID', 'the list itself is left alone');
 });
 

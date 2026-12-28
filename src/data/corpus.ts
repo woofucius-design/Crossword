@@ -25,6 +25,8 @@ export interface PackedCorpus {
   levels?: Record<string, number>;
   /** Words in `sat` from beyond any SAT list, for Hard and Expert puzzles only. */
   arcane?: string[];
+  /** Words taught once and since found too common. A player may still have some. */
+  dropped?: string[];
   /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
   phrases?: Record<string, [string, string]>;
   /** Answers that are another form of an SAT word, and count as it: ABATED, ABATE. */

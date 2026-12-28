@@ -26,7 +26,7 @@ import { guestProfile } from '@/data/profile';
 import { applyRecall, applyReview, applySolve, applyStudy, checksFor, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
-import { dailyId, packs as allPacks, pools } from '@/data/puzzles';
+import { isDropped, dailyId, packs as allPacks, pools } from '@/data/puzzles';
 import { followed, isCurrent, setAside } from '@/data/solves';
 import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
@@ -261,11 +261,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [hydrated]);
 
+  // Words since found too common are kept in the save, but no longer count or show.
+  const counted = useMemo(() => state.collectedWords.filter((w) => !isDropped(w.word)), [state.collectedWords]);
+
   // Mastering words opens bonus packs, for good.
   useEffect(() => {
-    const earned = packsFor(state.collectedWords.filter((w) => w.mastery === 'mastered').length, allPacks().length);
+    const earned = packsFor(counted.filter((w) => w.mastery === 'mastered').length, allPacks().length);
     if (hydrated && earned > state.packs) setState((s) => ({ ...s, packs: Math.max(s.packs, earned) }));
-  }, [hydrated, state.collectedWords, state.packs]);
+  }, [hydrated, counted, state.packs]);
 
   useEffect(() => setHapticsEnabled(state.settings.haptics), [state.settings.haptics]);
 
@@ -480,12 +483,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // Anything that depends on the time is computed on the way out, so what
     // is stored stays a plain record of what the player did.
     const now = Math.max(foregrounded, Date.now());
-    const checks = checksFor(state.collectedWords, now);
+    const checks = checksFor(counted, now);
     return {
       ...state,
       profile: { ...state.profile, streak: streak.count },
       streak,
-      collectedWords: state.collectedWords.map((w) => ({
+      collectedWords: counted.map((w) => ({
         ...w,
         retention: retentionNow(w, now),
         check: checks.has(w.word),
@@ -512,7 +515,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       disown,
       startOver,
     };
-  }, [state, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, markKnown, recallWord, studyWord, reviewWord,
+  }, [state, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, markKnown, recallWord, studyWord, reviewWord,
       addSubmission, recordCompletion, completionFor, amendResult, addToBank, getPack, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
