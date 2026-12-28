@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { packGoal, packProgress, packsFor } from '@/data/packs';
+import { packGoal, packProgress, packsFor, packsOwed } from '@/data/packs';
 import {
   dailyId, getPuzzle, nextBonus, nextUp, openableId, packs, starterIds, tomorrowsPuzzle,
 } from '@/data/puzzles';
@@ -14,6 +14,13 @@ test('packs open at round numbers, then every fifty words for as long as there a
   assert.deepEqual([0, 9, 10, 49, 50, 99, 100, 9999].map((n) => packsFor(n, 6)), [0, 0, 1, 2, 3, 3, 4, 6]);
   // The bar runs from the last pack to the next, not from zero.
   assert.deepEqual([packProgress(5, 0), packProgress(50, 3), packProgress(75, 3), packProgress(120, 3)], [0.5, 0, 0.5, 1]);
+});
+
+test('words mastered past the last pack made are not lost', () => {
+  assert.deepEqual([200, 249, 250, 299, 300, 400].map((n) => packsOwed(n, 6)), [0, 0, 1, 1, 2, 4]);
+  assert.equal(packsOwed(60, 6), 0, 'nor is one owed that is only locked');
+  // Once two more are made, both open.
+  assert.equal(packsFor(300, 8), 8);
 });
 
 test('packs can be paid for with words a player could have by then', () => {

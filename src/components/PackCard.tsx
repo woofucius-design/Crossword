@@ -8,7 +8,7 @@ import { SolvedPips } from '@/components/SolvedPips';
 import { Difficulty } from '@/components/Difficulty';
 import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-import { packGoal, packProgress } from '@/data/packs';
+import { packGoal, packProgress, packsOwed } from '@/data/packs';
 import { getPuzzle, nextBonus, packs, sizeLabel } from '@/data/puzzles';
 import { masterLater, toMaster } from '@/data/retention';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
@@ -104,9 +104,17 @@ export function PackCard({
 /** One line under an open pack: the one after it is already on its way. */
 function NextPack() {
   const { packs: open, collectedWords } = useApp();
-  if (open >= packs().length) return null;
   const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
+  const owed = open >= packs().length ? packsOwed(mastered, open) : 0;
   const left = packGoal(open) - mastered;
+  if (owed > 0) {
+    return (
+      <View style={[styles.after, styles.afterRow]}>
+        <Ionicons name="gift" size={14} color={colors.masteryMasteredLight} />
+        <Text style={[styles.afterText, { flex: 1 }]}>{owedName(open, owed)} earned. We're still making {owed > 1 ? 'them' : 'it'}.</Text>
+      </View>
+    );
+  }
   return (
     <View style={styles.after}>
       <View style={styles.afterRow}>
@@ -129,9 +137,12 @@ function NextPack() {
 export function PackGoal({ quiet = false }: { quiet?: boolean }) {
   const router = useRouter();
   const { packs: open, collectedWords } = useApp();
-  if (open >= packs().length) return null;
-  const goal = packGoal(open);
   const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
+  // We can't promise to stay ahead of everyone. Past the last pack made, the count goes on
+  // and says plainly how things stand.
+  const made = open < packs().length;
+  const owed = made ? 0 : packsOwed(mastered, open);
+  const goal = packGoal(open + owed);
   const left = goal - mastered;
   const ready = toMaster(collectedWords);
   const waiting = masterLater(collectedWords);
@@ -140,12 +151,22 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>
-            <Ionicons name="lock-closed" size={15} color={colors.masteryMasteredLight} />
-            {'  '}Pack {open + 1} in <Text style={{ color: colors.masteryMasteredLight }}>{left}</Text> more{' '}
-            {left === 1 ? 'word' : 'words'}
+            <Ionicons name={owed > 0 ? 'gift' : 'lock-closed'} size={15} color={colors.masteryMasteredLight} />
+            {owed > 0 ? (
+              `  ${owedName(open, owed)} ${owed > 1 ? 'are' : 'is'} yours`
+            ) : (
+              <>
+                {'  '}Pack {open + 1} in <Text style={{ color: colors.masteryMasteredLight }}>{left}</Text> more{' '}
+                {left === 1 ? 'word' : 'words'}
+              </>
+            )}
           </Text>
           <Text style={styles.body}>
-            Master {goal} words for {packs()[open].length} new puzzles.
+            {made
+              ? `Master ${goal} words for ${packs()[open].length} new puzzles.`
+              : owed > 0
+              ? `You've earned ${owed > 1 ? 'them' : 'it'}. We're still making ${owed > 1 ? 'them' : 'it'}, and ${owed > 1 ? "they'll" : "it'll"} open here when ready. Until then, there's a new daily every day.`
+              : `Master ${goal} words to earn it. We're still making this one, so it may open a little later.`}
             {ready > 0
               ? ` ${ready} ${ready === 1 ? 'is' : 'are'} ready to try now.`
               : waiting > 0
@@ -164,16 +185,20 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
       </View>
       <View>
         <View style={[styles.track, styles.thick]}>
-          <View style={[styles.fill, styles.thick, { width: `${packProgress(mastered, open) * 100}%` }]} />
+          <View style={[styles.fill, styles.thick, { width: `${packProgress(mastered, open + owed) * 100}%` }]} />
         </View>
         <View style={styles.ends}>
           <Text style={styles.end}>{mastered} mastered</Text>
-          <Text style={styles.end}>{goal}</Text>
+          <Text style={styles.end}>{owed > 0 ? `Pack ${open + owed + 1} at ${goal}` : goal}</Text>
         </View>
       </View>
     </View>
   );
 }
+
+/** "Pack 7", "Packs 7 and 8", "Packs 7 to 9" */
+const owedName = (open: number, owed: number): string =>
+  owed === 1 ? `Pack ${open + 1}` : `Packs ${open + 1} ${owed === 2 ? 'and' : 'to'} ${open + owed}`;
 
 const styles = StyleSheet.create({
   card: {

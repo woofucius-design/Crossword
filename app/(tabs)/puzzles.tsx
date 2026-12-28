@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -10,8 +10,9 @@ import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
 import { poolId, type PackedPool } from '@/data/corpus';
-import { dailyId, expertIds, extraPack, getPuzzle, hasExpert, packs as allPacks, pools, satCount, dims, sizeLabel, starterIds } from '@/data/puzzles';
+import { dailyId, expertIds, extraPack, getPuzzle, packs as allPacks, pools, dims, sizeLabel, starterIds, vocabIn } from '@/data/puzzles';
 import { packsLeft, puzzlesHad } from '@/data/draw';
+import type { Puzzle } from '@/types/models';
 import { Button } from '@/components/Button';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
@@ -45,7 +46,12 @@ interface Group {
  */
 export default function PuzzlesScreen() {
   const openPuzzle = useOpenPuzzle();
-  const { bank, solvedIds, completionFor, packs, drawn, completions, getPack } = useApp();
+  const { bank, solvedIds, completionFor, packs, drawn, completions, getPack, collectedWords } = useApp();
+  const mastered = useMemo(
+    () => new Set(collectedWords.filter((w) => w.mastery === 'mastered').map((w) => w.word)),
+    [collectedWords],
+  );
+  const masteredIn = (p: Puzzle) => vocabIn(p).filter((w) => mastered.has(w)).length;
   const insets = useSafeAreaInsets();
   /** For a moment after a pack is drawn, so that a double tap gets one. */
   const [justGot, setJustGot] = useState<string>();
@@ -85,19 +91,24 @@ export default function PuzzlesScreen() {
         <View style={{ flex: 1 }}>
           <Text style={styles.cardTitle}>{isToday ? "Today's puzzle" : dayLabel(id)}</Text>
           <Text style={styles.cardMeta}>
-            <Difficulty of={puzzle} /> · {sizeLabel(puzzle)} · {satCount(puzzle)} words
-            {hasExpert(puzzle) ? ' · Expert' : ''}
+            <Difficulty of={puzzle} /> · {sizeLabel(puzzle)}
+            {done && !started.has(id) ? '' : ` · ${vocabIn(puzzle).length} words`}
           </Text>
         </View>
-        <Text
-          style={[
-            styles.status,
-            done && { color: colors.mint },
-            started.has(id) && { color: colors.yellow },
-          ]}
-        >
-          {started.has(id) ? 'Resume' : done ? `✓ ${fmtClock(done.durationSeconds)}` : 'Play'}
-        </Text>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text
+            style={[
+              styles.status,
+              done && { color: colors.mint },
+              started.has(id) && { color: colors.yellow },
+            ]}
+          >
+            {started.has(id) ? 'Resume' : done ? `✓ ${fmtClock(done.durationSeconds)}` : 'Play'}
+          </Text>
+          {done && !started.has(id) && (
+            <Text style={[styles.tileState, styles.mastered]}>◆ {masteredIn(puzzle)} of {vocabIn(puzzle).length}</Text>
+          )}
+        </View>
         <Ionicons name="chevron-forward" size={17} color={colors.textMuted} />
       </Pressable>
     );
@@ -122,7 +133,7 @@ export default function PuzzlesScreen() {
             onPress={() => openPuzzle(id)}
             accessibilityRole="button"
             accessibilityLabel={`${puzzle.name}, ${sizeLabel(puzzle)}, ${puzzle.difficulty}, ${
-              open ? 'in progress' : done ? 'solved' : 'not solved yet'
+              open ? 'in progress' : done ? `solved, ${masteredIn(puzzle)} of ${vocabIn(puzzle).length} words mastered` : 'not solved yet'
             }`}
           >
             <View style={styles.tileTop}>
@@ -132,17 +143,12 @@ export default function PuzzlesScreen() {
             {puzzle.kind !== 'expert' && !said && (
               <Text style={styles.tileState}><Difficulty of={puzzle} /></Text>
             )}
-            {/* The Expert shelf has said so. */}
-            {hasExpert(puzzle) && puzzle.kind !== 'expert' && (
-              <Text style={[styles.expert, !!done?.expertSeconds && styles.expertDone]}>
-                {done?.expertSeconds ? `Expert ✓ ${fmtClock(done.expertSeconds)}` : 'Expert clues'}
-              </Text>
-            )}
-            {/* Not the same time twice, when the only solve was an Expert one. */}
-            {(open || puzzle.kind === 'expert' || done?.expertSeconds !== done?.durationSeconds || !done) && (
-              <Text style={[styles.tileState, done && { color: colors.mint }, open && { color: colors.yellow }]}>
-                {open ? 'Resume' : done ? `✓ ${fmtClock(done.durationSeconds)}` : `${satCount(puzzle)} words`}
-              </Text>
+            <Text style={[styles.tileState, done && { color: colors.mint }, open && { color: colors.yellow }]}>
+              {open ? 'Resume' : done ? `✓ ${fmtClock(done.durationSeconds)}` : `${vocabIn(puzzle).length} words`}
+            </Text>
+            {/* How well it went, then what it has left to teach. This one still moves. */}
+            {done && (
+              <Text style={[styles.tileState, styles.mastered]}>◆ {masteredIn(puzzle)} of {vocabIn(puzzle).length}</Text>
             )}
           </Pressable>
         );
@@ -259,8 +265,14 @@ export default function PuzzlesScreen() {
         icon="ribbon"
         tint={colors.masteryMasteredLight}
         title="Earned packs"
-        note={packs === packIds.length ? 'All open. More on the way' : undefined}
+        note={packs === packIds.length ? 'All open' : undefined}
       />
+      {completions.length > 0 && (
+        <Text style={styles.legend}>
+          Solved: <Text style={{ color: colors.mint }}>✓ your time</Text>,{' '}
+          <Text style={styles.mastered}>◆ words mastered</Text>
+        </Text>
+      )}
       {[...earned.filter((g) => !finished(g.ids)), ...earned.filter((g) => finished(g.ids)).reverse()].map((g) =>
         group(g, 'earned'),
       )}
@@ -382,14 +394,8 @@ const styles = StyleSheet.create({
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   tileSize: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   tileNumber: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.textMuted },
-  expert: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 13,
-    color: colors.masteryMasteredLight,
-    marginTop: 1,
-  },
-  expertDone: { color: colors.mint },
   tileState: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 1 },
+  mastered: { color: colors.masteryMasteredLight },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -415,6 +421,7 @@ const styles = StyleSheet.create({
   cardMeta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },
   status: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.text },
   about: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted, marginBottom: 10, paddingHorizontal: 4 },
+  legend: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginBottom: 10, paddingHorizontal: 4 },
   empty: {
     fontFamily: fonts.body,
     fontSize: 14,

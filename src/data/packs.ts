@@ -21,3 +21,8 @@ export function packProgress(mastered: number, open: number): number {
   const from = open > 0 ? packGoal(open - 1) : 0;
   return Math.min(1, Math.max(0, (mastered - from) / (packGoal(open) - from)));
 }
+
+/** Packs earned that haven't been made yet. They open by themselves once they are, so
+ *  a player who gets ahead of us loses nothing by going on. */
+export const packsOwed = (mastered: number, made: number): number =>
+  Math.max(0, packsFor(mastered, Infinity) - made);

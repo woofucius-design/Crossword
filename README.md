@@ -64,7 +64,7 @@ design/                     Original design handoff + HTML references
   solving one collects that word: Euphoric, OVER THE MOON.
 - **Expert clues.** The same puzzle and answers with trickier clues, chosen before
   the first letter. An easier clue costs a hint; switching back ends the Expert
-  solve. Offered wherever every clue of a puzzle has one.
+  solve. Offered on the puzzle itself, wherever every clue has one, and nowhere else.
 - **Bonus packs.** Six sets of six that open as words are mastered: at 10,
   25 and 50, then every 50 (`src/data/packs.ts`), so the way to more puzzles is learning
   the words. That is about a pack a week for someone who learns a few words a day. They
@@ -79,6 +79,9 @@ design/                     Original design handoff + HTML references
 - **A pack opening is a moment.** It drops in locked, the lock pops and its puzzles are
   dealt out (`PackUnlocked`): after the quiz or puzzle that earned it, never during one,
   and without the movement for anyone who asks their device for less.
+- **Running out of packs is said plainly.** Past the last pack made, words mastered still
+  count: a pack earned before it exists is the player's, and opens by itself once it is
+  added (`packsOwed`).
 - **Starter pack.** Twelve fixed puzzles, 7x7 to 15x15, open to everyone from
   the first launch.
 - **Puzzle of the day.** The same for everyone: 11x11, or 15x15 on Sundays.

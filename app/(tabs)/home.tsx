@@ -22,7 +22,7 @@ import { WeekCard } from '@/components/WeekCard';
 import { colors, column, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { dailyId, getPuzzle, hasExpert, nextStarter, satCount, sizeLabel } from '@/data/puzzles';
+import { dailyId, getPuzzle, nextStarter, satCount, sizeLabel } from '@/data/puzzles';
 import { aiAvailable } from '@/data/ai';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
@@ -125,7 +125,6 @@ export default function HomeScreen() {
                   <Text style={styles.dailyTitle}>{puzzle.name}</Text>
                   <Text style={styles.dailyMeta}>
                     <Difficulty of={puzzle} /> · {sizeLabel(puzzle)} · {satCount(puzzle)} SAT words
-                    {hasExpert(puzzle) ? ' · Expert clues available' : ''}
                   </Text>
                 </View>
                 <MiniGrid solution={puzzle.solution} />

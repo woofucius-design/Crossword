@@ -211,6 +211,9 @@ export function satCount(p: Puzzle): number {
   return p.words.filter((w) => w.isSATVocab && !w.arcane).length;
 }
 
+/** The words it teaches, those beyond the SAT too, each once and in its own form. */
+export const vocabIn = (p: Puzzle): string[] => [...new Set(p.words.flatMap((w) => (w.isSATVocab && w.vocab ? [w.vocab] : [])))];
+
 /** The starter to offer next: the first one not solved yet. */
 export function nextStarter(solved: Set<string>): string | undefined {
   return starterIds().find((id) => !solved.has(id));
