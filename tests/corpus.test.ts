@@ -133,6 +133,16 @@ test('Expert clues come for whole puzzles, never repeat or give the answer away'
   });
 });
 
+test('an everyday word to remember one by is short, new to it and not a word taught', () => {
+  const hooks = Object.entries(corpus.hooks!);
+  assert.ok(hooks.length > 150);
+  for (const [word, [hook, note]] of hooks) {
+    assert.ok(corpus.sat[word], word);
+    assert.ok(hook && note && hook.length + note.length <= 70 && !/[.]$/.test(note), `${word}: ${hook}, ${note}`);
+    assert.notEqual(hook.toUpperCase(), word);
+  }
+});
+
 test('words from beyond the SAT stay out of all but Hard and Expert puzzles', () => {
   let met = 0;
   each((p) => {

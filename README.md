@@ -108,6 +108,10 @@ design/                     Original design handoff + HTML references
   likeliest to have gone (`checksFor`). Missed before or rare counts against a word;
   common, known on sight or still there at earlier checks counts for it. No word has a
   date of its own, so a busy week never comes back all at once.
+- **Words hang together.** A word's card names an everyday word with the same origin and how
+  they connect (`puzzle-pipeline/data/hooks.txt`: "Think of rodent: it gnaws; to erode is to
+  eat away"), and its family. Family members in the collection are links; the rest are only
+  named (`src/components/Relatives.tsx`).
 - **Rarity, not difficulty.** Players see how hard a word is as Common, Uncommon or
   Rare (`src/data/rarity.ts`), from the ratings in `puzzle-pipeline/data/levels.txt`.
   Arcane is a fourth, for words from beyond the SAT (`puzzle-pipeline/data/arcane.tsv`): only

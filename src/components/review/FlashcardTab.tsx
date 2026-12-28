@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ExampleSentence } from '@/components/ExampleSentence';
 import { FitWord } from '@/components/FitWord';
 import { Relatives } from '@/components/Relatives';
+import { WordDetailSheet } from '@/components/WordDetailSheet';
 import { useIsFocused } from '@react-navigation/native';
 import Animated, {
   useAnimatedStyle,
@@ -67,6 +68,8 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
   /** Words that weren't known. Each comes round once more, at the end. */
   const [unknown, setUnknown] = useState<string[]>([]);
   const [flipped, setFlipped] = useState(false);
+  /** A word of the same family, opened from the card. */
+  const [relative, setRelative] = useState<CollectedWord | null>(null);
   /** The answer has been seen, so the buttons stay when it is turned back. */
   const [opened, setOpened] = useState(false);
   const rotation = useSharedValue(0);
@@ -114,7 +117,8 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
   const latest = useRef({ flip, answer });
   latest.current = { flip, answer };
   useEffect(() => {
-    if (Platform.OS !== 'web' || !focused || !card) return;
+    // With a relative open the keys belong to its sheet.
+    if (Platform.OS !== 'web' || !focused || !card || relative) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === ' ') latest.current.flip();
@@ -126,7 +130,7 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [focused, card]);
+  }, [focused, card, relative]);
 
   const refresher = refreshable > 0 && (
     <Button label={`Refresh ${nWords(refreshable)}`} variant="secondary" onPress={onRefresh} style={styles.next} />
@@ -174,7 +178,8 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
   }
 
   // One reminder is enough, and all the card has room for.
-  const met = sentenceKnown(card) && wordInContext(card.word) ? undefined : whereMet(card);
+  const example = sentenceKnown(card) && !!wordInContext(card.word);
+  const met = example ? undefined : whereMet(card);
   const got = words.length - queue.length;
   return (
     <View>
@@ -201,7 +206,12 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
           <Text style={styles.backWord}>{card.word}</Text>
           <Text style={styles.backDef}>{card.definition}</Text>
           <ExampleSentence word={card} style={styles.example} />
-          <Relatives word={card.word} style={styles.family} />
+          <Relatives
+            word={card.word}
+            style={styles.family}
+            familyOnly={example}
+            onOpen={flipped ? setRelative : undefined}
+          />
           {met && <Text style={styles.met}>{met}</Text>}
         </Animated.View>
       </Pressable>
@@ -218,6 +228,7 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
         )}
       </View>
       {opened && !secondLook && <Text style={styles.foot}>"Still learning" shows it once more at the end.</Text>}
+      <WordDetailSheet word={relative} onClose={() => setRelative(null)} />
     </View>
   );
 }

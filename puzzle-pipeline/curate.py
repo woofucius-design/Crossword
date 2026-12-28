@@ -114,6 +114,12 @@ def load_related() -> list[list[str]]:
             if line and not line.startswith("#")]
 
 
+def load_hooks() -> dict[str, list[str]]:
+    """{ERODE: [rodent, how the two connect]}"""
+    rows = (HERE / "data/hooks.txt").read_text().splitlines()
+    return {w: rest for w, *rest in (r.split("|") for r in rows if r[0] != "#")}
+
+
 def load_phrases() -> list[tuple[str, str]]:
     """(phrase, SAT word that means it)."""
     return [tuple(x.strip() for x in line.split("|"))

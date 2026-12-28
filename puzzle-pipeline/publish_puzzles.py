@@ -32,7 +32,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from context import questions
-from curate import expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_levels, load_lively, load_related, problems, roots, sat_set
+from curate import expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
 from evenness import level, open_up, slots, spread_of
 from make_puzzles import alike, answers, family
@@ -489,6 +489,7 @@ def main() -> None:
         # Answers that are another form of an SAT word, which count as it.
         "forms": {w: forms[w] for w in used if w in forms},
         "related": {w: [x for x in group if x != w] for group in load_related() for w in group if w in taught},
+        "hooks": {w: h for w, h in load_hooks().items() if w in taught},
         # Taught, but from beyond the SAT.
         "arcane": sorted(taught & arcane),
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},

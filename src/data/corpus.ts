@@ -32,6 +32,8 @@ export interface PackedCorpus {
   /** For SAT words, others so close that knowing one mostly means knowing the rest:
    *  RESILIENT and RESILIENCE. Not all of them are in the app. */
   related?: Record<string, string[]>;
+  /** For taught words, an everyday one with the same origin, and how they connect. */
+  hooks?: Record<string, [word: string, note: string]>;
   /** For SAT words, other answers that fit their clue just as well. */
   fair?: Record<string, string[]>;
   /** For SAT words, others with the same first letter and length that fit the
@@ -166,7 +168,7 @@ export function unpackPool(corpus: PackedCorpus, key: string, index: number): Pu
 
 /** Puzzles kept outside the app, and the words they bring. */
 export type ExtraPack = Pick<PackedCorpus, 'clues' | 'sat'> &
-  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'fair' | 'also' | 'context'>> &
+  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'fair' | 'also' | 'context'>> &
   Pick<PackedCorpus, 'extra' | 'pools'>;
 
 /** The corpus with such a pack added. What the app already has wins. */
@@ -181,6 +183,7 @@ export const addPack = (corpus: PackedCorpus, pack: ExtraPack): PackedCorpus => 
   phrases: { ...pack.phrases, ...corpus.phrases },
   forms: { ...pack.forms, ...corpus.forms },
   related: { ...pack.related, ...corpus.related },
+  hooks: { ...pack.hooks, ...corpus.hooks },
   fair: { ...pack.fair, ...corpus.fair },
   also: { ...pack.also, ...corpus.also },
   context: { ...pack.context, ...corpus.context },

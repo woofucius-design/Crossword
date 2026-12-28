@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FitWord } from '@/components/FitWord';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,8 +27,13 @@ const HOW_IT_STANDS: Record<CollectedWord['mastery'], string> = {
   mastered: 'Locked in.',
 };
 
-export function WordDetailSheet({ word, onClose }: WordDetailSheetProps) {
+export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps) {
   const insets = useSafeAreaInsets();
+  // Relatives followed from the word it opened on, the latest last.
+  const [trail, setTrail] = useState<CollectedWord[]>([]);
+  useEffect(() => setTrail([]), [opened]);
+  const word = opened && (trail[trail.length - 1] ?? opened);
+  const from = trail.length > 0 ? (trail[trail.length - 2] ?? opened) : null;
   return (
     <Modal
       visible={word !== null}
@@ -54,6 +59,17 @@ export function WordDetailSheet({ word, onClose }: WordDetailSheetProps) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: 4 }}
           >
+          {from && (
+            <Pressable
+              onPress={() => setTrail((t) => t.slice(0, -1))}
+              hitSlop={10}
+              style={styles.back}
+              accessibilityRole="button"
+              accessibilityLabel={`Back to ${from.word}`}
+            >
+              <Text style={styles.backText}>‹ {from.word.toLowerCase()}</Text>
+            </Pressable>
+          )}
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
               <FitWord word={word.word} style={styles.word} />
@@ -73,7 +89,11 @@ export function WordDetailSheet({ word, onClose }: WordDetailSheetProps) {
             <Text style={styles.beyond}>Beyond the SAT. You collect it because it's a good one.</Text>
           )}
           <ExampleSentence word={word} style={styles.example} />
-          <Relatives word={word.word} style={styles.family} />
+          <Relatives
+            word={word.word}
+            style={styles.family}
+            onOpen={(w) => setTrail((t) => [...t, w])}
+          />
 
           <View style={styles.insight}>
             <Text style={styles.insightIcon}>🧠</Text>
@@ -160,6 +180,8 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginTop: 14,
   },
+  back: { alignSelf: 'flex-start', paddingBottom: 10 },
+  backText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   beyond: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 6 },
   example: { marginTop: 8 },
   family: { marginTop: 8 },

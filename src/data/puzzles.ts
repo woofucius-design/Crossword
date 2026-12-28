@@ -172,6 +172,9 @@ export function relativesOf(word: string): string[] {
   return [...all.filter(isTaught), ...all.filter((w) => !isTaught(w))];
 }
 
+/** An everyday word to remember this one by, and how they connect. */
+export const hookFor = (word: string) => load().hooks?.[word];
+
 /** Other words of the same length and first letter that fit a word's meaning. */
 export const alsoFits = (word: string): string[] => load().also?.[word] ?? [];
 
