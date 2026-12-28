@@ -113,6 +113,11 @@ no list has the words people meet in novels (CLAMBER), so add ones you miss ther
 Hard puzzle, two in an Expert one and none below that. Their crossings should be fair:
 most players will need every letter.
 
+**Crossings that rescue.** Publishing lists hard words with four letters in a row that no
+easy crossing gives ("crossings don't rescue"). Not knowing two words should slow a
+player down, not stop them: give a crossing there a plainer clue. Abbreviations and
+trivia never count as easy (SDI). Puzzles already out are left alone.
+
 **`data/levels.txt`, how hard each answer is.** Judged by hand, from 3 (met in
 books) to 5 (obscure). How common a word is in print turned out to be a poor
 guide: it rates SLEET as hard. The app also uses the levels to pick a player's

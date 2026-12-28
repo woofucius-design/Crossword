@@ -19,6 +19,7 @@ import argparse
 import json
 import math
 import random
+import re
 from datetime import date
 from pathlib import Path
 
@@ -62,6 +63,35 @@ def score(clues: dict[str, str | None], rows: dict) -> tuple[float, float, float
         return None
     easy = sum(x < cost(KNOWN_BY_HEART) + 1e-9 for x in got) / len(got)
     return sum(got) / len(got), easy, len(got) / len(costs)
+
+
+# Clues to something you know or you don't, where thinking won't help.
+TRIVIA = re.compile(r"Abbr|briefly|for short|, to a |Caesar")
+
+
+def dead_ends(all_slots: list, shown: dict, rows: dict, hard: set[str], weak: set[str]) -> list[str]:
+    """Hard words that their crossings don't rescue: four letters in a row that
+    come only from other hard answers. Two words side by side, crossed by SDI and
+    EEC, held a tester up for eight minutes in a puzzle that was otherwise done."""
+    at: dict[int, list[str]] = {}
+    for w, cells in all_slots:
+        for c in cells:
+            at.setdefault(c, []).append(w)
+
+    def easy(w: str) -> bool:
+        clue = shown.get(w)
+        p = rows[w, clue][0] if clue and (w, clue) in rows else 0.3
+        return p >= 0.6 and w not in weak and not TRIVIA.search(clue or "")
+
+    out = []
+    for w, cells in all_slots:
+        clue = shown.get(w)
+        if w not in hard or clue and (w, clue) in rows and rows[w, clue][0] >= 0.8:
+            continue
+        help_ = [any(easy(o) for o in at[c] if o != w) for c in cells]
+        if "0000" in "".join(str(int(h)) for h in help_) and sum(help_) < len(help_) / 2:
+            out.append(w)
+    return out
 
 
 def pace(measured: float, modeled: float) -> float:

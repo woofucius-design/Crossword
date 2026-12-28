@@ -34,7 +34,7 @@ from pathlib import Path
 from context import questions
 from curate import expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
-from evenness import level, open_up, spread_of
+from evenness import level, open_up, slots, spread_of
 from make_puzzles import alike, answers, family
 
 HERE = Path(__file__).parent
@@ -512,6 +512,13 @@ def main() -> None:
             low, high = (f(spread_of(p["g"], LEVELS, p["k"])) for f in (min, max))
             if low < 0.72 * high or low < 0.85 * TARGET[day_of(i).weekday()]:
                 print(f"  wants clues: {day_of(i):%a %b %d}, areas from {low:.2f} to {high:.2f}")
+    # Fine in an Expert puzzle, not in the others.
+    hard = {w for w in used if (b := forms.get(w, w)) in sat and LEVELS[b] >= 3}
+    weak = {w for w in used if cur[w]["rating"] == "W"}
+    for name, p in [(f"{day_of(i):%b %d}", p) for i, p in enumerate(cal)] \
+            + [(f"pack {a}-{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]:
+        if rating(p) < 4 and (stuck := cold.dead_ends(slots(p["g"]), shown(p), MEASURED, hard, weak)):
+            print(f"  crossings don't rescue: {name}, {' '.join(stuck)}")
     print("starters:", "".join("EMHX"[rating(p) - 1] for p in starters))
     print("packs:", " ".join("".join("EMHX"[rating(p) - 1] for p in pack) for pack in packs))
     print("difficulty from " + f"{day_of(0):%b %d}: " + "".join(" EMHX"[rating(p)] + (" " if day_of(i).weekday() == 6 else "") for i, p in enumerate(cal)))
