@@ -25,7 +25,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from curate import load_curated, load_forms, load_related, sat_set
+from curate import load_arcane, load_curated, load_forms, load_related, sat_set
 from morphology import _stem
 from nyt_grid import make_nyt_grid
 
@@ -160,6 +160,8 @@ def main() -> None:
                     help="at least this many phrase answers in each puzzle")
     ap.add_argument("--ban", help="file of answers not to use, nor their roots or clues")
     ap.add_argument("--known", help="file of SAT words to use only as plain fill, so the rest are new ones")
+    ap.add_argument("--arcane", action="store_true",
+                    help="allow words from beyond the SAT: for Hard and Expert puzzles only")
     ap.add_argument("--skip", help="file of answers not to use, though their relatives are fine")
     ap.add_argument("--weak", type=int, help="cap on weak entries, overriding the default")
     ap.add_argument("--max-rank", type=int, default=0,
@@ -182,6 +184,8 @@ def main() -> None:
     banned = {k for w in Path(a.ban).read_text().split() for k in alike(w, cur)} if a.ban else set()
     rank = frequency_rank() if a.max_rank else {}
     known, skip = (set(Path(f).read_text().split()) if f else set() for f in (a.known, a.skip))
+    if not a.arcane:
+        skip |= set(load_arcane())
     sat = sat_set()
     kind: dict[str, int] = {}
     roots: dict[str, int] = {}

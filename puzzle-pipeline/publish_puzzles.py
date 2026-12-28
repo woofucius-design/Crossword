@@ -494,7 +494,7 @@ def main() -> None:
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
         "also": {w: o for w, o in fair_answers(ALSO).items() if w in sat},
-        "context": questions(sat),
+        "context": questions(taught),
         "fair": {w: a for w, a in fair_answers().items() if w in used},
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.

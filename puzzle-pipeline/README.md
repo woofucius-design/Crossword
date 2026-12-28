@@ -104,8 +104,9 @@ means: "Retaliate" for GET EVEN. Only things people really say, and only where
 one could replace the other in a sentence. Solving one collects the SAT word.
 `make_puzzles.py --phrases` says how many a puzzle must have. Every pair was
 checked by someone else for meaning: a loose one teaches something wrong. `data/extra_sat.tsv`
-holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE). `data/sat_todo.txt`
-lists ones still to be added (THWART, EMPATHY): none is in a puzzle yet.
+holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
+The source list has gaps, mostly in adjectives (it had COMPLICITY but not COMPLICIT), and
+no list has the words people meet in novels (CLAMBER), so add ones you miss there.
 
 **`data/arcane.tsv`, words from beyond the SAT.** Hard because few people meet them
 (EIDETIC), never because they are archaic, regional or jargon. Publishing allows one in a
