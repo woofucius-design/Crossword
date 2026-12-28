@@ -96,8 +96,8 @@ Publishing refuses to write anything if a puzzle breaks a rule.
 player masters words (thresholds in `src/data/packs.ts`). They are played back
 to back, so within a set no answer, root or clue comes up twice, and pack 1
 avoids the starters too. Publishing checks this. The script keeps puzzles that
-don't clash and remakes the rest. Fixed once shipped; add new packs at the end,
-with a threshold.
+don't clash and remakes the rest. Fixed once shipped; add new packs at the end. Their
+goals need no change: one opens every 50 words.
 
 **`data/phrases.txt`, answers that are phrases.** Each is clued by the SAT word it
 means: "Retaliate" for GET EVEN. Only things people really say, and only where
@@ -134,8 +134,9 @@ means it wants more clues.
 Every area keeps at least one answer that is easy to get (`WAY_IN`), since a corner
 with no way in is a dead end, not a challenge. The starters and
 bonus packs are done the same way. Starters show the whole range on day one
-(`STARTER_TARGET`). Packs climb slowly from Easy to the level of the Expert shelf
-(`pack_target`), and only the last pack may leave out the easy way in.
+(`STARTER_TARGET`). Packs climb slowly from Easy, then settle: one Medium to warm
+up, three Hard and an Expert finale. Dailies are four Easy, two Medium and one Hard a
+week (`TARGET`).
 
 **`data/lively/*.tsv` and `data/expert/*.tsv`, livelier and trickier clues.**
 `ANSWER<TAB>CLUE`. Lively ones are for everyday words. Expert ones serve Expert

@@ -25,8 +25,19 @@ const dayLabel = (iso: string) =>
 /** Digits beside sizes are hard to read: "2 9×9, 6 11×11". */
 const COUNTS: Record<number, string> = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' };
 
-/** Everything this player can play: today's puzzle, the starter pack, the
- *  bonus packs they've opened, and the dailies they showed up for. */
+interface Group {
+  key: string;
+  title: string;
+  ids: string[];
+  about?: string;
+}
+
+/**
+ * Everything this player can play: today's puzzle, how close the next pack is, the
+ * packs they earned by mastering words, any extra ones they got, the Expert shelf,
+ * and the dailies they showed up for. Earned and extra packs never mix: one is a
+ * reward and the other, one day, something paid for.
+ */
 export default function PuzzlesScreen() {
   const openPuzzle = useOpenPuzzle();
   const { bank, solvedIds, completionFor, packs, drawn, completions, getPack } = useApp();
@@ -39,6 +50,8 @@ export default function PuzzlesScreen() {
     return () => clearTimeout(id);
   }, [justGot]);
   const started = useGamesInProgress();
+  /** Packs the player folded or unfolded by hand, on this visit. */
+  const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
 
   const today = dailyId();
   const starters = starterIds();
@@ -107,10 +120,7 @@ export default function PuzzlesScreen() {
           >
             <View style={styles.tileTop}>
               <Text style={styles.tileSize}>{dims(puzzle)}</Text>
-              <View style={styles.tileCorner}>
-                <Text style={styles.tileNumber}>#{puzzle.number}</Text>
-                {done && <Ionicons name="checkmark-circle" size={17} color={colors.mint} />}
-              </View>
+              <Text style={styles.tileNumber}>#{puzzle.number}</Text>
             </View>
             {puzzle.kind !== 'expert' && (
               <Text style={styles.tileState}><Difficulty of={puzzle} /></Text>
@@ -122,8 +132,8 @@ export default function PuzzlesScreen() {
             )}
             {/* Not the same time twice, when the only solve was an Expert one. */}
             {(open || done?.expertSeconds !== done?.durationSeconds || !done) && (
-              <Text style={[styles.tileState, open && { color: colors.yellow }]}>
-                {open ? 'Resume' : done ? fmtClock(done.durationSeconds) : `${satCount(puzzle)} SAT words`}
+              <Text style={[styles.tileState, done && { color: colors.mint }, open && { color: colors.yellow }]}>
+                {open ? 'Resume' : done ? `✓ ${fmtClock(done.durationSeconds)}` : `${satCount(puzzle)} words`}
               </Text>
             )}
           </Pressable>
@@ -131,6 +141,42 @@ export default function PuzzlesScreen() {
       })}
     </View>
   );
+
+  const finished = (ids: string[]) => ids.every((id) => solvedIds.has(id));
+  const earned: Group[] = [
+    { key: 'starters', title: 'Starter pack', ids: starters },
+    ...packIds.slice(0, packs).map((ids, i) => ({ key: `pack-${i + 1}`, title: `Pack ${i + 1}`, ids })),
+  ];
+
+  /** A pack, folded once it is finished: there is more to play elsewhere. */
+  const group = ({ key, title, ids, about }: Group, from: 'earned' | 'extra') => {
+    const solved = ids.filter((id) => solvedIds.has(id)).length;
+    const all = solved === ids.length;
+    const open = unfolded[key] ?? !all;
+    return (
+      <View key={key} style={[styles.pack, from === 'extra' && styles.packExtra]}>
+        <Pressable
+          onPress={() => setUnfolded((u) => ({ ...u, [key]: !open }))}
+          style={({ pressed }) => [styles.packHead, pressed && { opacity: 0.8 }]}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${title}, ${solved} of ${ids.length} solved`}
+        >
+          <Text style={styles.packTitle}>{title}</Text>
+          {all ? (
+            <Text style={[styles.packCount, { color: colors.mint }]}>✓ All {ids.length} solved</Text>
+          ) : (
+            <Text style={styles.packCount}>
+              {solved} of {ids.length} solved
+            </Text>
+          )}
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+        </Pressable>
+        {open && about && <Text style={styles.about}>{about}</Text>}
+        {open && tiles(ids)}
+      </View>
+    );
+  };
 
   const header = (
     <>
@@ -142,109 +188,77 @@ export default function PuzzlesScreen() {
       </Text>
       {daily(today)}
 
-      {extra && (
-        <>
-          <View style={styles.sectionRow}>
-            <Text style={styles.section}>{extra.name}</Text>
-            <Text style={styles.sectionNote}>
-              {extra.ids.filter((id) => solvedIds.has(id)).length} of {extra.ids.length} solved
-            </Text>
-          </View>
-          <Text style={styles.about}>{extra.about}</Text>
-          {tiles(extra.ids)}
-        </>
+      <View style={{ marginTop: 6 }}>
+        <PackGoal />
+      </View>
+
+      <GroupTitle
+        icon="ribbon"
+        tint={colors.masteryMasteredLight}
+        title="Earned packs"
+        note={packs === packIds.length ? 'All open. More on the way' : undefined}
+      />
+      {[...earned.filter((g) => !finished(g.ids)), ...earned.filter((g) => finished(g.ids)).reverse()].map((g) =>
+        group(g, 'earned'),
       )}
 
-      {pools().map((pool) => {
-        const mine = drawn.filter((d) => d.pool === pool.key);
-        const more = packsLeft(pool, puzzlesHad(drawn, completions));
-        const mix = Object.entries(pool.mix).map(([n, k]) => `${COUNTS[k] ?? k} ${n}×${n}`);
-        const size = Object.values(pool.mix).reduce((a, b) => a + b);
-        return (
-          <React.Fragment key={pool.key}>
-            <View style={styles.offer}>
-              <Text style={styles.offerTitle}>
-                {mine.length === 0 ? `${pool.name} pack` : `Another ${pool.name} pack`}
-              </Text>
-              <Text style={styles.offerBody}>
-                {more > 0
-                  ? `${size} ${pool.name.toLowerCase()} puzzles picked for you, never one you've had: ${mix.slice(0, -1).join(', ')} and ${mix.at(-1)}.`
-                  : `You've had every ${pool.name.toLowerCase()} puzzle we can fill a pack with. More are on the way.`}
-              </Text>
-              {more > 0 && (
-                <Button
-                  label={justGot ? '✓ Added below' : mine.length === 0 ? `Get a ${pool.name} pack` : 'Get another'}
-                  disabled={justGot}
-                  onPress={() => setJustGot(getPack(pool.key))}
-                  style={{ marginTop: 12 }}
-                />
-              )}
-              {more > 0 && (
-                <Text style={styles.offerNote}>Free while we try it out · {more} left for you</Text>
-              )}
-            </View>
-            {/* The newest first. Under the button, which mustn't move: a second tap
-                would open whatever took its place. */}
-            {mine
-              .map((d, i) => (
-                <React.Fragment key={d.at}>
-                  <View style={styles.sectionRow}>
-                    <Text style={styles.section}>{pool.name} pack {i + 1}</Text>
-                    <Text style={styles.sectionNote}>
-                      {d.ids.filter((id) => solvedIds.has(id)).length} of {d.ids.length} solved
-                    </Text>
-                  </View>
-                  {tiles(d.ids)}
-                </React.Fragment>
-              ))
-              .reverse()}
-          </React.Fragment>
-        );
-      })}
-
-      <View style={styles.sectionRow}>
-        <Text style={styles.section}>Starter pack</Text>
-        <Text style={styles.sectionNote}>
-          {starters.filter((id) => solvedIds.has(id)).length} of {starters.length} solved
-        </Text>
-      </View>
-      {tiles(starters)}
-
-      {packIds.slice(0, packs).map((ids, i) => (
-        <React.Fragment key={i}>
-          <View style={styles.sectionRow}>
-            <Text style={styles.section}>Pack {i + 1}</Text>
-            <Text style={styles.sectionNote}>
-              {ids.filter((id) => solvedIds.has(id)).length} of {ids.length} solved
-            </Text>
-          </View>
-          {tiles(ids)}
-        </React.Fragment>
-      ))}
-      {packs < packIds.length && (
+      {/* Not before the first pack is earned: more is no use to someone just starting. */}
+      {(extra || pools().length > 0) && (packs > 0 || drawn.length > 0) && (
         <>
-          <View style={styles.sectionRow}>
-            <Text style={styles.section}>{packs === 0 ? 'Bonus packs' : 'Next pack'}</Text>
-            <Text style={styles.sectionNote}>{packIds.length - packs} to open</Text>
-          </View>
-          <PackGoal />
+          <GroupTitle icon="bag-handle" tint={colors.yellow} title="Extra packs" note="Any time you want more" />
+          {pools().map((pool) => {
+            const mine = drawn.filter((d) => d.pool === pool.key);
+            const more = packsLeft(pool, puzzlesHad(drawn, completions));
+            const mix = Object.entries(pool.mix).map(([n, k]) => `${COUNTS[k] ?? k} ${n}×${n}`);
+            const size = Object.values(pool.mix).reduce((a, b) => a + b);
+            return (
+              <React.Fragment key={pool.key}>
+                <View style={styles.offer}>
+                  <Text style={styles.offerTitle}>
+                    {mine.length === 0 ? `${pool.name} pack` : `Another ${pool.name} pack`}
+                  </Text>
+                  <Text style={styles.offerBody}>
+                    {more > 0
+                      ? `${size} ${pool.name.toLowerCase()} puzzles picked for you, never one you've had: ${mix.slice(0, -1).join(', ')} and ${mix.at(-1)}.`
+                      : `You've had every ${pool.name.toLowerCase()} puzzle we can fill a pack with. More are on the way.`}
+                  </Text>
+                  {more > 0 && (
+                    <Button
+                      label={justGot ? '✓ Added below' : mine.length === 0 ? `Get a ${pool.name} pack` : 'Get another'}
+                      disabled={justGot}
+                      onPress={() => setJustGot(getPack(pool.key))}
+                      style={{ marginTop: 12 }}
+                    />
+                  )}
+                  {more > 0 && (
+                    <Text style={styles.offerNote}>Free while we try it out · {more} left for you</Text>
+                  )}
+                </View>
+                {/* The newest first. Under the button, which mustn't move: a second tap
+                    would open whatever took its place. */}
+                {mine
+                  .map((d, i) => group({ key: d.at, title: `${pool.name} pack ${i + 1}`, ids: d.ids }, 'extra'))
+                  .reverse()}
+              </React.Fragment>
+            );
+          })}
+          {extra && group({ key: 'extra', title: extra.name, ids: extra.ids, about: extra.about }, 'extra')}
         </>
       )}
 
       {experts.length > 0 && (
         <>
-          <View style={styles.sectionRow}>
-            <Text style={styles.section}>For experts</Text>
-            <Text style={styles.sectionNote}>Tricky clues, whole phrases</Text>
-          </View>
+          <GroupTitle icon="flash" tint={colors.orange} title="For experts" note="Tricky clues, whole phrases" />
           {tiles(experts)}
         </>
       )}
 
-      <View style={styles.sectionRow}>
-        <Text style={styles.section}>Your dailies</Text>
-        {earlier.length > 0 && <Text style={styles.sectionNote}>{earlier.length} to keep</Text>}
-      </View>
+      <GroupTitle
+        icon="calendar"
+        tint={colors.mint}
+        title="Your dailies"
+        note={earlier.length > 0 ? `${earlier.length} to keep` : undefined}
+      />
       {earlier.length === 0 && (
         <Text style={styles.empty}>
           Every day you open the app, that day's puzzle is yours to keep. Come back tomorrow and
@@ -273,6 +287,26 @@ export default function PuzzlesScreen() {
   );
 }
 
+function GroupTitle({
+  icon,
+  tint,
+  title,
+  note,
+}: {
+  icon: 'ribbon' | 'bag-handle' | 'flash' | 'calendar';
+  tint: string;
+  title: string;
+  note?: string;
+}) {
+  return (
+    <View style={styles.sectionRow}>
+      <Ionicons name={icon} size={18} color={tint} />
+      <Text style={styles.section} accessibilityRole="header">{title}</Text>
+      {note && <Text style={styles.sectionNote}>{note}</Text>}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   title: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
   subtitle: {
@@ -283,25 +317,31 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   offer: {
-    marginTop: 18,
+    marginBottom: 10,
     padding: 16,
     borderRadius: radius.cardLarge,
     borderWidth: 1,
     borderColor: 'rgba(255,229,102,0.35)',
-    backgroundColor: colors.card,
+    backgroundColor: 'rgba(255,229,102,0.08)',
   },
   offerTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
   offerBody: { fontFamily: fonts.body, fontSize: 14.5, lineHeight: 21, color: 'rgba(255,255,255,0.8)', marginTop: 4 },
   offerNote: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 9 },
-  sectionRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginTop: 18,
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 20, marginBottom: 10 },
+  section: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
+  sectionNote: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted, textAlign: 'right' },
+  pack: {
+    padding: 8,
     marginBottom: 10,
+    borderRadius: radius.cardLarge,
+    borderWidth: 1,
+    borderColor: 'rgba(168,85,247,0.3)',
+    backgroundColor: 'rgba(168,85,247,0.07)',
   },
-  section: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
-  sectionNote: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
+  packExtra: { borderColor: 'rgba(255,229,102,0.3)', backgroundColor: 'rgba(255,229,102,0.05)' },
+  packHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34, paddingHorizontal: 4 },
+  packTitle: { flex: 1, fontFamily: fonts.bodyExtra, fontSize: 15.5, color: colors.text },
+  packCount: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {
     flexBasis: '30%',
@@ -312,14 +352,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 10,
   },
   tileDone: { borderColor: 'rgba(52,211,153,0.35)', backgroundColor: 'rgba(52,211,153,0.08)' },
   tileOpen: { borderColor: 'rgba(255,229,102,0.45)' },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  tileSize: { fontFamily: fonts.display, fontSize: 19, color: colors.text },
-  tileCorner: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  tileNumber: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
+  tileSize: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
+  tileNumber: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
   expert: {
     fontFamily: fonts.bodyBold,
     fontSize: 12.5,
@@ -352,7 +392,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
   cardMeta: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
   status: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.text },
-  about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, marginTop: -4, marginBottom: 10 },
+  about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, marginBottom: 10, paddingHorizontal: 4 },
   empty: {
     fontFamily: fonts.body,
     fontSize: 14,

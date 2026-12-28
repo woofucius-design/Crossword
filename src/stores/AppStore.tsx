@@ -25,7 +25,7 @@ import { guestProfile } from '@/data/profile';
 import { applyRecall, applyReview, applySolve, applyStudy, checksFor, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { drawPack, puzzlesHad } from '@/data/draw';
-import { dailyId, pools } from '@/data/puzzles';
+import { dailyId, packs as allPacks, pools } from '@/data/puzzles';
 import { isCurrent, setAside } from '@/data/solves';
 import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
@@ -221,7 +221,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Mastering words opens bonus packs, for good.
   useEffect(() => {
-    const earned = packsFor(state.collectedWords.filter((w) => w.mastery === 'mastered').length);
+    const earned = packsFor(state.collectedWords.filter((w) => w.mastery === 'mastered').length, allPacks().length);
     if (hydrated && earned > state.packs) setState((s) => ({ ...s, packs: Math.max(s.packs, earned) }));
   }, [hydrated, state.collectedWords, state.packs]);
 

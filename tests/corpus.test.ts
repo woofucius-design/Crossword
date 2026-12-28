@@ -191,12 +191,11 @@ test('livelier clues even out a puzzle, and the plain one is a free hint', () =>
   });
 });
 
-test('a new week starts Easy and does not let up by Saturday', () => {
+test('a week of dailies is four Easy, two Medium and one Hard, on Saturday', () => {
   dailies.forEach((d, i) => {
     if (new Date(`${d.id}T00:00:00Z`).getUTCDay() !== 1 || !corpus.puzzles[i].k) return;
-    const week = dailies.slice(i, i + 6).map((x) => ['Easy', 'Medium', 'Hard'].indexOf(x.difficulty));
-    assert.equal(week[0], 0, `${d.id}: Mondays are Easy`);
-    if (week.length === 6) assert.ok(week[5] === 2, `${d.id}: Saturdays are Hard, not ${week}`);
+    const week = dailies.slice(i, i + 7).map((x) => x.difficulty[0]).join('');
+    assert.equal(week, 'EEEEMHM'.slice(0, week.length), `the week of ${d.id}`);
   });
 });
 
@@ -217,7 +216,8 @@ test('bonus packs get harder slowly', () => {
     return scores.reduce((a, b) => a + b) / scores.length;
   });
   assert.ok(steps[0] < 1, 'the first is gentle');
-  assert.equal(steps.at(-1), 3, 'the last is all Expert');
+  assert.ok(steps.at(-1)! >= 2, 'the last is mostly Hard');
+  assert.equal(unpackBonus(corpus, 5, 4).difficulty, 'Expert', 'with an Expert finale');
   steps.forEach((x, i) => {
     if (i === 0) return;
     assert.ok(x >= steps[i - 1], `pack ${i + 1} is no easier than the one before: ${steps}`);

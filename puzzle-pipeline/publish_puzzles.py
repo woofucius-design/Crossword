@@ -143,7 +143,9 @@ def share(p: dict) -> float:
 # brought up to that instead.
 # Saturday may leave a good solver with a few squares to work at. Anything harder
 # than that goes on the Expert shelf.
-TARGET = [0.80, 0.92, 1.05, 1.15, 1.40, 1.62, 1.20]
+# Everyone plays the dailies and a streak hangs on them, so four are Easy, two Medium
+# and one Hard. The packs are where it gets harder.
+TARGET = [0.80, 0.84, 0.88, 0.92, 1.12, 1.50, 1.15]
 
 # Where Medium and Hard begin, for the middling area of a finished puzzle.
 # Nothing is capped: a puzzle may be as hard as it likes, if it says so.
@@ -199,7 +201,9 @@ def shown(p: dict) -> dict[str, str | None]:
 
 
 def rating(p: dict) -> int:
-    parts = spread_of(p["g"], LEVELS, p.get("k", {}) | {w: 2 for w in p.get("o", {})})
+    # A clue picked by hand is there to be sly, or to be plain.
+    own = {w: 0 if MEASURED.get((w, c), (0,))[0] >= 0.75 else 2 for w, c in p.get("o", {}).items()}
+    parts = spread_of(p["g"], LEVELS, p.get("k", {}) | own)
     mid = parts[len(parts) // 2]
     measured = cold.score(shown(p), MEASURED)
     if measured and measured[2] > 0.95:
@@ -217,7 +221,7 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
         aim = TARGET[weekday]
         # Late in the week it is mostly the clues that make a puzzle hard, so
         # look for one with plenty written.
-        clues = 40 if weekday in (4, 5) else 0
+        clues = 40 if weekday == 5 else 0
         size = 15 if day_of(len(cal)).weekday() == 6 else 11
         themed = Counter(w for p in cal[-THEME_GAP:] for w in p["f"])
         met = Counter(k for p in cal[-THEME_GAP:] for w in answers(p["g"], side(p))
@@ -310,7 +314,7 @@ def enliven(cal: list[dict], cur: dict, lively: dict[str, str], expert: dict[str
             continue
         # Early in the week, playful is as far as it goes.
         p["k"] = even_out(p, cur, lively, expert, TARGET[day.weekday()],
-                          tricky=day.weekday() > 1)
+                          tricky=day.weekday() > 3)
 
 
 def even_out(p: dict, cur: dict, lively: dict[str, str], expert: dict[str, str],
