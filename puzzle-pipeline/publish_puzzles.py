@@ -32,7 +32,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from context import questions
-from curate import expert_problems, load_curated, load_expert, load_extra, load_forms, load_levels, load_lively, load_related, problems, roots, sat_set
+from curate import expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
 from evenness import level, open_up, spread_of
 from make_puzzles import alike, answers, family
@@ -457,6 +457,15 @@ def main() -> None:
     forms, unrelated = load_forms()
     bad += [f"{w}: is it a form of {sorted(roots(w) & sat)}? Say so in data/forms.txt"
             for w in sorted(used) if w not in sat and w not in forms and w not in unrelated and roots(w) & sat]
+    # Words beyond the SAT are a treat for strong solvers, not a wall for the rest.
+    arcane = set(load_arcane())
+    for name, p in [(f"{day_of(i)}", p) for i, p in enumerate(cal)] + [(f"starter {i}", p) for i, p in enumerate(starters, 1)] \
+            + [(f"pack {a}-{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)] \
+            + [(f"expert {i}", p) for i, p in enumerate(experts, 1)]:
+        has = [w for w in answers(p["g"], side(p)) if w in arcane]
+        most = 2 if p in experts else max(0, rating(p) - 2)
+        if len(has) > most:
+            bad.append(f"{name}: {has} are arcane, and it can have {most}")
     taught = {forms.get(w, cur[w].get("teaches", w)) for w in used}
     taught &= sat
     if bad:
@@ -480,6 +489,8 @@ def main() -> None:
         # Answers that are another form of an SAT word, which count as it.
         "forms": {w: forms[w] for w in used if w in forms},
         "related": {w: [x for x in group if x != w] for group in load_related() for w in group if w in taught},
+        # Taught, but from beyond the SAT.
+        "arcane": sorted(taught & arcane),
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
         "also": {w: o for w, o in fair_answers(ALSO).items() if w in sat},

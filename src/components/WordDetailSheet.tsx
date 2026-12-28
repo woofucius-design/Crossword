@@ -6,6 +6,7 @@ import { Button } from './Button';
 import { ExampleSentence } from './ExampleSentence';
 import { LevelMeter } from './LevelMeter';
 import { RarityLabel } from './RarityLabel';
+import { rarityOf } from '@/data/rarity';
 import { Relatives } from './Relatives';
 import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
@@ -68,6 +69,9 @@ export function WordDetailSheet({ word, onClose }: WordDetailSheetProps) {
           </View>
 
           <Text style={styles.definition}>{word.definition}</Text>
+          {rarityOf(word.word) === 'Arcane' && (
+            <Text style={styles.beyond}>Beyond the SAT. You collect it because it's a good one.</Text>
+          )}
           <ExampleSentence word={word} style={styles.example} />
           <Relatives word={word.word} style={styles.family} />
 
@@ -156,6 +160,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginTop: 14,
   },
+  beyond: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 6 },
   example: { marginTop: 8 },
   family: { marginTop: 8 },
   insight: {

@@ -1,6 +1,6 @@
 import type { CollectedWord, MasteryTier, Solve } from '@/types/models';
 import { localISODate } from './dates';
-import { relativesOf, wordLevel } from './puzzles';
+import { isArcane, relativesOf, wordLevel } from './puzzles';
 import type { Speed } from './pace';
 
 const DAY = 86_400_000;
@@ -224,6 +224,9 @@ export function quizReady(w: CollectedWord, now: number = Date.now()): boolean {
   return w.mastery !== 'strong' || now >= sleptAt(w);
 }
 
+/** 1 for a word from beyond the SAT, which waits behind the ones that are on it. */
+const beyond = (w: CollectedWord) => Number(isArcane(w.word));
+
 /** Mastered words a quiz checks in a day. */
 export const CHECKS = 5;
 /** Too sure of a word to ask: this little chance, in percent, that it is gone. */
@@ -254,7 +257,8 @@ export function checksFor(words: CollectedWord[], now: number = Date.now()): Set
     words
       .filter((w) => w.mastery === 'mastered' && checkableAt(w) <= now)
       .map((w) => ({ w, left: recall(w, now) }))
-      .sort((a, b) => a.left - b.left || lastSeen(a.w) - lastSeen(b.w))
+      // Words from beyond the SAT only when there is nothing else to check.
+      .sort((a, b) => beyond(a.w) - beyond(b.w) || a.left - b.left || lastSeen(a.w) - lastSeen(b.w))
       .slice(0, Math.max(0, CHECKS - done))
       .map(({ w }) => w.word),
   );
@@ -364,7 +368,7 @@ const SURE: Record<MasteryTier, number> = { new: 0.5, learning: 0.6, familiar: 0
  * the last day can wait its turn.
  */
 const sureness = (w: CollectedWord, now: number): number =>
-  w.retention * SURE[w.mastery] - 5 * (wordLevel(w.word) - 2) + (now - lastSeen(w) < DAY ? 25 : 0);
+  100 * beyond(w) + w.retention * SURE[w.mastery] - 5 * (wordLevel(w.word) - 2) + (now - lastSeen(w) < DAY ? 25 : 0);
 
 /**
  * Whether going over a word now would do no harm. One to study has its own deck,
@@ -404,13 +408,15 @@ export function pickRefresh(
 }
 
 /** Cards to study: what was missed, the latest first, then what was a struggle,
- *  the hardest first, as the likeliest to be unknown. */
+ *  the hardest first, as the likeliest to be unknown. Words from beyond the SAT
+ *  come after all of those. */
 export function pickCards(words: CollectedWord[], size: number, now: number = Date.now()): CollectedWord[] {
   const missed = (w: CollectedWord) => Number(studyReason(w) === 'missed');
   return words
     .filter((w) => toStudy(w, now))
     .sort(
       (a, b) =>
+        beyond(a) - beyond(b) ||
         missed(b) - missed(a) ||
         (missed(a) ? 0 : wordLevel(b.word) - wordLevel(a.word)) ||
         lastSeen(b) - lastSeen(a),

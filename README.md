@@ -110,6 +110,8 @@ design/                     Original design handoff + HTML references
   date of its own, so a busy week never comes back all at once.
 - **Rarity, not difficulty.** Players see how hard a word is as Common, Uncommon or
   Rare (`src/data/rarity.ts`), from the ratings in `puzzle-pipeline/data/levels.txt`.
+  Arcane is a fourth, for words from beyond the SAT (`puzzle-pipeline/data/arcane.tsv`): only
+  in Hard and Expert puzzles, one or two at most, and behind the SAT words in cards and checks.
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one
   streak saver, spent automatically on a missed day; every 7 days earns another,
   two at most.

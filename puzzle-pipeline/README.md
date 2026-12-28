@@ -107,6 +107,11 @@ checked by someone else for meaning: a loose one teaches something wrong. `data/
 holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE). `data/sat_todo.txt`
 lists ones still to be added (THWART, EMPATHY): none is in a puzzle yet.
 
+**`data/arcane.tsv`, words from beyond the SAT.** Hard because few people meet them
+(EIDETIC), never because they are archaic, regional or jargon. Publishing allows one in a
+Hard puzzle, two in an Expert one and none below that. Their crossings should be fair:
+most players will need every letter.
+
 **`data/levels.txt`, how hard each answer is.** Judged by hand, from 3 (met in
 books) to 5 (obscure). How common a word is in print turned out to be a poor
 guide: it rates SLEET as hard. The app also uses the levels to pick a player's

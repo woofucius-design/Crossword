@@ -1,6 +1,8 @@
 import type { CollectedWord } from '@/types/models';
-import { wordLevel } from './puzzles';
+import { isArcane, wordLevel } from './puzzles';
 import { TIERS } from './retention';
+
+const rank = (word: string) => wordLevel(word) + Number(isArcane(word));
 
 /** Ways to order the collection. Newest is the default: people come here from a
  *  puzzle, to look at what they just picked up. */
@@ -21,7 +23,7 @@ const COMPARE: Record<WordSort, (a: CollectedWord, b: CollectedWord) => number> 
   az: byName,
   least: (a, b) => level(a) - level(b),
   best: (a, b) => level(b) - level(a),
-  rarest: (a, b) => wordLevel(b.word) - wordLevel(a.word),
+  rarest: (a, b) => rank(b.word) - rank(a.word),
 };
 
 /** Ties are alphabetical, so the order never looks arbitrary. */

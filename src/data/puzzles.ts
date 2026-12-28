@@ -156,6 +156,9 @@ export const isTaught = (word: string): boolean => word in load().sat;
 /** How hard an SAT word is, 2 to 5. See PuzzleWord.level. */
 export const wordLevel = (word: string): number => load().levels?.[word] ?? 2;
 
+/** Whether a word is from beyond the SAT: a trophy, never homework. */
+export const isArcane = (word: string): boolean => !!load().arcane?.includes(word);
+
 /** Every SAT word in the app with its definition. */
 export const satDefinitions = (): [word: string, definition: string][] =>
   Object.entries(load().sat).map(([word, [definition]]) => [word, definition]);
@@ -199,7 +202,7 @@ export const tagOf = (p: Puzzle): string =>
 export const hasExpert = (p: Puzzle): boolean => p.words.every((w) => !!w.expertClue);
 
 export function satCount(p: Puzzle): number {
-  return p.words.filter((w) => w.isSATVocab).length;
+  return p.words.filter((w) => w.isSATVocab && !w.arcane).length;
 }
 
 /** The starter to offer next: the first one not solved yet. */

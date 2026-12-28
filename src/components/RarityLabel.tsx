@@ -9,18 +9,22 @@ const TINT: Record<Rarity, string> = {
   Common: colors.textMuted,
   Uncommon: 'rgba(255,255,255,0.8)',
   Rare: colors.text,
+  Arcane: colors.text,
 };
+
+/** The two worth a mark. */
+const MARK: Partial<Record<Rarity, string>> = { Rare: '✦', Arcane: '❖' };
 
 export function RarityLabel({ word, size = 11.5 }: { word: string; size?: number }) {
   const rarity = rarityOf(word);
   if (!rarity) return null;
   return (
     <Text
-      style={[styles.text, { fontSize: size, color: TINT[rarity] }, rarity === 'Rare' && styles.rare]}
+      style={[styles.text, { fontSize: size, color: TINT[rarity] }, MARK[rarity] && styles.rare]}
       numberOfLines={1}
       accessibilityLabel={`${rarity} word`}
     >
-      {rarity === 'Rare' ? '✦ Rare' : rarity}
+      {MARK[rarity] ? `${MARK[rarity]} ${rarity}` : rarity}
     </Text>
   );
 }

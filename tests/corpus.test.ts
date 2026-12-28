@@ -133,6 +133,18 @@ test('Expert clues come for whole puzzles, never repeat or give the answer away'
   });
 });
 
+test('words from beyond the SAT stay out of all but Hard and Expert puzzles', () => {
+  let met = 0;
+  each((p) => {
+    const n = p.words.filter((w) => w.arcane).length;
+    met += n;
+    const most = p.kind === 'expert' || p.difficulty === 'Expert' ? 2 : p.difficulty === 'Hard' ? 1 : 0;
+    assert.ok(n <= most, `${p.id}, ${p.difficulty}, has ${n}`);
+  });
+  assert.ok(met > 0);
+  for (const w of corpus.arcane!) assert.ok(corpus.sat[w] && corpus.context![w], `${w} is taught like any other`);
+});
+
 test('a phrase is clued by the SAT word it means, and teaches that word', () => {
   const phrases = experts.flatMap((p) => p.words.filter((w) => w.phrase));
   assert.ok(phrases.length > 0);

@@ -80,6 +80,8 @@ export interface PuzzleWord {
    *  4 hard, 5 obscure. */
   level: number;
   isSATVocab: boolean;
+  /** Taught, but from beyond the SAT. */
+  arcane?: true;
   /** The SAT word this entry teaches: usually the answer itself, but ABATED
    *  teaches ABATE, and for a phrase it is the clue. RETALIATE clues GET EVEN. */
   vocab?: string;

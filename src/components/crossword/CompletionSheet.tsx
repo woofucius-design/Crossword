@@ -36,6 +36,7 @@ import { metWhen, type Remembered } from '@/game/remembered';
 import type { Teaser } from '@/game/teasers';
 import { QuizCard } from '@/components/QuizStatus';
 import { shareMessage } from '@/shareMessage';
+import { rarityOf } from '@/data/rarity';
 import { maybeUnknown } from '@/data/retention';
 import { noteSaid, sendReports } from '@/reports/store';
 import { select } from '@/theme/haptics';
@@ -329,7 +330,7 @@ export function CompletionSheet({
           {top && (
             <View style={styles.best} accessible>
               <Text style={styles.bestLabel}>
-                YOUR BEST WORD · {LEVEL_NAME[top.level].toUpperCase()}
+                YOUR BEST WORD · {(top.vocab && rarityOf(top.vocab) === 'Arcane' ? 'arcane' : LEVEL_NAME[top.level]).toUpperCase()}
               </Text>
               <FitWord word={top.word} style={styles.bestWord} />
               <Text style={styles.bestClue}>“{top.clue}”</Text>
@@ -351,7 +352,7 @@ export function CompletionSheet({
 
           <View style={styles.statsRow}>
             <Stat value={fmtDuration(durationSeconds)} label="Time" tint={colors.text} />
-            <Stat value={String(words.length)} label="SAT words" tint={colors.yellow} />
+            <Stat value={String(words.length)} label={words.some((w) => rarityOf(w.word) === 'Arcane') ? 'Vocab words' : 'SAT words'} tint={colors.yellow} />
             <Stat value={`${streak}`} label="Day streak" tint={colors.orange} />
           </View>
 

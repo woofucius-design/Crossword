@@ -23,6 +23,8 @@ export interface PackedCorpus {
   experts?: PackedPuzzle[];
   /** How hard the harder answers are, 3 to 5. */
   levels?: Record<string, number>;
+  /** Words in `sat` from beyond any SAT list, for Hard and Expert puzzles only. */
+  arcane?: string[];
   /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
   phrases?: Record<string, [string, string]>;
   /** Answers that are another form of an SAT word, and count as it: ABATED, ABATE. */
@@ -164,7 +166,7 @@ export function unpackPool(corpus: PackedCorpus, key: string, index: number): Pu
 
 /** Puzzles kept outside the app, and the words they bring. */
 export type ExtraPack = Pick<PackedCorpus, 'clues' | 'sat'> &
-  Partial<Pick<PackedCorpus, 'levels' | 'phrases' | 'forms' | 'related' | 'fair' | 'also' | 'context'>> &
+  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'fair' | 'also' | 'context'>> &
   Pick<PackedCorpus, 'extra' | 'pools'>;
 
 /** The corpus with such a pack added. What the app already has wins. */
@@ -175,6 +177,7 @@ export const addPack = (corpus: PackedCorpus, pack: ExtraPack): PackedCorpus => 
   clues: { ...pack.clues, ...corpus.clues },
   sat: { ...pack.sat, ...corpus.sat },
   levels: { ...pack.levels, ...corpus.levels },
+  arcane: [...(corpus.arcane ?? []), ...(pack.arcane ?? [])],
   phrases: { ...pack.phrases, ...corpus.phrases },
   forms: { ...pack.forms, ...corpus.forms },
   related: { ...pack.related, ...corpus.related },
@@ -249,6 +252,7 @@ function unpackGrid(
           clue: shared ?? playful ?? corpus.clues[answer],
           level: corpus.levels?.[base ?? answer] ?? (sat ? 2 : 1),
           isSATVocab: !!sat,
+          arcane: (vocab && corpus.arcane?.includes(vocab)) ? true : undefined,
           vocab,
           phrase,
           definition: sat?.[0],

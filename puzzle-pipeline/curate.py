@@ -50,6 +50,8 @@ def load_curated() -> dict[str, dict]:
     for w, (definition, alt) in vocab.items():
         if w in out:
             out[w].update(definition=definition, alt=alt)
+    for w, (clue, definition, alt, _) in load_arcane().items():
+        out[w] = {"rating": "G", "clue": clue, "definition": definition, "alt": alt}
     # Phrases join the list as answers whose clue is the SAT word they mean.
     for display, word in load_phrases():
         definition = out[word]["definition"] if "definition" in out.get(word, {}) else vocab[word][0]
@@ -64,6 +66,12 @@ def load_extra() -> dict[str, tuple[str, str]]:
     """SAT words missing from the source list: {word: (definition, alt clue)}."""
     rows = (HERE / "data/extra_sat.tsv").read_text().splitlines()
     return {w: (d, a) for w, d, a in (r.split("\t") for r in rows)}
+
+
+def load_arcane() -> dict[str, tuple[str, str, str, str]]:
+    """Words beyond the SAT: {word: (clue, definition, alt clue, Expert clue)}."""
+    rows = (HERE / "data/arcane.tsv").read_text().splitlines()
+    return {w: tuple(rest) for w, *rest in (r.split("	") for r in rows if r[0] != "#")}
 
 
 ENDINGS = ("S", "ES", "D", "ED", "ING", "IES", "IED", "R", "ER", "EST", "LY")
@@ -155,6 +163,7 @@ def load_expert() -> dict[str, str]:
         for line in f.read_text().splitlines():
             ans, clue = line.split("\t")
             out[ans] = clue
+    out |= {w: r[3] for w, r in load_arcane().items()}
     # A phrase keeps its SAT word: that is the point of it, and with no word
     # count shown it is hard enough.
     for display, word in load_phrases():
@@ -171,6 +180,7 @@ def load_levels() -> dict[str, int]:
             level = int(line[1])
         elif line and line[0] != "#":
             listed |= {w: level for w in line.split()}
+    listed = {w: 5 for w in load_arcane()} | listed
     cur, sat = load_curated(), sat_set()
     out = {w: listed.get(w, 2 if w in sat else 1) for w in cur.keys() | sat}
     return out | {w: max(2, listed.get(r["teaches"], 2)) for w, r in cur.items() if "phrase" in r}
@@ -190,14 +200,14 @@ def expert_problems(ans: str, clue: str, plain: str) -> list[str]:
 
 
 def sat_set() -> set[str]:
-    """SAT words worth a student's time: the source list minus everyday words."""
+    """The words taught: the source list minus everyday words, and those added since."""
     everyday = {
         w for line in (HERE / "data/not_sat.txt").read_text().splitlines()
         if not line.startswith("#") for w in line.split()
     }
     words = json.loads((HERE / "data/sat_words.json").read_text())
     phrases = {p.replace(" ", "") for p, _ in load_phrases()}
-    return ({e["word"] for e in words} - everyday) | set(load_extra()) | phrases
+    return ({e["word"] for e in words} - everyday) | set(load_extra()) | set(load_arcane()) | phrases
 
 
 def main() -> None:
