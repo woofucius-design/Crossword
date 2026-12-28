@@ -19,6 +19,8 @@ jobs:
       - run: npm run typecheck
       # Includes the corpus contract: every entry clued, grids symmetric.
       - run: npm test
+      # The rules of the pack shop, against a real Postgres.
+      - run: bash supabase/tests/run.sh
       # Metro resolves things tsc can't see, so bundle every platform.
       - run: npx expo export --platform ios --platform android --output-dir /tmp/export
       - run: npm run build:web

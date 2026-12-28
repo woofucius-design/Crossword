@@ -48,8 +48,8 @@ function order(bySize: [size: number, ids: string[]][]): string[] {
  * each size every time. Of a few such hands it keeps the one with the most SAT words
  * that are new to them. That helps, but it isn't a promise: it can't always hold.
  *
- * When packs are sold this has to happen on a server, which alone knows what was
- * paid for.
+ * This is for trying packs out. The ones that are sold are dealt by the database, the
+ * same way: see deal_pack in supabase/migrations/003_packs.sql.
  */
 export function drawPack(
   pool: PackedPool,

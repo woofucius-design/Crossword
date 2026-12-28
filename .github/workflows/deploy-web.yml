@@ -37,6 +37,7 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           EXPO_PUBLIC_LOGIN: ${{ vars.LOGIN }}
+          EXPO_PUBLIC_SHOP: ${{ vars.SHOP }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

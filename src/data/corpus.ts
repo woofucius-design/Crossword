@@ -45,6 +45,8 @@ export interface PackedCorpus {
   extra?: { name: string; about: string; puzzles: PackedPuzzle[] };
   /** Puzzles that packs are drawn from, also not part of the app. */
   pools?: PackedPool[];
+  /** Puzzles this player paid for, by id. */
+  bought?: Record<string, BoughtPuzzle>;
   /** Fill-in-the-blank questions: a sentence with _ for the word, then wrong words
    *  checked not to fit. */
   context?: Record<string, [sentence: string, ...wrong: string[]]>;
@@ -61,6 +63,17 @@ export interface PackedPool {
   mix: Record<string, number>;
   /** In order of number. Only ever added to, since players keep the numbers. */
   puzzles: PackedPuzzle[];
+}
+
+/** A puzzle from a pack that was paid for, with what it needs to know about its words.
+ *  It comes from the server on its own, not as part of a pool. */
+export interface BoughtPuzzle {
+  /** The difficulty it was sold as: "Medium" */
+  level: string;
+  /** Counted among those of its size: the 5 in "Medium 9×9 #5". */
+  number: number;
+  puzzle: PackedPuzzle;
+  words: Omit<ExtraPack, 'extra' | 'pools' | 'bought'>;
 }
 
 export interface PackedPuzzle {
@@ -168,16 +181,35 @@ export function unpackPool(corpus: PackedCorpus, key: string, index: number): Pu
   };
 }
 
+export function unpackBought(corpus: PackedCorpus, id: string): Puzzle {
+  const { level, number, puzzle } = corpus.bought![id];
+  const n = Math.sqrt(puzzle.g.length);
+  return { id, kind: 'pool', number, name: `${level} ${n}×${n} #${number}`, ...unpackGrid(corpus, puzzle) };
+}
+
+/** The words of several bought puzzles together, ready to be added to the app's. */
+export function packOf(bought: Record<string, BoughtPuzzle>): ExtraPack {
+  const all: ExtraPack = { clues: {}, sat: {}, bought };
+  for (const { words } of Object.values(bought)) {
+    for (const [k, v] of Object.entries(words) as [keyof BoughtPuzzle['words'], object][]) {
+      const had = all[k] as object | undefined;
+      Object.assign(all, { [k]: Array.isArray(v) ? [...new Set([...((had as string[]) ?? []), ...v])] : { ...had, ...v } });
+    }
+  }
+  return all;
+}
+
 /** Puzzles kept outside the app, and the words they bring. */
 export type ExtraPack = Pick<PackedCorpus, 'clues' | 'sat'> &
   Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'fair' | 'also' | 'context'>> &
-  Pick<PackedCorpus, 'extra' | 'pools'>;
+  Pick<PackedCorpus, 'extra' | 'pools' | 'bought'>;
 
 /** The corpus with such a pack added. What the app already has wins. */
 export const addPack = (corpus: PackedCorpus, pack: ExtraPack): PackedCorpus => ({
   ...corpus,
   extra: pack.extra,
   pools: pack.pools,
+  bought: pack.bought,
   clues: { ...pack.clues, ...corpus.clues },
   sat: { ...pack.sat, ...corpus.sat },
   levels: { ...pack.levels, ...corpus.levels },

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRootNavigationState, useRouter } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -12,11 +13,13 @@ import { Difficulty } from '@/components/Difficulty';
 import { poolId, type PackedPool } from '@/data/corpus';
 import { dailyId, expertIds, extraPack, getPuzzle, packs as allPacks, pools, dims, sizeLabel, starterIds, vocabIn } from '@/data/puzzles';
 import { packsLeft, puzzlesHad } from '@/data/draw';
-import type { Puzzle } from '@/types/models';
+import type { DrawnPack, Puzzle } from '@/types/models';
 import { Button } from '@/components/Button';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
+import { useAccount } from '@/account/AccountProvider';
+import { price, useShop, type Shelf } from '@/shop/ShopProvider';
 
 const dayLabel = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', {
@@ -61,6 +64,37 @@ export default function PuzzlesScreen() {
     return () => clearTimeout(id);
   }, [justGot]);
   const started = useGamesInProgress();
+  const router = useRouter();
+  const account = useAccount();
+  const shop = useShop();
+  const { look, expect } = shop;
+  const { bought } = useLocalSearchParams<{ bought?: string }>();
+  useFocusEffect(look);
+  // Coming from another site this is the first page, and until the app has started the
+  // address can't be changed.
+  const booted = !!useRootNavigationState()?.key;
+  useEffect(() => {
+    if (!bought || !booted) return;
+    // Back from paying. Out of the address, so that a reload doesn't wait again.
+    expect(bought);
+    router.setParams({ bought: '' });
+  }, [bought, booted, expect, router]);
+  const [buying, setBuying] = useState<string>();
+  const [trouble, setTrouble] = useState<{ key: string; says: string }>();
+  const purchase = async (key: string) => {
+    if (account.status !== 'in') {
+      router.push('/account');
+      return;
+    }
+    setTrouble(undefined);
+    setBuying(key);
+    const says = await shop.buy(key);
+    // When it works the page is already on its way out, so the button stays as it is.
+    if (says) {
+      setTrouble({ key, says });
+      setBuying(undefined);
+    }
+  };
   /** Packs the player folded or unfolded by hand, on this visit. */
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
 
@@ -245,6 +279,52 @@ export default function PuzzlesScreen() {
     );
   };
 
+  /** The same for packs that cost money. What is in one is up to the server. */
+  const inShop = (shelf: Shelf) => {
+    const mine = drawn.filter((d) => d.pool === shelf.key);
+    const size = Object.values(shelf.mix).reduce((a, b) => a + b);
+    const mix = Object.entries(shelf.mix).map(([n, k]) => `${COUNTS[k] ?? k} ${n}×${n}`);
+    return (
+      <React.Fragment key={shelf.key}>
+        <View style={styles.offer}>
+          <Text style={styles.offerTitle}>
+            {mine.length > 0 && 'Another '}
+            <Difficulty of={{ difficulty: shelf.name as Puzzle['difficulty'] }} /> pack
+          </Text>
+          <Text style={styles.offerBody}>
+            {shelf.left > 0
+              ? `${size} ${shelf.name.toLowerCase()} puzzles, none you've had in a pack before: ${mix.slice(0, -1).join(', ')} and ${mix.at(-1)}.`
+              : `You have every ${shelf.name.toLowerCase()} puzzle we can fill a pack with. More are on the way.`}
+          </Text>
+          {shelf.left > 0 && (
+            <>
+              <Button
+                label={buying === shelf.key ? 'Opening payment…' : `${mine.length > 0 ? 'Get another' : 'Get it'} for ${price(shelf)}`}
+                disabled={!!buying}
+                onPress={() => void purchase(shelf.key)}
+                style={{ marginTop: 12 }}
+              />
+              <Text style={styles.offerNote}>
+                {trouble?.key === shelf.key
+                  ? trouble.says
+                  : account.status === 'in'
+                  ? 'Pay once, keep it for good. Under 18? Ask a parent first.'
+                  : "You'll log in first, so it's yours on every device. Under 18? Ask a parent."}
+              </Text>
+            </>
+          )}
+        </View>
+        {mine
+          .map((d, i) => group({ key: d.at, title: `${shelf.name} pack ${i + 1}`, ids: d.ids }, 'extra'))
+          .reverse()}
+      </React.Fragment>
+    );
+  };
+  /** Packs they own of a kind that is no longer sold, or while we can't ask what is. */
+  const kept = (drawn as (DrawnPack & { name?: string })[]).filter(
+    (d) => d.name && !shop.shelves.some((s) => s.key === d.pool),
+  );
+
   const header = (
     <>
       <ScreenTitle
@@ -255,6 +335,24 @@ export default function PuzzlesScreen() {
             : 'Everyone gets the same puzzle each day.'
         }
       />
+      {/* At the top: someone who has just paid mustn't have to look for it. */}
+      {shop.arriving && (
+        <View style={[styles.offer, styles.arrival]} accessibilityLiveRegion="polite">
+          <Text style={styles.offerTitle}>
+            {typeof shop.arriving === 'object' ? `Your ${shop.arriving.name} pack is here` : 'Thank you!'}
+          </Text>
+          <Text style={styles.offerBody}>
+            {typeof shop.arriving === 'object'
+              ? `${shop.arriving.ids.length} new puzzles, yours to keep. They're under Extra packs, below.`
+              : shop.arriving === 'waiting'
+              ? 'Picking your puzzles…'
+              : "Your pack is taking longer than usual. It will show up here by itself, and if it can't, you get your money back."}
+          </Text>
+          {typeof shop.arriving === 'object' && !solvedIds.has(shop.arriving.ids[0]) && (
+            <Button label="Play the first one" icon="play" onPress={() => openPuzzle((shop.arriving as DrawnPack).ids[0])} style={{ marginTop: 12 }} />
+          )}
+        </View>
+      )}
       {daily(today)}
 
       <View style={{ marginTop: 6 }}>
@@ -275,6 +373,16 @@ export default function PuzzlesScreen() {
       )}
       {[...earned.filter((g) => !finished(g.ids)), ...earned.filter((g) => finished(g.ids)).reverse()].map((g) =>
         group(g, 'earned'),
+      )}
+
+      {(kept.length > 0 || (shop.shelves.length > 0 && (packs > 0 || drawn.length > 0))) && (
+        <>
+          <GroupTitle icon="bag-handle" tint={colors.yellow} title="Extra packs" note="Any time you want more" />
+          {shop.shelves.map(inShop)}
+          {kept.map((d) =>
+            group({ key: d.at, title: `${d.name} pack ${drawn.filter((x) => x.pool === d.pool).indexOf(d) + 1}`, ids: d.ids }, 'extra'),
+          )}
+        </>
       )}
 
       {/* Not before the first pack is earned: more is no use to someone just starting. */}
@@ -360,6 +468,7 @@ const styles = StyleSheet.create({
   },
   offerTitle: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   offerBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.textSoft, marginTop: 4 },
+  arrival: { borderColor: colors.mint, marginBottom: 12 },
   offerNote: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 9 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 20, marginBottom: 10 },
   section: { fontFamily: fonts.display, fontSize: 17, color: colors.text },

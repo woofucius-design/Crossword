@@ -15,6 +15,7 @@ import { endSession, loadClient } from './client';
 import { accountsAvailable, SESSION_KEY } from './config';
 import { canonical } from './progress';
 import { syncProgress } from './sync';
+import { clearStock } from '@/shop/stock';
 
 export type SyncState = 'idle' | 'saving' | 'saved' | 'offline';
 
@@ -36,6 +37,8 @@ interface Account {
    *  wasn't given, in which case nothing was cleared. */
   logOut: (force?: boolean) => Promise<boolean>;
   deleteAccount: () => Promise<string | undefined>;
+  /** Proof of who is logged in, for asking the server. Kept fresh by the library. */
+  token: () => Promise<string | undefined>;
 }
 
 const Context = createContext<Account | null>(null);
@@ -75,7 +78,7 @@ function explain(error: { message: string; status?: number; code?: string }): st
 
 export function AccountProvider({ children }: { children: React.ReactNode }) {
   const app = useApp();
-  const { hydrated, owner, progress, mergeIn, adopt, disown, startOver } = app;
+  const { hydrated, owner, progress, mergeIn, adopt, disown, startOver, setOwned } = app;
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<Account['status']>(
     // Not "out" until the session and the address have been looked at.
@@ -255,8 +258,11 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     setSync('idle');
     firstSave.current = undefined;
     lastSaved.current = '';
+    // Bought packs are the account's, not this browser's.
+    setOwned([]);
+    void clearStock();
     return endSession();
-  }, []);
+  }, [setOwned]);
 
   const logOut = useCallback(
     async (force = false) => {
@@ -281,6 +287,12 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     return undefined;
   }, [attempt, conflict, forget, disown]);
 
+  const token = useCallback(async () => {
+    if (!user) return undefined;
+    const { data } = await (await connect()).auth.getSession();
+    return data.session?.access_token;
+  }, [user, connect]);
+
   // Another tab logged in or out. The library only tells tabs that have
   // already loaded it, and says nothing when a session is simply removed.
   useEffect(() => {
@@ -297,9 +309,9 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<Account>(
     () => ({
       status, email: user?.email, conflict, resolve, sync, loginError, google, sendCode, verifyCode, logOut,
-      deleteAccount,
+      deleteAccount, token,
     }),
-    [status, user, conflict, resolve, sync, loginError, google, sendCode, verifyCode, logOut, deleteAccount],
+    [status, user, conflict, resolve, sync, loginError, google, sendCode, verifyCode, logOut, deleteAccount, token],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

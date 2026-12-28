@@ -19,6 +19,7 @@ import { fonts } from '@/theme/typography';
 import { useAccount, type SyncState } from '@/account/AccountProvider';
 import { oldEnough, parseYear, recallAge, rememberAge, type Age } from '@/account/age';
 import { accountsAvailable } from '@/account/config';
+import { shopAvailable } from '@/shop/config';
 import { useApp } from '@/stores/AppStore';
 
 /** Google refuses to log in inside the browsers built into other apps, which
@@ -332,6 +333,7 @@ function LoggedIn() {
           <Text style={styles.cardBody}>
             This erases your email and saved progress from our servers for good. The copy in this
             browser stays, so you can keep playing here without an account.
+            {shopAvailable && ' Packs you bought go with the account, and can’t be brought back.'}
           </Text>
           {error && <Text style={styles.error}>{error}</Text>}
           <Button label="Keep my account" onPress={() => setAsk(undefined)} disabled={busy} />

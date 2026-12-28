@@ -24,7 +24,8 @@ import { Button } from '@/components/Button';
 import { colors, masteryColor, maxContentWidth, radius, shadows } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { easing } from '@/theme/animations';
-import { buildShareText, challengeLink } from '@/data/share';
+import { buildShareText, challengeLink, siteLink } from '@/data/share';
+import { isBought } from '@/data/puzzles';
 import { ReminderOffer } from '@/components/ReminderOffer';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
 import { TierBadge } from '@/components/TierBadge';
@@ -256,7 +257,8 @@ export function CompletionSheet({
     const teasers = tease({ cold: top?.id, back: back?.word });
     const message = buildShareText({
       name, durationSeconds, hints, assisted, streak, difficulty, teasers,
-      link: challengeLink(puzzleId, durationSeconds, teasers[0]?.id),
+      // A friend can't open a puzzle that was paid for.
+      link: isBought(puzzleId) ? siteLink() : challengeLink(puzzleId, durationSeconds, teasers[0]?.id),
     });
     if (!(await shareMessage(message))) return;
     setCopied(true);

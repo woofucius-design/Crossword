@@ -10,6 +10,7 @@ import { fontAssets } from '@/theme/fonts';
 import { colors } from '@/theme/tokens';
 import { AccountProvider } from '@/account/AccountProvider';
 import { ReportSender } from '@/components/ShareSolvesSetting';
+import { ShopProvider } from '@/shop/ShopProvider';
 import { AppProvider } from '@/stores/AppStore';
 
 // Hold the native splash until the fonts are ready. Without this it hides as
@@ -38,6 +39,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <AppProvider>
           <AccountProvider>
+          <ShopProvider>
           <ReportSender />
           <StatusBar style="light" translucent backgroundColor="transparent" />
           <Stack
@@ -56,6 +58,7 @@ export default function RootLayout() {
             <Stack.Screen name="recap" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="puzzle/[id]" options={{ animation: 'slide_from_right' }} />
           </Stack>
+          </ShopProvider>
           </AccountProvider>
         </AppProvider>
       </SafeAreaProvider>

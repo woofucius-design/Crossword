@@ -14,6 +14,9 @@ import {
   unpackStarter,
   unpackExtra,
   unpackPool,
+  unpackBought,
+  packOf,
+  type BoughtPuzzle,
   poolId,
   type PackedPool,
   type ExtraPack,
@@ -28,14 +31,25 @@ import { localISODate } from './dates';
  */
 let corpus: PackedCorpus | null = null;
 const unpacked = new Map<string, Puzzle>();
+let bought: ExtraPack | undefined;
+
+/** Puts the puzzles this player paid for beside the app's own. */
+export function stockWith(puzzles: Record<string, BoughtPuzzle>): void {
+  bought = Object.keys(puzzles).length > 0 ? packOf(puzzles) : undefined;
+  corpus = null;
+  unpacked.clear();
+}
+
+/** Whether a puzzle is one that is sold, so that not everyone can open it. */
+export const isBought = (id: string): boolean => !!load().bought?.[id];
 
 function load(): PackedCorpus {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   if (!corpus) {
     corpus = require('./corpus.json') as PackedCorpus;
     // Puzzles to be sold can't ship in the app, or in this repository: both are
-    // public. A private preview hands one in like this.
-    const pack = (globalThis as { __EXTRA_PACK?: ExtraPack }).__EXTRA_PACK;
+    // public. A private preview hands one in like this. Bought ones come from the server.
+    const pack = (globalThis as { __EXTRA_PACK?: ExtraPack }).__EXTRA_PACK ?? bought;
     if (pack) corpus = addPack(corpus, pack);
   }
   return corpus;
@@ -106,7 +120,7 @@ export function openableId(
   bank: string[],
   today: string = dailyId(),
 ): { id: string; expired: boolean } {
-  if (starterIds().includes(id) || bonusAt(id) || expertIds().includes(id) || extraIds().includes(id) || poolAt(id) || bank.includes(id)) {
+  if (starterIds().includes(id) || bonusAt(id) || expertIds().includes(id) || extraIds().includes(id) || poolAt(id) || isBought(id) || bank.includes(id)) {
     return { id, expired: false };
   }
   const { anchor } = load();
@@ -126,15 +140,18 @@ export function getPuzzle(id: string): Puzzle {
   const expert = expertIds().indexOf(id);
   const extra = extraIds().indexOf(id);
   const pool = poolAt(id);
+  const paid = isBought(id);
   const today = dailyId();
   // A friend whose clock is ahead can share tomorrow's.
   const lastOpen = dailyId(addDays(today, 1));
   const known =
-    starter >= 0 || !!bonus || expert >= 0 || extra >= 0 || !!pool || (isDate(id) && id >= c.anchor && id <= lastOpen);
+    starter >= 0 || !!bonus || expert >= 0 || extra >= 0 || !!pool || paid || (isDate(id) && id >= c.anchor && id <= lastOpen);
   const key = known ? id : today;
   let puzzle = unpacked.get(key);
   if (!puzzle) {
-    puzzle = pool
+    puzzle = paid
+      ? unpackBought(c, id)
+      : pool
       ? unpackPool(c, pool.key, pool.index)
       : extra >= 0
       ? unpackExtra(c, extra)
@@ -156,10 +173,10 @@ export const isTaught = (word: string): boolean => word in load().sat;
 /** How hard an SAT word is, 2 to 5. See PuzzleWord.level. */
 export const wordLevel = (word: string): number => load().levels?.[word] ?? 2;
 
-/** Whether a word is from beyond the SAT: a trophy, never homework. */
 /** Whether it was taught once but no longer counts. */
 export const isDropped = (word: string): boolean => !!load().dropped?.includes(word);
 
+/** Whether a word is from beyond the SAT: a trophy, never homework. */
 export const isArcane = (word: string): boolean => !!load().arcane?.includes(word);
 
 /** Every SAT word in the app with its definition. */

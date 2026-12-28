@@ -26,6 +26,7 @@ import { guestProfile } from '@/data/profile';
 import { applyRecall, applyReview, applySolve, applyStudy, checksFor, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
+import { loadStock } from '@/shop/stock';
 import { isDropped, dailyId, packs as allPacks, pools } from '@/data/puzzles';
 import { followed, isCurrent, setAside } from '@/data/solves';
 import { streakOf, type Streak } from '@/data/streak';
@@ -103,6 +104,7 @@ interface AppStore extends PersistedState {
   solvedIds: Set<string>;
   /** Picks a pack for this player from a pool. False when it can't be filled. */
   getPack: (pool: string) => boolean;
+  setOwned: (packs: DrawnPack[]) => void;
   /** Keep a daily that a friend's link opened. */
   addToBank: (puzzleId: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
@@ -168,6 +170,8 @@ function useForegroundClock(): number {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(defaultState);
   const [hydrated, setHydrated] = useState(false);
+  /** Packs that were paid for. Not part of what is saved here: see shop/stock.ts. */
+  const [owned, setOwned] = useState<DrawnPack[]>([]);
   const foregrounded = useForegroundClock();
 
   /** Nothing was found to load, so the first save has to look again before it writes. */
@@ -175,6 +179,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
+      // First, or solves of their puzzles would have nothing to belong to.
+      setOwned(await loadStock());
       await followGames();
       const saved = (await loadSaved(localISODate()).catch(() => null)) as Partial<PersistedState> | null;
       emptyStart.current = !holdsProgress(saved);
@@ -513,6 +519,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       solvedIds: new Set(state.completions.filter(isCurrent).map((c) => c.puzzleId)),
       addToBank,
       getPack,
+      drawn: owned.length > 0 ? [...state.drawn, ...owned] : state.drawn,
+      setOwned,
       updateSettings,
       progress,
       mergeIn,
@@ -520,7 +528,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       disown,
       startOver,
     };
-  }, [state, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, lookedAt, markGuessed, markKnown, recallWord, studyWord, reviewWord,
+  }, [state, owned, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, lookedAt, markGuessed, markKnown, recallWord, studyWord, reviewWord,
       addSubmission, recordCompletion, completionFor, amendResult, addToBank, getPack, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
