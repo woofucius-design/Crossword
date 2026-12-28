@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { colors } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-import { rarityOf, type Rarity } from '@/data/rarity';
+import { MARK, rarityOf, type Rarity } from '@/data/rarity';
 
 /** Shades, not hues: the colours on a word say how well it is known. */
 const TINT: Record<Rarity, string> = {
@@ -11,9 +11,6 @@ const TINT: Record<Rarity, string> = {
   Rare: colors.text,
   Arcane: colors.text,
 };
-
-/** The two worth a mark. */
-const MARK: Partial<Record<Rarity, string>> = { Rare: '✦', Arcane: '❖' };
 
 export function RarityLabel({ word, size = 11.5 }: { word: string; size?: number }) {
   const rarity = rarityOf(word);

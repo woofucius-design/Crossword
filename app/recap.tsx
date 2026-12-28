@@ -8,6 +8,7 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { Button } from '@/components/Button';
 import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
+import { ABOUT, byRarity, MARK, tally } from '@/data/rarity';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
 import {
@@ -53,6 +54,7 @@ export default function RecapScreen() {
     setTimeout(() => setCopied(undefined), 1800);
   };
 
+  const best = tally(r.words, ['Arcane', 'Rare'], ' · ');
   const more = r.words.length - r.wordsBefore;
   return (
     <ScreenBackground floatingWords={false}>
@@ -120,8 +122,9 @@ export default function RecapScreen() {
               </Text>
               <Text style={styles.big}>{r.words.length}</Text>
               <Text style={styles.bigLabel}>
-                new SAT {r.words.length === 1 ? 'word' : 'words'}
+                new {r.words.length === 1 ? 'word' : 'words'}
               </Text>
+              {best !== '' && <Text style={styles.best}>{best}</Text>}
               {/* Only ever good news: a quieter week needs no commentary. */}
               {!current && r.wordsBefore > 0 && more > 0 && (
                 <Text style={styles.more}>{more} more than the week before</Text>
@@ -169,8 +172,21 @@ export default function RecapScreen() {
             {r.words.length > 0 && (
               <>
                 <Text style={styles.heading}>Can you still define them?</Text>
-                {r.words.map((w) => (
-                  <WordRow key={w.word} word={w.word} definition={w.definition} />
+                <Text style={styles.how}>Hardest first. Tap a word to check.</Text>
+                {byRarity(r.words).map(({ rarity, words }) => (
+                  <View key={rarity ?? 'more'} style={styles.group}>
+                    <View style={styles.groupHead}>
+                      <Text style={styles.groupName} accessibilityRole="header">
+                        {rarity && MARK[rarity] ? `${MARK[rarity]} ` : ''}
+                        {rarity ?? 'More words'}
+                      </Text>
+                      <Text style={styles.groupCount}>{words.length}</Text>
+                    </View>
+                    {rarity && ABOUT[rarity] && <Text style={styles.about}>{ABOUT[rarity]}</Text>}
+                    {words.map((w) => (
+                      <WordRow key={w.word} word={w.word} definition={w.definition} />
+                    ))}
+                  </View>
                 ))}
               </>
             )}
@@ -251,8 +267,14 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: colors.text,
     marginTop: 26,
-    marginBottom: 10,
   },
+  how: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: 2 },
+  best: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.yellow, marginTop: 5 },
+  group: { marginTop: 18 },
+  groupHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 6 },
+  groupName: { fontFamily: fonts.display, fontSize: 15, color: colors.text },
+  groupCount: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
+  about: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted, marginTop: -3, marginBottom: 8 },
   word: {
     flexDirection: 'row',
     alignItems: 'center',

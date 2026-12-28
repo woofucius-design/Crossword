@@ -1,6 +1,7 @@
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 import { addDays } from './corpus';
 import { localISODate } from './dates';
+import { byRarity, tally } from './rarity';
 
 /** Weeks run Monday to Sunday, so the Sunday Challenge closes each one. */
 export function weekStart(day: string): string {
@@ -14,12 +15,14 @@ export interface Recap {
   days: { day: string; solved: boolean }[];
   daysPlayed: number;
   puzzles: number;
-  /** Collected this week, the most striking first. */
+  /** Collected this week, the hardest first. */
   words: CollectedWord[];
   reviews: number;
   /** Words collected the week before. */
   wordsBefore: number;
 }
+
+const knows = (w: CollectedWord) => w.mastery === 'mastered' || w.mastery === 'strong';
 
 export function recapOf(
   start: string,
@@ -41,8 +44,13 @@ export function recapOf(
     daysPlayed: week.filter((d) => played.has(d)).length,
     // A solve that crossed midnight belongs to the day it was finished.
     puzzles: completions.filter((c) => week.includes(c.days?.at(-1) ?? '')).length,
-    // Long words are the ones people are proud of.
-    words: collectedIn(start, week[6]).sort((a, b) => b.word.length - a.word.length),
+    // Among equals, a word they know comes before one they only met, and long words
+    // are the ones people are proud of.
+    words: byRarity(
+      collectedIn(start, week[6]).sort(
+        (a, b) => Number(knows(b)) - Number(knows(a)) || b.word.length - a.word.length,
+      ),
+    ).flatMap((g) => g.words),
     reviews: week.reduce((n, d) => n + (reviewLog[d] ?? 0), 0),
     wordsBefore: collectedIn(addDays(start, -7), addDays(start, -1)).length,
   };
@@ -74,21 +82,31 @@ export function recapForFriends(r: Recap, streak: number, link?: string): string
   const lines = [
     `My LEXICON week, ${weekLabel(r.start, r.end)}`,
     r.days.map((d) => (d.solved ? '🟧' : '⬜')).join(''),
-    `${count(r.puzzles, 'puzzle')} solved · ${count(r.words.length, 'SAT word')} collected`,
+    `${count(r.puzzles, 'puzzle')} solved · ${count(r.words.length, 'word')} collected`,
   ];
+  const best = tally(r.words, ['Arcane', 'Rare'], ' · ');
+  if (best) lines.push(`✦ ${best}`);
   if (streak > 1) lines.push(`🔥 ${streak}-day streak`);
   if (link) lines.push(`Play today's: ${link}`);
   return lines.join('\n');
 }
 
-/** For a parent: what was learned, and a way to talk about it. */
+/** For a parent: what was learned, the hardest of it first, and a way to talk about it. */
 export function recapForParent(r: Recap, link?: string): string {
-  const shown = r.words.slice(0, 5);
+  const shown = r.words.slice(0, 6);
+  const mastered = r.words.filter((w) => w.mastery === 'mastered').length;
+  const all = shown.length === r.words.length;
   const lines = [
     `This week (${weekLabel(r.start, r.end)}) I solved ${count(r.puzzles, 'crossword')} ` +
-      `and collected ${count(r.words.length, 'SAT word')}` +
-      (r.words.length > shown.length ? ', including:' : ':'),
-    ...shown.map((w) => `• ${w.word}: ${w.definition}`),
+      `and collected ${count(r.words.length, 'vocab word')}` +
+      (mastered === 0 ? '.' : mastered === r.words.length ? ', all mastered.' : `, ${mastered} already mastered.`),
+    ...(all ? [] : [`By difficulty: ${tally(r.words)}.`, '', 'The hardest ones:']),
+    // They may not play, so a name for a kind of word has to say what it means.
+    ...byRarity(shown).flatMap((g) => [
+      ...(g.rarity === 'Arcane' ? ['Arcane (above and beyond the SAT)'] : g.rarity ? [g.rarity] : []),
+      ...g.words.map((w) => `• ${w.word}: ${w.definition}`),
+    ]),
+    '',
     'Ask me to use one in a sentence!',
   ];
   if (link) lines.push(`Try today's puzzle: ${link}`);

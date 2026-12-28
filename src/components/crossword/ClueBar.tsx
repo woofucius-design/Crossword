@@ -34,7 +34,7 @@ export function ClueBar({ word, expert, extraClue, onTurn, onStep }: ClueBarProp
           <Text style={[styles.meta, vocab && { color: colors.yellow }]}>
             {word.number} {word.direction.toUpperCase()}
           </Text>
-          {vocab && <Text style={styles.vocabTag}>{word.arcane ? '❖ ARCANE WORD' : '★ SAT WORD'}</Text>}
+          {vocab && <Text style={styles.vocabTag}>{word.arcane ? '❖ BEYOND THE SAT' : '★ SAT WORD'}</Text>}
         </View>
         <Text style={styles.clue} numberOfLines={3}>
           {clue} <Text style={styles.count}>({size})</Text>

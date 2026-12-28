@@ -163,7 +163,8 @@ design/                     Original design handoff + HTML references
 - **In progress.** Home lists up to three puzzles left part way, the last one played
   first, for two weeks. After that only the Puzzles tab says Resume.
 - **Weekly recap.** Monday to Sunday: words collected, days played, reviews.
-  Two shares: numbers for friends, words and definitions for a parent.
+  Words are grouped by rarity, hardest first. Two shares: numbers for friends, the
+  hardest words and their definitions for a parent.
   Home always has a card for it, in one place: last week, marked new until it is opened
   and there for the rest of that day, then the week under way.
 - **Daily reminder.** Offered once, after solving a daily. Local notifications

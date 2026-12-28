@@ -6,7 +6,7 @@ import { Button } from './Button';
 import { ExampleSentence } from './ExampleSentence';
 import { LevelMeter } from './LevelMeter';
 import { RarityLabel } from './RarityLabel';
-import { rarityOf } from '@/data/rarity';
+import { ABOUT, rarityOf } from '@/data/rarity';
 import { Relatives } from './Relatives';
 import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
@@ -77,9 +77,7 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
           </View>
 
           <Text style={styles.definition}>{word.definition}</Text>
-          {rarityOf(word.word) === 'Arcane' && (
-            <Text style={styles.beyond}>Beyond the SAT. You collect it because it's a good one.</Text>
-          )}
+          {rarityOf(word.word) === 'Arcane' && <Text style={styles.beyond}>{ABOUT.Arcane}</Text>}
           <ExampleSentence word={word} style={styles.example} />
           <Relatives
             word={word.word}
