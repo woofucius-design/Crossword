@@ -94,6 +94,25 @@ def dead_ends(all_slots: list, shown: dict, rows: dict, hard: set[str], weak: se
     return out
 
 
+def slow_corner(all_slots: list, shown: dict, rows: dict, n: int) -> tuple[float, list[str]]:
+    """What the answers in the slowest corner cost on average, and which they are. A
+    Medium took a tester half as long again as it should have: four minutes went on one
+    corner of vague clues, where "Ham or bacon" was MEAT as easily as PORK."""
+    worst: tuple[float, list[str]] = (0.0, [])
+    for h in (4, 5):
+        for w in (4, 5):
+            for top in (0, n - h):
+                for left in (0, n - w):
+                    box = {r * n + c for r in range(top, top + h) for c in range(left, left + w)}
+                    inside = [x for x, cells in all_slots
+                              if len(cells) > 2 and len(box & set(cells)) >= max(3, len(cells) * 0.6)]
+                    if len(inside) < 5:
+                        continue
+                    costs = [2.0 if shown[x] is None else cost(rows.get((x, shown[x]), (0.5,))[0]) for x in inside]
+                    worst = max(worst, (sum(costs) / len(costs), sorted(inside)))
+    return worst
+
+
 def pace(measured: float, modeled: float) -> float:
     """Seconds a square the tester should take, from this score and the one in
     evenness.py. Fitted to 24 of their solves: neither does better alone, and each

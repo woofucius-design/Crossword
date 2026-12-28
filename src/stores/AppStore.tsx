@@ -132,7 +132,7 @@ function defaultState(): PersistedState {
     packs: 0,
     drawn: [],
     quizPace: [],
-    settings: { haptics: true, confirmWords: false, expertClues: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false, installAsked: false, shareSolves: null, wordSort: 'newest', packSeen: 0 },
+    settings: { haptics: true, confirmWords: false, expertClues: false, reminderHour: null, reminderAsked: false, recapSeen: null, accountOfferDismissed: false, installAsked: false, shareSolves: null, wordSort: 'newest', packSeen: 0, packCelebrated: 0 },
     onboarded: false,
     owner: null,
   };
@@ -181,11 +181,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...base,
         ...saved,
         profile: saved?.profile ?? base.profile,
-        settings: { ...base.settings, ...saved?.settings },
+        // Packs opened before there was anything to show for it aren't news.
+        settings: { ...base.settings, packCelebrated: saved?.packs ?? 0, ...saved?.settings },
         completions: inOrder(saved?.completions ?? []),
       };
       const back = await handedBack();
-      if (back) next = { ...next, ...back.progress(next) };
+      if (back) {
+        next = { ...next, ...back.progress(next) };
+        next.settings = { ...next.settings, packCelebrated: next.packs };
+      }
       setState({ ...next, completions: inOrder(next.completions) });
       back?.done();
       setHydrated(true);

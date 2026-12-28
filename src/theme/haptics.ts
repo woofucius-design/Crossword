@@ -49,6 +49,9 @@ export const puzzleSolved = () =>
   });
 
 /** Quiz/flashcard answer feedback. */
+/** A pack's lock giving way. */
+export const packUnlocked = () => fire(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));
+
 export const answerCorrect = () =>
   fire(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
 

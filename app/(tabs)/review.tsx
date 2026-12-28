@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { dailyId, nextStarter } from '@/data/puzzles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,6 +33,7 @@ const REFRESH = 5;
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
   const { collectedWords, solvedIds, reviewWord, recallWord, studyWord, hydrated } = useApp();
+  const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const play = () => openPuzzle(nextStarter(solvedIds) ?? dailyId());
   // "quiz" to land on the quiz, whichever tab was left open.
@@ -165,6 +166,11 @@ export default function ReviewScreen() {
               words={reviewWords}
               clock={quizClock}
               onPlay={play}
+              onPlayPack={(id) => {
+                // Its pack behind it, not an old quiz.
+                router.navigate('/(tabs)/puzzles');
+                openPuzzle(id);
+              }}
               onReview={reviewWord}
               onRecall={recallWord}
               onAgain={deal}

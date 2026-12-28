@@ -524,6 +524,8 @@ def main() -> None:
             + [(f"pack {a}-{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]:
         if rating(p) < 4 and (stuck := cold.dead_ends(slots(p["g"]), shown(p), MEASURED, hard, weak)):
             print(f"  crossings don't rescue: {name}, {' '.join(stuck)}")
+        if rating(p) < 3 and side(p) > 7 and (slow := cold.slow_corner(slots(p["g"]), shown(p), MEASURED, side(p)))[0] > 1.3:
+            print(f"  a slow corner for {'EM'[rating(p) - 1]}: {name}, {slow[0]:.2f}, {' '.join(slow[1])}")
     print("starters:", "".join("EMHX"[rating(p) - 1] for p in starters))
     print("packs:", " ".join("".join("EMHX"[rating(p) - 1] for p in pack) for pack in packs))
     print("difficulty from " + f"{day_of(0):%b %d}: " + "".join(" EMHX"[rating(p)] + (" " if day_of(i).weekday() == 6 else "") for i, p in enumerate(cal)))

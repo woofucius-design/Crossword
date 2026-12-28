@@ -906,6 +906,10 @@ function Board({
               : undefined
           }
           offerReminder={puzzle.kind === 'daily' && !past}
+          onPlayPack={(id) => {
+            setShowSummary(false);
+            router.replace(`/puzzle/${id}`);
+          }}
           onQuiz={() => {
             setShowSummary(false);
             // Back down to the tabs already underneath; replace would stack a

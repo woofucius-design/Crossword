@@ -1,6 +1,9 @@
 import React, { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Tabs } from 'expo-router';
+import { Tabs, useSegments } from 'expo-router';
+import { PackUnlocked } from '@/components/PackUnlocked';
+import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
+import { useApp } from '@/stores/AppStore';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useIsFocused } from '@react-navigation/native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -83,7 +86,13 @@ function TabBar({ state, navigation, onTop }: BottomTabBarProps & { onTop: boole
 
 export default function TabsLayout() {
   const onTop = useIsFocused();
+  const openPuzzle = useOpenPuzzle();
+  const { hydrated } = useApp();
+  // Review shows it itself, once a quiz is over: a pack can open in the middle of one.
+  const quizzing = (useSegments() as string[]).includes('review');
   return (
+    <>
+    <PackUnlocked ready={hydrated && onTop && !quizzing} onPlay={openPuzzle} />
     <Tabs
       tabBar={(props) => <TabBar {...props} onTop={onTop} />}
       screenOptions={{ headerShown: false }}
@@ -95,6 +104,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="progress" />
       <Tabs.Screen name="write" options={{ href: null }} />
     </Tabs>
+    </>
   );
 }
 

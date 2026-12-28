@@ -8,6 +8,7 @@ import { paceOf, speedOf, type Speed } from '@/data/pace';
 import { applyReview, nWords, stage, TIER_NAME, type Stage } from '@/data/retention';
 import { EmptyState } from '@/components/EmptyState';
 import { PackCard } from '@/components/PackCard';
+import { PackUnlocked } from '@/components/PackUnlocked';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
 import { QuizPath } from './QuizPath';
@@ -31,6 +32,8 @@ interface QuizTabProps {
   onStudy: () => void;
   /** Off to a puzzle, when there are no words to ask about. */
   onPlay: () => void;
+  /** Into a pack that has just opened. */
+  onPlayPack: (id: string) => void;
   /** Something new appeared at the bottom that has to be seen. */
   onNeedRoom?: () => void;
 }
@@ -50,7 +53,7 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, onPlay, onNeedRoom }: QuizTabProps) {
+export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, onPlay, onPlayPack, onNeedRoom }: QuizTabProps) {
   const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -74,6 +77,14 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
   }, [index]);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Long enough to read the score first.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const id = setTimeout(() => setSettled(true), 900);
+    return () => clearTimeout(id);
+  }, [done]);
 
   const path = (current?: Stage) => <QuizPath current={current} />;
 
@@ -200,6 +211,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
         )}
         {more}
         <WordDetailSheet word={detail} onClose={() => setDetail(null)} />
+        <PackUnlocked ready={settled} onPlay={onPlayPack} />
       </View>
     );
   }

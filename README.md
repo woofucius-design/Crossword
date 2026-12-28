@@ -76,6 +76,9 @@ design/                     Original design handoff + HTML references
   9x9, eight 11x11 and two 15x15.
 - **The day ends on tomorrow.** Once the daily is solved, Home adds up the day
   and shows the next one, theme words hidden.
+- **A pack opening is a moment.** It drops in locked, the lock pops and its puzzles are
+  dealt out (`PackUnlocked`): after the quiz or puzzle that earned it, never during one,
+  and without the movement for anyone who asks their device for less.
 - **Starter pack.** Twelve fixed puzzles, 7x7 to 15x15, open to everyone from
   the first launch.
 - **Puzzle of the day.** The same for everyone: 11x11, or 15x15 on Sundays.

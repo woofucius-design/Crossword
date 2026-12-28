@@ -277,6 +277,8 @@ export interface Settings {
   installAsked: boolean;
   /** Packs open when their card was last dismissed from the results. */
   packSeen: number;
+  /** Earned packs whose opening has been shown. Missing from saves before there was one. */
+  packCelebrated?: number;
   /** How the collection is sorted. */
   wordSort: 'newest' | 'az' | 'least' | 'best' | 'rarest';
   /** Share how puzzles are solved, or null before being asked. */

@@ -29,6 +29,7 @@ import { ReminderOffer } from '@/components/ReminderOffer';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
 import { TierBadge } from '@/components/TierBadge';
 import { PackCard } from '@/components/PackCard';
+import { PackUnlocked } from '@/components/PackUnlocked';
 import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
 import { helpGiven, LEVEL_NAME, type BestWord } from '@/game/bestWord';
@@ -125,6 +126,8 @@ interface CompletionSheetProps {
   tomorrow?: string;
   /** Goes to a quiz of the words that are ready. */
   onQuiz: () => void;
+  /** Into a pack this solve has opened. */
+  onPlayPack: (id: string) => void;
   onDone: () => void;
   onDismiss: () => void;
 }
@@ -174,6 +177,7 @@ export function CompletionSheet({
   tomorrow,
   offerReminder,
   onQuiz,
+  onPlayPack,
   onDone,
   onDismiss,
 }: CompletionSheetProps) {
@@ -218,6 +222,15 @@ export function CompletionSheet({
       ),
     );
   }, [visible, reduceMotion, mark, durationSeconds, words.length]);
+
+  // After the results have landed, so the two don't compete.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    setSettled(false);
+    if (!visible || past) return;
+    const id = setTimeout(() => setSettled(true), 1700);
+    return () => clearTimeout(id);
+  }, [visible, past]);
 
   const markStyle = useAnimatedStyle(() => ({
     transform: [{ scale: mark.value }],
@@ -538,6 +551,8 @@ export function CompletionSheet({
           <Button label="Done" onPress={onDone} style={{ flex: 1 }} />
         </View>
       </View>
+      {/* Inside this one: iOS won't put a second sheet beside the first. */}
+      <PackUnlocked ready={settled} onPlay={onPlayPack} />
     </Modal>
   );
 }
