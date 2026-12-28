@@ -100,7 +100,6 @@ interface CompletionSheetProps {
   durationSeconds: number;
   hints: number;
   assisted: boolean;
-  expert: boolean;
   words: RecapWord[];
   difficulty: Puzzle['difficulty'];
   /** Set when looking back at an earlier solve: news and offers are left out. */
@@ -162,7 +161,6 @@ export function CompletionSheet({
   durationSeconds,
   hints,
   assisted,
-  expert,
   words,
   difficulty,
   past,
@@ -257,8 +255,8 @@ export function CompletionSheet({
     select();
     const teasers = tease({ cold: top?.id, back: back?.word });
     const message = buildShareText({
-      name, durationSeconds, hints, assisted, expert, streak, difficulty, teasers,
-      link: challengeLink(puzzleId, durationSeconds, expert, teasers[0]?.id),
+      name, durationSeconds, hints, assisted, streak, difficulty, teasers,
+      link: challengeLink(puzzleId, durationSeconds, teasers[0]?.id),
     });
     if (!(await shareMessage(message))) return;
     setCopied(true);
@@ -298,7 +296,7 @@ export function CompletionSheet({
             <Text style={styles.subtitle}>
               {name}
               {/* "Expert 5" and "Medium 9×9 #5" have said it. */}
-              {name.startsWith(difficulty) ? '' : expert ? ' · Expert clues' : ` · ${difficulty}`}
+              {name.startsWith(difficulty) ? '' : ` · ${difficulty}`}
               {hints === 0 && !assisted ? ' · no hints' : ''}
               {past ? ` · ${solvedOn(past)}` : ''}
             </Text>

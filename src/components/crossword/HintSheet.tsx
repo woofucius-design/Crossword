@@ -6,7 +6,7 @@ import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { ripple } from '@/theme/platform';
 
-export type Hint = 'reclue' | 'check' | 'letter' | 'word' | 'standard';
+export type Hint = 'reclue' | 'check' | 'letter' | 'word';
 
 const OPTIONS: {
   key: Hint;
@@ -38,18 +38,12 @@ const OPTIONS: {
     title: 'Reveal this word',
     body: 'Fills in the whole answer.',
   },
-  {
-    key: 'standard',
-    icon: 'swap-horizontal-outline',
-    title: 'Switch to standard clues',
-    body: "For the whole puzzle. It won't count as an Expert solve.",
-  },
 ];
 
-/** Expert mode has a gentler clue for every word, not only SAT ones. */
+/** Behind every Expert clue is a plainer one, not only for SAT words. */
 const EASIER = {
   title: 'Easier clue',
-  body: 'Adds the standard clue for this word. Counts as a hint.',
+  body: 'Adds a plainer clue for this word. Counts as a hint.',
 };
 
 interface HintSheetProps {
@@ -81,8 +75,6 @@ export function HintSheet({
       ? canReclue
       : key === 'check'
       ? canCheck
-      : key === 'standard'
-      ? expert
       : true;
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>

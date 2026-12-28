@@ -151,9 +151,6 @@ export interface PuzzleCompletion {
   rescued?: string;
   /** Missing for solves from before results were kept. */
   result?: SolveResult;
-  /** Time with Expert clues, if it was ever solved that way. May come from a
-   *  later solve than the rest. */
-  expertSeconds?: number;
 }
 
 export type Avatar = 'owl' | 'fox' | 'lion' | 'shark' | 'wolf' | 'eagle';
@@ -243,8 +240,6 @@ export interface SavedGame {
   fresh: string[];
   /** Opened from a friend's link, so finishing it can win its day back. */
   rescue?: boolean;
-  /** Playing with Expert clues. */
-  expert?: boolean;
   /** Words whose second clue has been shown. */
   reclued?: string[];
   /** Which grid the letters belong to. Missing in older saves. */
@@ -263,8 +258,6 @@ export interface Settings {
   /** Tell the player a word is right as soon as it is. Off by default: in a
    *  crossword the crossings should be what confirms an answer. */
   confirmWords: boolean;
-  /** Clues chosen last time there was a choice. */
-  expertClues: boolean;
   /** Hour of the daily reminder in local time, or null when off. */
   reminderHour: number | null;
   /** The offer after a daily has been answered, either way. */

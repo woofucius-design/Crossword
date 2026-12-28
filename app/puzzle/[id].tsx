@@ -16,7 +16,6 @@ import { Difficulty } from '@/components/Difficulty';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Grid, computeCellSize, type CellRenderState } from '@/components/crossword/Grid';
 import { Keyboard } from '@/components/crossword/Keyboard';
-import { ClueChoice } from '@/components/crossword/ClueChoice';
 import { ClueBar } from '@/components/crossword/ClueBar';
 import { HintSheet, type Hint } from '@/components/crossword/HintSheet';
 import { CollectionToast } from '@/components/crossword/CollectionToast';
@@ -66,8 +65,8 @@ const WAVE_STEP = 30;
 /** Border and padding around the squares. */
 const GRID_EDGE = 8;
 
-/** What a hint adds. A phrase has the same clue in both modes, so in Expert mode
- *  its help is the meaning, and that it is more than one word. */
+/** What a hint adds: behind an Expert clue, the plain one. A phrase has no plainer
+ *  clue, so its help is the meaning, and that it is more than one word. */
 function easierClue(w: PuzzleWord, expert: boolean): string | undefined {
   if (!expert) return w.altClue;
   return w.phrase ? `${w.altClue} (${w.phrase.split(' ').length} words)` : w.clue;
@@ -145,7 +144,6 @@ export default function PuzzleScreen() {
       past={replays ? undefined : visit.current.past}
       onAgain={() => setRound({ visit: visit.current, n: replays + 1 })}
       rival={expired ? undefined : parseChallenge(params.beat)}
-      rivalExpert={params.clues === 'expert'}
       asked={expired ? undefined : params.at}
       asking={!expired && !!params.ask}
       expired={expired}
@@ -159,7 +157,6 @@ function Board({
   past,
   onAgain,
   rival,
-  rivalExpert,
   asked,
   asking,
   expired,
@@ -171,8 +168,6 @@ function Board({
   onAgain: () => void;
   /** A friend's time, when their link opened this. */
   rival?: number;
-  /** They solved it with Expert clues. */
-  rivalExpert: boolean;
   /** The clue their message asked, to open on. */
   asked?: string;
   /** A friend missed this one and needs this player's result. */
@@ -209,14 +204,8 @@ function Board({
   );
   const [backTo] = useState(() => (rescue ? streakAfter(puzzle.id, completions) : undefined));
   const [reclued, setReclued] = useState<string[]>(saved?.reclued ?? []);
-  // A saved game keeps its clues. Otherwise match the friend being raced, or
-  // go by the last choice.
-  const canExpert = hasExpert(puzzle);
-  const [expert, setExpert] = useState(
-    canExpert && (past ? past.expertSeconds === past.durationSeconds : saved ? !!saved.expert : rival
-        ? rivalExpert
-        : puzzle.kind === 'expert' || settings.expertClues),
-  );
+  /** On the Expert shelf the clues are the tricky ones, for everyone. */
+  const expert = hasExpert(puzzle);
 
   // A friend's message asked a clue: have the answer box ready for it.
   useEffect(() => {
@@ -371,7 +360,6 @@ function Board({
     saveGame(puzzle.id, {
       grid: gridOf(puzzle),
       rescue,
-      expert,
       reclued,
       letters, seconds: clock.current, hints, revealed, known, assisted, offBy, fresh,
       evidence,
@@ -471,7 +459,6 @@ function Board({
       completedAt: new Date().toISOString(),
       days: [...new Set([openedOn.current, localISODate()])],
       rescued: rescue ? puzzle.id : undefined,
-      expertSeconds: expert ? clock.current : undefined,
       result: {
         how: Object.fromEntries(solves),
         fresh: freshNow.current,
@@ -522,8 +509,7 @@ function Board({
     if (hint === 'reclue') {
       setReclued((r) => [...r, active.id]);
       if (expert) dispatch({ type: 'ease' });
-    } else if (hint === 'standard') setExpert(false);
-    else if (hint === 'check') dispatch({ type: 'check' });
+    } else if (hint === 'check') dispatch({ type: 'check' });
     else dispatch({ type: 'reveal', scope: hint });
   };
 
@@ -676,7 +662,7 @@ function Board({
     : asking
     ? 'Your friend missed this one. Solve it, then share your result to save their streak.'
     : rival
-    ? `Your friend solved this${rivalExpert && canExpert ? ' with Expert clues' : ''} in ${fmtClock(rival)}. Can you beat it?`
+    ? `Your friend solved this in ${fmtClock(rival)}. Can you beat it?`
     : undefined;
   const howTo =
     completions.length > 0
@@ -719,16 +705,6 @@ function Board({
     </View>
   ) : null;
 
-  const clueChoice = canExpert && untouched && !solved && (
-    <ClueChoice
-      expert={expert}
-      onChange={(on) => {
-        setExpert(on);
-        updateSettings({ expertClues: on });
-      }}
-    />
-  );
-
   return (
     <ScreenBackground floatingWords={false} maxWidth={wide ? 1120 : undefined}>
       <View style={{ flex: 1, paddingTop: insets.top + 4 }}>
@@ -750,7 +726,7 @@ function Board({
               {width >= 360 || tagOf(puzzle).startsWith('#') ? ` ${dims(puzzle)}` : ''}
               <Text style={styles.headerMeta}>
                 {'  '}
-                {expert && puzzle.difficulty !== 'Expert' ? 'Expert clues' : tagOf(puzzle)}
+                {tagOf(puzzle)}
               </Text>
             </Text>
           </View>
@@ -790,7 +766,6 @@ function Board({
             <View style={{ flex: 1 }}>
               {tip}
               {notice}
-              {clueChoice && <View style={{ marginBottom: 10 }}>{clueChoice}</View>}
               <ScrollView
                 ref={list}
                 style={{ flex: 1 }}
@@ -830,9 +805,6 @@ function Board({
                 }}
               >
                 {tip}
-                {clueChoice && (
-                  <View style={{ paddingHorizontal: big ? 10 : 0, marginBottom: 10 }}>{clueChoice}</View>
-                )}
               </View>
               {grid}
               <View style={{ paddingHorizontal: big ? 10 : 0 }}>{clueLists}</View>
@@ -879,14 +851,10 @@ function Board({
             })
           }
           remembered={remembered}
-          // Times only compare when the clues were the same.
-          result={
-            rival && expert === (rivalExpert && canExpert) ? versus(clock.current, rival) : undefined
-          }
+          result={rival ? versus(clock.current, rival) : undefined}
           durationSeconds={clock.current}
           hints={hints}
           assisted={assisted}
-          expert={expert}
           words={recapWords}
           streak={profile.streak}
           rescued={rescue ? weekday(puzzle.id) : undefined}

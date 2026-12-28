@@ -62,9 +62,9 @@ design/                     Original design handoff + HTML references
 
 - **Phrases.** Some answers are whole phrases clued by the SAT word they mean, and
   solving one collects that word: Euphoric, OVER THE MOON.
-- **Expert clues.** The same puzzle and answers with trickier clues, chosen before
-  the first letter. An easier clue costs a hint; switching back ends the Expert
-  solve. Offered on the puzzle itself, wherever every clue has one, and nowhere else.
+- **Expert clues.** The free Expert shelf has trickier clues throughout. There is no
+  switching: how hard a puzzle is comes with it, so its label and its times mean the same
+  for everyone. A hint swaps one clue for its plain version.
 - **Bonus packs.** Six sets of six that open as words are mastered: at 10,
   25 and 50, then every 50 (`src/data/packs.ts`), so the way to more puzzles is learning
   the words. That is about a pack a week for someone who learns a few words a day. They

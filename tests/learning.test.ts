@@ -193,14 +193,14 @@ test('a shared result asks a clue, and has no link unless one is configured', ()
   assert.doesNotMatch(buildShareText({ ...base, assisted: true }), /no hints/);
   const first = (o: object) => buildShareText({ ...base, ...o }).split('\n')[0];
   assert.equal(first({ name: 'Medium 9×9 #5', difficulty: 'Medium' }), 'LEXICON Medium 9×9 #5', 'not Medium twice');
-  assert.equal(first({ name: 'Expert 5', difficulty: 'Expert', expert: true }), 'LEXICON Expert 5 🎓');
-  assert.match(buildShareText({ ...base, expert: true }), /^LEXICON Daily Puzzle #7 · Expert/);
+  assert.equal(first({ name: 'Expert 5', difficulty: 'Expert' }), 'LEXICON Expert 5 🎓');
+  assert.match(buildShareText({ ...base, difficulty: 'Expert' }), /^LEXICON Daily Puzzle #7 · Expert 🎓/);
 });
 
 test('challenge links carry the time, and only sane times come back', () => {
-  assert.equal(challengeLink('2026-12-24', 252, false, undefined, 'https://x.test/Crossword'), 'https://x.test/Crossword/puzzle/2026-12-24?beat=252');
-  assert.equal(challengeLink('starter-12', 900, true, '7A', 'https://x.test'), 'https://x.test/puzzle/starter-12?beat=900&clues=expert&at=7A');
-  assert.equal(challengeLink('2026-12-24', 252, false, '7A', undefined), undefined, 'no address, no link');
+  assert.equal(challengeLink('2026-12-24', 252, undefined, 'https://x.test/Crossword'), 'https://x.test/Crossword/puzzle/2026-12-24?beat=252');
+  assert.equal(challengeLink('starter-12', 900, '7A', 'https://x.test'), 'https://x.test/puzzle/starter-12?beat=900&at=7A');
+  assert.equal(challengeLink('2026-12-24', 252, '7A', undefined), undefined, 'no address, no link');
   assert.equal(parseChallenge('252'), 252);
   for (const bad of [undefined, '', '0', '-5', '1.5', '1e9', 'abc', '<b>']) assert.equal(parseChallenge(bad), undefined, String(bad));
   assert.equal(versus(200, 252), 'You beat your friend by 0:52!');

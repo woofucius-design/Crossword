@@ -47,16 +47,6 @@ test('the first solve is the result, but both days count for the streak', () => 
   assert.deepEqual([c.durationSeconds, c.days], [300, ['2026-10-01', '2026-10-02']]);
 });
 
-test('an Expert time survives a merge, whichever device it was on', () => {
-  const plain = solve('p', { completedAt: at(1) });
-  const expert = solve('p', { completedAt: at(2), expertSeconds: 900 });
-  const both = (a: PuzzleCompletion, b: PuzzleCompletion) =>
-    mergeProgress(progress({ completions: [a] }), progress({ completions: [b] })).completions[0];
-  assert.deepEqual([both(plain, expert), both(expert, plain)].map((c) => [c.durationSeconds, c.expertSeconds]), [[100, 900], [100, 900]]);
-  assert.equal(both(expert, solve('p', { expertSeconds: 700 })).expertSeconds, 700);
-  assert.equal(both(plain, plain).expertSeconds, undefined);
-});
-
 test('a chosen profile beats a guest one, and the later edit beats the earlier', () => {
   const guest = progress();
   const sam = progress({ profile: profile('Sam', at(1)), onboarded: true });
@@ -79,7 +69,7 @@ const randomProgress = (): Progress =>
         lastReviewAt: rnd(3) ? at(1 + rnd(9), rnd(24)) : null, mastery: (['new', 'learning', 'strong'] as const)[rnd(3)],
       })),
     completions: ['p', 'q', 'r'].filter(() => rnd(2)).map((id) =>
-      solve(id, { completedAt: at(1 + rnd(9), rnd(24)), durationSeconds: rnd(900), ...(rnd(2) ? { expertSeconds: 1 + rnd(900) } : {}), days: [`2026-10-0${1 + rnd(9)}`] })),
+      solve(id, { completedAt: at(1 + rnd(9), rnd(24)), durationSeconds: rnd(900), days: [`2026-10-0${1 + rnd(9)}`] })),
     packs: rnd(4),
     drawn: Array.from({ length: rnd(3) }, () => ({ pool: 'medium', ids: [`medium-${rnd(9)}`], at: at(1 + rnd(5)) })),
     bank: [1, 2, 3].filter(() => rnd(2)).map((d) => `2026-10-0${d}`),

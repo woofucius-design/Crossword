@@ -21,14 +21,13 @@ export const siteLink = (): string | undefined => shareBase();
 export function challengeLink(
   puzzleId: string,
   seconds: number,
-  expert = false,
   /** The clue to open on, when the message asks one. */
   at?: string,
   base: string | undefined = shareBase(),
 ): string | undefined {
   return (
     base &&
-    `${base}/puzzle/${puzzleId}?beat=${seconds}${expert ? '&clues=expert' : ''}${at ? `&at=${at}` : ''}`
+    `${base}/puzzle/${puzzleId}?beat=${seconds}${at ? `&at=${at}` : ''}`
   );
 }
 
@@ -56,7 +55,6 @@ export function buildShareText(opts: {
   durationSeconds: number;
   hints: number;
   assisted: boolean;
-  expert?: boolean;
   streak: number;
   difficulty?: string;
   teasers: Teaser[];
@@ -65,9 +63,8 @@ export function buildShareText(opts: {
   const { name, durationSeconds, hints, assisted, streak, teasers } = opts;
   // "Expert 5" and "Medium 9×9 #5" say it already.
   const says =
-    opts.difficulty && name.startsWith(opts.difficulty)
-      ? opts.expert ? ' 🎓' : ''
-      : opts.expert ? ' · Expert 🎓' : opts.difficulty ? ` · ${opts.difficulty}` : '';
+    (opts.difficulty && !name.startsWith(opts.difficulty) ? ` · ${opts.difficulty}` : '') +
+    (opts.difficulty === 'Expert' ? ' 🎓' : '');
   const lines = [
     `LEXICON ${name}${says}`,
     `⏱ ${fmtClock(durationSeconds)}` +

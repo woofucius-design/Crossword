@@ -204,7 +204,7 @@ export const tagOf = (p: Puzzle): string =>
     ? `#${p.number}`
     : p.name.replace(new RegExp(`^${p.difficulty} `), '');
 
-/** Whether every clue has an Expert version. */
+/** Whether it is played with Expert clues: the Expert shelf. */
 export const hasExpert = (p: Puzzle): boolean => p.words.every((w) => !!w.expertClue);
 
 export function satCount(p: Puzzle): number {

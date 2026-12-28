@@ -447,14 +447,15 @@ def main() -> None:
     for w in expert:
         if "phrase" not in cur[w]:
             bad += [f"{w} (expert): {e}" for e in expert_problems(w, expert[w], cur[w]["clue"])]
-    # Expert mode needs every clue of a puzzle, each different from the others.
+    # An Expert puzzle needs a tricky clue for every answer, each different from the others.
     ready = set()
     for p in everything:
+        if p not in experts:
+            continue
         ws = answers(p["g"], side(p))
-        if p in experts and not all(w in expert for w in ws):
+        if not all(w in expert for w in ws):
             bad.append(f"no Expert clue: {[w for w in ws if w not in expert]}")
-        # A day that already chose its clues has no Expert mode of its own.
-        if all(w in expert for w in ws) and ("k" not in p or p in starters):
+        else:
             ready |= set(ws)
             if len({expert[w].lower() for w in ws}) != len(ws):
                 bad.append(f"two answers share an expert clue in {p['f']}")
@@ -534,7 +535,7 @@ def main() -> None:
     n_sat = sum(w in sat for w in entries)
     n_weak = sum(cur[w]["rating"] == "W" for w in entries)
     print(f"{len(starters)} starters, {len(packs)} bonus packs, "
-          f"{sum(('k' not in p or p in starters) and all(w in expert for w in answers(p['g'], side(p))) for p in everything)} with Expert clues, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
+          f"{len(experts)} on the Expert shelf, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
           f"{OUT.stat().st_size / 1e6:.2f} MB")
     print(f"{len(reserve)} in reserve, {sum(side(p) == 15 for p in reserve)} of them Sundays")
     print(f"{len(entries):,} entries, {len(used):,} distinct answers")

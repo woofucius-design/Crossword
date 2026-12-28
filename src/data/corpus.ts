@@ -12,7 +12,7 @@ export interface PackedCorpus {
   clues: Record<string, string>;
   /** SAT words only: [definition, alternate clue]. */
   sat: Record<string, [string, string]>;
-  /** Expert clues, for the words of puzzles that offer them. */
+  /** Tricky clues, for the words of the Expert shelf. */
   expert?: Record<string, string>;
   puzzles: PackedPuzzle[];
   /** The starter pack, in playing order. */
@@ -267,7 +267,7 @@ function unpackGrid(
           altClue: phrase ? sat?.[0] : playful ? corpus.clues[answer] : base ? undefined : sat?.[1],
           sly: playful ? true : undefined,
           fair: corpus.fair?.[answer],
-          expertClue: shared ? undefined : (ownFirst && own) || corpus.expert?.[answer],
+          expertClue: ownFirst && !shared ? own || corpus.expert?.[answer] : undefined,
           isMarquee: theme.has(answer),
         });
       }

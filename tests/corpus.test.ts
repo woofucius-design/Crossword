@@ -120,9 +120,10 @@ test('nothing played back to back repeats an answer, a plural of it, or a clue',
   });
 });
 
-test('Expert clues come for whole puzzles, never repeat or give the answer away', () => {
+test('Expert clues belong to the Expert shelf alone, never repeat or give the answer away', () => {
   const ready = puzzles.filter(hasExpert);
-  assert.ok(ready.some((p) => p.id === 'starter-12'));
+  assert.deepEqual(ready.map((p) => p.id), puzzles.filter((p) => p.kind === 'expert').map((p) => p.id));
+  for (const p of puzzles) if (p.kind !== 'expert') assert.ok(!p.words.some((w) => w.expertClue), p.id);
   ready.forEach((p) => {
     const clues = p.words.map((w) => w.expertClue!.toLowerCase());
     assert.equal(new Set(clues).size, clues.length, p.id);
