@@ -162,6 +162,8 @@ design/                     Original design handoff + HTML references
   player's own pace (`src/data/pace.ts`). No timer is ever shown.
 - **Weekly recap.** Monday to Sunday: words collected, days played, reviews.
   Two shares: numbers for friends, words and definitions for a parent.
+  Home always has a card for it, in one place: last week, marked new until it is opened
+  and there for the rest of that day, then the week under way.
 - **Daily reminder.** Offered once, after solving a daily. Local notifications
   only: they skip days already solved and stop two weeks after the last visit.
 

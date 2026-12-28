@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { recapForFriends, recapForParent, recapOf, weekLabel, weekStart } from '@/data/recap';
+import { recapForFriends, recapForParent, recapOf, weekInWords, weekLabel, weekStart } from '@/data/recap';
 import { planReminders } from '@/data/reminders';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 
@@ -65,4 +65,14 @@ test("Monday's reminder announces the recap, and only that Monday's", () => {
   const recaps = plan.filter((p) => /recap/.test(p.title));
   assert.deepEqual(recaps.map((p) => p.at.getDate()), [28]);
   assert.ok(planReminders(16, { count: 3, solvedToday: true }, new Date(2026, 11, 24, 18)).every((p) => !/recap/.test(p.title)));
+});
+
+test('a week is said in a sentence', () => {
+  const week = { start: '2026-12-21', end: '2026-12-27', days: [], reviews: 0, wordsBefore: 0 };
+  const words = (n: number) => Array.from({ length: n }, () => ({}) as never);
+  const say = (daysPlayed: number, puzzles: number, n: number) => weekInWords({ ...week, daysPlayed, puzzles, words: words(n) });
+  assert.equal(say(3, 5, 21), 'You played 3 days, solved 5 puzzles and collected 21 new words.');
+  assert.equal(say(1, 1, 1), 'You played 1 day, solved 1 puzzle and collected 1 new word.');
+  assert.equal(say(1, 2, 0), 'You played 1 day and solved 2 puzzles.');
+  assert.match(say(0, 0, 0), /^Nothing solved yet/);
 });

@@ -36,9 +36,11 @@ export default function RecapScreen() {
   const start = current ? thisWeek : addDays(thisWeek, -7);
   const r = recapOf(start, completions, collectedWords, reviewLog);
 
-  // Seen once is seen: Home stops announcing it.
+  // Seen once is seen: Home stops calling it new.
   useEffect(() => {
-    if (hydrated && !current && settings.recapSeen !== start) updateSettings({ recapSeen: start });
+    if (hydrated && !current && settings.recapSeen !== start) {
+      updateSettings({ recapSeen: start, recapSeenOn: localISODate() });
+    }
   }, [hydrated, current, start, settings.recapSeen, updateSettings]);
 
   const share = async (who: 'friends' | 'parent') => {

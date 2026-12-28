@@ -267,6 +267,8 @@ export interface Settings {
   reminderAsked: boolean;
   /** First day of the last weekly recap opened. */
   recapSeen: string | null;
+  /** The day that was, so that Home keeps showing it until the next. */
+  recapSeenOn?: string;
   /** The offer to save progress with an account was turned down. */
   accountOfferDismissed: boolean;
   /** The offer to add the website to the home screen was answered. */

@@ -61,6 +61,14 @@ export function weekLabel(start: string, end: string): string {
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** "You played 3 days, solved 5 puzzles and collected 21 new words." */
+export function weekInWords(r: Recap): string {
+  if (r.puzzles === 0) return 'Nothing solved yet. Your days, puzzles and new words will add up here.';
+  const words = r.words.length > 0 ? ` and collected ${count(r.words.length, 'new word')}` : '';
+  const days = `You played ${count(r.daysPlayed, 'day')}`;
+  return `${days}${words ? ',' : ' and'} solved ${count(r.puzzles, 'puzzle')}${words}.`;
+}
+
 /** For friends: the numbers, and no answers for anyone still playing. */
 export function recapForFriends(r: Recap, streak: number, link?: string): string {
   const lines = [
