@@ -103,8 +103,11 @@ design/                     Original design handoff + HTML references
   which would give it away and cost a day (`recallFirst`).
   A Strong or Mastered word shows its example sentence, unless that is about to be
   asked again (`sentenceKnown`). With nothing to study, a refresher goes over older words of every level, the
-  shakiest first (`pickRefresh`). A mastered word is checked by the quiz after about
-  a month, then two, then every four, for as long as it is still known.
+  shakiest first (`pickRefresh`). From a week after
+  it was last tested a mastered word can be checked again, five a day at most: the ones
+  likeliest to have gone (`checksFor`). Missed before or rare counts against a word;
+  common, known on sight or still there at earlier checks counts for it. No word has a
+  date of its own, so a busy week never comes back all at once.
 - **Rarity, not difficulty.** Players see how hard a word is as Common, Uncommon or
   Rare (`src/data/rarity.ts`), from the ratings in `puzzle-pipeline/data/levels.txt`.
 - **Streaks that forgive.** Consecutive days solved. Each run starts with one

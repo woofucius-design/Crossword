@@ -22,7 +22,7 @@ import type {
 import { canonical, mergeProgress, parseProgress, type Progress } from '@/account/progress';
 import { clearAllGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
-import { applyRecall, applyReview, applySolve, applyStudy, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
+import { applyRecall, applyReview, applySolve, applyStudy, checksFor, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { drawPack, puzzlesHad } from '@/data/draw';
 import { dailyId, pools } from '@/data/puzzles';
@@ -436,6 +436,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // Anything that depends on the time is computed on the way out, so what
     // is stored stays a plain record of what the player did.
     const now = Math.max(foregrounded, Date.now());
+    const checks = checksFor(state.collectedWords, now);
     return {
       ...state,
       profile: { ...state.profile, streak: streak.count },
@@ -443,6 +444,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       collectedWords: state.collectedWords.map((w) => ({
         ...w,
         retention: retentionNow(w, now),
+        check: checks.has(w.word),
       })),
       hydrated,
       completeOnboarding,

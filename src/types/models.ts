@@ -31,9 +31,14 @@ export interface CollectedWord {
   /** The latest evidence that it isn't known, null once answered right. Absent on
    *  words saved before this was kept. */
   doubt?: 'missed' | 'struggled' | null;
-  /** Times it was still known after a long wait since it was mastered. Each one
-   *  doubles the wait before the next check. */
+  /** Times it was still known a week or more after last being tested, since it was
+   *  mastered. Each one makes it a less likely word to check again. */
   kept?: number;
+  /** When a quiz last checked it as a mastered word: only so many are a day. */
+  checkedAt?: string;
+  /** One of the mastered words to check today. Worked out by the store each time and
+   *  never saved: it depends on all the others. */
+  check?: boolean;
   /** Its card has been read, so knowing it soon after proves less. */
   carded?: boolean;
   puzzleId: string;

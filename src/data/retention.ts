@@ -21,13 +21,32 @@ const HALF_LIFE: Record<MasteryTier, number> = {
 
 export const DUE_BELOW = 70;
 
-/** A mastered word is checked after about a month, then two, then every four. */
-const MOST_DOUBLINGS = 2;
-/** Below this, enough of the wait has passed for knowing it still to count. */
-const LONG_ENOUGH = 85;
+const WEEK = 7 * DAY;
+const MOST_DOUBLINGS = 5;
 
-const halfLife = (w: CollectedWord): number =>
-  HALF_LIFE[w.mastery] * (w.mastery === 'mastered' ? 2 ** Math.min(w.kept ?? 0, MOST_DOUBLINGS) : 1);
+/**
+ * How long a mastered word lasts goes by everything known about it. One missed at
+ * some point, or that few people know, goes sooner. One the player had before the
+ * app, everyday, or still there at earlier checks lasts longer.
+ */
+function halfLife(w: CollectedWord): number {
+  if (w.mastery !== 'mastered') return HALF_LIFE[w.mastery];
+  const kept = w.kept ?? 0;
+  const level = wordLevel(w.word);
+  const learnedHere = w.reviewCount > kept;
+  return (
+    HALF_LIFE.mastered *
+    2 ** Math.min(kept, MOST_DOUBLINGS) *
+    (w.missed ? 0.5 : 1) *
+    (level >= 4 ? 0.6 : level <= 2 ? 1.5 : 1) *
+    (learnedHere ? 1 : 2)
+  );
+}
+
+const testedAt = (w: CollectedWord) => Date.parse(w.lastReviewAt ?? w.collectedAt);
+
+const recall = (w: CollectedWord, now: number): number =>
+  w.retention * 0.5 ** (Math.max(0, now - testedAt(w)) / DAY / halfLife(w));
 
 /** Whole days since a timestamp. */
 export function daysSince(iso: string, now: number = Date.now()): number {
@@ -39,8 +58,7 @@ export function daysSince(iso: string, now: number = Date.now()): number {
  * review; time does the rest.
  */
 export function retentionNow(w: CollectedWord, now: number = Date.now()): number {
-  const days = Math.max(0, (now - Date.parse(w.lastReviewAt ?? w.collectedAt)) / DAY);
-  return Math.round(w.retention * 0.5 ** (days / halfLife(w)));
+  return Math.round(recall(w, now));
 }
 
 /** `new` is off the scale, not at the bottom of it: its crossings filled the
@@ -100,7 +118,8 @@ export function applyReview(
     reviewCount: w.reviewCount + 1,
     missed: w.missed || !gotIt,
     doubt: gotIt ? null : 'missed',
-    kept: !gotIt ? 0 : w.mastery === 'mastered' && retentionNow(w, now) < LONG_ENOUGH ? (w.kept ?? 0) + 1 : w.kept,
+    kept: !gotIt ? 0 : w.mastery === 'mastered' && now - testedAt(w) >= WEEK ? (w.kept ?? 0) + 1 : w.kept,
+    checkedAt: w.mastery === 'mastered' ? new Date(now).toISOString() : w.checkedAt,
     lastReviewAt: new Date(now).toISOString(),
   };
 }
@@ -179,7 +198,8 @@ export function applySolve(
   if (how === 'struggled') {
     return { ...w, mastery, doubt: studyReason(w) === 'missed' ? 'missed' : 'struggled' };
   }
-  const next = applyReview(w, true, now);
+  // Knowing it in a puzzle isn't one of the day's checks.
+  const next = { ...applyReview(w, true, now), checkedAt: w.checkedAt };
   // Mostly from the clue, on another day: a strong word has now been recalled.
   const shown = how === 'cold' && w.mastery === 'strong' ? 'mastered' : STARTS_AT[how].mastery;
   const level = Math.max(TIERS.indexOf(shown), TIERS.indexOf(next.mastery));
@@ -196,18 +216,58 @@ export function isDue(w: CollectedWord): boolean {
  * Whether a quiz should ask this word now. Besides having rested, it has to
  * have something to gain: a strong word can only be mastered after a night, since
  * naming a word soon after reading its meaning proves nothing, and a mastered
- * one is left alone until it fades. Expects live retention.
+ * one waits for its turn to be checked. Expects words as the store serves them.
  */
 export function quizReady(w: CollectedWord, now: number = Date.now()): boolean {
   if (now < restedAt(w)) return false;
-  if (w.mastery === 'mastered') return isDue(w);
+  if (w.mastery === 'mastered') return recheck(w);
   return w.mastery !== 'strong' || now >= sleptAt(w);
 }
 
+/** Mastered words a quiz checks in a day. */
+export const CHECKS = 5;
+/** Too sure of a word to ask: this little chance, in percent, that it is gone. */
+const SURE_ENOUGH = 2.5;
+
+/** A mastered word whose turn it is, or that they said on a card is gone. */
+const recheck = (w: CollectedWord): boolean => !!w.check || w.doubt === 'missed';
+
+/** When a mastered word can next be checked: a week after it was last tested, not
+ *  on a day it was seen, and with some chance that it has gone. */
+const checkableAt = (w: CollectedWord): number =>
+  Math.max(
+    testedAt(w) + WEEK,
+    sleptAt(w),
+    testedAt(w) + halfLife(w) * DAY * Math.log2(w.retention / (100 - SURE_ENOUGH)),
+  );
+
+/**
+ * The mastered words to check today: of those that can be, the likeliest to have
+ * gone. No word has a date of its own. Waiting out a month each would bring back
+ * together everything mastered together, and tell an easy word from a shaky one
+ * too late. As stored, not as served.
+ */
+export function checksFor(words: CollectedWord[], now: number = Date.now()): Set<string> {
+  const day = (t: number) => localISODate(new Date(t));
+  const done = words.filter((w) => w.checkedAt && day(Date.parse(w.checkedAt)) === day(now)).length;
+  return new Set(
+    words
+      .filter((w) => w.mastery === 'mastered' && checkableAt(w) <= now)
+      .map((w) => ({ w, left: recall(w, now) }))
+      .sort((a, b) => a.left - b.left || lastSeen(a.w) - lastSeen(b.w))
+      .slice(0, Math.max(0, CHECKS - done))
+      .map(({ w }) => w.word),
+  );
+}
+
 /** When it will be, if only time is needed. */
-function readyAt(w: CollectedWord): number | undefined {
-  if (w.mastery === 'mastered') return undefined;
-  return w.mastery === 'strong' ? sleptAt(w) : restedAt(w);
+function readyAt(w: CollectedWord, now: number): number | undefined {
+  if (w.mastery !== 'mastered') return w.mastery === 'strong' ? sleptAt(w) : restedAt(w);
+  const at = checkableAt(w);
+  // It could be asked, but today's are chosen or done.
+  if (at <= now) return recheck(w) ? undefined : new Date(new Date(now).setHours(24, 0, 0, 0)).getTime();
+  // A check days away is nothing to count down to.
+  return at - now <= DAY ? at : undefined;
 }
 
 /** When a quiz will next have something to ask, and how many words will be ready
@@ -216,7 +276,12 @@ export function quizNext(
   words: CollectedWord[],
   now: number = Date.now(),
 ): { at: number; words: number } | undefined {
-  const times = words.map((w) => readyAt(w)).filter((t): t is number => t !== undefined && t > now);
+  const when = (from: CollectedWord[]) =>
+    from.map((w) => readyAt(w, now)).filter((t): t is number => t !== undefined && t > now).sort((a, b) => a - b);
+  const times = [
+    ...when(words.filter((w) => w.mastery !== 'mastered')),
+    ...when(words.filter((w) => w.mastery === 'mastered')).slice(0, CHECKS),
+  ];
   if (times.length === 0) return undefined;
   const at = Math.min(...times);
   return { at, words: times.filter((t) => t <= at + QUIZ_WAIT * 60_000).length };
@@ -288,7 +353,7 @@ export const toStudy = (w: CollectedWord, now: number = Date.now()): boolean =>
 /** Whether the player may see the word's quiz sentence complete. Completing it is
  *  what makes a word strong, and checks a mastered one that has faded. */
 export const sentenceKnown = (w: CollectedWord): boolean =>
-  w.mastery === 'strong' || (w.mastery === 'mastered' && !isDue(w));
+  w.mastery === 'strong' || (w.mastery === 'mastered' && !recheck(w));
 
 /** How sure the app is of a word at each level, whatever its age. */
 const SURE: Record<MasteryTier, number> = { new: 0.5, learning: 0.6, familiar: 0.75, strong: 0.9, mastered: 1 };
@@ -362,24 +427,31 @@ export type Stage = 0 | 1 | 2;
 export const stage = (w: Pick<CollectedWord, 'mastery'>): Stage =>
   w.mastery === 'strong' ? 2 : w.mastery === 'new' || w.mastery === 'learning' ? 0 : 1;
 
+/** The kinds of question, with checks on mastered words apart from the sentences
+ *  that take a word to Strong. */
+const CHECK = 3;
+
 /** Recall gets every other question while there are words for it. Players can't
  *  choose the kind, and this is the one they come for: with an even split, someone
  *  who had played a lot at once would sit through forty questions to reach the
  *  last word they could master. */
-const TURNS: Stage[] = [2, 0, 2, 1, 2];
+const TURNS = [2, 0, 2, 1, 2, 0];
 
 /**
- * A quiz, from the words that are ready: always a mix of the three kinds, dealt in
- * turn so that whatever there is most of can't crowd out the rest. When one runs
- * out the others fill in.
+ * A quiz, from the words that are ready: always a mix, dealt in turn so that
+ * whatever there is most of can't crowd out the rest. When one kind runs out the
+ * others fill in.
  */
 export function pickQuiz(ready: CollectedWord[]): CollectedWord[] {
   const order = reviewOrder(ready);
-  const piles = [0, 1, 2].map((s) => order.filter((w) => stage(w) === s));
-  // The last turn is a word just met, unless a second old one is fading: those are
-  // always outnumbered, and nothing else would bring them back.
-  const fading = piles[1][1] && isDue(piles[1][1]);
-  const dealt = [...TURNS, fading ? 1 : 0].map((s) => piles[s].shift()).filter((w): w is CollectedWord => !!w);
+  const isCheck = (w: CollectedWord) => w.mastery === 'mastered';
+  const piles = [0, 1, 2]
+    .map((s) => order.filter((w) => !isCheck(w) && stage(w) === s))
+    .concat([order.filter(isCheck)]);
+  // A check takes one of the turns that aren't recall, or two when there are several.
+  const checks = piles[CHECK].length;
+  const turns = checks > 2 ? [2, 0, 2, CHECK, 2, CHECK] : checks > 0 ? [2, 0, 2, CHECK, 2, 1] : TURNS;
+  const dealt = turns.map((s) => piles[s].shift()).filter((w): w is CollectedWord => !!w);
   // Turns nobody could take, shared out from the start of the train.
   while (dealt.length < QUIZ_LENGTH && piles.some((p) => p.length > 0)) {
     for (const p of piles) if (p.length > 0 && dealt.length < QUIZ_LENGTH) dealt.push(p.shift()!);
@@ -429,13 +501,13 @@ export const waitsForMorning = (w: CollectedWord, now: number = Date.now()): boo
 
 /** What a word has to do next, and when it can. */
 export function nextStep(w: CollectedWord, now: number = Date.now()): string {
-  if (w.mastery === 'mastered') return "Mastered. If it fades, a quiz will check it's still there.";
+  if (w.mastery === 'mastered') return 'Mastered. A quiz will check now and then that you still know it.';
   const what = [
     'pick its meaning',
     'complete a sentence with it',
     'recall it from its meaning, and it\'s mastered',
   ][stage(w)];
-  const at = readyAt(w)!;
+  const at = readyAt(w, now)!;
   const when = quizReady(w, now)
     ? 'Ready now'
     : at - now <= QUIZ_WAIT * 60_000

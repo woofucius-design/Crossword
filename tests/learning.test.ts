@@ -31,7 +31,6 @@ test('spaced successes climb to mastered, with growing gaps', () => {
     w = tier === 'mastered' ? applyRecall(w, true, now) : applyReview(w, true, now);
     assert.equal(w.mastery, tier);
   }
-  assert.equal(dueAfter(w, 25, now), false, 'mastered words stay away for weeks');
 });
 
 test('tapping "Got it" repeatedly in one sitting is not mastery', () => {
@@ -60,19 +59,18 @@ test('repeated quizzes work through every word before any repeats', () => {
   assert.equal(new Set(rounds.flat()).size, 20);
 });
 
-test('fading words keep their place in a quiz, however many new ones there are', () => {
+test('checks on mastered words keep their place in a quiz, however many others there are', () => {
   const fresh = Array.from({ length: 9 }, (_, i) => ({ ...word, word: `N${i}` }));
-  const old = [55, 30, 65, 95].map((retention) => ({
-    ...word, reviewCount: 2, lastReviewAt: word.collectedAt, mastery: 'mastered' as const, word: `R${retention}`, retention,
+  const old = [95, 80, 90, 85, 97].map((retention) => ({
+    ...word, reviewCount: 2, lastReviewAt: word.collectedAt, mastery: 'mastered' as const, word: `R${retention}`, retention, check: true,
   }));
-  const ready = [...old, ...fresh].filter((w) => quizReady(w, T0 + DAY));
-  assert.ok(!ready.some((w) => w.word === 'R95'), 'a well-remembered one is left alone');
-  const quiz = pickQuiz(ready).map((w) => w.word);
-  assert.deepEqual(quiz.filter((w) => w.startsWith('R')), ['R30', 'R55', 'R65'], 'most faded first');
-  assert.equal(quiz.length, 6);
-  // Also when recall takes its half.
+  const asked = (words: CollectedWord[]) => pickQuiz(words.filter((w) => quizReady(w, T0 + DAY))).map((w) => w.word);
   const strong = fresh.map((w) => ({ ...w, word: `S${w.word}`, mastery: 'strong' as const }));
-  assert.equal(pickQuiz([...ready, ...strong]).filter((w) => w.word.startsWith('R')).length, 2);
+  const checks = (words: CollectedWord[]) => asked(words).filter((w) => w.startsWith('R'));
+  assert.deepEqual(checks([...old, ...fresh, ...strong]), ['R80', 'R85'], 'two of several, the most faded first');
+  assert.deepEqual(checks([...old.slice(0, 2), ...fresh, ...strong]), ['R80'], 'or one of a few');
+  assert.equal(asked([...old, ...fresh, ...strong]).filter((w) => w.startsWith('S')).length, 3, 'recall keeps its half');
+  assert.deepEqual(checks([{ ...old[0], check: false }, ...fresh]), [], 'and never one whose turn it isn\'t');
 });
 
 test('a miss drops a tier and comes straight back', () => {

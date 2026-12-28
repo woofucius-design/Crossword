@@ -35,6 +35,7 @@ const PREFIX = ['A', 'B', 'C', 'D'];
 /** Says when a word moves up. Nothing is ever said about being slow. */
 function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string } | undefined {
   const { mastery } = applyReview(w, true, Date.now(), speed);
+  if (w.mastery === 'mastered') return { text: 'Still got it.', color: colors.masteryMasteredLight };
   if (mastery === w.mastery) return undefined;
   const level = TIER_NAME[mastery];
   return speed === 'quick'
