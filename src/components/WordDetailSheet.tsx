@@ -6,7 +6,7 @@ import { Button } from './Button';
 import { ExampleSentence } from './ExampleSentence';
 import { LevelMeter } from './LevelMeter';
 import { RarityLabel } from './RarityLabel';
-import { ABOUT, rarityOf } from '@/data/rarity';
+import { rarityOf } from '@/data/rarity';
 import { Relatives } from './Relatives';
 import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
@@ -68,6 +68,8 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
               <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <TierBadge tier={word.mastery} />
                 <RarityLabel word={word.word} size={13} />
+                {/* Beside the name it explains, not under the meaning as if part of it. */}
+                {rarityOf(word.word) === 'Arcane' && <Text style={styles.arcane}>Beyond the SAT</Text>}
               </View>
             </View>
           </View>
@@ -77,7 +79,6 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
           </View>
 
           <Text style={styles.definition}>{word.definition}</Text>
-          {rarityOf(word.word) === 'Arcane' && <Text style={styles.beyond}>{ABOUT.Arcane}</Text>}
           <ExampleSentence word={word} style={styles.example} />
           <Relatives
             word={word.word}
@@ -164,6 +165,7 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', paddingBottom: 10 },
   backText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   history: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 14 },
+  arcane: { flexShrink: 1, fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginLeft: -3 },
   beyond: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 6 },
   example: { marginTop: 8 },
   family: { marginTop: 8 },
