@@ -117,7 +117,7 @@ export default function ProfileScreen() {
               </View>
               {reminderDenied && (
                 <Text style={styles.settingNote}>
-                  Notifications are off for LEXICON. Turn them on in your device settings first.
+                  Notifications are off for Dexword. Turn them on in your device settings first.
                 </Text>
               )}
             </View>
@@ -162,7 +162,7 @@ export default function ProfileScreen() {
         </View>
 
         <Text style={styles.legal}>
-          LEXICON v{appVersion}
+          Dexword v{appVersion}
           {'\n'}SAT® is a trademark of the College Board, which is not affiliated with and does
           not endorse this app.
         </Text>

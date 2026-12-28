@@ -50,7 +50,7 @@ test('buying starts a payment at our price, whatever the app sends', async () =>
   assert.equal(res.headers.get('access-control-allow-origin'), 'https://play.test');
   const form = new URLSearchParams(called('checkout/sessions')[0].body);
   assert.equal(form.get('line_items[0][price_data][unit_amount]'), '299');
-  assert.deepEqual(['app', 'user', 'pool'].map((k) => form.get(`metadata[${k}]`)), ['lexicon', 'user-a', 'medium']);
+  assert.deepEqual(['app', 'user', 'pool'].map((k) => form.get(`metadata[${k}]`)), ['dexword', 'user-a', 'medium']);
   assert.equal(form.get('success_url'), 'https://play.test/Crossword/puzzles?bought=medium');
   const minutes = (Number(form.get('expires_at')) - Date.now() / 1000) / 60;
   assert.ok(minutes > 30 && minutes < 32, 'Stripe takes no less than half an hour');
@@ -84,7 +84,7 @@ const tell = (type: string, object: object, header?: (body: string) => string) =
 };
 const paid = {
   id: 'cs_1', payment_intent: 'pi_1', payment_status: 'paid', amount_total: 299, currency: 'usd',
-  metadata: { app: 'lexicon', user: 'user-a', pool: 'medium' },
+  metadata: { app: 'dexword', user: 'user-a', pool: 'medium' },
 };
 
 test("only Stripe's own, recent word counts", async () => {

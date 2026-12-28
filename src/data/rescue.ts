@@ -80,7 +80,7 @@ export const weekday = (day: string): string =>
 
 /** The favor to ask, naming the streak at stake. The link works for a friend who has never played, too. */
 export function rescueRequest(day: string, count: number, base = siteLink()): string {
-  const plea = `I missed ${weekday(day)}'s LEXICON crossword, and my ${count}-day streak is on the line 🔥`;
+  const plea = `I missed ${weekday(day)}'s Dexword crossword, and my ${count}-day streak is on the line 🔥`;
   return base
     ? `${plea}\n\nCan you rescue me? Solve it here (or just open it, if you already have) and share your result with me: ${base}/puzzle/${day}?ask=1`
     : `${plea}\n\nCan you rescue me? Open that day's puzzle and share your result with me.`;

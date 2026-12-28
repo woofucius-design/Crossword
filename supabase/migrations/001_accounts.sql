@@ -1,4 +1,4 @@
--- Accounts for LEXICON. Paste into the Supabase SQL editor, or run with the
+-- Accounts for Dexword. Paste into the Supabase SQL editor, or run with the
 -- Supabase CLI. Login itself (emails, Google) is handled by Supabase.
 --
 -- One row per player holding everything they've earned. The app merges devices

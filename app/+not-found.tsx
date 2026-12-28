@@ -9,7 +9,7 @@ import { fonts } from '@/theme/typography';
 
 /**
  * Catch-all for routes that don't exist. Without this, a stale or malformed
- * deep link (`lexicon://puzzle/not-a-date`) drops the user on expo-router's
+ * deep link (`dexword://puzzle/not-a-date`) drops the user on expo-router's
  * raw developer error screen.
  */
 export default function NotFound() {
@@ -21,7 +21,7 @@ export default function NotFound() {
         <Ionicons name="compass-outline" size={44} color={colors.textMuted} />
         <Text style={styles.title}>This page went missing</Text>
         <Text style={styles.body}>
-          That link doesn't point anywhere in LEXICON. It may be out of date.
+          That link doesn't point anywhere in Dexword. It may be out of date.
         </Text>
         <Button
           label="Back to Home"

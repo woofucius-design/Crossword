@@ -1,4 +1,4 @@
-# Shipping LEXICON on iOS and Android
+# Shipping Dexword on iOS and Android
 
 One Expo (React Native) codebase targets iOS, Android and web. There are no
 per-platform forks — differences are handled inline via `src/theme/platform.ts`

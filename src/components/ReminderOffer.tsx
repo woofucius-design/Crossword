@@ -23,7 +23,7 @@ export function ReminderOffer() {
       <Text style={styles.done}>
         {answer === 'yes'
           ? `Done. We'll let you know around ${hourLabel(hour)}. Change it any time in Profile.`
-          : 'Notifications are off for LEXICON. You can turn them on in your device settings.'}
+          : 'Notifications are off for Dexword. You can turn them on in your device settings.'}
       </Text>
     );
   }

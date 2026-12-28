@@ -66,7 +66,7 @@ export function buildShareText(opts: {
     (opts.difficulty && !name.startsWith(opts.difficulty) ? ` · ${opts.difficulty}` : '') +
     (opts.difficulty === 'Expert' ? ' 🎓' : '');
   const lines = [
-    `LEXICON ${name}${says}`,
+    `Dexword ${name}${says}`,
     `⏱ ${fmtClock(durationSeconds)}` +
       (hints > 0 ? ` · ${hints} ${hints === 1 ? 'hint' : 'hints'}` : assisted ? '' : ' · no hints') +
       (streak > 1 ? ` · 🔥 ${streak}-day streak` : ''),

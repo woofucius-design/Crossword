@@ -6,7 +6,7 @@
 export type Env = Record<string, string | undefined>;
 
 /** Told apart from anything else sold through the same Stripe account. */
-const APP = 'lexicon';
+const APP = 'dexword';
 const STRIPE = 'https://api.stripe.com/v1';
 
 /** The server's own key. New projects hold theirs by name; the older kind goes away
@@ -98,7 +98,7 @@ export async function buyPack(req: Request, env: Env): Promise<Response> {
       'line_items[0][quantity]': '1',
       'line_items[0][price_data][currency]': pool.currency,
       'line_items[0][price_data][unit_amount]': String(pool.price_cents),
-      'line_items[0][price_data][product_data][name]': `LEXICON ${pool.name} pack`,
+      'line_items[0][price_data][product_data][name]': `Dexword ${pool.name} pack`,
       'line_items[0][price_data][product_data][description]': `${size} crossword puzzles, yours to keep`,
       client_reference_id: user.id,
       ...(user.email ? { customer_email: user.email } : {}),

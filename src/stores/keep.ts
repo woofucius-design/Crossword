@@ -9,6 +9,7 @@ import { TIERS } from '@/data/retention';
  * like a new player, and the empty state was then saved over it. So an empty start is
  * never trusted to replace what is stored, and there is always an older copy.
  */
+/** From the app's first name. It has to stay: it is where everyone's progress is. */
 export const STORAGE_KEY = 'lexicon.appstate.v1';
 const BACKUP_KEY = 'lexicon.appstate.backup';
 const BROKEN_KEY = 'lexicon.appstate.broken';

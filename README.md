@@ -1,4 +1,4 @@
-# LEXICON — SAT Vocabulary Crossword
+# Dexword — SAT Vocabulary Crossword
 
 A mobile-first vocabulary game for SAT prep. Play a daily crossword where the
 featured answers are SAT words, collect those words like a Pokédex, review them
@@ -190,6 +190,10 @@ design/                     Original design handoff + HTML references
 
 ## Look
 
+- The logo is a crossword: DEX down and XWORD across, sharing a gold X (`Logo`). It types
+  itself in on the first opening of the day, and `scripts/gen_assets.py` draws the icons
+  from the same idea. The name is written Dexword. Storage keys still say `lexicon`: that
+  was its first name, and changing them would lose everyone's progress.
 - One gold button to a screen: the main thing to do there. Everything beside it is
   secondary (`Button`). A card with a button opens from anywhere on it (`CardPress`).
 - Colors mean something: gold is the main action and what is selected, purple packs

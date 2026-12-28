@@ -182,7 +182,7 @@ test('a shared result asks a clue, and has no link unless one is configured', ()
   const stuck = { id: '3D', clue: 'Get on', size: '3', kind: 'stuck' } as const;
   assert.equal(
     buildShareText({ ...base, difficulty: 'Hard', teasers: [cold, stuck], link: 'https://x.test/p' }),
-    'LEXICON Daily Puzzle #7 · Hard\n⏱ 3:05 · no hints\n\n' +
+    'Dexword Daily Puzzle #7 · Hard\n⏱ 3:05 · no hints\n\n' +
       '🎯 Got this one straight from the clue:\n“Able to grasp” (10)\n\n' +
       '🤔 This one had me stuck for a while:\n“Get on” (3)\n\n' +
       'Got them? Type them in: https://x.test/p',
@@ -192,9 +192,9 @@ test('a shared result asks a clue, and has no link unless one is configured', ()
   assert.doesNotMatch(buildShareText({ ...base, teasers: [cold] }), /http|Type it in/);
   assert.doesNotMatch(buildShareText({ ...base, assisted: true }), /no hints/);
   const first = (o: object) => buildShareText({ ...base, ...o }).split('\n')[0];
-  assert.equal(first({ name: 'Medium 9×9 #5', difficulty: 'Medium' }), 'LEXICON Medium 9×9 #5', 'not Medium twice');
-  assert.equal(first({ name: 'Expert 5', difficulty: 'Expert' }), 'LEXICON Expert 5 🎓');
-  assert.match(buildShareText({ ...base, difficulty: 'Expert' }), /^LEXICON Daily Puzzle #7 · Expert 🎓/);
+  assert.equal(first({ name: 'Medium 9×9 #5', difficulty: 'Medium' }), 'Dexword Medium 9×9 #5', 'not Medium twice');
+  assert.equal(first({ name: 'Expert 5', difficulty: 'Expert' }), 'Dexword Expert 5 🎓');
+  assert.match(buildShareText({ ...base, difficulty: 'Expert' }), /^Dexword Daily Puzzle #7 · Expert 🎓/);
 });
 
 test('challenge links carry the time, and only sane times come back', () => {

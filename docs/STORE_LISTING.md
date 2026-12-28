@@ -5,8 +5,9 @@ accounts, analytics or the AI backend.
 
 ## Before you submit
 
-- **The name.** "Lexicon" is a common app name and may be taken on either
-  store. Search both, and have a fallback such as "Lexicon Crossword".
+- **The name.** No app called Dexword turned up when it was chosen. Search both
+  stores and uspto.gov once more before submitting. Write it "Dexword", never
+  "DeXword": DeX is Samsung's.
 - **The SAT trademark.** Use it to describe what the app is for, never as if
   the College Board were involved. Keep the notice at the end of the
   description; the same line is in the app under Profile.
@@ -17,7 +18,7 @@ accounts, analytics or the AI backend.
 ## Text
 
 **Name** (30 characters max)
-Lexicon: SAT Vocab Crossword
+Dexword: Vocab Crosswords
 
 **Subtitle, App Store** (30 max)
 A daily puzzle that sticks
@@ -50,7 +51,7 @@ vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word g
 >
 > THE WORDS YOU SOLVE ARE YOURS
 > Each SAT word you solve joins your collection with a clear, modern
-> definition. Lexicon keeps track of which ones you're about to forget and
+> definition. Dexword keeps track of which ones you're about to forget and
 > brings them back as flashcards and quizzes.
 >
 > SEE YOUR WEEK

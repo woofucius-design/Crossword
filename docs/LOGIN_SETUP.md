@@ -31,7 +31,7 @@ couple of times an hour.
 3. **Authentication > Emails > Templates:** in both **Confirm signup** and
    **Magic Link**, replace the link with the code. For example:
 
-   Subject: `Your LEXICON code`
+   Subject: `Your Dexword code`
    Body: `<p>Your code is <strong>{{ .Token }}</strong></p><p>If you didn't ask for it, ignore this email.</p>`
 
    Both matter. New players get the first, returning ones the second.
@@ -54,7 +54,7 @@ couple of times an hour.
    list can log in.
 
 Until Google verifies your branding, its login page shows the Supabase
-project's address instead of LEXICON. Verification takes a few days.
+project's address instead of Dexword. Verification takes a few days.
 
 ## 4. Connect the website
 

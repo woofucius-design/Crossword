@@ -80,7 +80,7 @@ export function weekInWords(r: Recap): string {
 /** For friends: the numbers, and no answers for anyone still playing. */
 export function recapForFriends(r: Recap, streak: number, link?: string): string {
   const lines = [
-    `My LEXICON week, ${weekLabel(r.start, r.end)}`,
+    `My Dexword week, ${weekLabel(r.start, r.end)}`,
     r.days.map((d) => (d.solved ? '🟧' : '⬜')).join(''),
     `${countOf(r.puzzles, 'puzzle')} solved · ${countOf(r.words.length, 'word')} collected`,
   ];

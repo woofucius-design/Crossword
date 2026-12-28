@@ -1,6 +1,9 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, useSegments } from 'expo-router';
+import { useReducedMotion } from 'react-native-reanimated';
+import { Opening } from '@/components/Logo';
+import { localISODate } from '@/data/dates';
 import { PackUnlocked } from '@/components/PackUnlocked';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
@@ -87,12 +90,22 @@ function TabBar({ state, navigation, onTop }: BottomTabBarProps & { onTop: boole
 export default function TabsLayout() {
   const onTop = useIsFocused();
   const openPuzzle = useOpenPuzzle();
-  const { hydrated } = useApp();
+  const { hydrated, settings, updateSettings } = useApp();
+  const still = useReducedMotion();
+  // Only on the way in through the front door, so never between a link and its puzzle.
+  const segments = useSegments() as string[];
+  const [opening, setOpening] = useState(
+    () => hydrated && !still && segments.includes('home') && settings.openingOn !== localISODate(),
+  );
+  useEffect(() => {
+    if (opening) updateSettings({ openingOn: localISODate() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Review shows it itself, once a quiz is over: a pack can open in the middle of one.
-  const quizzing = (useSegments() as string[]).includes('review');
+  const quizzing = segments.includes('review');
   return (
     <>
-    <PackUnlocked ready={hydrated && onTop && !quizzing} onPlay={openPuzzle} />
+    <PackUnlocked ready={hydrated && onTop && !quizzing && !opening} onPlay={openPuzzle} />
     <Tabs
       tabBar={(props) => <TabBar {...props} onTop={onTop} />}
       screenOptions={{ headerShown: false }}
@@ -104,6 +117,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="progress" />
       <Tabs.Screen name="write" options={{ href: null }} />
     </Tabs>
+    {opening && <Opening onDone={() => setOpening(false)} />}
     </>
   );
 }

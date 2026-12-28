@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenBackground } from '@/components/ScreenBackground';
-import { GradientText } from '@/components/GradientText';
+import { HomeLogo } from '@/components/Logo';
 import { Button } from '@/components/Button';
 import { CardPress } from '@/components/CardPress';
 import { Difficulty } from '@/components/Difficulty';
@@ -76,10 +76,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.logoRow}>
-          <View>
-            <GradientText style={styles.logo}>LEXICON</GradientText>
-            <Text style={styles.subtitle}>{DATE_FMT.format(new Date())}</Text>
-          </View>
+          <HomeLogo note={DATE_FMT.format(new Date())} />
           <ProfileLink />
         </View>
 
@@ -168,7 +165,7 @@ export default function HomeScreen() {
           <Offer
             icon="phone-portrait-outline"
             title="Keep it one tap away"
-            body="Add LEXICON to your home screen."
+            body="Add Dexword to your home screen."
             action="Add"
             onPress={() => void install().then(() => updateSettings({ installAsked: true }))}
             onDismiss={() => updateSettings({ installAsked: true })}
@@ -227,8 +224,6 @@ function MiniGrid({ solution }: { solution: string[][] }) {
 
 const styles = StyleSheet.create({
   logoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  logo: { fontFamily: fonts.display, fontSize: 28, letterSpacing: 1.5 },
-  subtitle: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: 1 },
   pitch: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.textSoft, marginBottom: 14 },
   saved: {
     flexDirection: 'row',

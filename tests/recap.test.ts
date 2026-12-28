@@ -45,7 +45,7 @@ test('only this week counts, down to the minute', () => {
 
 test('friends get numbers and never the answers', () => {
   const text = recapForFriends(r, 4, 'https://x.test');
-  assert.equal(text, "My LEXICON week, Dec 21 – 27\n🟧⬜🟧⬜⬜⬜🟧\n3 puzzles solved · 3 words collected\n🔥 4-day streak\nPlay today's: https://x.test");
+  assert.equal(text, "My Dexword week, Dec 21 – 27\n🟧⬜🟧⬜⬜⬜🟧\n3 puzzles solved · 3 words collected\n🔥 4-day streak\nPlay today's: https://x.test");
   for (const w of r.words) assert.ok(!text.includes(w.word));
 });
 

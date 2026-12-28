@@ -18,7 +18,7 @@ import { fonts } from '@/theme/typography';
 const GUEST: [string, string][] = [
   [
     'What we collect',
-    'Nothing. LEXICON has no accounts, no ads and no analytics, and it does not send your information anywhere.',
+    'Nothing. Dexword has no accounts, no ads and no analytics, and it does not send your information anywhere.',
   ],
   [
     'What stays on your device',
@@ -63,7 +63,7 @@ const WITH_REPORTS: [string, string] = [
 ];
 const ON_ITS_OWN: [string, string] = [
   'What we collect',
-  'Nothing, unless you choose to share how you solve (below). LEXICON has no accounts, no ads and no tracking.',
+  'Nothing, unless you choose to share how you solve (below). Dexword has no accounts, no ads and no tracking.',
 ];
 
 /** Packs that cost money, where they are sold. */

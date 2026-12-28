@@ -24,7 +24,7 @@ for (const f of ['og.jpg', 'icon.png']) {
   fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(DIST, f));
 }
 fs.writeFileSync(path.join(DIST, 'manifest.webmanifest'), JSON.stringify({
-  name: 'LEXICON', short_name: 'LEXICON', start_url: `${BASE}/`, scope: `${BASE}/`,
+  name: 'Dexword', short_name: 'Dexword', start_url: `${BASE}/`, scope: `${BASE}/`,
   display: 'standalone', background_color: '#0D1B2A', theme_color: '#0D1B2A',
   icons: [{ src: `${BASE}/icon.png`, sizes: '1024x1024', type: 'image/png' }],
 }));
@@ -41,7 +41,7 @@ const script = files.find((f) => /entry-[^/]*\.js$/.test(f));
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function page({ title, description, at }) {
-  const full = title === 'LEXICON' ? 'LEXICON: a daily SAT word crossword' : `LEXICON ${title}`;
+  const full = title === 'Dexword' ? 'Dexword: a daily SAT word crossword' : `Dexword ${title}`;
   // Preview cards only accept absolute addresses.
   const card = ORIGIN && `
 <meta property="og:url" content="${ORIGIN}${BASE}${at}">
@@ -58,7 +58,7 @@ function page({ title, description, at }) {
 <title>${esc(full)}</title>
 <meta name="description" content="${esc(description)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="LEXICON">
+<meta property="og:site_name" content="Dexword">
 <meta property="og:title" content="${esc(full)}">
 <meta property="og:description" content="${esc(description)}">${card || ''}
 <meta name="theme-color" content="#0D1B2A">
@@ -74,18 +74,18 @@ body{overflow:hidden}
 /* On screen before any script runs; the app replaces it. */
 .wait{margin:auto;display:grid;grid-template-columns:repeat(5,34px);gap:4px}
 .wait i{height:34px;border-radius:3px;background:#F8F5EE;font:700 19px/34px system-ui,sans-serif;text-align:center;color:#111;animation:p 1.4s infinite both}
-.wait b{background:#1a1a1a;border-radius:3px}
-@keyframes p{0%,60%,100%{background:#F8F5EE}30%{background:#FFD84C}}
+.wait .x{background:linear-gradient(135deg,#FFE566,#F5A623)}
+@keyframes p{0%,50%,100%{transform:none}25%{transform:translateY(-9px)}}
 @media (prefers-reduced-motion:reduce){.wait i{animation:none}}
 </style>
 </head>
 <body>
 <div id="root"><div class="wait" role="status" aria-label="Loading">${
-  ['L', 'E', 'X', 'I', '#', '#', '', '', 'C', 'O', '', '', '', '', 'N']
-    .map((c, i) => (c === '#' ? '<b></b>' : `<i style="animation-delay:${(i % 5) * 0.09 + Math.floor(i / 5) * 0.09}s">${c}</i>`))
+  [...'D    E    XWORD']
+    .map((c, i) => (c === ' ' ? '<b></b>' : `<i${c === 'X' ? ' class="x"' : ''} style="animation-delay:${(i % 5) * 0.09 + Math.floor(i / 5) * 0.09}s">${c}</i>`))
     .join('')
 }</div></div>
-<noscript>LEXICON is a crossword game and needs JavaScript to run.</noscript>
+<noscript>Dexword is a crossword game and needs JavaScript to run.</noscript>
 <script src="${url(script)}" defer></script>
 </body>
 </html>
@@ -98,7 +98,7 @@ const write = (file, html) => {
 };
 
 const PITCH = 'Solve a crossword, collect the SAT words. Free, with nothing to install.';
-const home = page({ title: 'LEXICON', description: PITCH, at: '/' });
+const home = page({ title: 'Dexword', description: PITCH, at: '/' });
 write('index.html', home);
 write('404.html', home); // the app sorts out addresses that don't exist
 for (const p of ['home', 'puzzles', 'collection', 'review', 'profile', 'privacy', 'account', 'recap', 'onboarding']) {
