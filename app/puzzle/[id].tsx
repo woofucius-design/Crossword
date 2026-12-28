@@ -46,7 +46,7 @@ import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
 import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
 import { bestWords } from '@/game/bestWord';
-import { rememberedWords } from '@/game/remembered';
+import { learnedHere, rememberedWords } from '@/game/remembered';
 import { headStart, waitsForMorning } from '@/data/retention';
 import { canRescue, streakAfter, weekday } from '@/data/rescue';
 import { stickingPoint, teasers } from '@/game/teasers';
@@ -396,13 +396,14 @@ function Board({
   // then moves the ones that need work to the top.
   // The collection as it was on opening, to tell what this solve changed.
   const [before] = useState(() => new Map(collectedWords.map((w) => [w.word, w])));
+  const [solvedBefore] = useState(() => completions);
   const kept = past?.result;
   const remembered = useMemo(
     () =>
       kept ? kept.remembered : solved && firstSolve
-        ? rememberedWords(puzzle.words, evidence, assisted || confirmWords, before, puzzle.id)
+        ? rememberedWords(puzzle.words, evidence, assisted || confirmWords, before, puzzle.id, Date.now(), solvedBefore)
         : [],
-    [kept, solved, firstSolve, puzzle, evidence, assisted, confirmWords, before],
+    [kept, solved, firstSolve, puzzle, evidence, assisted, confirmWords, before, solvedBefore],
   );
 
   const recapWords = useMemo<RecapWord[]>(
@@ -851,6 +852,7 @@ function Board({
             })
           }
           remembered={remembered}
+          learned={past ? 0 : learnedHere(collectedWords, completions)}
           result={rival ? versus(clock.current, rival) : undefined}
           durationSeconds={clock.current}
           hints={hints}

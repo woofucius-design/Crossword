@@ -34,7 +34,7 @@ import { PackUnlocked } from '@/components/PackUnlocked';
 import { StreakStrip } from '@/components/StreakStrip';
 import { useApp } from '@/stores/AppStore';
 import { helpGiven, LEVEL_NAME, type BestWord } from '@/game/bestWord';
-import { metWhen, type Remembered } from '@/game/remembered';
+import { firstTime, metWhen, type Remembered } from '@/game/remembered';
 import type { Teaser } from '@/game/teasers';
 import { QuizCard } from '@/components/QuizStatus';
 import { shareMessage } from '@/shareMessage';
@@ -64,6 +64,20 @@ export interface RecapWord {
 }
 
 /** Words that need work come first: those are the definitions to read. */
+/** "Dec 26" */
+const shortDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+/** One line of a word's way from unknown to known. */
+function Step({ when, what, now = false }: { when: string; what: string; now?: boolean }) {
+  return (
+    <View style={styles.step}>
+      <View style={[styles.dot, now && { backgroundColor: colors.mint, borderColor: colors.mint }]} />
+      <Text style={[styles.stepWhen, now && { color: colors.mint, fontFamily: fonts.bodyExtra }]}>{when}</Text>
+      <Text style={[styles.stepWhat, now && { color: colors.text }]}>{what}</Text>
+    </View>
+  );
+}
+
 const HOW: Record<Solve, { label: string; color: string; order: number }> = {
   revealed: { label: 'Revealed', color: colors.redLight, order: 0 },
   crossings: { label: 'Filled by crossings', color: masteryColor.new, order: 3 },
@@ -111,6 +125,8 @@ interface CompletionSheetProps {
   tease: (picks: { cold?: string; back?: string }) => Teaser[];
   /** Words learned here before that came back in this solve. */
   remembered: Remembered[];
+  /** Words playing has taught them so far, or 0 not to say. */
+  learned: number;
   /** On a synonym Sunday, the answers that shared a clue. */
   theme?: Puzzle['theme'];
   streak: number;
@@ -168,6 +184,7 @@ export function CompletionSheet({
   best,
   tease,
   remembered,
+  learned,
   theme,
   streak,
   rescued,
@@ -306,17 +323,35 @@ export function CompletionSheet({
 
           {back && (
             <View style={[styles.best, styles.back]} accessible>
-              <Text style={[styles.bestLabel, { color: colors.mint }]}>IT CAME BACK TO YOU</Text>
+              <Text style={[styles.bestLabel, { color: colors.mint }]}>
+                {back.first && !back.today
+                  ? `YOU LEARNED THIS HERE${['Rare', 'Arcane'].includes(rarityOf(back.word) ?? '') ? ` · ${rarityOf(back.word)!.toUpperCase()}` : ''}`
+                  : 'IT CAME BACK TO YOU'}
+              </Text>
               <FitWord word={back.word} style={styles.bestWord} />
-              <Text style={styles.bestFeat}>{metWhen(back.days)} This time you knew it.</Text>
+              {back.first && back.met && !back.today ? (
+                <View style={styles.path}>
+                  <Step when={shortDay(back.met)} what={firstTime(back)} />
+                  {!!back.practiced && (
+                    <Step when="Since then" what={back.practiced === 1 ? 'One quiz question' : `${back.practiced} quiz questions`} />
+                  )}
+                  <Step when={past ? 'This time' : 'Today'} what={back.sight ? 'Straight from the clue' : 'You knew it from the clue'} now />
+                </View>
+              ) : (
+                <Text style={styles.bestFeat}>{metWhen(back.days)} This time you knew it.</Text>
+              )}
               <Text style={styles.backNext}>
                 {knewIt
                   ? "Mastered, then. Thanks for telling us."
                   : back.today
                   ? 'Take a quiz tomorrow to master it.'
+                  : back.held
+                  ? 'You mastered it in a quiz, and it held.'
                   : back.sight
                   ? "And now it's mastered."
                   : 'It moved up to Strong.'}
+                {/* Worth saying once it adds up to something. */}
+                {learned >= 5 && !back.today ? ` That's ${learned} words you've learned here.` : ''}
               </Text>
               {back.today && !knewIt && !past && (
                 <Pressable
@@ -334,7 +369,7 @@ export function CompletionSheet({
               )}
               {alsoBack.length > 0 && (
                 <Text style={styles.backNext}>
-                  Also back: {alsoBack.slice(0, 3).map((r) => r.word).join(', ')}
+                  {back.first && !back.today ? 'Learned here too' : 'Also back'}: {alsoBack.slice(0, 3).map((r) => r.word).join(', ')}
                   {alsoBack.length > 3 ? ` and ${alsoBack.length - 3} more` : ''}
                 </Text>
               )}
@@ -634,6 +669,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.purpleFill,
   },
   back: { borderColor: colors.mintLine, backgroundColor: colors.mintFill },
+  path: { alignSelf: 'stretch', maxWidth: 330, marginTop: 8, marginBottom: 5, gap: 5 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  dot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: colors.textMuted },
+  stepWhen: { width: 76, fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
+  stepWhat: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textSoft },
   backNext: { fontFamily: fonts.body, fontSize: 14, color: colors.textSoft, marginTop: 3, textAlign: 'center' },
   bestLabel: {
     fontFamily: fonts.bodyExtra,

@@ -76,6 +76,10 @@ design/                     Original design handoff + HTML references
   9x9, eight 11x11 and two 15x15.
 - **The day ends on tomorrow.** Once the daily is solved, Home adds up the day
   and shows the next one, theme words hidden.
+- **Proof that it works.** A hard word that once took work, was missed, or was studied
+  here, and now comes straight from its clue, leads the results: when it was met, the
+  practice since, and today. Once for each word, and never one they knew all along
+  (`src/game/remembered.ts`).
 - **A pack opening is a moment.** It drops in locked, the lock pops and its puzzles are
   dealt out (`PackUnlocked`): after the quiz or puzzle that earned it, never during one,
   and without the movement for anyone who asks their device for less.
