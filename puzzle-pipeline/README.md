@@ -104,7 +104,8 @@ means: "Retaliate" for GET EVEN. Only things people really say, and only where
 one could replace the other in a sentence. Solving one collects the SAT word.
 `make_puzzles.py --phrases` says how many a puzzle must have. Every pair was
 checked by someone else for meaning: a loose one teaches something wrong. `data/extra_sat.tsv`
-holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
+holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE). `data/sat_todo.txt`
+lists ones still to be added (THWART, EMPATHY): none is in a puzzle yet.
 
 **`data/levels.txt`, how hard each answer is.** Judged by hand, from 3 (met in
 books) to 5 (obscure). How common a word is in print turned out to be a poor
