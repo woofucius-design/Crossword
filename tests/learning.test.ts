@@ -5,7 +5,7 @@ import { paceOf, rememberPace, speedOf } from '@/data/pace';
 import { applyRecall, applyReview, isDue, pickQuiz, quizReady, retentionNow } from '@/data/retention';
 import { buildShareText, challengeLink, parseChallenge, versus } from '@/data/share';
 import { hourLabel, planReminders, suggestedHour } from '@/data/reminders';
-import { lastWeek, streakOf } from '@/data/streak';
+import { lastWeek, monthOf, monthsPlayed, streakOf } from '@/data/streak';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 
 const DAY = 86_400_000;
@@ -129,6 +129,17 @@ test('the week strip shows what happened each day', () => {
     lastWeek(s, streakOf(s, '2026-10-07'), '2026-10-07').map((d) => d.state),
     ['missed', 'missed', 'solved', 'solved', 'saved', 'solved', 'open'],
   );
+});
+
+test('the calendar starts weeks on Monday and says what each day was', () => {
+  const s = [solved('2026-10-03'), solved('2026-10-04'), solved('2026-10-06')];
+  const days = monthOf('2026-10', s, streakOf(s, '2026-10-07'), '2026-10-07');
+  // The 1st was a Thursday.
+  assert.deepEqual(days.slice(0, 4), [null, null, null, { day: '2026-10-01', state: 'before' }]);
+  assert.equal(days.filter(Boolean).length, 31);
+  assert.deepEqual(days.slice(5, 12).map((d) => d!.state), ['solved', 'solved', 'saved', 'solved', 'open', 'ahead', 'ahead']);
+  assert.deepEqual(monthsPlayed([solved('2026-11-30')], '2027-01-05'), ['2027-01', '2026-12', '2026-11']);
+  assert.deepEqual(monthsPlayed([], '2027-01-05'), ['2027-01']);
 });
 
 test('reminders skip a finished day, mention the streak once, and run out', () => {

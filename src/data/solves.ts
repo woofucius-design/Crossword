@@ -1,5 +1,5 @@
 import type { PuzzleCompletion } from '@/types/models';
-import { getPuzzle, packs } from './puzzles';
+import { expertIds, getPuzzle, packs } from './puzzles';
 import { gridOf } from './savedGames';
 
 /**
@@ -9,9 +9,9 @@ import { gridOf } from './savedGames';
  * the doubt.
  */
 export function isCurrent(c: PuzzleCompletion): boolean {
-  // Expert 7 and up came after grids were noted, so an unmarked one is a sample
-  // that once sat in its place.
-  if (!c.grid) return !/^expert-([7-9]|\d\d)/.test(c.puzzleId);
+  // The Expert shelf has been put in another order since, so an unmarked one can't be
+  // placed by its number. followed() knows the first six.
+  if (!c.grid) return !c.puzzleId.startsWith('expert-');
   const puzzle = getPuzzle(c.puzzleId);
   return puzzle.id !== c.puzzleId || gridOf(puzzle) === c.grid;
 }
@@ -23,20 +23,25 @@ export const setAside = (c: PuzzleCompletion): PuzzleCompletion => ({
   puzzleId: `${c.puzzleId}@${c.grid}`,
 });
 
+/** The grids that were Expert 1 to 6 before solves said which grid they were of. */
+const FIRST_EXPERTS = ['m4dya5', '11taf8c', 'qqzt79', '19riye2', '10tt0rg', 'jols88'];
+
 /**
- * Solves of pack puzzles, each under the number its puzzle has today. Adding one to
- * the middle of a pack moves the rest along, and a solve goes with its puzzle, not
- * with the place. Returns what it was given when there is nothing to move.
+ * Solves of pack and Expert puzzles, each under the number its puzzle has today. Adding
+ * one to the middle moves the rest along, and a solve goes with its puzzle, not with
+ * the place. Returns what it was given when there is nothing to move.
  */
 export function followed(completions: PuzzleCompletion[]): PuzzleCompletion[] {
-  const lost = completions.filter((c) => c.puzzleId.startsWith('pack-') && c.grid && !isCurrent(c));
+  const gridFor = (c: PuzzleCompletion) =>
+    c.grid ?? FIRST_EXPERTS[Number(/^expert-([1-6])$/.exec(c.puzzleId)?.[1]) - 1];
+  const lost = completions.filter((c) => /^(pack|expert)-/.test(c.puzzleId) && gridFor(c) && !isCurrent(c));
   if (lost.length === 0) return completions;
-  const at = new Map(packs().flat().map((id) => [gridOf(getPuzzle(id)), id]));
+  const at = new Map([...packs().flat(), ...expertIds()].map((id) => [gridOf(getPuzzle(id)), id]));
   const settled = new Set(completions.filter((c) => !lost.includes(c)).map((c) => c.puzzleId));
   const moves = new Map(lost.flatMap((c) => {
-    const id = at.get(c.grid!);
+    const id = at.get(gridFor(c)!);
     return id && !settled.has(id) ? [[c, id] as const] : [];
   }));
   if (moves.size === 0) return completions;
-  return completions.map((c) => (moves.has(c) ? { ...c, puzzleId: moves.get(c)! } : c));
+  return completions.map((c) => (moves.has(c) ? { ...c, puzzleId: moves.get(c)!, grid: gridFor(c) } : c));
 }

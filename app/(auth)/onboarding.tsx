@@ -65,7 +65,9 @@ export default function Onboarding() {
       goal,
       testDate,
     });
-    closeTo(router, '/(tabs)/home');
+    // Back to Home or Profile, whichever sent them.
+    if (router.canGoBack()) router.back();
+    else closeTo(router, '/(tabs)/home');
   };
 
   // Android back walks the steps instead of popping the route, which would

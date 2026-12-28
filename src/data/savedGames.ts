@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Puzzle, SavedGame } from '@/types/models';
-import { getPuzzle } from './puzzles';
+import { expertIds, getPuzzle, packs } from './puzzles';
 
 /**
  * Unfinished puzzles, one storage key per puzzle. Kept apart from AppStore so
@@ -36,6 +36,29 @@ export function saveGame(id: string, game: SavedGame): void {
 
 export function clearGame(id: string): void {
   AsyncStorage.removeItem(PREFIX + id).catch(() => {});
+}
+
+/** Puts games of pack and Expert puzzles under the number their puzzle has today, as
+ *  followed() does with solves. */
+export async function followGames(): Promise<void> {
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => /^(pack|expert)-/.test(k.slice(PREFIX.length)) && k.startsWith(PREFIX));
+    const lost: [key: string, raw: string, grid: string][] = [];
+    for (const key of keys) {
+      const raw = await AsyncStorage.getItem(key);
+      const grid = raw ? (JSON.parse(raw) as SavedGame).grid : undefined;
+      const id = key.slice(PREFIX.length);
+      const puzzle = getPuzzle(id);
+      if (grid && (puzzle.id !== id || gridOf(puzzle) !== grid)) lost.push([key, raw!, grid]);
+    }
+    if (lost.length === 0) return;
+    const at = new Map([...packs().flat(), ...expertIds()].map((id) => [gridOf(getPuzzle(id)), id]));
+    // All out before any goes in: two can be trading places.
+    await AsyncStorage.multiRemove(lost.map(([key]) => key));
+    await AsyncStorage.multiSet(lost.flatMap(([, raw, grid]) => (at.has(grid) ? [[PREFIX + at.get(grid), raw] as [string, string]] : [])));
+  } catch {
+    // they stay where they are, and open as new
+  }
 }
 
 /** Ids of puzzles in progress. */

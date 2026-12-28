@@ -67,14 +67,14 @@ export function weekLabel(start: string, end: string): string {
   )}`;
 }
 
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const countOf = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "You played 3 days, solved 5 puzzles and collected 21 new words." */
 export function weekInWords(r: Recap): string {
   if (r.puzzles === 0) return 'Nothing solved yet. Your days, puzzles and new words will add up here.';
-  const words = r.words.length > 0 ? ` and collected ${count(r.words.length, 'new word')}` : '';
-  const days = `You played ${count(r.daysPlayed, 'day')}`;
-  return `${days}${words ? ',' : ' and'} solved ${count(r.puzzles, 'puzzle')}${words}.`;
+  const words = r.words.length > 0 ? ` and collected ${countOf(r.words.length, 'new word')}` : '';
+  const days = `You played ${countOf(r.daysPlayed, 'day')}`;
+  return `${days}${words ? ',' : ' and'} solved ${countOf(r.puzzles, 'puzzle')}${words}.`;
 }
 
 /** For friends: the numbers, and no answers for anyone still playing. */
@@ -82,7 +82,7 @@ export function recapForFriends(r: Recap, streak: number, link?: string): string
   const lines = [
     `My LEXICON week, ${weekLabel(r.start, r.end)}`,
     r.days.map((d) => (d.solved ? '🟧' : '⬜')).join(''),
-    `${count(r.puzzles, 'puzzle')} solved · ${count(r.words.length, 'word')} collected`,
+    `${countOf(r.puzzles, 'puzzle')} solved · ${countOf(r.words.length, 'word')} collected`,
   ];
   const best = tally(r.words, ['Arcane', 'Rare'], ' · ');
   if (best) lines.push(`✦ ${best}`);
@@ -97,8 +97,8 @@ export function recapForParent(r: Recap, link?: string): string {
   const mastered = r.words.filter((w) => w.mastery === 'mastered').length;
   const all = shown.length === r.words.length;
   const lines = [
-    `This week (${weekLabel(r.start, r.end)}) I solved ${count(r.puzzles, 'crossword')} ` +
-      `and collected ${count(r.words.length, 'vocab word')}` +
+    `This week (${weekLabel(r.start, r.end)}) I solved ${countOf(r.puzzles, 'crossword')} ` +
+      `and collected ${countOf(r.words.length, 'vocab word')}` +
       (mastered === 0 ? '.' : mastered === r.words.length ? ', all mastered.' : `, ${mastered} already mastered.`),
     ...(all ? [] : [`By difficulty: ${tally(r.words)}.`, '', 'The hardest ones:']),
     // They may not play, so a name for a kind of word has to say what it means.
@@ -111,4 +111,22 @@ export function recapForParent(r: Recap, link?: string): string {
   ];
   if (link) lines.push(`Try today's puzzle: ${link}`);
   return lines.join('\n');
+}
+
+/** Every finished week with something in it, newest first. */
+export function pastWeeks(
+  completions: PuzzleCompletion[],
+  words: CollectedWord[],
+  reviewLog: Record<string, number>,
+  today: string = localISODate(),
+): Recap[] {
+  const days = [...completions.flatMap((c) => c.days ?? []), ...words.map((w) => localISODate(new Date(w.collectedAt)))];
+  if (days.length === 0) return [];
+  const first = weekStart(days.sort()[0]);
+  const out: Recap[] = [];
+  for (let start = addDays(weekStart(today), -7); start >= first; start = addDays(start, -7)) {
+    const r = recapOf(start, completions, words, reviewLog);
+    if (r.puzzles > 0 || r.words.length > 0) out.push(r);
+  }
+  return out;
 }

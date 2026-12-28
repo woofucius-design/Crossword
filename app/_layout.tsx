@@ -50,6 +50,7 @@ export default function RootLayout() {
             <Stack.Screen name="index" />
             <Stack.Screen name="(auth)/onboarding" />
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="profile" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="privacy" />
             <Stack.Screen name="account" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="recap" options={{ animation: 'slide_from_right' }} />

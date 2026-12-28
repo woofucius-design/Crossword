@@ -4,29 +4,36 @@ import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
+import { tally } from '@/data/rarity';
 import { recapOf, weekInWords, weekStart } from '@/data/recap';
 import { useApp } from '@/stores/AppStore';
+import type { Settings } from '@/types/models';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 
+/** Whether last week still has a card of its own. */
+export function lastWeekIsNews(settings: Settings, today: string = localISODate()): boolean {
+  return settings.recapSeen !== addDays(weekStart(today), -7) || settings.recapSeenOn === today;
+}
+
 /**
- * The player's week, always in the same place. A finished week shows first, marked
- * new until it is opened, and stays for the rest of that day: a card that vanished
- * when tapped left people wondering where it went. After that, the week under way.
+ * A week in a sentence, and the way to its recap. Last week's shows only while it is
+ * news: until it is opened, and for the rest of that day, since a card that vanished
+ * when tapped left people wondering where it went.
  */
-export function WeekCard() {
+export function WeekCard({ which }: { which: 'last' | 'this' }) {
   const router = useRouter();
   const { completions, collectedWords, reviewLog, settings } = useApp();
   const today = localISODate();
-  const monday = weekStart(today);
-  const [last, current] = useMemo(
-    () => [addDays(monday, -7), monday].map((w) => recapOf(w, completions, collectedWords, reviewLog)),
-    [monday, completions, collectedWords, reviewLog],
+  const past = which === 'last';
+  const start = past ? addDays(weekStart(today), -7) : weekStart(today);
+  const r = useMemo(
+    () => recapOf(start, completions, collectedWords, reviewLog),
+    [start, completions, collectedWords, reviewLog],
   );
-  const unseen = settings.recapSeen !== last.start;
-  const past = last.puzzles > 0 && (unseen || settings.recapSeenOn === today);
-  const r = past ? last : current;
-  const isNew = past && unseen;
+  const isNew = past && settings.recapSeen !== start;
+  if (past && (r.puzzles === 0 || !lastWeekIsNews(settings, today))) return null;
+  const best = tally(r.words);
   return (
     <Pressable
       onPress={() => router.push(past ? '/recap' : '/recap?week=this')}
@@ -36,10 +43,11 @@ export function WeekCard() {
       <View style={styles.row}>
         <Text style={styles.title}>{past ? 'Last week' : 'This week'}</Text>
         {isNew && <Text style={styles.badge}>NEW</Text>}
-        <Text style={styles.go}>{past ? 'See and share' : 'See it'}</Text>
+        <Text style={styles.go}>See and share</Text>
         <Ionicons name="chevron-forward" size={17} color={colors.textMuted} />
       </View>
       <Text style={styles.body}>{weekInWords(r)}</Text>
+      {best !== '' && <Text style={styles.best}>{best}</Text>}
       <View style={styles.days} accessibilityLabel={`Played ${r.daysPlayed} of 7 days`}>
         {r.days.map(({ day, solved }) => (
           <View key={day} style={styles.day}>
@@ -80,6 +88,7 @@ const styles = StyleSheet.create({
   },
   go: { flex: 1, textAlign: 'right', fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   body: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textSoft, marginTop: 3 },
+  best: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow, marginTop: 3 },
   days: { flexDirection: 'row', marginTop: 11 },
   day: { flex: 1, alignItems: 'center', gap: 3 },
   dot: {

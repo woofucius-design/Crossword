@@ -23,7 +23,7 @@ import { shareMessage } from '@/shareMessage';
 import { useApp } from '@/stores/AppStore';
 
 /** One week, Monday to Sunday. Opens on the last finished week, or on the
- *  current one with ?week=this. */
+ *  current one with ?week=this, and any before with the day it starts. */
 export default function RecapScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -34,15 +34,18 @@ export default function RecapScreen() {
 
   const thisWeek = weekStart(localISODate());
   const current = week === 'this';
-  const start = current ? thisWeek : addDays(thisWeek, -7);
+  const lastWeek = addDays(thisWeek, -7);
+  // Progress links to weeks further back by the day they start.
+  const older = /^\d{4}-\d\d-\d\d$/.test(week ?? '') && !Number.isNaN(Date.parse(week!)) && weekStart(week!) < lastWeek;
+  const start = current ? thisWeek : older ? weekStart(week!) : lastWeek;
   const r = recapOf(start, completions, collectedWords, reviewLog);
 
   // Seen once is seen: Home stops calling it new.
   useEffect(() => {
-    if (hydrated && !current && settings.recapSeen !== start) {
+    if (hydrated && start === lastWeek && settings.recapSeen !== start) {
       updateSettings({ recapSeen: start, recapSeenOn: localISODate() });
     }
-  }, [hydrated, current, start, settings.recapSeen, updateSettings]);
+  }, [hydrated, lastWeek, start, settings.recapSeen, updateSettings]);
 
   const share = async (who: 'friends' | 'parent') => {
     const text =
@@ -79,7 +82,7 @@ export default function RecapScreen() {
           </Pressable>
           <View style={styles.tabs}>
             {([['last', 'Last week'], ['this', 'This week']] as const).map(([key, label]) => {
-              const on = current === (key === 'this');
+              const on = !older && current === (key === 'this');
               return (
                 <Pressable
                   key={key}

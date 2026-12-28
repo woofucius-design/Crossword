@@ -93,3 +93,41 @@ export function lastWeek(
     return { day, state };
   });
 }
+
+/** Months from this one back to the first solve, as "2026-12". */
+export function monthsPlayed(completions: PuzzleCompletion[], today: string = localISODate()): string[] {
+  const first = [...daysSolved(completions), today].sort()[0].slice(0, 7);
+  const out = [today.slice(0, 7)];
+  while (out.at(-1)! > first) out.push(addDays(`${out.at(-1)}-01`, -1).slice(0, 7));
+  return out;
+}
+
+/** 'ahead' is still to come, and 'before' is from before they ever played. */
+export type MonthDay = { day: string; state: DayState | 'ahead' | 'before' };
+
+/** A month's days, with blanks in front so that weeks start on Monday. */
+export function monthOf(
+  month: string,
+  completions: PuzzleCompletion[],
+  streak: Streak,
+  today: string = localISODate(),
+): (MonthDay | null)[] {
+  const solved = daysSolved(completions);
+  const rescued = daysRescued(completions);
+  const first = [...solved].sort()[0] ?? today;
+  const start = `${month}-01`;
+  const out: (MonthDay | null)[] = Array.from({ length: (new Date(`${start}T00:00:00Z`).getUTCDay() + 6) % 7 }, () => null);
+  for (let day = start; day.startsWith(month); day = addDays(day, 1)) {
+    out.push({
+      day,
+      state: rescued.includes(day) ? 'rescued'
+        : solved.has(day) ? 'solved'
+        : streak.saved.includes(day) ? 'saved'
+        : day === today ? 'open'
+        : day > today ? 'ahead'
+        : day < first ? 'before'
+        : 'missed',
+    });
+  }
+  return out;
+}

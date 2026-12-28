@@ -20,7 +20,7 @@ import type {
   UserProfile,
 } from '@/types/models';
 import { canonical, mergeProgress, parseProgress, type Progress } from '@/account/progress';
-import { clearAllGames } from '@/data/savedGames';
+import { clearAllGames, followGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
 import { applyRecall, applyReview, applySolve, applyStudy, checksFor, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
@@ -162,6 +162,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
+        await followGames();
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
         if (raw) {
           const saved = JSON.parse(raw) as Partial<PersistedState>;

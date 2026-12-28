@@ -1,23 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Avatar } from '@/components/Avatar';
-import { colors, column, masteryColor, radius, spacing } from '@/theme/tokens';
+import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import type { MasteryTier } from '@/types/models';
-import { aiAvailable } from '@/data/ai';
 import { hourLabel } from '@/data/reminders';
 import { allowReminders, remindersSupported } from '@/notifications';
 import { useAccount } from '@/account/AccountProvider';
 import { accountsAvailable } from '@/account/config';
 import { ShareSolvesSetting } from '@/components/ShareSolvesSetting';
 import { reportsAvailable } from '@/reports/config';
-import { StatTiles } from '@/components/StatTiles';
-import { StreakStrip } from '@/components/StreakStrip';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 const appVersion = Constants.expoConfig?.version ?? '1.0.0';
@@ -25,19 +21,10 @@ const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 /** Before school, after school, evening. */
 const REMINDER_HOURS = [7, 16, 19];
 
-const TIERS: { key: MasteryTier; label: string }[] = [
-  { key: 'new', label: 'Untested' },
-  { key: 'learning', label: 'Learning' },
-  { key: 'familiar', label: 'Familiar' },
-  { key: 'strong', label: 'Strong' },
-  { key: 'mastered', label: 'Mastered' },
-];
-
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, collectedWords, submissions, completions, streak, onboarded, settings, updateSettings } =
-    useApp();
+  const { profile, onboarded, settings, updateSettings } = useApp();
   const account = useAccount();
   const [reminderDenied, setReminderDenied] = useState(false);
 
@@ -51,20 +38,6 @@ export default function ProfileScreen() {
     updateSettings({ reminderHour: ok ? hour : null, reminderAsked: true });
   };
 
-  const tierCounts = useMemo(() => {
-    const counts: Record<MasteryTier, number> = {
-      new: 0,
-      learning: 0,
-      familiar: 0,
-      strong: 0,
-      mastered: 0,
-    };
-    for (const w of collectedWords) counts[w.mastery] += 1;
-    return counts;
-  }, [collectedWords]);
-
-  const maxTier = Math.max(1, ...Object.values(tierCounts));
-
   return (
     <ScreenBackground floatingWords={false}>
       <ScrollView
@@ -72,10 +45,20 @@ export default function ProfileScreen() {
           ...column,
           paddingTop: insets.top + 8,
           paddingHorizontal: spacing.screen,
-          paddingBottom: 32,
+          paddingBottom: insets.bottom + 32,
         }}
         showsVerticalScrollIndicator={false}
       >
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
+          hitSlop={12}
+          style={styles.back}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <Ionicons name="arrow-back" size={22} color={colors.text} />
+        </Pressable>
+
         {/* Identity */}
         <View style={styles.identity}>
           <Avatar avatar={profile.avatar} size={72} glow />
@@ -83,38 +66,6 @@ export default function ProfileScreen() {
           <Text style={styles.meta}>
             {onboarded ? `Goal ${profile.goal}` : 'Add your name and score goal below'}
           </Text>
-        </View>
-
-        <StatTiles />
-
-        <Text style={styles.sectionLabel}>STREAK</Text>
-        <View style={styles.masteryCard}>
-          <StreakStrip />
-          {streak.best > streak.count && (
-            <Text style={styles.settingValue}>Longest streak: {streak.best} days</Text>
-          )}
-        </View>
-
-        {/* Mastery breakdown */}
-        <Text style={styles.sectionLabel}>WORDS BY LEVEL</Text>
-        <View style={styles.masteryCard}>
-          {TIERS.map((tier) => (
-            <View key={tier.key} style={styles.masteryRow}>
-              <Text style={styles.masteryLabel}>{tier.label}</Text>
-              <View style={styles.masteryTrack}>
-                <View
-                  style={[
-                    styles.masteryFill,
-                    {
-                      width: `${(tierCounts[tier.key] / maxTier) * 100}%`,
-                      backgroundColor: masteryColor[tier.key],
-                    },
-                  ]}
-                />
-              </View>
-              <Text style={styles.masteryCount}>{tierCounts[tier.key]}</Text>
-            </View>
-          ))}
         </View>
 
         {/* Settings */}
@@ -223,10 +174,11 @@ export default function ProfileScreen() {
 const Chevron = () => <Ionicons name="chevron-forward" size={17} color={colors.textMuted} />;
 
 const styles = StyleSheet.create({
+  back: { width: 36, height: 36, justifyContent: 'center' },
   settingEnd: { flex: 1, textAlign: 'right', marginRight: 6 },
   identity: {
     alignItems: 'center',
-    paddingVertical: 16,
+    paddingBottom: 16,
   },
   username: {
     fontFamily: fonts.display,
@@ -247,44 +199,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
     marginTop: 20,
     marginBottom: 8,
-  },
-  masteryCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    gap: 10,
-  },
-  masteryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  masteryLabel: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 11,
-    color: colors.textMuted,
-    width: 60,
-  },
-  masteryTrack: {
-    flex: 1,
-    height: 8,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  masteryFill: {
-    height: 8,
-    borderRadius: 4,
-    minWidth: 4,
-  },
-  masteryCount: {
-    fontFamily: fonts.display,
-    fontSize: 13,
-    color: colors.text,
-    width: 22,
-    textAlign: 'right',
   },
   settingsCard: {
     backgroundColor: colors.surface,

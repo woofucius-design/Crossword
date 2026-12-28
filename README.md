@@ -164,11 +164,14 @@ design/                     Original design handoff + HTML references
   player's own pace (`src/data/pace.ts`). No timer is ever shown.
 - **In progress.** Home lists up to three puzzles left part way, the last one played
   first, for two weeks. After that only the Puzzles tab says Resume.
+- **Progress.** A tab for how it is going: this week, the streak on a calendar, words by
+  level, earlier weeks and recent solves. Profile is only the player and their settings,
+  opened from the avatar in the corner of every tab.
 - **Weekly recap.** Monday to Sunday: words collected, days played, reviews.
   Words are grouped by rarity, hardest first. Two shares: numbers for friends, the
   hardest words and their definitions for a parent.
-  Home always has a card for it, in one place: last week, marked new until it is opened
-  and there for the rest of that day, then the week under way.
+  Home shows last week's until it is opened and for the rest of that day; the Progress
+  tab has every week.
 - **Daily reminder.** Offered once, after solving a daily. Local notifications
   only: they skip days already solved and stop two weeks after the last visit.
 

@@ -18,7 +18,7 @@ const TAB_META: Record<string, { label: string; icon: Icon; on: Icon }> = {
   puzzles: { label: 'Puzzles', icon: 'grid-outline', on: 'grid' },
   collection: { label: 'Collection', icon: 'library-outline', on: 'library' },
   review: { label: 'Review', icon: 'school-outline', on: 'school' },
-  profile: { label: 'Profile', icon: 'person-outline', on: 'person' },
+  progress: { label: 'Progress', icon: 'stats-chart-outline', on: 'stats-chart' },
 };
 
 function TabBar({ state, navigation, onTop }: BottomTabBarProps & { onTop: boolean }) {
@@ -92,7 +92,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="puzzles" />
       <Tabs.Screen name="collection" />
       <Tabs.Screen name="review" />
-      <Tabs.Screen name="profile" />
+      <Tabs.Screen name="progress" />
       <Tabs.Screen name="write" options={{ href: null }} />
     </Tabs>
   );

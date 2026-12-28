@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { recapForFriends, recapForParent, recapOf, weekInWords, weekLabel, weekStart } from '@/data/recap';
+import { pastWeeks, recapForFriends, recapForParent, recapOf, weekInWords, weekLabel, weekStart } from '@/data/recap';
 import corpus from '@/data/corpus.json';
 import { byRarity, rarityOf } from '@/data/rarity';
 import { planReminders } from '@/data/reminders';
@@ -94,4 +94,10 @@ test('the hardest words of the week come first, by name of rarity', () => {
   assert.match(text, /8 vocab words, 1 already mastered\.\nBy difficulty: 1 arcane, 2 rare, 5 common\./);
   assert.ok(text.indexOf('Arcane (above and beyond the SAT)') < text.indexOf('\nRare\n'));
   assert.match(recapForFriends(week, 1), /✦ 1 arcane · 2 rare/);
+});
+
+test('earlier weeks are the finished ones with something in them, newest first', () => {
+  const weeks = pastWeeks([solve('2026-12-02'), ...completions], words, {}, '2026-12-30');
+  assert.deepEqual(weeks.map((w) => w.start), ['2026-12-21', '2026-12-14', '2026-11-30']);
+  assert.deepEqual(pastWeeks([], [], {}, '2026-12-30'), []);
 });

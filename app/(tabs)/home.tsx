@@ -1,18 +1,18 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { GradientText } from '@/components/GradientText';
-import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { CardPress } from '@/components/CardPress';
 import { Difficulty } from '@/components/Difficulty';
 import { KeepGoing } from '@/components/KeepGoing';
 import { Offer } from '@/components/Offer';
 import { PackCard } from '@/components/PackCard';
+import { ProfileLink } from '@/components/ProfileLink';
 import { QuizCard } from '@/components/QuizStatus';
 import { RescueCard } from '@/components/RescueCard';
 import { StarterCard } from '@/components/StarterCard';
@@ -40,13 +40,13 @@ const DATE_FMT = new Intl.DateTimeFormat('en-US', {
 
 /**
  * What to do now, most important first: today's puzzle, any left part way, words ready to
- * quiz, the pack being played, then how the week is going. One gold button at a time.
+ * quiz, the pack being played, then last week's recap while it is new. One gold button at a time.
  */
 export default function HomeScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const insets = useSafeAreaInsets();
-  const { profile, collectedWords, completions, streak, settings, updateSettings, onboarded, completionFor, solvedIds } = useApp();
+  const { collectedWords, completions, streak, settings, updateSettings, onboarded, completionFor, solvedIds } = useApp();
   // The corpus is finite, so "today's puzzle" holds at the newest published
   // one once the calendar runs past the end.
   const today = dailyId();
@@ -80,14 +80,7 @@ export default function HomeScreen() {
             <GradientText style={styles.logo}>LEXICON</GradientText>
             <Text style={styles.subtitle}>{DATE_FMT.format(new Date())}</Text>
           </View>
-          <Pressable
-            onPress={() => router.push('/(tabs)/profile')}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="Profile"
-          >
-            <Avatar avatar={profile.avatar} size={38} />
-          </Pressable>
+          <ProfileLink />
         </View>
 
         {/* A row of zeros is no welcome. Say what this is instead, and open
@@ -155,7 +148,8 @@ export default function HomeScreen() {
             <StarterCard primary={goOn} />
             {/* The quiz has its own card above. */}
             <PackCard primary={goOn && !starter} hasQuiz={false} />
-            <WeekCard />
+            {/* Only while last week's is news. The Progress tab always has it. */}
+            <WeekCard which="last" />
           </>
         )}
 

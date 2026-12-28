@@ -1,27 +1,34 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useApp } from '@/stores/AppStore';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 
-/** The four numbers that sum a player up, the same wherever they are shown. */
+/** The four numbers that sum a player up, and the way to what is behind them. */
 export function StatTiles() {
+  const router = useRouter();
   const { streak, collectedWords, completions } = useApp();
   const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
   return (
-    <View style={styles.row}>
+    <Pressable
+      onPress={() => router.navigate('/(tabs)/progress')}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${streak.count}-day streak, ${collectedWords.length} words collected, ${mastered} mastered, ${completions.length} puzzles solved. See your progress`}
+    >
       <Tile icon={<Ionicons name="flame" size={17} color={colors.orange} />} value={streak.count} label="Streak" tint={colors.orange} />
       <Tile icon={<Ionicons name="library" size={17} color={colors.yellow} />} value={collectedWords.length} label="Collected" tint={colors.yellow} />
       <Tile icon={<Ionicons name="diamond" size={17} color={colors.masteryMasteredLight} />} value={mastered} label="Mastered" tint={colors.masteryMasteredLight} />
       <Tile icon={<TinyCrossword />} value={completions.length} label="Solved" tint={colors.mint} />
-    </View>
+    </Pressable>
   );
 }
 
 function Tile({ icon, value, label, tint }: { icon: React.ReactNode; value: number; label: string; tint: string }) {
   return (
-    <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View style={styles.tile}>
       <View style={styles.icon}>{icon}</View>
       <Text style={[styles.value, { color: tint }]}>{value}</Text>
       <Text style={styles.label} numberOfLines={1}>{label}</Text>

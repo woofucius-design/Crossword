@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { untilTomorrow } from '@/data/dates';
-import { dailyId, getPuzzle, nextStarter, openableId, starterIds } from '@/data/puzzles';
+import { dailyId, expertIds, getPuzzle, nextStarter, openableId, starterIds } from '@/data/puzzles';
 import { addDays } from '@/data/corpus';
 import { gridOf } from '@/data/savedGames';
-import { isCurrent, setAside } from '@/data/solves';
+import { followed, isCurrent, setAside } from '@/data/solves';
 import corpus from '../src/data/corpus.json';
 
 test('the daily is the calendar day, held at the ends of the calendar', () => {
@@ -53,12 +53,20 @@ test('a solve belongs to its grid, not to the place the puzzle had', () => {
     completedAt: '2026-12-25T10:00:00Z', days: ['2026-12-25'],
   };
   assert.ok(isCurrent({ ...c, grid: gridOf(getPuzzle('expert-1')) }));
-  assert.ok(isCurrent(c), 'from before grids were noted');
-  assert.ok(!isCurrent({ ...c, puzzleId: 'expert-7' }), 'which is before there was an Expert 7');
+  assert.ok(isCurrent({ ...c, puzzleId: 'starter-1' }), 'from before grids were noted');
+  assert.ok(!isCurrent(c), 'but Experts have changed places since');
+  const [found] = followed([c]);
+  assert.ok(isCurrent(found), 'the first six are known by their old numbers');
+  assert.equal(getPuzzle(found.puzzleId).size.cols, 15);
   const old = { ...c, grid: 'other' };
   assert.ok(!isCurrent(old), 'the puzzle there was replaced');
   const aside = setAside(old);
   assert.notEqual(aside.puzzleId, 'expert-1');
   assert.ok(isCurrent(aside), 'and once aside it stays put');
   assert.deepEqual(aside.days, c.days, 'keeping its day for the streak');
+});
+
+test('the Expert shelf goes from small to large', () => {
+  const sizes = expertIds().map((id) => getPuzzle(id).size.cols);
+  assert.deepEqual(sizes, [...sizes].sort((a, b) => a - b));
 });
