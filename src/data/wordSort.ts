@@ -1,8 +1,13 @@
 import type { CollectedWord } from '@/types/models';
-import { isArcane, wordLevel } from './puzzles';
+import { RARITIES, rarityOf } from './rarity';
 import { TIERS } from './retention';
 
-const rank = (word: string) => wordLevel(word) + Number(isArcane(word));
+/** By the name it is shown under. Sorting any finer looks like a mistake: two words
+ *  marked Rare are equally rare to anyone reading the list. */
+const rank = (word: string): number => {
+  const rarity = rarityOf(word);
+  return rarity ? RARITIES.indexOf(rarity) : RARITIES.length;
+};
 
 /** Ways to order the collection. Newest is the default: people come here from a
  *  puzzle, to look at what they just picked up. */
@@ -33,7 +38,7 @@ const COMPARE: Record<Exclude<WordSort, 'newest'>, (a: CollectedWord, b: Collect
   az: byName,
   least: (a, b) => level(a) - level(b),
   best: (a, b) => level(b) - level(a),
-  rarest: (a, b) => rank(b.word) - rank(a.word),
+  rarest: (a, b) => rank(a.word) - rank(b.word),
 };
 
 /** Words from one solve are equally new, though a few milliseconds apart. */

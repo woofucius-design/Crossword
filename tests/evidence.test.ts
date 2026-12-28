@@ -765,6 +765,13 @@ test('changing the sort keeps the order from before where words tie', () => {
   assert.equal(order('rarest', ['newest']), 'ODIUM VENAL TERSE LUCID', 'the newest of the rarest');
   assert.equal(order('newest', ['rarest']), 'ODIUM TERSE VENAL LUCID', 'and the rarest of the newest');
   assert.equal(order('best', ['rarest', 'newest']), 'ODIUM LUCID VENAL TERSE', 'as far back as it takes');
+  // Words with one label are equal, though some are harder than others.
+  const rare = ['VENAL', 'TYRO', 'BELAY', 'ODIUM', 'LUCID', 'GESTALT'].map((w) => collected(w, 'cold'));
+  assert.deepEqual(new Set(rare.slice(0, 4).map((w) => rarityOf(w.word))), new Set(['Rare']));
+  assert.deepEqual(
+    sortWords(rare, 'rarest', sortsBefore('rarest', 'az')).map((w) => w.word),
+    ['GESTALT', ...['VENAL', 'TYRO', 'BELAY', 'ODIUM'].sort(), 'LUCID'],
+  );
   assert.deepEqual(sortsBefore('best', 'rarest', ['newest', 'best']), ['rarest', 'newest']);
   assert.deepEqual(sortsBefore('best', 'az', ['newest']), ['az'], 'A to Z settles everything');
 });
