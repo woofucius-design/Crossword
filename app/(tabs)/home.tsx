@@ -292,48 +292,16 @@ export default function HomeScreen() {
           <QuizCard onQuiz={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })} />
         </View>
 
-        {/* Quick actions */}
-        <Text style={styles.sectionLabel}>QUICK ACCESS</Text>
-        <View style={styles.quickGrid}>
+        {/* The only way to it: it has no tab. */}
+        {aiAvailable && (
           <QuickAction
-            icon="★"
-            tint={colors.yellow}
-            title="Collection"
-            sub={`${stats.collected} words`}
-            onPress={() => router.push('/(tabs)/collection')}
+            icon="✎"
+            tint={colors.mint}
+            title="Write"
+            sub="Passage mode"
+            onPress={() => router.push('/write')}
           />
-          <QuickAction
-            icon="↻"
-            tint={colors.masteryNew}
-            title="Review"
-            sub="Quiz and cards"
-            onPress={() => router.push('/(tabs)/review')}
-          />
-          {aiAvailable ? (
-            <QuickAction
-              icon="✎"
-              tint={colors.mint}
-              title="Write"
-              sub="Passage mode"
-              onPress={() => router.push('/write')}
-            />
-          ) : (
-            <QuickAction
-              icon="⊞"
-              tint={colors.mint}
-              title="My Puzzles"
-              sub="Replay any time"
-              onPress={() => router.push('/(tabs)/puzzles')}
-            />
-          )}
-          <QuickAction
-            icon="🏆"
-            tint={colors.orange}
-            title={inClass ? 'Rankings' : 'Progress'}
-            sub={inClass ? "You're #3" : `${stats.mastered} mastered`}
-            onPress={() => router.push('/(tabs)/profile')}
-          />
-        </View>
+        )}
 
         {/* Class challenge banner */}
         {inClass && (
@@ -649,22 +617,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: '#0A1B33',
   },
-  sectionLabel: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.textMuted,
-    letterSpacing: 0.9,
-    marginBottom: 8,
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.cardGap,
-    marginBottom: spacing.sectionGap,
-  },
   quickCard: {
-    flexBasis: '47%',
-    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
