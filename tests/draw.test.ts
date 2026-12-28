@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ExtraPack, PackedPool, PackedPuzzle } from '@/data/corpus';
-import { drawPack, packsLeft, puzzlesHad } from '@/data/draw';
+import { drawPack, filledUp, packsLeft, puzzlesHad } from '@/data/draw';
 import type { DrawnPack } from '@/types/models';
 import { getPuzzle, nextUp, openableId, pools, tagOf } from '@/data/puzzles';
 import corpusJson from '../src/data/corpus.json';
@@ -75,4 +75,14 @@ test('a pool puzzle keeps its number, opens from a link and leads to the next in
   const pack = ['medium-3', 'medium-9', 'medium-5'];
   assert.equal(nextUp(new Set(['medium-3']), 0, 'pool', undefined, pack), 'medium-9');
   assert.notEqual(nextUp(new Set(pack), 0, 'pool', undefined, pack), 'medium-3', 'on to other things when it is done');
+});
+
+test('a pack drawn when packs were smaller is filled up, once', () => {
+  const small = drawPack({ ...pool, mix: { 11: 2, 15: 1 } }, NONE, NONE, new Date(), dice(5))!;
+  const had = puzzlesHad([small], []);
+  const full = filledUp(small, pool, had, dice(6));
+  assert.deepEqual(full.ids.slice(0, 3), small.ids);
+  assert.deepEqual([...full.ids.map(size)].sort(), [11, 11, 11, 11, 15]);
+  assert.equal(new Set(full.ids).size, 5);
+  assert.equal(filledUp(full, pool, puzzlesHad([full], []), dice(6)), full);
 });

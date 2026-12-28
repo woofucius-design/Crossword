@@ -216,8 +216,8 @@ test('bonus packs get harder slowly', () => {
     return scores.reduce((a, b) => a + b) / scores.length;
   });
   assert.ok(steps[0] < 1, 'the first is gentle');
-  assert.ok(steps.at(-1)! >= 2, 'the last is mostly Hard');
-  assert.equal(unpackBonus(corpus, 5, 4).difficulty, 'Expert', 'with an Expert finale');
+  assert.ok(steps.at(-1)! > 1.75, 'the last is mostly Hard');
+  assert.equal(unpackBonus(corpus, 5, 5).difficulty, 'Expert', 'with an Expert finale');
   steps.forEach((x, i) => {
     if (i === 0) return;
     assert.ok(x >= steps[i - 1], `pack ${i + 1} is no easier than the one before: ${steps}`);

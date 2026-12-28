@@ -5,6 +5,9 @@ import {
   dailyId, getPuzzle, nextBonus, nextUp, openableId, packs, starterIds, tomorrowsPuzzle,
 } from '@/data/puzzles';
 import { addDays } from '@/data/corpus';
+import { gridOf } from '@/data/savedGames';
+import { followed, isCurrent } from '@/data/solves';
+import type { PuzzleCompletion } from '@/types/models';
 
 test('packs open at round numbers, then every fifty words for as long as there are packs', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 19].map(packGoal), [10, 25, 50, 100, 150, 200, 900]);
@@ -31,7 +34,7 @@ test('bonus puzzles open by id, from a link too, and never by a made-up one', ()
   assert.equal(getPuzzle(first).name, 'Pack 1 #1');
   assert.equal(getPuzzle(first).kind, 'bonus');
   assert.deepEqual(openableId(first, []), { id: first, expired: false });
-  assert.equal(getPuzzle('pack-1-6').id, dailyId());
+  assert.equal(getPuzzle('pack-1-7').id, dailyId());
   assert.equal(getPuzzle('pack-99-1').id, dailyId());
 });
 
@@ -60,4 +63,31 @@ test('what comes next: finish the pack, then the daily, then anything open', () 
 test('tomorrow is a real puzzle, one day on', () => {
   const today = dailyId();
   assert.equal(tomorrowsPuzzle()?.id, addDays(today, 1));
+});
+
+test('every earned pack is six puzzles, building up to its hardest', () => {
+  const RANK = { Easy: 1, Medium: 2, Hard: 3, Expert: 4 };
+  const mixes = packs().map((ids) => ids.map((id) => RANK[getPuzzle(id).difficulty]).sort().join(''));
+  assert.deepEqual(mixes.slice(0, 4), ['111222', '112223', '222333', '223333']);
+  mixes.slice(4).forEach((m, i) => assert.equal(m, '223334', `pack ${i + 5}`));
+  for (const ids of packs()) {
+    const hard = ids.map((id) => RANK[getPuzzle(id).difficulty]);
+    assert.ok(hard[0] <= hard[5], ids[0]);
+  }
+});
+
+test('a solve goes with its puzzle when a pack is renumbered', () => {
+  const solve = (puzzleId: string, of: string): PuzzleCompletion => ({
+    puzzleId, grid: gridOf(getPuzzle(of)), durationSeconds: 100, wordsCollected: 1, hints: 0,
+    assisted: false, completedAt: '2026-12-27T12:00:00Z', days: ['2026-12-27'],
+  });
+  // Solved as #2 and #3, before one was added in front of them.
+  const moved = followed([solve('pack-2-2', 'pack-2-3'), solve('pack-2-3', 'pack-2-4'), solve('starter-1', 'starter-1')]);
+  assert.deepEqual(moved.map((c) => c.puzzleId), ['pack-2-3', 'pack-2-4', 'starter-1']);
+  assert.ok(moved.every(isCurrent));
+  // Settled ones are left alone, down to the same list.
+  assert.equal(followed(moved), moved);
+  // A grid that is gone has nowhere to go.
+  const gone = [{ ...solve('pack-2-2', 'pack-2-3'), grid: 'gone' }];
+  assert.equal(followed(gone), gone);
 });

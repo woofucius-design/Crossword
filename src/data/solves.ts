@@ -1,5 +1,5 @@
 import type { PuzzleCompletion } from '@/types/models';
-import { getPuzzle } from './puzzles';
+import { getPuzzle, packs } from './puzzles';
 import { gridOf } from './savedGames';
 
 /**
@@ -22,3 +22,21 @@ export const setAside = (c: PuzzleCompletion): PuzzleCompletion => ({
   ...c,
   puzzleId: `${c.puzzleId}@${c.grid}`,
 });
+
+/**
+ * Solves of pack puzzles, each under the number its puzzle has today. Adding one to
+ * the middle of a pack moves the rest along, and a solve goes with its puzzle, not
+ * with the place. Returns what it was given when there is nothing to move.
+ */
+export function followed(completions: PuzzleCompletion[]): PuzzleCompletion[] {
+  const lost = completions.filter((c) => c.puzzleId.startsWith('pack-') && c.grid && !isCurrent(c));
+  if (lost.length === 0) return completions;
+  const at = new Map(packs().flat().map((id) => [gridOf(getPuzzle(id)), id]));
+  const settled = new Set(completions.filter((c) => !lost.includes(c)).map((c) => c.puzzleId));
+  const moves = new Map(lost.flatMap((c) => {
+    const id = at.get(c.grid!);
+    return id && !settled.has(id) ? [[c, id] as const] : [];
+  }));
+  if (moves.size === 0) return completions;
+  return completions.map((c) => (moves.has(c) ? { ...c, puzzleId: moves.get(c)! } : c));
+}

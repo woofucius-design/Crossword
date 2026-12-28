@@ -68,3 +68,14 @@ export function drawPack(
   const best = hands.reduce((a, b) => (fresh(b) > fresh(a) ? b : a));
   return { pool: pool.key, ids: best, at: now.toISOString() };
 }
+
+/** A pack drawn when packs were smaller, filled up to today's size. */
+export function filledUp(d: DrawnPack, pool: PackedPool, had: Set<string>, random: () => number = Math.random): DrawnPack {
+  const rest = left(pool, had);
+  const extra = Object.entries(pool.mix).flatMap(([n, k]) => {
+    const missing = k - d.ids.filter((id) => getPuzzle(id).size.cols === Number(n)).length;
+    const from = rest.get(Number(n))!;
+    return missing > 0 && from.length >= missing ? pick(from, missing, random) : [];
+  });
+  return extra.length > 0 ? { ...d, ids: [...d.ids, ...extra] } : d;
+}

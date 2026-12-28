@@ -24,9 +24,9 @@ import { clearAllGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
 import { applyRecall, applyReview, applySolve, applyStudy, checksFor, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
-import { drawPack, puzzlesHad } from '@/data/draw';
+import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
 import { dailyId, packs as allPacks, pools } from '@/data/puzzles';
-import { isCurrent, setAside } from '@/data/solves';
+import { followed, isCurrent, setAside } from '@/data/solves';
 import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
@@ -171,6 +171,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ...saved,
             profile: saved.profile ?? base.profile,
             settings: { ...base.settings, ...saved.settings },
+            completions: followed(saved.completions ?? []),
           });
         }
       } catch {
@@ -218,6 +219,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (hydrated) addToBank(dailyId());
   }, [hydrated, foregrounded, addToBank]);
+
+  // Packs drawn before packs grew get the puzzles they are short of.
+  useEffect(() => {
+    if (!hydrated) return;
+    setState((s) => {
+      let drawn = s.drawn;
+      s.drawn.forEach((d, i) => {
+        const pool = pools().find((p) => p.key === d.pool);
+        const full = pool && filledUp(d, pool, puzzlesHad(drawn, s.completions));
+        if (full && full !== d) drawn = drawn.map((x, j) => (j === i ? full : x));
+      });
+      return drawn === s.drawn ? s : { ...s, drawn };
+    });
+  }, [hydrated]);
 
   // Mastering words opens bonus packs, for good.
   useEffect(() => {

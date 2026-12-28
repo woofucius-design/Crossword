@@ -65,13 +65,15 @@ design/                     Original design handoff + HTML references
 - **Expert clues.** The same puzzle and answers with trickier clues, chosen before
   the first letter. An easier clue costs a hint; switching back ends the Expert
   solve. Offered wherever every clue of a puzzle has one.
-- **Bonus packs.** Six sets of five that open as words are mastered: at 10,
+- **Bonus packs.** Six sets of six that open as words are mastered: at 10,
   25 and 50, then every 50 (`src/data/packs.ts`), so the way to more puzzles is learning
   the words. That is about a pack a week for someone who learns a few words a day. They
-  climb to mostly Hard and stay there, which leaves the dailies the easier side: four Easy,
+  climb from three Easy and three Medium to two Medium, three Hard and an Expert by the
+  fifth, and stay there, which leaves the dailies the easier side: four Easy,
   two Medium and one Hard a week, since everyone plays those and a streak hangs on them.
   The Puzzles screen keeps earned packs and extra ones apart: one is a reward, the other
-  is for whoever wants more, and may one day be sold.
+  is for whoever wants more, and may one day be sold. An extra pack is twelve: two
+  9x9, eight 11x11 and two 15x15.
 - **The day ends on tomorrow.** Once the daily is solved, Home adds up the day
   and shows the next one, theme words hidden.
 - **Starter pack.** Twelve fixed puzzles, 7x7 to 15x15, open to everyone from
