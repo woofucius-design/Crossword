@@ -45,10 +45,10 @@ export default function PuzzlesScreen() {
   const { bank, solvedIds, completionFor, packs, drawn, completions, getPack } = useApp();
   const insets = useSafeAreaInsets();
   /** For a moment after a pack is drawn, so that a double tap gets one. */
-  const [justGot, setJustGot] = useState(false);
+  const [justGot, setJustGot] = useState<string>();
   useEffect(() => {
     if (!justGot) return;
-    const id = setTimeout(() => setJustGot(false), 1500);
+    const id = setTimeout(() => setJustGot(undefined), 1500);
     return () => clearTimeout(id);
   }, [justGot]);
   const started = useGamesInProgress();
@@ -244,9 +244,9 @@ export default function PuzzlesScreen() {
                   </Text>
                   {more > 0 && (
                     <Button
-                      label={justGot ? '✓ Added below' : mine.length === 0 ? `Get a ${pool.name} pack` : 'Get another'}
-                      disabled={justGot}
-                      onPress={() => setJustGot(getPack(pool.key))}
+                      label={justGot === pool.key ? '✓ Added below' : mine.length === 0 ? `Get ${/^[AEIOU]/.test(pool.name) ? 'an' : 'a'} ${pool.name} pack` : 'Get another'}
+                      disabled={!!justGot}
+                      onPress={() => setJustGot(getPack(pool.key) ? pool.key : undefined)}
                       style={{ marginTop: 12 }}
                     />
                   )}

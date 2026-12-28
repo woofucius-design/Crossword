@@ -8,6 +8,8 @@ import { paceOf, speedOf, type Speed } from '@/data/pace';
 import { applyReview, nWords, stage, TIER_NAME, type Stage } from '@/data/retention';
 import { EmptyState } from '@/components/EmptyState';
 import { PackCard } from '@/components/PackCard';
+import { WordCard } from '@/components/WordCard';
+import { WordDetailSheet } from '@/components/WordDetailSheet';
 import { QuizPath } from './QuizPath';
 import { RecallQuestion } from './RecallQuestion';
 import { buildQuestions } from '@/data/quiz';
@@ -55,6 +57,9 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
   const [mastered, setMastered] = useState<string[]>([]);
+  const [missed, setMissed] = useState<string[]>([]);
+  /** A word opened from the results. */
+  const [detail, setDetail] = useState<CollectedWord | null>(null);
   const { quizPace, collectedWords } = useApp();
   /** What the last answer did for the word. */
   const [note, setNote] = useState<{ text: string; color: string }>();
@@ -116,7 +121,10 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
 
   const recall = (right: boolean) => {
     onRecall(q.word, right);
-    if (!right) return answerWrong();
+    if (!right) {
+      setMissed((m) => [...m, q.word]);
+      return answerWrong();
+    }
     answerCorrect();
     setScore((s) => s + 1);
     setMastered((m) => [...m, q.word]);
@@ -129,7 +137,10 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
     const correct = optionIndex === q.correctIndex;
     if (correct) setScore((s) => s + 1);
     if (correct) answerCorrect();
-    else answerWrong();
+    else {
+      answerWrong();
+      setMissed((m) => [...m, q.word]);
+    }
     const toRead = (q.sentence ?? q.word).length + q.options.join('').length;
     const pace =
       shownAt.current === null ? undefined : paceOf(Date.now() - shownAt.current, toRead);
@@ -143,6 +154,10 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
 
   if (done) {
     const pct = Math.round((score / questions.length) * 100);
+    // As they are now, and the missed ones first: those are the ones to look at.
+    const asked = questions
+      .flatMap((x) => collectedWords.find((w) => w.word === x.word) ?? [])
+      .sort((a, b) => Number(missed.includes(b.word)) - Number(missed.includes(a.word)));
     return (
       <View style={styles.results}>
         {path()}
@@ -151,22 +166,40 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
           {score} of {questions.length} correct
         </Text>
         {mastered.length > 0 && (
-          <>
-            <Text style={styles.masteredWords}>◆ Mastered: {mastered.join(', ')}</Text>
-            <View style={{ alignSelf: 'stretch', marginTop: 14 }}>
-              <PackCard viaPuzzles />
+          <Text style={styles.masteredWords}>
+            ◆ {nWords(mastered.length)} mastered
+          </Text>
+        )}
+        {/* What to do next comes before the cards, which can fill a screen. */}
+        <View style={styles.actions}>
+          {score < questions.length && (
+            <Button
+              label={`Study the ${questions.length - score === 1 ? 'one' : questions.length - score} you missed`}
+              variant={more ? 'primary' : 'secondary'}
+              onPress={onStudy}
+            />
+          )}
+          {!more && <Button label="Next words" onPress={onAgain} />}
+        </View>
+        <Text style={styles.cardsTitle}>Words in this quiz</Text>
+        <View style={styles.cards}>
+          {pairs(asked).map((row) => (
+            <View key={row[0].word} style={styles.cardRow}>
+              {row.map((w) => (
+                <WordCard key={w.word} word={w} onPress={setDetail} right={!missed.includes(w.word)} />
+              ))}
+              {/* As much padding as a card, or the last one comes out wider. */}
+              {row.length === 1 && <View style={{ flex: 1, paddingHorizontal: 12, borderWidth: 1, borderColor: 'transparent' }} />}
             </View>
-          </>
+          ))}
+        </View>
+        {mastered.length > 0 && (
+          <View style={{ alignSelf: 'stretch', marginTop: 14 }}>
+            <PackCard viaPuzzles />
+          </View>
         )}
-        {score < questions.length && (
-          <Button
-            label={`Study the ${questions.length - score === 1 ? 'one' : questions.length - score} you missed`}
-            variant="secondary"
-            onPress={onStudy}
-            style={{ marginTop: 18, alignSelf: 'stretch' }}
-          />
-        )}
-        {more ?? <Button label="Next words" onPress={onAgain} style={{ marginTop: 18 }} />}
+        {more}
+        <WordDetailSheet word={detail} onClose={() => setDetail(null)} />
       </View>
     );
   }
@@ -275,7 +308,21 @@ function Blank({ sentence, word }: { sentence: string; word?: string }) {
   );
 }
 
+const pairs = <T,>(items: T[]): T[][] =>
+  Array.from({ length: Math.ceil(items.length / 2) }, (_, i) => items.slice(2 * i, 2 * i + 2));
+
 const styles = StyleSheet.create({
+  actions: { alignSelf: 'stretch', gap: 10, marginTop: 16 },
+  cardsTitle: {
+    alignSelf: 'flex-start',
+    fontFamily: fonts.display,
+    fontSize: 17,
+    color: colors.text,
+    marginTop: 22,
+    marginBottom: 10,
+  },
+  cards: { alignSelf: 'stretch', gap: 8 },
+  cardRow: { flexDirection: 'row', gap: 8 },
   sentence: {
     fontFamily: fonts.serif,
     fontSize: 17,

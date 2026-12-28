@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FitWord } from '@/components/FitWord';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -11,12 +12,15 @@ import { TierBadge } from './TierBadge';
 interface WordCardProps {
   word: CollectedWord;
   onPress: (word: CollectedWord) => void;
+  /** After a quiz: whether they got it. */
+  right?: boolean;
 }
 
-export function WordCard({ word, onPress }: WordCardProps) {
+export function WordCard({ word, onPress, right }: WordCardProps) {
   return (
     <Pressable
       onPress={() => onPress(word)}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.card,
         pressed && { opacity: 0.85 },
@@ -24,7 +28,16 @@ export function WordCard({ word, onPress }: WordCardProps) {
     >
       <View style={styles.cardTop}>
         <TierBadge tier={word.mastery} />
-        <RarityLabel word={word.word} />
+        {right === undefined ? (
+          <RarityLabel word={word.word} />
+        ) : (
+          <Ionicons
+            name={right ? 'checkmark-circle' : 'close-circle'}
+            size={19}
+            color={right ? colors.mint : colors.orange}
+            accessibilityLabel={right ? 'Correct' : 'Missed'}
+          />
+        )}
       </View>
 
       <FitWord word={word.word} style={styles.word} />
