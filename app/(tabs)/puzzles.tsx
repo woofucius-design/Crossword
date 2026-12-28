@@ -134,7 +134,7 @@ export default function PuzzlesScreen() {
               </Text>
             )}
             {/* Not the same time twice, when the only solve was an Expert one. */}
-            {(open || done?.expertSeconds !== done?.durationSeconds || !done) && (
+            {(open || puzzle.kind === 'expert' || done?.expertSeconds !== done?.durationSeconds || !done) && (
               <Text style={[styles.tileState, done && { color: colors.mint }, open && { color: colors.yellow }]}>
                 {open ? 'Resume' : done ? `✓ ${fmtClock(done.durationSeconds)}` : `${satCount(puzzle)} words`}
               </Text>

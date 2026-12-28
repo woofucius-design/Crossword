@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -31,12 +32,20 @@ import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
 import { weekStart } from '@/data/recap';
+import { forgetCopies, foundSince, handedBack, holdsProgress, loadSaved, STORAGE_KEY, together } from './keep';
 import { rememberPace, type Speed } from '@/data/pace';
 import { planReminders } from '@/data/reminders';
 import { bookReminders } from '@/notifications';
 import { setHapticsEnabled } from '@/theme/haptics';
 
-const STORAGE_KEY = 'lexicon.appstate.v1';
+/** followed(), unless it fails: solves in the wrong place are better than none. */
+const inOrder = (completions: PuzzleCompletion[]): PuzzleCompletion[] => {
+  try {
+    return followed(completions);
+  } catch {
+    return completions;
+  }
+};
 
 interface PersistedState {
   profile: UserProfile;
@@ -159,33 +168,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const foregrounded = useForegroundClock();
 
+  /** Nothing was found to load, so the first save has to look again before it writes. */
+  const emptyStart = useRef(false);
+
   useEffect(() => {
     (async () => {
-      try {
-        await followGames();
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const saved = JSON.parse(raw) as Partial<PersistedState>;
-          const base = defaultState();
-          setState({
-            ...base,
-            ...saved,
-            profile: saved.profile ?? base.profile,
-            settings: { ...base.settings, ...saved.settings },
-            completions: followed(saved.completions ?? []),
-          });
-        }
-      } catch {
-        // keep defaults
-      } finally {
-        setHydrated(true);
-      }
+      await followGames();
+      const saved = (await loadSaved(localISODate()).catch(() => null)) as Partial<PersistedState> | null;
+      emptyStart.current = !holdsProgress(saved);
+      const base = defaultState();
+      let next: PersistedState = {
+        ...base,
+        ...saved,
+        profile: saved?.profile ?? base.profile,
+        settings: { ...base.settings, ...saved?.settings },
+        completions: inOrder(saved?.completions ?? []),
+      };
+      const back = await handedBack();
+      if (back) next = { ...next, ...back.progress(next) };
+      setState({ ...next, completions: inOrder(next.completions) });
+      back?.done();
+      setHydrated(true);
     })();
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+    if (!emptyStart.current) {
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+      return;
+    }
+    let live = true;
+    void foundSince().then((found) => {
+      if (!live) return;
+      emptyStart.current = false;
+      if (found) setState((s) => ({ ...s, ...together(s, parseProgress(found, s)) }));
+      else AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+    });
+    return () => {
+      live = false;
+    };
   }, [state, hydrated]);
 
   // The same game open in two tabs. Each holds everything in memory and writes
@@ -411,6 +433,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const adopt = useCallback((userId: string, fresh = false) => {
+    if (fresh) forgetCopies();
     if (fresh) void clearAllGames();
     setState((s) =>
       fresh ? { ...defaultState(), settings: s.settings, owner: userId } : { ...s, owner: userId },
@@ -418,6 +441,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const disown = useCallback(() => setState((s) => ({ ...s, owner: null })), []);
   const startOver = useCallback(() => {
+    forgetCopies();
     void clearAllGames();
     // Packs stay: once they are sold, starting over mustn't cost someone one.
     setState((s) => ({ ...defaultState(), settings: s.settings, bank: [dailyId()], drawn: s.drawn }));

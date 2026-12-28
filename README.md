@@ -164,6 +164,9 @@ design/                     Original design handoff + HTML references
   player's own pace (`src/data/pace.ts`). No timer is ever shown.
 - **In progress.** Home lists up to three puzzles left part way, the last one played
   first, for two weeks. After that only the Puzzles tab says Resume.
+- **Nothing earned is lost.** A copy of the save is made each day (`src/stores/keep.ts`).
+  A save that can't be read, or comes back empty, is replaced from it, and an empty
+  start never writes over what is stored without looking again.
 - **Progress.** A tab for how it is going: this week, the streak on a calendar, words by
   level, earlier weeks and recent solves. Profile is only the player and their settings,
   opened from the avatar in the corner of every tab.
