@@ -66,6 +66,17 @@ test('a solve belongs to its grid, not to the place the puzzle had', () => {
   assert.deepEqual(aside.days, c.days, 'keeping its day for the streak');
 });
 
+test('a solve is found again when the shelf gets shorter', () => {
+  const c = {
+    puzzleId: 'expert-13', grid: gridOf(getPuzzle('expert-6')), durationSeconds: 60, wordsCollected: 1, hints: 0,
+    assisted: false, completedAt: '2026-12-25T12:00:00Z', days: ['2026-12-25'],
+  };
+  assert.equal(followed([c])[0].puzzleId, 'expert-6');
+  // One whose puzzle has gone still counts, under the number it had.
+  const gone = [{ ...c, grid: 'gone' }];
+  assert.equal(followed(gone), gone);
+});
+
 test('the Expert shelf goes from small to large', () => {
   const sizes = expertIds().map((id) => getPuzzle(id).size.cols);
   assert.deepEqual(sizes, [...sizes].sort((a, b) => a - b));

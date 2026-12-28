@@ -34,7 +34,10 @@ const FIRST_EXPERTS = ['m4dya5', '11taf8c', 'qqzt79', '19riye2', '10tt0rg', 'jol
 export function followed(completions: PuzzleCompletion[]): PuzzleCompletion[] {
   const gridFor = (c: PuzzleCompletion) =>
     c.grid ?? FIRST_EXPERTS[Number(/^expert-([1-6])$/.exec(c.puzzleId)?.[1]) - 1];
-  const lost = completions.filter((c) => /^(pack|expert)-/.test(c.puzzleId) && gridFor(c) && !isCurrent(c));
+  // Out of place, or numbered past the end since the shelf got shorter.
+  const lost = completions.filter(
+    (c) => /^(pack|expert)-[\d-]+$/.test(c.puzzleId) && gridFor(c) && (!isCurrent(c) || getPuzzle(c.puzzleId).id !== c.puzzleId),
+  );
   if (lost.length === 0) return completions;
   const at = new Map([...packs().flat(), ...expertIds()].map((id) => [gridOf(getPuzzle(id)), id]));
   const settled = new Set(completions.filter((c) => !lost.includes(c)).map((c) => c.puzzleId));

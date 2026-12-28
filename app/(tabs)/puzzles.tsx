@@ -9,6 +9,7 @@ import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
+import { poolId } from '@/data/corpus';
 import { dailyId, expertIds, extraPack, getPuzzle, hasExpert, packs as allPacks, pools, satCount, dims, sizeLabel, starterIds } from '@/data/puzzles';
 import { packsLeft, puzzlesHad } from '@/data/draw';
 import { Button } from '@/components/Button';
@@ -99,7 +100,8 @@ export default function PuzzlesScreen() {
     );
   };
 
-  const tiles = (ids: string[]) => (
+  /** `said`: whatever is above them already gives their difficulty. */
+  const tiles = (ids: string[], said = false) => (
     <View style={styles.tiles}>
       {ids.map((id) => {
         const puzzle = getPuzzle(id);
@@ -124,7 +126,7 @@ export default function PuzzlesScreen() {
               <Text style={styles.tileSize}>{dims(puzzle)}</Text>
               <Text style={styles.tileNumber}>#{puzzle.number}</Text>
             </View>
-            {puzzle.kind !== 'expert' && (
+            {puzzle.kind !== 'expert' && !said && (
               <Text style={styles.tileState}><Difficulty of={puzzle} /></Text>
             )}
             {/* The Expert shelf has said so. */}
@@ -156,6 +158,9 @@ export default function PuzzlesScreen() {
     const solved = ids.filter((id) => solvedIds.has(id)).length;
     const all = solved === ids.length;
     const open = unfolded[key] ?? !all;
+    // A bought pack is all one difficulty, so its title says it once.
+    const level = getPuzzle(ids[0]);
+    const said = from === 'extra' && ids.every((id) => getPuzzle(id).difficulty === level.difficulty);
     return (
       <View key={key} style={[styles.pack, from === 'extra' && styles.packExtra]}>
         <Pressable
@@ -165,7 +170,16 @@ export default function PuzzlesScreen() {
           accessibilityState={{ expanded: open }}
           accessibilityLabel={`${title}, ${solved} of ${ids.length} solved`}
         >
-          <Text style={styles.packTitle}>{title}</Text>
+          <Text style={styles.packTitle}>
+            {said && title.startsWith(level.difficulty) ? (
+              <>
+                <Difficulty of={level} />
+                {title.slice(level.difficulty.length)}
+              </>
+            ) : (
+              title
+            )}
+          </Text>
           {all ? (
             <Text style={[styles.packCount, { color: colors.mint }]}>✓ All {ids.length} solved</Text>
           ) : (
@@ -176,7 +190,7 @@ export default function PuzzlesScreen() {
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
         </Pressable>
         {open && about && <Text style={styles.about}>{about}</Text>}
-        {open && tiles(ids)}
+        {open && tiles(ids, said)}
       </View>
     );
   };
@@ -220,7 +234,8 @@ export default function PuzzlesScreen() {
               <React.Fragment key={pool.key}>
                 <View style={styles.offer}>
                   <Text style={styles.offerTitle}>
-                    {mine.length === 0 ? `${pool.name} pack` : `Another ${pool.name} pack`}
+                    {mine.length > 0 && 'Another '}
+                    <Difficulty of={getPuzzle(poolId(pool.key, 0))} /> pack
                   </Text>
                   <Text style={styles.offerBody}>
                     {more > 0

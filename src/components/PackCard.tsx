@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button } from '@/components/Button';
 import { CardPress } from '@/components/CardPress';
+import { SolvedPips } from '@/components/SolvedPips';
 import { Difficulty } from '@/components/Difficulty';
 import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -91,11 +92,7 @@ export function PackCard({
           />
         )}
       </View>
-      <View style={styles.pips} accessibilityLabel={`${solved} of ${ids.length} solved`}>
-        {ids.map((id) => (
-          <View key={id} style={[styles.pip, solvedIds.has(id) && styles.pipDone]} />
-        ))}
-      </View>
+      <SolvedPips ids={ids} />
       {!quiet && <NextPack />}
     </>
   );
@@ -113,7 +110,8 @@ function NextPack() {
   return (
     <View style={styles.after}>
       <View style={styles.afterRow}>
-        <Text style={styles.afterText}>
+        <Ionicons name="lock-closed" size={13} color={colors.masteryMasteredLight} />
+        <Text style={[styles.afterText, { flex: 1 }]}>
           Pack {open + 1} in <Text style={styles.afterCount}>{left}</Text> more {left === 1 ? 'word' : 'words'}
         </Text>
         <Text style={styles.afterText}>
@@ -142,7 +140,8 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>
-            Pack {open + 1} in <Text style={{ color: colors.masteryMasteredLight }}>{left}</Text> more{' '}
+            <Ionicons name="lock-closed" size={15} color={colors.masteryMasteredLight} />
+            {'  '}Pack {open + 1} in <Text style={{ color: colors.masteryMasteredLight }}>{left}</Text> more{' '}
             {left === 1 ? 'word' : 'words'}
           </Text>
           <Text style={styles.body}>
@@ -196,11 +195,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   close: { alignSelf: 'flex-start' },
-  pips: { flexDirection: 'row', gap: 4 },
-  pip: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.track },
-  pipDone: { backgroundColor: masteryColor.mastered },
   after: { gap: 7, paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.track },
-  afterRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10 },
+  afterRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   afterText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   afterCount: { fontFamily: fonts.bodyExtra, color: colors.masteryMasteredLight },
   track: { height: 6, borderRadius: 5, backgroundColor: colors.track },

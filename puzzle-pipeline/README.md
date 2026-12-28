@@ -153,8 +153,8 @@ someone answer its clues with no letters and say which they are certain of. Expe
 1, which plays properly hard, scores 26% right and certain. A Saturday that felt
 easy scored 59%.
 
-**`data/experts.json`, the Expert shelf.** Puzzles with phrases and Expert clues,
-open to everyone. Grids of 72 words, the usual limit for a hard newspaper
+**`data/experts.json`, the Expert shelf.** Six puzzles with phrases and Expert clues,
+three 11x11 then three 15x15, open to everyone as a taste of the hardest there is. Grids of 72 words, the usual limit for a hard newspaper
 puzzle, can't be filled from the current list (650 tries, none): they need far
 more phrases.
 

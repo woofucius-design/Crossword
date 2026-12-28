@@ -4,6 +4,7 @@ import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { CardPress } from '@/components/CardPress';
 import { Button } from '@/components/Button';
+import { SolvedPips } from '@/components/SolvedPips';
 import { Difficulty } from '@/components/Difficulty';
 import { getPuzzle, nextStarter, satCount, sizeLabel, starterIds } from '@/data/puzzles';
 import { useGamesInProgress } from '@/hooks/useGamesInProgress';
@@ -24,7 +25,6 @@ export function StarterCard({ primary = false }: { primary?: boolean }) {
 
   const puzzle = getPuzzle(id);
   const ids = starterIds();
-  const solved = ids.filter((x) => solvedIds.has(x)).length;
   const newcomer = completions.length === 0;
 
   return (
@@ -47,11 +47,7 @@ export function StarterCard({ primary = false }: { primary?: boolean }) {
           onPress={() => openPuzzle(id)}
         />
       </View>
-      <View style={styles.pips} accessibilityLabel={`${solved} of ${ids.length} solved`}>
-        {ids.map((x) => (
-          <View key={x} style={[styles.pip, solvedIds.has(x) && styles.pipDone]} />
-        ))}
-      </View>
+      <SolvedPips ids={ids} label={!newcomer} />
     </CardPress>
   );
 }
@@ -70,7 +66,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   body: { fontFamily: fonts.body, fontSize: 14, color: colors.textSoft, marginTop: 2 },
-  pips: { flexDirection: 'row', gap: 4 },
-  pip: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.track },
-  pipDone: { backgroundColor: colors.masteryMastered },
 });

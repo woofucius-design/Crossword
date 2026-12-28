@@ -318,25 +318,25 @@ test('the collection sorts five ways, alphabetically where words tie', () => {
   assert.equal(order('least'), 'CANDID VENAL ARDOR LUCID');
   assert.equal(order('best'), 'LUCID ARDOR CANDID VENAL');
   assert.equal(order('rarest'), 'VENAL LUCID ARDOR CANDID');
-  assert.deepEqual(['VENAL', 'LUCID', 'RAPID', 'NOSUCHWORD'].map(rarityOf), ['Rare', 'Uncommon', 'Common', undefined]);
+  assert.deepEqual(['VENAL', 'LUCID', 'TENSE', 'NOSUCHWORD'].map(rarityOf), ['Rare', 'Uncommon', 'Common', undefined]);
   assert.equal(words[0].word, 'LUCID', 'the list itself is left alone');
 });
 
 // ── Words from beyond the SAT ─────────────────────────────────
 test('arcane words are the rarest, and wait behind the SAT ones', () => {
-  assert.equal(rarityOf('CREPUSCULAR'), 'Arcane');
+  assert.equal(rarityOf('GESTALT'), 'Arcane');
   const by = (w: CollectedWord[]) => w.map((x) => x.word);
-  const words = [collected('CREPUSCULAR', 'struggled'), collected('VENAL', 'struggled'), collected('TYRO', 'struggled')];
-  assert.equal(by(sortWords(words, 'rarest'))[0], 'CREPUSCULAR');
+  const words = [collected('GESTALT', 'struggled'), collected('VENAL', 'struggled'), collected('TYRO', 'struggled')];
+  assert.equal(by(sortWords(words, 'rarest'))[0], 'GESTALT');
   // To study it if missed or a struggle, but after every other.
   const later = T0 + 2 * DAY;
-  assert.equal(by(pickCards(words, 3, later))[2], 'CREPUSCULAR');
+  assert.equal(by(pickCards(words, 3, later))[2], 'GESTALT');
   assert.equal(by(pickCards([{ ...words[0], doubt: 'missed' as const }, words[1]], 1, later))[0], 'VENAL');
   // And to check once mastered.
   const many = ['TERSE', 'ODIUM', 'LUCID', 'VENAL', 'RAPID'].map((w) => learned(w));
-  const arcane = learned('CREPUSCULAR', { missed: true });
-  assert.ok(!checksFor([arcane, ...many], T0 + 30 * DAY).has('CREPUSCULAR'));
-  assert.ok(checksFor([arcane, ...many.slice(1)], T0 + 30 * DAY).has('CREPUSCULAR'));
+  const arcane = learned('GESTALT', { missed: true });
+  assert.ok(!checksFor([arcane, ...many], T0 + 30 * DAY).has('GESTALT'));
+  assert.ok(checksFor([arcane, ...many.slice(1)], T0 + 30 * DAY).has('GESTALT'));
 });
 
 // ── Untested words ─────────────────────────────────────────────
