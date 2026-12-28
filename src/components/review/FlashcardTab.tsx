@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { EmptyState } from '@/components/EmptyState';
 import { ExampleSentence } from '@/components/ExampleSentence';
 import { FitWord } from '@/components/FitWord';
 import { Relatives } from '@/components/Relatives';
@@ -37,6 +38,8 @@ interface FlashcardTabProps {
   /** Deals the next words, or the same ones again. Remounts this. */
   onNext: () => void;
   onAgain: () => void;
+  /** Off to the puzzles, when there is nothing to study because none was solved. */
+  onPlay: () => void;
 }
 
 /** Why a word is in the deck. */
@@ -63,7 +66,7 @@ function whereMet(w: CollectedWord): string | undefined {
  * buttons move on. One still being learned comes round once more at the end, and
  * stays a word to study.
  */
-export function FlashcardTab({ words, empty, left, recallable, refreshing, refreshable, onRefresh, onReview, onNext, onAgain }: FlashcardTabProps) {
+export function FlashcardTab({ words, empty, left, recallable, refreshing, refreshable, onRefresh, onReview, onNext, onAgain, onPlay }: FlashcardTabProps) {
   const [queue, setQueue] = useState(words);
   /** Words that weren't known. Each comes round once more, at the end. */
   const [unknown, setUnknown] = useState<string[]>([]);
@@ -133,47 +136,50 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
   }, [focused, card, relative]);
 
   const refresher = refreshable > 0 && (
-    <Button label={`Refresh ${nWords(refreshable)}`} variant="secondary" onPress={onRefresh} style={styles.next} />
+    <Button label={`Refresh ${nWords(refreshable)}`} variant="secondary" onPress={onRefresh} />
   );
 
   if (words.length === 0) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.emoji}>{empty ? '📇' : '✨'}</Text>
-        <Text style={styles.title}>{empty ? 'No cards yet' : 'Nothing to study right now'}</Text>
-        <Text style={styles.body}>
-          {recallable > 0
+      <EmptyState
+        icon="albums-outline"
+        title={empty ? 'No cards yet' : 'Nothing to study right now'}
+        body={
+          recallable > 0
             ? `${nWords(recallable)} ${recallable === 1 ? 'is' : 'are'} ready to recall. Try the quiz first: a card would give the answer away.`
-            : `${empty ? 'Solve a puzzle to collect some words. ' : ''}Words you miss in a quiz or struggle with in a puzzle will be here to study.`}
-        </Text>
-        {refresher}
-      </View>
+            : `${empty ? 'Solve a puzzle to collect some words. ' : ''}Words you miss in a quiz or struggle with in a puzzle will be here to study.`
+        }
+      >
+        {empty ? <Button label="Play a puzzle" icon="play" onPress={onPlay} /> : refresher}
+      </EmptyState>
     );
   }
 
   if (!card) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.emoji}>{unknown.length > 0 ? '📚' : '🎉'}</Text>
-        <Text style={styles.title}>
-          {unknown.length > 0
+      <EmptyState
+        icon={unknown.length > 0 ? 'albums' : 'checkmark'}
+        tint={unknown.length > 0 ? colors.yellow : colors.mint}
+        title={
+          unknown.length > 0
             ? `${nWords(unknown.length)} still to learn`
-            : `You know ${words.length === 1 ? 'it' : 'them all'}`}
-        </Text>
-        <Text style={styles.body}>
-          {unknown.length > 0
+            : `You know ${words.length === 1 ? 'it' : 'them all'}`
+        }
+        body={
+          unknown.length > 0
             ? `${unknown.length === 1 ? "It's" : "They're"} in your words to study until you get ${unknown.length === 1 ? 'it' : 'them'} right in a quiz.`
             : refreshing
             ? 'Only a quiz can tell for sure, so it will still check in time.'
-            : `Give ${words.length === 1 ? 'it' : 'them'} half an hour, then let a quiz check.`}
-        </Text>
+            : `Give ${words.length === 1 ? 'it' : 'them'} half an hour, then let a quiz check.`
+        }
+      >
         {left > 0 ? (
-          <Button label={`Next ${nWords(left)}`} onPress={onNext} style={styles.next} />
+          <Button label={`Next ${nWords(left)}`} onPress={onNext} />
         ) : (
-          <Button label="Go again" variant="secondary" onPress={onAgain} style={styles.next} />
+          <Button label="Go again" variant="secondary" onPress={onAgain} />
         )}
         {left === 0 && refresher}
-      </View>
+      </EmptyState>
     );
   }
 
@@ -234,16 +240,11 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', paddingVertical: 36, gap: 8 },
-  emoji: { fontSize: 44 },
-  title: { fontFamily: fonts.display, fontSize: 22, color: colors.text, textAlign: 'center' },
-  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.textMuted, textAlign: 'center' },
-  next: { marginTop: 14, alignSelf: 'stretch' },
   progressRow: { flexDirection: 'row', gap: 4 },
-  segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' },
+  segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.track },
   counter: {
     fontFamily: fonts.bodyBold,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     marginTop: 8,
     textAlign: 'center',
@@ -260,7 +261,7 @@ const styles = StyleSheet.create({
     padding: 22,
     backfaceVisibility: 'hidden',
   },
-  cardFront: { backgroundColor: colors.card, borderColor: 'rgba(255,229,102,0.25)' },
+  cardFront: { backgroundColor: colors.card, borderColor: colors.goldLine },
   cardBack: { backgroundColor: colors.surface, borderColor: colors.border, gap: 10 },
   because: {
     position: 'absolute',
@@ -270,18 +271,18 @@ const styles = StyleSheet.create({
     color: colors.orange,
   },
   frontWord: { textAlign: 'center', fontFamily: fonts.display, fontSize: 34, color: colors.yellow, letterSpacing: 0.5 },
-  hint: { position: 'absolute', bottom: 18, fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted },
+  hint: { position: 'absolute', bottom: 18, fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   backWord: { fontFamily: fonts.display, fontSize: 17, color: colors.yellow, letterSpacing: 0.4 },
   backDef: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 18,
+    fontFamily: fonts.serif,
+    fontSize: 17,
     lineHeight: 26,
     color: colors.text,
     textAlign: 'center',
   },
   example: { textAlign: 'center' },
   family: { textAlign: 'center' },
-  met: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, textAlign: 'center' },
+  met: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted, textAlign: 'center' },
   answerRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
   foot: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 10 },
 });

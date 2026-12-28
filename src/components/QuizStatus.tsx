@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { CardPress } from '@/components/CardPress';
+import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtWait } from '@/data/dates';
@@ -8,8 +10,8 @@ import { nWords, QUIZ_WAIT, quizNext, quizReady } from '@/data/retention';
 import { useApp } from '@/stores/AppStore';
 
 export interface QuizClock {
-  /** Words a quiz could ask right now. */
   ready: number;
+  /** Words a quiz could ask right now. */
   /** When there are none: how long until there are, and how many are coming. */
   wait?: { left: string; soon: boolean; words: number };
 }
@@ -36,22 +38,16 @@ export function QuizCard({ onQuiz, earlier }: { onQuiz: () => void; earlier?: bo
   const { ready, wait } = useQuizClock();
   if (ready > 0) {
     return (
-      <Pressable
-        onPress={onQuiz}
-        style={({ pressed }) => [styles.card, styles.ready, pressed && { opacity: 0.85 }]}
-        accessibilityRole="button"
-      >
-        <View style={styles.count}>
-          <Text style={styles.countText}>{ready}</Text>
-        </View>
+      <CardPress onPress={onQuiz} style={styles.card}>
+        <Ionicons name="school" size={22} color={colors.masteryMasteredLight} />
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>
-            {ready === 1 ? 'word' : 'words'}{earlier ? ' from earlier' : ''} ready to quiz
+            {nWords(ready)}{earlier ? ' from earlier' : ''} ready to quiz
           </Text>
-          <Text style={styles.sub}>{ready === 1 ? 'See if it stuck' : 'See which ones stuck'}</Text>
+          <Text style={styles.sub}>{ready === 1 ? 'See if it stuck.' : 'See which ones stuck.'}</Text>
         </View>
-        <Text style={styles.go}>Quiz me</Text>
-      </Pressable>
+        <Button small variant="secondary" label="Quiz" onPress={onQuiz} />
+      </CardPress>
     );
   }
   if (!wait) return null;
@@ -92,26 +88,14 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    marginTop: 14,
+    marginBottom: 12,
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  ready: { borderColor: 'rgba(96,165,250,0.4)', backgroundColor: 'rgba(96,165,250,0.12)' },
-  count: {
-    minWidth: 38,
-    height: 38,
-    paddingHorizontal: 8,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.masteryNew,
-  },
-  countText: { fontFamily: fonts.display, fontSize: 18, color: '#0B1B33' },
   title: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] },
-  sub: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, marginTop: 2 },
-  go: { fontFamily: fonts.bodyExtra, fontSize: 14.5, color: colors.yellow },
+  sub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted, marginTop: 2 },
   big: { alignItems: 'center', gap: 6, paddingVertical: 28, paddingHorizontal: 20 },
   clock: { fontFamily: fonts.display, fontSize: 44, color: colors.text, fontVariant: ['tabular-nums'] },
 });

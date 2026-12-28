@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { addDays } from '@/data/corpus';
@@ -32,15 +33,12 @@ export function RescueCard() {
           </Text>
         </View>
       </View>
-      <Pressable
+      <Button
+        small
+        variant="secondary"
+        label={copied ? 'Copied. Paste it to a friend' : names.length > 1 ? `Ask about ${weekday(day)} first` : 'Ask a friend'}
         onPress={() => void shareMessage(rescueRequest(day, offer.count - offer.days.length)).then(setCopied)}
-        style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-        accessibilityRole="button"
-      >
-        <Text style={styles.buttonText}>
-          {copied ? 'Copied. Paste it to a friend' : names.length > 1 ? `Ask about ${weekday(day)} first` : 'Ask a friend'}
-        </Text>
-      </Pressable>
+      />
     </View>
   );
 }
@@ -49,21 +47,13 @@ const styles = StyleSheet.create({
   card: {
     gap: 12,
     padding: 14,
-    marginBottom: 14,
+    marginBottom: 12,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,107,53,0.4)',
-    backgroundColor: 'rgba(255,107,53,0.12)',
+    borderColor: colors.orangeLine,
+    backgroundColor: colors.orangeFill,
   },
   row: { flexDirection: 'row', gap: 12 },
-  title: { fontFamily: fonts.bodyExtra, fontSize: 15.5, color: colors.text },
-  body: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.8)' },
-  button: {
-    minHeight: 44,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.orange,
-  },
-  buttonText: { fontFamily: fonts.bodyExtra, fontSize: 14.5, color: '#2A1000' },
+  title: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
+  body: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textSoft },
 });

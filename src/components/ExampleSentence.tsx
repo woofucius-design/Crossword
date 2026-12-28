@@ -21,6 +21,6 @@ export function ExampleSentence({ word, style }: { word: CollectedWord; style?: 
 }
 
 const styles = StyleSheet.create({
-  sentence: { fontFamily: fonts.serifItalic, fontSize: 15, lineHeight: 22, color: 'rgba(255,255,255,0.75)' },
+  sentence: { fontFamily: fonts.serifItalic, fontSize: 15, lineHeight: 22, color: colors.textSoft },
   word: { fontFamily: fonts.bodyExtra, color: colors.yellow },
 });

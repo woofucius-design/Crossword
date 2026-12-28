@@ -51,7 +51,7 @@ export function SortMenu({ value, onChange }: { value: WordSort; onChange: (s: W
 const styles = StyleSheet.create({
   wrap: { marginBottom: 12, alignItems: 'flex-start' },
   button: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 },
-  buttonText: { fontFamily: fonts.bodyExtra, fontSize: 13.5, color: colors.text },
+  buttonText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.text },
   menu: {
     alignSelf: 'stretch',
     marginTop: 4,
@@ -69,5 +69,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   pressed: { backgroundColor: 'rgba(255,255,255,0.06)' },
-  optionText: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
+  optionText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
 });

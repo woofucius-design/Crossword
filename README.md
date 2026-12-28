@@ -167,6 +167,18 @@ design/                     Original design handoff + HTML references
 - **Daily reminder.** Offered once, after solving a daily. Local notifications
   only: they skip days already solved and stop two weeks after the last visit.
 
+## Look
+
+- One gold button to a screen: the main thing to do there. Everything beside it is
+  secondary (`Button`). A card with a button opens from anywhere on it (`CardPress`).
+- Colors mean something: gold is the main action and what is selected, purple packs
+  earned and mastery, mint done, blue rest and savers, orange the streak. Lines and
+  fills for each are in `src/theme/tokens.ts`; don't mix new ones in a screen.
+- Text comes in 11, 13, 14, 15, 17, 20, 22, 28, 34, 44 and 56. Definitions are upright
+  serif, example sentences italic.
+- Icons are Ionicons; emoji only for avatars and shared text.
+- `ScreenTitle`, `StatTiles`, `EmptyState` and `Offer` are the same on every screen.
+
 ## Putting the website online
 
 The website is the whole game, and it is where shared results lead: a friend

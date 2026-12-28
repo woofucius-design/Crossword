@@ -1,9 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-import { rippleLight } from '@/theme/platform';
+import { CardPress } from '@/components/CardPress';
+import { Button } from '@/components/Button';
 import { Difficulty } from '@/components/Difficulty';
 import { getPuzzle, nextStarter, satCount, sizeLabel, starterIds } from '@/data/puzzles';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
@@ -14,7 +14,7 @@ import { useApp } from '@/stores/AppStore';
  * anything it is the front door; after that it shrinks to a progress row,
  * and it goes away once the pack is finished.
  */
-export function StarterCard() {
+export function StarterCard({ primary = false }: { primary?: boolean }) {
   const openPuzzle = useOpenPuzzle();
   const { solvedIds, completions } = useApp();
   const id = nextStarter(solvedIds);
@@ -26,12 +26,7 @@ export function StarterCard() {
   const newcomer = completions.length === 0;
 
   return (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
-      android_ripple={rippleLight()}
-      onPress={() => openPuzzle(id)}
-      accessibilityRole="button"
-    >
+    <CardPress style={styles.card} onPress={() => openPuzzle(id)}>
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>{newcomer ? 'New here? Start small.' : 'Starter pack'}</Text>
@@ -42,25 +37,28 @@ export function StarterCard() {
             {!newcomer && <Difficulty of={puzzle} />}
           </Text>
         </View>
-        <View style={styles.go}>
-          <Ionicons name="play" size={16} color="#06281B" />
-          <Text style={styles.goText}>{newcomer ? 'Play' : 'Next'}</Text>
-        </View>
+        <Button
+          small
+          icon="play"
+          variant={primary ? 'primary' : 'secondary'}
+          label={newcomer ? 'Play' : 'Next'}
+          onPress={() => openPuzzle(id)}
+        />
       </View>
       <View style={styles.pips} accessibilityLabel={`${solved} of ${ids.length} solved`}>
         {ids.map((x) => (
           <View key={x} style={[styles.pip, solvedIds.has(x) && styles.pipDone]} />
         ))}
       </View>
-    </Pressable>
+    </CardPress>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(52,211,153,0.1)',
+    backgroundColor: colors.purpleFill,
     borderWidth: 1,
-    borderColor: 'rgba(52,211,153,0.35)',
+    borderColor: colors.purpleLine,
     borderRadius: radius.card,
     padding: 14,
     gap: 12,
@@ -69,18 +67,8 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
-  body: { fontFamily: fonts.body, fontSize: 13.5, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
-  go: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: radius.button,
-    backgroundColor: colors.mint,
-  },
-  goText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: '#06281B' },
+  body: { fontFamily: fonts.body, fontSize: 14, color: colors.textSoft, marginTop: 2 },
   pips: { flexDirection: 'row', gap: 4 },
-  pip: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)' },
-  pipDone: { backgroundColor: colors.mint },
+  pip: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.track },
+  pipDone: { backgroundColor: colors.masteryMastered },
 });

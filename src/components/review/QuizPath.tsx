@@ -53,7 +53,7 @@ export function QuizPath({ current }: { current?: Stage }) {
               accessible
               accessibilityLabel={`Step ${i + 1}: ${step.says}. ${step.wait === undefined ? status : `Next one ${status}`}${on ? '. This question' : ''}`}
             >
-              <Text style={[styles.label, tight && { fontSize: 12 }, (on || step.ready > 0) && { color: step.color }]} numberOfLines={1}>
+              <Text style={[styles.label, tight && { fontSize: 13 }, (on || step.ready > 0) && { color: step.color }]} numberOfLines={1}>
                 {step.label}
               </Text>
               <Text style={styles.count} numberOfLines={1}>{status}</Text>
@@ -63,7 +63,7 @@ export function QuizPath({ current }: { current?: Stage }) {
       })}
       {arrow}
       <View style={styles.step} accessible accessibilityLabel={`${mastered} mastered`}>
-        <Text style={[styles.label, tight && { fontSize: 12 }, { color: colors.masteryMasteredLight }]} numberOfLines={1}>
+        <Text style={[styles.label, tight && { fontSize: 13 }, { color: colors.masteryMasteredLight }]} numberOfLines={1}>
           Mastered
         </Text>
         <Text style={[styles.count, styles.total]}>{mastered}</Text>
@@ -86,5 +86,5 @@ const styles = StyleSheet.create({
   },
   total: { fontFamily: fonts.bodyExtra, color: colors.masteryMasteredLight },
   label: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.textMuted },
-  count: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted, marginTop: 1, fontVariant: ['tabular-nums'] },
+  count: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted, marginTop: 1, fontVariant: ['tabular-nums'] },
 });

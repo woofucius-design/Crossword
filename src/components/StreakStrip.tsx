@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   open: { borderWidth: 2, borderColor: colors.orange, borderStyle: 'dashed' },
-  label: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
+  label: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   savers: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   saverText: { flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
 });

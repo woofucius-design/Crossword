@@ -1,20 +1,24 @@
 import React, { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useIsFocused } from '@react-navigation/native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, maxContentWidth } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
-import { rippleGold, tightText } from '@/theme/platform';
+import { rippleGold } from '@/theme/platform';
 
-const TAB_META: Record<string, { label: string; icon: string }> = {
-  home: { label: 'Home', icon: '◫' },
-  puzzles: { label: 'Puzzles', icon: '⊞' },
-  collection: { label: 'Collection', icon: '★' },
-  review: { label: 'Review', icon: '↻' },
-  profile: { label: 'Profile', icon: '◉' },
+type Icon = React.ComponentProps<typeof Ionicons>['name'];
+
+/** Outlined, and filled for the tab that is open. */
+const TAB_META: Record<string, { label: string; icon: Icon; on: Icon }> = {
+  home: { label: 'Home', icon: 'home-outline', on: 'home' },
+  puzzles: { label: 'Puzzles', icon: 'grid-outline', on: 'grid' },
+  collection: { label: 'Collection', icon: 'library-outline', on: 'library' },
+  review: { label: 'Review', icon: 'school-outline', on: 'school' },
+  profile: { label: 'Profile', icon: 'person-outline', on: 'person' },
 };
 
 function TabBar({ state, navigation, onTop }: BottomTabBarProps & { onTop: boolean }) {
@@ -65,7 +69,7 @@ function TabBar({ state, navigation, onTop }: BottomTabBarProps & { onTop: boole
                 }
               }}
             >
-              <Text style={[styles.icon, { color: tint }]}>{meta.icon}</Text>
+              <Ionicons name={focused ? meta.on : meta.icon} size={22} color={tint} />
               <Text style={[styles.label, { color: tint }]} maxFontSizeMultiplier={1.3}>
                 {meta.label}
               </Text>
@@ -114,11 +118,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: 3,
-  },
-  icon: {
-    fontSize: 19,
-    lineHeight: 22,
-    ...tightText,
   },
   label: {
     fontFamily: fonts.bodyBold,

@@ -58,9 +58,9 @@ const styles = StyleSheet.create({
   body: {
     marginTop: 4,
     fontFamily: fonts.body,
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
-    color: 'rgba(255,255,255,0.8)',
+    color: colors.textSoft,
   },
   row: { flexDirection: 'row', gap: 10, marginTop: 11 },
   button: {

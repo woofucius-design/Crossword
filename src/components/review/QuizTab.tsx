@@ -6,6 +6,7 @@ import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { paceOf, speedOf, type Speed } from '@/data/pace';
 import { applyReview, nWords, stage, TIER_NAME, type Stage } from '@/data/retention';
+import { EmptyState } from '@/components/EmptyState';
 import { PackCard } from '@/components/PackCard';
 import { QuizPath } from './QuizPath';
 import { RecallQuestion } from './RecallQuestion';
@@ -26,6 +27,8 @@ interface QuizTabProps {
   onAgain: () => void;
   /** Goes to the cards, where what was missed comes first. */
   onStudy: () => void;
+  /** Off to a puzzle, when there are no words to ask about. */
+  onPlay: () => void;
   /** Something new appeared at the bottom that has to be seen. */
   onNeedRoom?: () => void;
 }
@@ -45,7 +48,7 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, onNeedRoom }: QuizTabProps) {
+export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, onPlay, onNeedRoom }: QuizTabProps) {
   const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -73,7 +76,13 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
     clock.ready > 0 ? null : clock.wait ? (
       <QuizWait wait={clock.wait} />
     ) : (
-      <Text style={styles.empty}>Solve a puzzle to collect {collectedWords.length > 0 ? 'more ' : ''}words to quiz yourself on.</Text>
+      <EmptyState
+        icon="school-outline"
+        title={collectedWords.length > 0 ? 'All caught up' : 'No words yet'}
+        body={`Solve a puzzle to collect ${collectedWords.length > 0 ? 'more ' : ''}words, and quizzes will check which ones stick.`}
+      >
+        <Button label="Play a puzzle" icon="play" onPress={onPlay} />
+      </EmptyState>
     );
 
   if (words.length === 0) {
@@ -137,9 +146,6 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
     return (
       <View style={styles.results}>
         {path()}
-        <Text style={styles.resultEmoji}>
-          {pct >= 75 ? '🌟' : pct >= 50 ? '👍' : '📖'}
-        </Text>
         <Text style={styles.resultPct}>{pct}%</Text>
         <Text style={styles.resultLabel}>
           {score} of {questions.length} correct
@@ -160,7 +166,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
             style={{ marginTop: 18, alignSelf: 'stretch' }}
           />
         )}
-        {more ?? <Button label="Next Words" onPress={onAgain} style={{ marginTop: 18 }} />}
+        {more ?? <Button label="Next words" onPress={onAgain} style={{ marginTop: 18 }} />}
       </View>
     );
   }
@@ -212,7 +218,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
         let border: string = colors.border;
         if (picked !== null) {
           if (isCorrect) {
-            bg = 'rgba(52,211,153,0.15)';
+            bg = colors.mintFill;
             border = colors.mint;
           } else if (isPicked) {
             bg = 'rgba(239,68,68,0.15)';
@@ -272,7 +278,7 @@ function Blank({ sentence, word }: { sentence: string; word?: string }) {
 const styles = StyleSheet.create({
   sentence: {
     fontFamily: fonts.serif,
-    fontSize: 18.5,
+    fontSize: 17,
     lineHeight: 27,
     color: colors.text,
     paddingHorizontal: 6,
@@ -290,15 +296,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 10,
   },
-  restTitle: { fontFamily: fonts.display, fontSize: 19, color: colors.text, marginTop: 8 },
-  empty: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: 14,
-  },
+  restTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.text, marginTop: 8 },
   counter: {
     fontFamily: fonts.bodyBold,
     fontSize: 11,
@@ -309,7 +307,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.cardLarge,
     borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.25)',
+    borderColor: colors.goldLine,
     paddingVertical: 26,
     paddingHorizontal: 14,
     alignItems: 'center',
@@ -317,13 +315,13 @@ const styles = StyleSheet.create({
   },
   word: { textAlign: 'center',
     fontFamily: fonts.display,
-    fontSize: 32,
+    fontSize: 34,
     color: colors.yellow,
     letterSpacing: 0.5,
   },
   prompt: {
     fontFamily: fonts.bodyBold,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     marginTop: 14,
     marginBottom: 8,
@@ -347,7 +345,7 @@ const styles = StyleSheet.create({
   },
   optionPrefixText: {
     fontFamily: fonts.display,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
   },
   optionText: {
@@ -361,7 +359,7 @@ const styles = StyleSheet.create({
     minHeight: 22,
     marginTop: 6,
     fontFamily: fonts.bodyBold,
-    fontSize: 14.5,
+    fontSize: 15,
     textAlign: 'center',
     color: 'transparent',
   },
@@ -369,7 +367,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 40,
   },
-  resultEmoji: { fontSize: 48 },
   resultPct: {
     fontFamily: fonts.display,
     fontSize: 44,

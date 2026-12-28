@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   back: { fontSize: 22, color: colors.text },
   title: {
     fontFamily: fonts.display,
-    fontSize: 19,
+    fontSize: 20,
     color: colors.text,
   },
   subtitle: {
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
   },
   instructionBody: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     marginTop: 4,
     lineHeight: 17,
@@ -459,12 +459,12 @@ const styles = StyleSheet.create({
     top: 0,
     left: 10,
     fontFamily: fonts.serif,
-    fontSize: 50,
-    color: 'rgba(255,229,102,0.14)',
+    fontSize: 56,
+    color: colors.goldFill,
   },
   editor: {
     fontFamily: fonts.serif,
-    fontSize: 16,
+    fontSize: 17,
     color: colors.text,
     lineHeight: 24,
     minHeight: 130,
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
   },
   exampleText: {
     fontFamily: fonts.serifItalic,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textDim,
     marginTop: 4,
     lineHeight: 16,
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
   },
   estimateValue: {
     fontFamily: fonts.display,
-    fontSize: 19,
+    fontSize: 20,
   },
   estimateLabel: {
     fontFamily: fonts.bodyBold,
@@ -570,16 +570,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 14,
   },
-  gradeEmoji: { fontSize: 40 },
+  gradeEmoji: { fontSize: 44 },
   gradeScore: {
     fontFamily: fonts.display,
-    fontSize: 54,
+    fontSize: 56,
     color: colors.yellow,
     marginTop: 4,
   },
   gradeLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
   },
   ringRow: {
@@ -603,7 +603,7 @@ const styles = StyleSheet.create({
   },
   feedbackText: {
     fontFamily: fonts.serif,
-    fontSize: 13.5,
+    fontSize: 14,
     color: colors.text,
     lineHeight: 20,
     marginTop: 6,
@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
   wfIcon: { fontSize: 13, width: 20 },
   wfWord: {
     fontFamily: fonts.display,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.text,
     width: 78,
   },
@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   leaderRowYou: {
-    backgroundColor: 'rgba(255,229,102,0.08)',
+    backgroundColor: colors.goldFill,
   },
   leaderRank: {
     fontFamily: fonts.display,
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
   leaderName: {
     flex: 1,
     fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.text,
   },
   leaderScore: {

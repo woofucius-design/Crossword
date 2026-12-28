@@ -66,10 +66,10 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.3)',
-    backgroundColor: 'rgba(255,229,102,0.07)',
+    borderColor: colors.goldLine,
+    backgroundColor: colors.goldFill,
   },
-  text: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13.5, lineHeight: 18, color: colors.text },
+  text: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 18, color: colors.text },
   yes: {
     minHeight: 40,
     paddingHorizontal: 16,
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     backgroundColor: colors.yellow,
   },
-  yesText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: '#3A2A00' },
+  yesText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.onGold },
   no: { minHeight: 40, paddingHorizontal: 6, justifyContent: 'center' },
   noText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   done: {

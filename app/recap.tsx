@@ -132,7 +132,7 @@ export default function RecapScreen() {
                     <View
                       style={[
                         styles.dot,
-                        { backgroundColor: solved ? colors.orange : 'rgba(255,255,255,0.09)' },
+                        { backgroundColor: solved ? colors.orange : colors.track },
                       ]}
                     >
                       {solved && <Ionicons name="flame" size={16} color="#fff" />}
@@ -219,11 +219,11 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.cardLarge,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: colors.track,
     padding: 20,
     alignItems: 'center',
   },
-  dates: { fontFamily: fonts.bodyBold, fontSize: 14, color: 'rgba(255,255,255,0.75)' },
+  dates: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textSoft },
   big: { fontFamily: fonts.display, fontSize: 84, lineHeight: 92, color: colors.yellow, marginTop: 6 },
   bigLabel: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
   more: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.mint, marginTop: 6 },
@@ -235,20 +235,20 @@ const styles = StyleSheet.create({
   },
   day: { alignItems: 'center', gap: 4 },
   dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  dayLabel: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: 'rgba(255,255,255,0.7)' },
+  dayLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textSoft },
   stats: {
     alignSelf: 'stretch',
     flexDirection: 'row',
     marginTop: 18,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.12)',
+    borderTopColor: colors.track,
   },
-  statValue: { fontFamily: fonts.display, fontSize: 24, color: colors.text },
-  statLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: 'rgba(255,255,255,0.7)' },
+  statValue: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
+  statLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textSoft },
   heading: {
     fontFamily: fonts.display,
-    fontSize: 18,
+    fontSize: 17,
     color: colors.text,
     marginTop: 26,
     marginBottom: 10,
@@ -266,12 +266,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  wordText: { fontFamily: fonts.display, fontSize: 16, color: colors.yellow },
+  wordText: { fontFamily: fonts.display, fontSize: 17, color: colors.yellow },
   definition: {
-    fontFamily: fonts.serifItalic,
-    fontSize: 14.5,
+    fontFamily: fonts.serif,
+    fontSize: 15,
     lineHeight: 21,
-    color: 'rgba(255,255,255,0.8)',
+    color: colors.textSoft,
     marginTop: 4,
   },
   empty: {
@@ -287,6 +287,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 15,
     lineHeight: 21,
-    color: 'rgba(255,255,255,0.75)',
+    color: colors.textSoft,
   },
 });

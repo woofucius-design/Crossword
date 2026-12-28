@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FitWord } from '@/components/FitWord';
-import { colors, masteryColor, radius } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import type { CollectedWord } from '@/types/models';
 import { LevelMeter } from './LevelMeter';
@@ -14,22 +14,14 @@ interface WordCardProps {
 }
 
 export function WordCard({ word, onPress }: WordCardProps) {
-  const tint = masteryColor[word.mastery];
-
   return (
     <Pressable
       onPress={() => onPress(word)}
       style={({ pressed }) => [
         styles.card,
-        {
-          borderColor:
-            word.mastery === 'mastered' ? 'rgba(168,85,247,0.35)' : colors.border,
-        },
         pressed && { opacity: 0.85 },
       ]}
     >
-      <View style={[styles.accent, { backgroundColor: tint }]} />
-
       <View style={styles.cardTop}>
         <TierBadge tier={word.mastery} />
         <RarityLabel word={word.word} />
@@ -53,16 +45,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.card,
     borderWidth: 1,
+    borderColor: colors.border,
     padding: 12,
-    paddingLeft: 14,
     overflow: 'hidden',
-  },
-  accent: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
   },
   cardTop: {
     flexDirection: 'row',
@@ -82,10 +67,10 @@ const styles = StyleSheet.create({
   },
   definition: {
     fontFamily: fonts.serif,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     marginTop: 3,
-    lineHeight: 15,
-    minHeight: 30,
+    lineHeight: 17,
+    minHeight: 34,
   },
 });

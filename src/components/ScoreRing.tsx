@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   },
   value: {
     fontFamily: fonts.display,
-    fontSize: 24,
+    fontSize: 22,
   },
   label: {
     fontFamily: fonts.bodyExtra,

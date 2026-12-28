@@ -34,5 +34,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     backgroundColor: '#fff',
   },
-  text: { fontFamily: fonts.bodyExtra, fontSize: 15.5, color: '#1F1F1F' },
+  text: { fontFamily: fonts.bodyExtra, fontSize: 15, color: '#1F1F1F' },
 });

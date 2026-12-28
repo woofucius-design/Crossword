@@ -43,7 +43,7 @@ export function Avatar({ avatar, size = 38, showDot = false, glow = false }: Ava
           // Android's elevation shadow ignores shadowColor below API 28,
           // so the purple halo would read as a grey smudge; a hairline
           // ring of the same hue stands in for it.
-          glow && glowFallback('rgba(168,85,247,0.55)'),
+          glow && glowFallback(colors.purpleLine),
         ]}
       >
         <Text style={{ fontSize: size * 0.52 }}>{avatarEmoji[avatar]}</Text>

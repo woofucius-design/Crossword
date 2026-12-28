@@ -67,7 +67,7 @@ export function StoryTab({ words }: StoryTabProps) {
     <View>
       <View style={styles.headerCard}>
         <View style={styles.robotIcon}>
-          <Text style={{ fontSize: 18 }}>🤖</Text>
+          <Text style={{ fontSize: 17 }}>🤖</Text>
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>AI Context Story</Text>
@@ -149,7 +149,7 @@ export function StoryTab({ words }: StoryTabProps) {
 const styles = StyleSheet.create({
   empty: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     textAlign: 'center',
     marginTop: 30,
@@ -180,12 +180,12 @@ const styles = StyleSheet.create({
   },
   headerSub: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     marginTop: 1,
   },
   wordBadge: {
-    backgroundColor: 'rgba(52,211,153,0.16)',
+    backgroundColor: colors.mintFill,
     borderRadius: radius.pill,
     paddingHorizontal: 9,
     paddingVertical: 5,
@@ -213,13 +213,13 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   levelPillActive: {
-    backgroundColor: 'rgba(255,229,102,0.1)',
-    borderColor: 'rgba(255,229,102,0.4)',
+    backgroundColor: colors.goldFill,
+    borderColor: colors.goldLine,
   },
   levelEmoji: { fontSize: 13 },
   levelLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     letterSpacing: 0.3,
   },
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
     left: 12,
     fontFamily: fonts.serif,
     fontSize: 56,
-    color: 'rgba(255,229,102,0.16)',
+    color: colors.goldFill,
   },
   loading: {
     alignItems: 'center',
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
   },
   source: {
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.modal,
     borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.3)',
+    borderColor: colors.goldLine,
     padding: 20,
     width: '100%',
   },

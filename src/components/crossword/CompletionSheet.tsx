@@ -279,7 +279,7 @@ export function CompletionSheet({
         >
           <View style={styles.hero}>
             <Animated.View style={[styles.badge, shadows.gold, markStyle]}>
-              <Text style={styles.badgeMark}>◆</Text>
+              <Ionicons name="checkmark" size={30} color={colors.yellow} />
             </Animated.View>
             <Text style={styles.title}>Solved</Text>
             <Text style={styles.subtitle}>
@@ -356,28 +356,17 @@ export function CompletionSheet({
             <Stat value={`${streak}`} label="Day streak" tint={colors.orange} />
           </View>
 
-
-
-
           <View style={styles.pills}>
-            <Pressable
-              style={({ pressed }) => [styles.pill, styles.sharePill, pressed && { opacity: 0.8 }]}
-              onPress={onShare}
-              accessibilityRole="button"
+            <Button
+              variant="secondary"
+              icon="share-outline"
+              label={copied ? 'Copied' : 'Share'}
               accessibilityLabel="Share your result"
-            >
-              <Ionicons name="share-outline" size={17} color={colors.yellow} />
-              <Text style={styles.shareText}>{copied ? 'Copied' : 'Share'}</Text>
-            </Pressable>
+              onPress={onShare}
+              style={{ flexGrow: 1 }}
+            />
             {next && (
-              <Pressable
-                style={({ pressed }) => [styles.pill, styles.nextPill, pressed && { opacity: 0.8 }]}
-                onPress={next.onPress}
-                accessibilityRole="button"
-              >
-                <Ionicons name="play" size={15} color={colors.mint} />
-                <Text style={styles.nextText} numberOfLines={1}>{next.label}</Text>
-              </Pressable>
+              <Button variant="secondary" icon="play" label={next.label} onPress={next.onPress} style={{ flexGrow: 2, flexShrink: 1 }} />
             )}
           </View>
 
@@ -581,7 +570,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.modal,
     borderTopRightRadius: radius.modal,
     borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.22)',
+    borderColor: colors.goldLine,
     paddingHorizontal: 20,
     paddingTop: 10,
   },
@@ -590,7 +579,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: colors.track,
     marginBottom: 14,
   },
   hero: {
@@ -600,26 +589,22 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: 'rgba(255,229,102,0.12)',
+    backgroundColor: colors.goldFill,
     borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.45)',
+    borderColor: colors.goldLine,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeMark: {
-    fontSize: 24,
-    color: colors.yellow,
-  },
   title: {
     fontFamily: fonts.display,
-    fontSize: 30,
+    fontSize: 28,
     color: colors.text,
     marginTop: 12,
     letterSpacing: 0.5,
   },
   subtitle: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     marginTop: 2,
   },
@@ -631,22 +616,22 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: 'rgba(216,180,254,0.45)',
-    backgroundColor: 'rgba(168,85,247,0.14)',
+    backgroundColor: colors.purpleFill,
   },
-  back: { borderColor: 'rgba(52,211,153,0.45)', backgroundColor: 'rgba(52,211,153,0.12)' },
-  backNext: { fontFamily: fonts.body, fontSize: 13.5, color: 'rgba(255,255,255,0.75)', marginTop: 3, textAlign: 'center' },
+  back: { borderColor: colors.mintLine, backgroundColor: colors.mintFill },
+  backNext: { fontFamily: fonts.body, fontSize: 14, color: colors.textSoft, marginTop: 3, textAlign: 'center' },
   bestLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 11.5,
+    fontSize: 11,
     letterSpacing: 0.8,
     color: colors.masteryMasteredLight,
   },
-  bestWord: { textAlign: 'center', fontFamily: fonts.display, fontSize: 27, color: colors.text, marginTop: 4, letterSpacing: 1 },
-  bestClue: { fontFamily: fonts.serif, fontSize: 15.5, lineHeight: 21, color: colors.text, textAlign: 'center', marginTop: 2 },
-  bestFeat: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  bestWord: { textAlign: 'center', fontFamily: fonts.display, fontSize: 28, color: colors.text, marginTop: 4, letterSpacing: 1 },
+  bestClue: { fontFamily: fonts.serif, fontSize: 15, lineHeight: 21, color: colors.text, textAlign: 'center', marginTop: 2 },
+  bestFeat: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textSoft, marginTop: 2 },
   versus: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 16,
+    fontSize: 17,
     color: colors.mint,
     textAlign: 'center',
     marginTop: 14,
@@ -665,7 +650,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontFamily: fonts.display,
-    fontSize: 19,
+    fontSize: 20,
   },
   statLabel: {
     fontFamily: fonts.bodyBold,
@@ -674,12 +659,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     marginTop: 3,
   },
-  shareText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 14,
-    color: colors.yellow,
-  },
-  nextText: { flex: 1, fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.text },
   tomorrow: {
     fontFamily: fonts.body,
     fontSize: 13,
@@ -688,27 +667,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   pills: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    minHeight: 46,
-    paddingHorizontal: 14,
-    borderRadius: radius.button,
-    borderWidth: 1,
-  },
-  sharePill: {
-    flexGrow: 1,
-    borderColor: 'rgba(255,229,102,0.35)',
-    backgroundColor: colors.surface,
-  },
-  nextPill: {
-    flexGrow: 2,
-    flexShrink: 1,
-    borderColor: 'rgba(52,211,153,0.35)',
-    backgroundColor: 'rgba(52,211,153,0.1)',
-  },
   week: {
     marginTop: 14,
     padding: 14,
@@ -758,14 +716,14 @@ const styles = StyleSheet.create({
   how: {
     marginTop: 1,
     fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
+    fontSize: 13,
   },
   guess: { alignSelf: 'flex-start', marginTop: 8 },
   link: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 6 },
   correct: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 },
   guessText: {
     fontFamily: fonts.bodyBold,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     textDecorationLine: 'underline',
   },
@@ -778,31 +736,31 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,230,109,0.35)',
     backgroundColor: 'rgba(255,230,109,0.07)',
   },
-  themeTitle: { fontFamily: fonts.bodyExtra, fontSize: 16, color: colors.yellow },
+  themeTitle: { fontFamily: fonts.bodyExtra, fontSize: 17, color: colors.yellow },
   themeLine: {
     marginTop: 9,
     fontFamily: fonts.body,
-    fontSize: 14.5,
+    fontSize: 15,
     lineHeight: 20,
-    color: 'rgba(255,255,255,0.85)',
+    color: colors.textSoft,
   },
   themeWord: { fontFamily: fonts.bodyExtra, color: colors.text },
   readLine: {
     fontFamily: fonts.bodyBold,
-    fontSize: 14.5,
+    fontSize: 15,
     lineHeight: 20,
     color: colors.text,
   },
   readWhy: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 17,
     color: colors.textMuted,
   },
   definition: {
-    fontFamily: fonts.serifItalic,
+    fontFamily: fonts.serif,
     fontSize: 14,
-    color: 'rgba(255,255,255,0.75)',
+    color: colors.textSoft,
     marginTop: 5,
     lineHeight: 20,
   },

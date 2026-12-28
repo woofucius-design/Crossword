@@ -45,7 +45,7 @@ export function ShareSolvesSetting() {
             setDeleted(undefined);
             updateSettings({ shareSolves: yes });
           }}
-          trackColor={{ true: colors.yellowDark, false: 'rgba(255,255,255,0.15)' }}
+          trackColor={{ true: colors.yellowDark, false: colors.track }}
           accessibilityLabel="Share how I solve"
         />
       </View>
@@ -71,5 +71,5 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center' },
   label: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  link: { fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.yellow, paddingVertical: 4 },
+  link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.yellow, paddingVertical: 4 },
 });

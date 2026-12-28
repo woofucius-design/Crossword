@@ -7,7 +7,7 @@ import { rarityOf, type Rarity } from '@/data/rarity';
 /** Shades, not hues: the colours on a word say how well it is known. */
 const TINT: Record<Rarity, string> = {
   Common: colors.textMuted,
-  Uncommon: 'rgba(255,255,255,0.8)',
+  Uncommon: colors.textSoft,
   Rare: colors.text,
   Arcane: colors.text,
 };

@@ -121,7 +121,7 @@ export default function PrivacyScreen() {
 
 const styles = StyleSheet.create({
   back: { width: 36, height: 36, justifyContent: 'center' },
-  title: { fontFamily: fonts.display, fontSize: 26, color: colors.text, marginTop: 6 },
+  title: { fontFamily: fonts.display, fontSize: 28, color: colors.text, marginTop: 6 },
   heading: {
     fontFamily: fonts.bodyExtra,
     fontSize: 15,
@@ -133,6 +133,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 15,
     lineHeight: 22,
-    color: 'rgba(255,255,255,0.8)',
+    color: colors.textSoft,
   },
 });

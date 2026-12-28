@@ -5,8 +5,29 @@ export const colors = {
   border: 'rgba(255,255,255,0.07)',
 
   text: '#FFFFFF',
+  /** Sentences, a step quieter than headings. */
+  textSoft: 'rgba(255,255,255,0.8)',
   textMuted: 'rgba(255,255,255,0.62)',
   textDim: 'rgba(255,255,255,0.45)',
+
+  /** Empty parts of bars, dots and counters. */
+  track: 'rgba(255,255,255,0.12)',
+
+  // A line and a fill of each, for a card that belongs to something: gold is the
+  // main action and anything selected, purple packs earned and mastery, mint done,
+  // blue rest and savers, orange the streak.
+  goldLine: 'rgba(255,229,102,0.4)',
+  goldFill: 'rgba(255,229,102,0.08)',
+  purpleLine: 'rgba(168,85,247,0.4)',
+  purpleFill: 'rgba(168,85,247,0.1)',
+  mintLine: 'rgba(52,211,153,0.4)',
+  mintFill: 'rgba(52,211,153,0.1)',
+  blueLine: 'rgba(96,165,250,0.4)',
+  blueFill: 'rgba(96,165,250,0.1)',
+  orangeLine: 'rgba(255,107,53,0.4)',
+  orangeFill: 'rgba(255,107,53,0.12)',
+  /** Text on a gold button. */
+  onGold: '#3A2A00',
 
   yellow: '#FFE566',
   yellowDark: '#F5A623',

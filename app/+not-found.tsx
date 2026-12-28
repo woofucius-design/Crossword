@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -17,7 +18,7 @@ export default function NotFound() {
   return (
     <ScreenBackground floatingWords={false}>
       <View style={[column, styles.wrap]}>
-        <Text style={styles.mark}>◆</Text>
+        <Ionicons name="compass-outline" size={44} color={colors.textMuted} />
         <Text style={styles.title}>This page went missing</Text>
         <Text style={styles.body}>
           That link doesn't point anywhere in LEXICON. It may be out of date.
@@ -38,10 +39,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.screen + 12,
-  },
-  mark: {
-    fontSize: 34,
-    color: colors.yellowDark,
   },
   title: {
     fontFamily: fonts.display,

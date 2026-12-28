@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { masteryColor } from '@/theme/tokens';
+import { colors, masteryColor } from '@/theme/tokens';
 import { TIER_NAME, TIERS } from '@/data/retention';
 import type { MasteryTier } from '@/types/models';
 
@@ -31,5 +31,5 @@ export function LevelMeter({ tier, thick = 4 }: { tier: MasteryTier; thick?: num
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 4 },
-  step: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
+  step: { flex: 1, backgroundColor: colors.track },
 });

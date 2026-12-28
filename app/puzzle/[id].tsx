@@ -893,11 +893,7 @@ function Board({
           next={
             upNext && {
               label:
-                upNext.kind === 'daily'
-                  ? "Today's puzzle"
-                  : upNext.kind === 'pool'
-                  ? upNext.name
-                  : `${upNext.name}: ${sizeLabel(upNext)}`,
+                upNext.kind === 'daily' ? "Today's puzzle" : upNext.name,
               onPress: () => {
                 setShowSummary(false);
                 router.replace(`/puzzle/${upNext.id}`);
@@ -1046,8 +1042,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontFamily: fonts.bodyExtra, fontSize: 15.5, color: colors.text },
-  headerMeta: { fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.textMuted },
+  headerTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
+  headerMeta: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   clock: {
     fontFamily: fonts.displayMedium,
     fontSize: 15,
@@ -1064,9 +1060,9 @@ const styles = StyleSheet.create({
   },
   againText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow },
   solvedChip: {
-    backgroundColor: 'rgba(52,211,153,0.16)',
+    backgroundColor: colors.mintFill,
     borderWidth: 1,
-    borderColor: 'rgba(52,211,153,0.4)',
+    borderColor: colors.mintLine,
     borderRadius: radius.pill,
     paddingHorizontal: 11,
     paddingVertical: 6,
@@ -1077,19 +1073,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    backgroundColor: 'rgba(255,107,53,0.14)',
+    backgroundColor: colors.orangeFill,
     borderWidth: 1,
-    borderColor: 'rgba(255,107,53,0.4)',
+    borderColor: colors.orangeLine,
     borderRadius: radius.card,
     paddingHorizontal: 14,
     paddingVertical: 11,
     marginBottom: 8,
   },
-  greeting: { fontFamily: fonts.bodyExtra, fontSize: 16, color: colors.yellow },
-  tip: { backgroundColor: 'rgba(255,229,102,0.1)', borderColor: 'rgba(255,229,102,0.35)' },
-  allClear: { backgroundColor: 'rgba(52,211,153,0.12)', borderColor: 'rgba(52,211,153,0.4)' },
-  statusText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.text },
-  stuckCta: { fontFamily: fonts.bodyExtra, fontSize: 13.5, color: colors.yellow },
+  greeting: { fontFamily: fonts.bodyExtra, fontSize: 17, color: colors.yellow },
+  tip: { backgroundColor: colors.goldFill, borderColor: colors.goldLine },
+  allClear: { backgroundColor: colors.mintFill, borderColor: colors.mintLine },
+  statusText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
+  stuckCta: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow },
   wideRow: {
     flex: 1,
     flexDirection: 'row',
@@ -1100,7 +1096,7 @@ const styles = StyleSheet.create({
   clueColumns: { flexDirection: 'row', gap: 14, marginTop: 14 },
   clueColTitle: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.yellow,
     letterSpacing: 0.9,
     marginBottom: 4,
@@ -1123,15 +1119,15 @@ const styles = StyleSheet.create({
   clueText: {
     flex: 1,
     fontFamily: fonts.body,
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 18,
-    color: 'rgba(255,255,255,0.72)',
+    color: colors.textSoft,
   },
   // Dimmed says "you've been here"; a tick says "this is right". Never a line
   // through the text, which reads as "this is wrong".
   clueSize: { color: colors.textMuted },
   clueTextFilled: { color: 'rgba(255,255,255,0.45)' },
-  clueTextRight: { color: 'rgba(255,255,255,0.6)' },
+  clueTextRight: { color: colors.textMuted },
   solvedBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1141,8 +1137,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: 'rgba(52,211,153,0.45)',
-    backgroundColor: 'rgba(52,211,153,0.12)',
+    borderColor: colors.mintLine,
+    backgroundColor: colors.mintFill,
   },
   solvedTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
   solvedHint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 1 },

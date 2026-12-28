@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
+import { dailyId, nextStarter } from '@/data/puzzles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { ScreenTitle } from '@/components/ScreenTitle';
 import { StoryTab } from '@/components/review/StoryTab';
 import { FlashcardTab } from '@/components/review/FlashcardTab';
 import { useQuizClock } from '@/components/QuizStatus';
@@ -16,10 +20,10 @@ import type { CollectedWord } from '@/types/models';
 
 type Tab = 'story' | 'cards' | 'quiz';
 
-const TABS: { key: Tab; icon: string; label: string }[] = [
-  { key: 'quiz', icon: '◉', label: 'Quiz' },
-  { key: 'cards', icon: '⟳', label: 'Cards' },
-  ...(aiAvailable ? [{ key: 'story' as const, icon: '✨', label: 'Story' }] : []),
+const TABS: { key: Tab; icon: React.ComponentProps<typeof Ionicons>['name']; label: string }[] = [
+  { key: 'quiz', icon: 'school', label: 'Quiz' },
+  { key: 'cards', icon: 'albums', label: 'Cards' },
+  ...(aiAvailable ? [{ key: 'story' as const, icon: 'book' as const, label: 'Story' }] : []),
 ];
 
 const SESSION = 8;
@@ -28,7 +32,9 @@ const REFRESH = 5;
 
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
-  const { collectedWords, profile, reviewWord, recallWord, studyWord, hydrated } = useApp();
+  const { collectedWords, solvedIds, reviewWord, recallWord, studyWord, hydrated } = useApp();
+  const openPuzzle = useOpenPuzzle();
+  const play = () => openPuzzle(nextStarter(solvedIds) ?? dailyId());
   // "quiz" to land on the quiz, whichever tab was left open.
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [tab, setTab] = useState<Tab>('quiz');
@@ -99,20 +105,15 @@ export default function ReviewScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.title}>Review Session</Text>
-            <Text style={styles.subtitle}>
-              {tab === 'quiz'
-                ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
-                : refreshing ? 'Going over older words'
-                : studying.length > 0 ? `${nWords(studying.length)} to study` : 'Nothing to study right now'}
-            </Text>
-          </View>
-          <View style={styles.streakChip}>
-            <Text style={styles.streakText}>🔥 {profile.streak}</Text>
-          </View>
-        </View>
+        <ScreenTitle
+          title="Review"
+          sub={
+            tab === 'quiz'
+              ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
+              : refreshing ? 'Going over older words'
+              : studying.length > 0 ? `${nWords(studying.length)} to study` : 'Nothing to study right now'
+          }
+        />
 
         {/* Tab selector */}
         <View style={styles.tabSelector}>
@@ -123,8 +124,10 @@ export default function ReviewScreen() {
                 key={t.key}
                 onPress={() => setTab(t.key)}
                 style={[styles.tab, active && styles.tabActive]}
+                accessibilityRole="tab"
+                aria-selected={active}
               >
-                <Text style={styles.tabIcon}>{t.icon}</Text>
+                <Ionicons name={t.icon} size={16} color={active ? colors.yellow : colors.textMuted} />
                 <Text style={[styles.tabLabel, active && { color: colors.yellow }]}>
                   {t.label}
                 </Text>
@@ -151,6 +154,7 @@ export default function ReviewScreen() {
                 dealt.current.add(word);
               }}
               onNext={deal}
+              onPlay={play}
               // The same cards: they are no longer words to study.
               onAgain={() => setSession((n) => n + 1)}
             />
@@ -160,6 +164,7 @@ export default function ReviewScreen() {
               key={session}
               words={reviewWords}
               clock={quizClock}
+              onPlay={play}
               onReview={reviewWord}
               onRecall={recallWord}
               onAgain={deal}
@@ -175,59 +180,28 @@ export default function ReviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 22,
-    color: colors.text,
-  },
-  subtitle: {
-    fontFamily: fonts.body,
-    fontSize: 12.5,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  streakChip: {
-    backgroundColor: 'rgba(255,107,53,0.16)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  streakText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
-    color: colors.orange,
-  },
+  // One control, not two buttons.
   tabSelector: {
     flexDirection: 'row',
-    gap: 7,
-    marginTop: 14,
+    padding: 4,
+    borderRadius: radius.button,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   tab: {
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 11,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: 7,
+    minHeight: 40,
+    borderRadius: 10,
   },
-  tabActive: {
-    backgroundColor: 'rgba(255,229,102,0.1)',
-    borderColor: 'rgba(255,229,102,0.4)',
-  },
-  tabIcon: { fontSize: 13, color: colors.yellow },
+  tabActive: { backgroundColor: colors.track },
   tabLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
   },
 });

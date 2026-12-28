@@ -44,7 +44,7 @@ export function PassageText({ passage, vocab, onWordPress }: PassageTextProps) {
 const styles = StyleSheet.create({
   base: {
     fontFamily: fonts.serif,
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 27,
     color: colors.text,
   },

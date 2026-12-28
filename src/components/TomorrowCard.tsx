@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { localISODate, untilTomorrow } from '@/data/dates';
+import { Button } from '@/components/Button';
 import { Difficulty } from '@/components/Difficulty';
 import { dailyId, satCount, sizeLabel, tomorrowsPuzzle } from '@/data/puzzles';
 import { masterLater, nWords } from '@/data/retention';
@@ -36,8 +37,6 @@ export function TomorrowCard() {
       : undefined;
   const toMaster = masterLater(collectedWords);
   const next = tomorrowsPuzzle();
-  // Their lengths are a tease; the words themselves would be answers.
-  const theme = next?.words.filter((w) => w.isMarquee && (w.isSATVocab || next.theme)).slice(0, 4) ?? [];
 
   return (
     <LinearGradient
@@ -59,13 +58,6 @@ export function TomorrowCard() {
           <Text style={styles.meta}>
             <Difficulty of={next} /> · {sizeLabel(next)} · {satCount(next)} SAT words
           </Text>
-          <View style={styles.chips}>
-            {theme.map((w) => (
-              <View key={w.id} style={styles.chip} accessibilityLabel={`Hidden, ${w.length} letters`}>
-                <Text style={styles.chipText}>{'•'.repeat(w.length)}</Text>
-              </View>
-            ))}
-          </View>
           {toMaster > 0 && (
             <Text style={styles.toMaster}>
               ◆ {toMaster} {toMaster === 1 ? 'word' : 'words'} ready to master
@@ -77,14 +69,13 @@ export function TomorrowCard() {
           </Text>
         </View>
       )}
-      <Pressable
+      <Button
+        small
+        variant="ghost"
+        label="Look back at today's puzzle"
         onPress={() => openPuzzle(dailyId())}
-        hitSlop={8}
-        style={styles.again}
-        accessibilityRole="button"
-      >
-        <Text style={styles.againText}>Look back at today's puzzle</Text>
-      </Pressable>
+        style={{ marginTop: 6 }}
+      />
     </LinearGradient>
   );
 }
@@ -98,29 +89,20 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   done: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.mint },
-  sum: { fontFamily: fonts.bodyBold, fontSize: 14.5, lineHeight: 20, color: colors.text, marginTop: 4 },
+  sum: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.text, marginTop: 4 },
   tomorrow: {
     marginTop: 14,
     padding: 14,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.3)',
-    backgroundColor: 'rgba(255,229,102,0.06)',
+    borderColor: colors.goldLine,
+    backgroundColor: colors.goldFill,
   },
   head: { flexDirection: 'row', justifyContent: 'space-between' },
-  label: { fontFamily: fonts.bodyExtra, fontSize: 12, letterSpacing: 0.8, color: colors.yellow },
+  label: { fontFamily: fonts.bodyExtra, fontSize: 13, letterSpacing: 0.8, color: colors.yellow },
   clock: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.yellow },
   name: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginTop: 4 },
-  meta: { fontFamily: fonts.body, fontSize: 13.5, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 10 },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.35)',
-  },
-  chipText: { fontFamily: fonts.display, fontSize: 14, letterSpacing: 1, color: colors.yellow },
+  meta: { fontFamily: fonts.body, fontSize: 14, color: colors.textSoft, marginTop: 2 },
   toMaster: {
     fontFamily: fonts.bodyBold,
     fontSize: 14,
@@ -128,6 +110,4 @@ const styles = StyleSheet.create({
     marginTop: 11,
   },
   promise: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text, marginTop: 11 },
-  again: { alignSelf: 'center', minHeight: 32, justifyContent: 'flex-end', marginTop: 6 },
-  againText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
 });

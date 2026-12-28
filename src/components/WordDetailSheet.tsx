@@ -19,14 +19,6 @@ interface WordDetailSheetProps {
   onClose: () => void;
 }
 
-const HOW_IT_STANDS: Record<CollectedWord['mastery'], string> = {
-  new: "Its crossings filled it in, so we don't know yet if you know it.",
-  learning: 'Still settling in.',
-  familiar: 'Getting there.',
-  strong: 'You know this well.',
-  mastered: 'Locked in.',
-};
-
 export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps) {
   const insets = useSafeAreaInsets();
   // Relatives followed from the word it opened on, the latest last.
@@ -95,26 +87,12 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
             onOpen={(w) => setTrail((t) => [...t, w])}
           />
 
-          <View style={styles.insight}>
-            <Text style={styles.insightIcon}>🧠</Text>
-            <Text style={styles.insightText}>
-              {HOW_IT_STANDS[word.mastery]}{' '}
-              {word.reviewCount === 0
-                ? 'Not reviewed yet.'
-                : `Reviewed ${word.reviewCount} ${word.reviewCount === 1 ? 'time' : 'times'} so far.`}
+          {word.mastery === 'new' && (
+            <Text style={styles.beyond}>
+              Its crossings filled it in, so we don't know yet if you know it.
             </Text>
-          </View>
-
-          <View style={styles.statsRow}>
-            <Stat label="Collected" value={`${daysSince(word.collectedAt)}d ago`} />
-            <Stat label="Reviews" value={String(word.reviewCount)} />
-            <Stat
-              label="Last seen"
-              value={
-                word.lastReviewAt ? `${daysSince(word.lastReviewAt)}d ago` : 'Never'
-              }
-            />
-          </View>
+          )}
+          <Text style={styles.history}>{history(word)}</Text>
           </ScrollView>
 
           <Text style={styles.next}>{nextStep(word)}</Text>
@@ -128,13 +106,18 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
+const ago = (iso: string): string => {
+  const days = daysSince(iso);
+  return days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+};
+
+/** "Collected 3 days ago · 2 reviews, the last yesterday" */
+function history(w: CollectedWord): string {
+  const got = `Collected ${ago(w.collectedAt)}`;
+  if (w.reviewCount === 0 || !w.lastReviewAt) return got;
+  return w.reviewCount === 1
+    ? `${got} · reviewed ${ago(w.lastReviewAt)}`
+    : `${got} · ${w.reviewCount} reviews, the last ${ago(w.lastReviewAt)}`;
 }
 
 const styles = StyleSheet.create({
@@ -169,7 +152,7 @@ const styles = StyleSheet.create({
   },
   word: {
     fontFamily: fonts.display,
-    fontSize: 30,
+    fontSize: 28,
     color: colors.text,
     letterSpacing: 0.5,
   },
@@ -182,50 +165,10 @@ const styles = StyleSheet.create({
   },
   back: { alignSelf: 'flex-start', paddingBottom: 10 },
   backText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
+  history: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 14 },
   beyond: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 6 },
   example: { marginTop: 8 },
   family: { marginTop: 8 },
-  insight: {
-    flexDirection: 'row',
-    gap: 8,
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    padding: 12,
-    marginTop: 14,
-  },
-  insightIcon: { fontSize: 15 },
-  insightText: {
-    flex: 1,
-    fontFamily: fonts.body,
-    fontSize: 12.5,
-    color: colors.textMuted,
-    lineHeight: 17,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 14,
-  },
-  stat: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  statValue: {
-    fontFamily: fonts.display,
-    fontSize: 14,
-    color: colors.text,
-  },
-  statLabel: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 11,
-    color: colors.textMuted,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    marginTop: 3,
-  },
   next: {
     fontFamily: fonts.bodyBold,
     fontSize: 14,

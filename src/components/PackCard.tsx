@@ -2,6 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Button } from '@/components/Button';
+import { CardPress } from '@/components/CardPress';
+import { Difficulty } from '@/components/Difficulty';
 import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { packGoal, packProgress } from '@/data/packs';
@@ -18,34 +21,52 @@ import { useApp } from '@/stores/AppStore';
  * `viaPuzzles` puts the list of puzzles behind the one opened: coming back to
  * the end of an old quiz, a whole puzzle later, is jarring.
  */
-export function PackCard({ quiet = false, viaPuzzles = false }: { quiet?: boolean; viaPuzzles?: boolean }) {
+export function PackCard({
+  quiet = false,
+  viaPuzzles = false,
+  primary = false,
+  hasQuiz = true,
+}: {
+  quiet?: boolean;
+  viaPuzzles?: boolean;
+  /** Whether playing on is the main thing to do here. */
+  primary?: boolean;
+  hasQuiz?: boolean;
+}) {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const { packs: open, solvedIds, settings, updateSettings } = useApp();
 
   const next = nextBonus(solvedIds, open);
-  if (!next || (quiet && settings.packSeen >= open)) return <PackGoal quiet={quiet} />;
-
-  // A pack just opened is the news, even with an earlier one unfinished.
+  // A pack just opened is the news, even with an earlier one unfinished. One already
+  // begun isn't: the button above leads there.
   const newest = open - 1;
-  const pack =
-    quiet && !packs()[newest].some((id) => solvedIds.has(id))
-      ? newest
-      : packs().findIndex((ids) => ids.includes(next));
+  const news = open > settings.packSeen && !packs()[newest]?.some((id) => solvedIds.has(id));
+  if (!next || (quiet && !news)) return <PackGoal quiet={quiet || !hasQuiz} />;
+
+  const pack = quiet ? newest : packs().findIndex((ids) => ids.includes(next));
   const ids = packs()[pack];
   const solved = ids.filter((id) => solvedIds.has(id)).length;
   const puzzle = getPuzzle(next);
-  return (
-    <View style={styles.card}>
+  const play = () => {
+    if (viaPuzzles) router.navigate('/(tabs)/puzzles');
+    openPuzzle(next);
+  };
+  const inside = (
+    <>
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>
             {solved === 0 ? `Pack ${pack + 1} is open!` : `Pack ${pack + 1}`}
           </Text>
           <Text style={styles.body}>
-            {solved === 0
-              ? `You earned ${ids.length} new puzzles.`
-              : `Next: Puzzle ${puzzle.number}, ${sizeLabel(puzzle)}`}
+            {solved === 0 ? (
+              `You earned ${ids.length} new puzzles.`
+            ) : (
+              <>
+                Next: Puzzle {puzzle.number}, {sizeLabel(puzzle)}, <Difficulty of={puzzle} />
+              </>
+            )}
           </Text>
         </View>
         {quiet ? (
@@ -59,13 +80,12 @@ export function PackCard({ quiet = false, viaPuzzles = false }: { quiet?: boolea
             <Ionicons name="close" size={20} color={colors.textMuted} />
           </Pressable>
         ) : (
-          <Go
+          <Button
+            small
             icon="play"
+            variant={primary ? 'primary' : 'secondary'}
             label={solved === 0 ? 'Play' : 'Next'}
-            onPress={() => {
-              if (viaPuzzles) router.navigate('/(tabs)/puzzles');
-              openPuzzle(next);
-            }}
+            onPress={play}
           />
         )}
       </View>
@@ -75,8 +95,11 @@ export function PackCard({ quiet = false, viaPuzzles = false }: { quiet?: boolea
         ))}
       </View>
       {!quiet && <NextPack />}
-    </View>
+    </>
   );
+  // Said after a solve, it is news with a way to close it, not a way in.
+  if (quiet) return <View style={styles.card}>{inside}</View>;
+  return <CardPress onPress={play} style={styles.card}>{inside}</CardPress>;
 }
 
 /** One line under an open pack: the one after it is already on its way. */
@@ -115,14 +138,13 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
   return (
     <View style={styles.card} accessible={quiet}>
       <View style={styles.row}>
-        <View style={styles.countdown}>
-          <Text style={styles.big}>{left}</Text>
-          <Text style={styles.unit}>{left === 1 ? 'word' : 'words'}</Text>
-        </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>to open Pack {open + 1}</Text>
+          <Text style={styles.title}>
+            Pack {open + 1} in <Text style={{ color: colors.masteryMasteredLight }}>{left}</Text> more{' '}
+            {left === 1 ? 'word' : 'words'}
+          </Text>
           <Text style={styles.body}>
-            {packs()[open].length} new puzzles for mastering {goal} words.
+            Master {goal} words for {packs()[open].length} new puzzles.
             {ready > 0
               ? ` ${ready} ${ready === 1 ? 'is' : 'are'} ready to try now.`
               : waiting > 0
@@ -131,7 +153,9 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
           </Text>
         </View>
         {!quiet && collectedWords.length > 0 && (
-          <Go
+          <Button
+            small
+            variant="secondary"
             label="Quiz"
             onPress={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })}
           />
@@ -150,27 +174,6 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
   );
 }
 
-function Go({
-  icon,
-  label,
-  onPress,
-}: {
-  icon?: 'play';
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.go, pressed && { opacity: 0.8 }]}
-      accessibilityRole="button"
-    >
-      {icon && <Ionicons name={icon} size={16} color="#fff" />}
-      <Text style={styles.goText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   card: {
     padding: 14,
@@ -178,42 +181,29 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.4)',
-    backgroundColor: 'rgba(168,85,247,0.1)',
+    borderColor: colors.purpleLine,
+    backgroundColor: colors.purpleFill,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   body: {
     fontFamily: fonts.body,
-    fontSize: 13.5,
-    lineHeight: 18,
-    color: 'rgba(255,255,255,0.75)',
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors.textSoft,
     marginTop: 2,
   },
-  countdown: { alignItems: 'center', minWidth: 52 },
-  big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.masteryMasteredLight },
-  unit: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
-  go: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: radius.button,
-    backgroundColor: '#8B3FD9',
-  },
   close: { alignSelf: 'flex-start' },
-  goText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: '#fff' },
   pips: { flexDirection: 'row', gap: 4 },
-  pip: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)' },
+  pip: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.track },
   pipDone: { backgroundColor: masteryColor.mastered },
-  after: { gap: 7, paddingTop: 11, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.09)' },
+  after: { gap: 7, paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.track },
   afterRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10 },
   afterText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   afterCount: { fontFamily: fonts.bodyExtra, color: colors.masteryMasteredLight },
-  track: { height: 6, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.12)' },
+  track: { height: 6, borderRadius: 5, backgroundColor: colors.track },
   fill: { height: 6, borderRadius: 5, backgroundColor: masteryColor.mastered },
   thick: { height: 10 },
   ends: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 5 },
-  end: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
+  end: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
 });

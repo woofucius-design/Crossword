@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 13,
     lineHeight: 18,
-    color: 'rgba(255,255,255,0.75)',
+    color: colors.textSoft,
     textAlign: 'center',
   },
 });

@@ -1,38 +1,35 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { GradientText } from '@/components/GradientText';
 import { Avatar } from '@/components/Avatar';
-import { WordChip } from '@/components/WordChip';
+import { Button } from '@/components/Button';
+import { CardPress } from '@/components/CardPress';
+import { Difficulty } from '@/components/Difficulty';
+import { Offer } from '@/components/Offer';
+import { PackCard } from '@/components/PackCard';
+import { QuizCard } from '@/components/QuizStatus';
+import { RescueCard } from '@/components/RescueCard';
+import { StarterCard } from '@/components/StarterCard';
+import { StatTiles } from '@/components/StatTiles';
+import { TomorrowCard } from '@/components/TomorrowCard';
+import { WeekCard } from '@/components/WeekCard';
 import { colors, column, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { Difficulty } from '@/components/Difficulty';
-import { dailyId, getPuzzle, satCount, sizeLabel, hasExpert } from '@/data/puzzles';
-import { QuizCard } from '@/components/QuizStatus';
+import { dailyId, getPuzzle, hasExpert, nextStarter, satCount, sizeLabel } from '@/data/puzzles';
 import { aiAvailable } from '@/data/ai';
+import { addDays } from '@/data/corpus';
+import { localISODate } from '@/data/dates';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
-import { RescueCard } from '@/components/RescueCard';
-import { PackCard } from '@/components/PackCard';
-import { WeekCard } from '@/components/WeekCard';
-import { StarterCard } from '@/components/StarterCard';
-import { TomorrowCard } from '@/components/TomorrowCard';
+import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useInstall } from '@/install';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAccount } from '@/account/AccountProvider';
 import { accountsAvailable } from '@/account/config';
-import { addDays } from '@/data/corpus';
-import { localISODate, untilTomorrow } from '@/data/dates';
-import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 
 const DATE_FMT = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',
@@ -40,48 +37,27 @@ const DATE_FMT = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
 });
 
-const TICKER_WORDS = ['ELOQUENT', 'CANDOR', 'ASTUTE', 'NUANCE', 'PRUDENT'];
-
+/**
+ * What to do now, most important first: today's puzzle, words ready to quiz, the pack
+ * being played, then how the week is going. One gold button at a time.
+ */
 export default function HomeScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const insets = useSafeAreaInsets();
-  const { profile, collectedWords, completions, streak, settings, updateSettings, onboarded, completionFor } = useApp();
+  const { profile, collectedWords, completions, streak, settings, updateSettings, onboarded, completionFor, solvedIds } = useApp();
   // The corpus is finite, so "today's puzzle" holds at the newest published
   // one once the calendar runs past the end.
   const today = dailyId();
   const account = useAccount();
   const install = useInstall();
   const newcomer = completions.length === 0;
-  const todayPuzzle = getPuzzle(today);
-  const todayDone = completionFor(today);
+  const puzzle = getPuzzle(today);
+  const todayDone = !!completionFor(today);
   const started = useGamesInProgress().has(today);
 
-  const [tickerIndex, setTickerIndex] = useState(0);
-  useEffect(() => {
-    const id = setInterval(
-      () => setTickerIndex((i) => (i + 1) % TICKER_WORDS.length),
-      2200,
-    );
-    return () => clearInterval(id);
-  }, []);
-
-  const stats = useMemo(() => {
-    const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
-    return { collected: collectedWords.length, mastered };
-  }, [collectedWords]);
-
-  const featured = todayPuzzle.words.filter((w) => w.isMarquee && (w.isSATVocab || todayPuzzle.theme)).slice(0, 4);
-
-  // Class features are real but unbuilt: no backend, no roster, no rank. Until
-  // a player actually belongs to a class, showing a rank, a named teacher's
-  // "LIVE" challenge and a ticker of classmate activity is just fiction on the
-  // home screen. Gated rather than deleted — the schema supports classes and
-  // the demo profile still exercises this path.
-  const inClass = !!profile.classId;
-
   return (
-    <ScreenBackground floatingOpacity={0.7}>
+    <ScreenBackground floatingWords={false}>
       <ScrollView
         contentContainerStyle={{
           ...column,
@@ -91,13 +67,14 @@ export default function HomeScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Logo row */}
         <View style={styles.logoRow}>
           <View>
             <GradientText style={styles.logo}>LEXICON</GradientText>
-            <Text style={styles.subtitle}>SAT Vocabulary · {DATE_FMT.format(new Date())}</Text>
+            <Text style={styles.subtitle}>{DATE_FMT.format(new Date())}</Text>
           </View>
-          <Pressable onPress={() => router.push('/(tabs)/profile')}
+          <Pressable
+            onPress={() => router.push('/(tabs)/profile')}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel="Profile"
           >
@@ -107,18 +84,20 @@ export default function HomeScreen() {
 
         {/* A row of zeros is no welcome. Say what this is instead, and open
             with something small enough to finish. */}
-        {newcomer && (
+        {newcomer ? (
           <>
             <Text style={styles.pitch}>
               Solve crosswords. Collect the SAT words. Come back for a new puzzle every day.
             </Text>
-            <StarterCard />
+            <StarterCard primary />
           </>
+        ) : (
+          <StatTiles />
         )}
 
         {/* Good news first: what would have been a lost streak wasn't. */}
         {streak.saved.includes(addDays(localISODate(), -1)) && !streak.solvedToday && (
-          <View style={styles.savedBanner}>
+          <View style={styles.saved}>
             <Ionicons name="shield-checkmark" size={20} color={colors.masteryNew} />
             <Text style={styles.savedText}>
               A streak saver covered yesterday. Your {streak.count}-day streak is safe.
@@ -128,133 +107,69 @@ export default function HomeScreen() {
 
         <RescueCard />
 
-        {/* Stats row */}
-        {!newcomer && (
-        <View style={styles.statsRow}>
-          <StatTile icon="🔥" value={String(profile.streak)} label="Streak" tint={colors.orange} />
-          <StatTile icon="📚" value={String(stats.collected)} label="Collected" tint={colors.yellow} />
-          <StatTile icon="◆" value={String(stats.mastered)} label="Mastered" tint={colors.masteryMastered} />
-          {inClass ? (
-            <StatTile icon="🏆" value="#3" label="Class Rank" tint={colors.mint} />
-          ) : (
-            <StatTile
-              icon={<TinyCrossword />}
-              value={String(completions.length)}
-              label="Solved"
-              tint={colors.mint}
-            />
-          )}
-        </View>
-        )}
-
-        {/* Daily puzzle card, or once it's solved, the day's sum and tomorrow */}
+        {/* Today's puzzle, or once it's solved, the day's sum and tomorrow. */}
         {todayDone ? (
           <TomorrowCard />
         ) : (
-        <Pressable onPress={() => openPuzzle(today)}>
-          <LinearGradient
-            colors={['#1B3A5B', '#16293D']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.puzzleCard, shadows.card]}
-          >
-            <View style={styles.puzzleHeader}>
-              <View style={{ flex: 1 }}>
-                <View style={styles.badgeRow}>
-                  <View style={styles.dailyBadge}>
-                    <Text style={styles.dailyBadgeText}>DAILY</Text>
-                  </View>
-                  <View style={styles.newBadge}>
-                    <Text style={styles.newBadgeText}>{started ? 'In progress' : 'Same for everyone'}</Text>
-                  </View>
-                </View>
-                <Text style={styles.puzzleTitle}>
-                  {todayPuzzle.name}
-                </Text>
-                <Text style={styles.puzzleMeta}>
-                  <Difficulty of={todayPuzzle} /> · {sizeLabel(todayPuzzle)} · {satCount(todayPuzzle)} SAT words
-                  {hasExpert(todayPuzzle) ? ' · Expert clues available' : ''}
-                </Text>
-              </View>
-              <MiniGrid solution={todayPuzzle.solution} />
-            </View>
-
-            {/* These are answers, so show only their length. */}
-            <Text style={styles.sectionMicro}>
-              TODAY'S THEME WORDS, STILL HIDDEN
-            </Text>
-            <View style={styles.chipRow}>
-              {featured.map((w) => (
-                <WordChip key={w.id} word={'•'.repeat(w.length)} />
-              ))}
-            </View>
-
+          <CardPress onPress={() => openPuzzle(today)} style={{ marginBottom: 12 }}>
             <LinearGradient
-              colors={[colors.yellow, colors.yellowDark]}
+              colors={['#1B3A5B', '#16293D']}
               start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[styles.playButton, shadows.gold]}
+              end={{ x: 1, y: 1 }}
+              style={[styles.daily, shadows.card]}
             >
-              <Text style={styles.playButtonText}>
-                {started ? '▶  Keep going' : "▶  Play today's puzzle"}
-              </Text>
+              <View style={styles.dailyHead}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.overline}>{started ? 'IN PROGRESS' : 'TODAY'}</Text>
+                  <Text style={styles.dailyTitle}>{puzzle.name}</Text>
+                  <Text style={styles.dailyMeta}>
+                    <Difficulty of={puzzle} /> · {sizeLabel(puzzle)} · {satCount(puzzle)} SAT words
+                    {hasExpert(puzzle) ? ' · Expert clues available' : ''}
+                  </Text>
+                </View>
+                <MiniGrid solution={puzzle.solution} />
+              </View>
+              <Button
+                icon="play"
+                variant={newcomer ? 'secondary' : 'primary'}
+                label={started ? 'Keep going' : "Play today's puzzle"}
+                onPress={() => openPuzzle(today)}
+              />
             </LinearGradient>
-          </LinearGradient>
-        </Pressable>
+          </CardPress>
         )}
 
         {!newcomer && (
-          <View style={{ marginTop: todayDone ? 0 : 12 }}>
-            <StarterCard />
-            <PackCard />
+          <>
+            <QuizCard onQuiz={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })} />
+            <StarterCard primary={todayDone} />
+            {/* The quiz has its own card above. */}
+            <PackCard primary={todayDone && !nextStarter(solvedIds)} hasQuiz={false} />
             <WeekCard />
-          </View>
+          </>
         )}
 
         {/* Offered only after a first solve: personalising is worth something
             once you've seen what the app does, and is pure friction before. */}
-        {!onboarded && completions.length > 0 && (
-          <Pressable
-            style={styles.setupBanner}
+        {!onboarded && !newcomer && (
+          <Offer
+            icon="person-circle-outline"
+            title="Make it yours"
+            body="Pick an avatar and a name, and set your score goal."
+            action="Set up"
             onPress={() => router.push('/(auth)/onboarding')}
-            accessibilityRole="button"
-            accessibilityLabel="Personalize your prep"
-          >
-            <Text style={styles.aiIcon}>✨</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.aiTitle}>Make it yours</Text>
-              <Text style={styles.aiBody}>
-                Pick an avatar and a name, and set your score goal.
-              </Text>
-            </View>
-            <View style={styles.aiCta}>
-              <Text style={styles.aiCtaText}>Set up →</Text>
-            </View>
-          </Pressable>
+          />
         )}
 
         {install && completions.length >= 2 && !settings.installAsked && (
-          <View style={styles.saveOffer}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.recapTitle}>Keep it one tap away</Text>
-              <Text style={styles.recapBody}>Add LEXICON to your home screen.</Text>
-            </View>
-            <Pressable
-              onPress={() => void install().then(() => updateSettings({ installAsked: true }))}
-              style={styles.saveYes}
-              accessibilityRole="button"
-            >
-              <Text style={styles.saveYesText}>Add</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => updateSettings({ installAsked: true })}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Not now"
-            >
-              <Ionicons name="close" size={20} color={colors.textMuted} />
-            </Pressable>
-          </View>
+          <Offer
+            icon="phone-portrait-outline"
+            title="Keep it one tap away"
+            body="Add LEXICON to your home screen."
+            action="Add"
+            onPress={() => void install().then(() => updateSettings({ installAsked: true }))}
+            onDismiss={() => updateSettings({ installAsked: true })}
+          />
         )}
 
         {/* Offered once there is something worth keeping. */}
@@ -262,122 +177,32 @@ export default function HomeScreen() {
           account.status === 'out' &&
           !settings.accountOfferDismissed &&
           (streak.count >= 3 || collectedWords.length >= 20) && (
-            <View style={styles.saveOffer}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.recapTitle}>Don't lose this</Text>
-                <Text style={styles.recapBody}>
-                  Save {streak.count >= 2 ? `your ${streak.count}-day streak and ` : ''}
-                  {collectedWords.length} words, and play on any device.
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => router.push('/account')}
-                style={styles.saveYes}
-                accessibilityRole="button"
-              >
-                <Text style={styles.saveYesText}>Save</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => updateSettings({ accountOfferDismissed: true })}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Not now"
-              >
-                <Ionicons name="close" size={20} color={colors.textMuted} />
-              </Pressable>
-            </View>
+            <Offer
+              icon="cloud-upload-outline"
+              title="Don't lose this"
+              body={`Save ${streak.count >= 2 ? `your ${streak.count}-day streak and ` : ''}${collectedWords.length} words, and play on any device.`}
+              action="Save"
+              onPress={() => router.push('/account')}
+              onDismiss={() => updateSettings({ accountOfferDismissed: true })}
+            />
           )}
-
-        <View style={{ marginBottom: 18 }}>
-          <QuizCard onQuiz={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })} />
-        </View>
 
         {/* The only way to it: it has no tab. */}
         {aiAvailable && (
-          <QuickAction
-            icon="✎"
-            tint={colors.mint}
-            title="Write"
-            sub="Passage mode"
+          <Offer
+            icon="create-outline"
+            title="Write a passage"
+            body="Use your words in a paragraph and get feedback."
+            action="Write"
             onPress={() => router.push('/write')}
           />
-        )}
-
-        {/* Class challenge banner */}
-        {inClass && (
-        <Pressable onPress={() => router.push('/write')}>
-          <LinearGradient
-            colors={['#4338CA', '#6366F1']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.classBanner}
-          >
-            <View style={styles.classIcon}>
-              <Text style={{ fontSize: 18 }}>✎</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <View style={styles.classTitleRow}>
-                <Text style={styles.classTitle}>Class Writing Challenge</Text>
-                <View style={styles.liveBadge}>
-                  <Text style={styles.liveText}>LIVE</Text>
-                </View>
-              </View>
-              <Text style={styles.classSub}>Ms. Harmander · 14 students · Due 3pm</Text>
-            </View>
-            <View style={styles.joinButton}>
-              <Text style={styles.joinText}>Join</Text>
-            </View>
-          </LinearGradient>
-        </Pressable>
-        )}
-
-        {/* Activity ticker */}
-        {inClass && (
-          <View style={styles.ticker}>
-            <View style={styles.tickerDot} />
-            <Text style={styles.tickerText}>
-              Your class just collected{' '}
-              <Text style={styles.tickerWord}>{TICKER_WORDS[tickerIndex]}</Text>
-            </Text>
-          </View>
         )}
       </ScrollView>
     </ScreenBackground>
   );
 }
 
-function StatTile({
-  icon,
-  value,
-  label,
-  tint,
-}: {
-  /** An emoji or symbol, or something drawn at that size. */
-  icon: React.ReactNode;
-  value: string;
-  label: string;
-  tint: string;
-}) {
-  return (
-    <View style={styles.statTile}>
-      {typeof icon === 'string' ? <Text style={styles.statIcon}>{icon}</Text> : icon}
-      <Text style={[styles.statValue, { color: tint }]}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
-}
-
-/** A crossword the size of an emoji. */
-function TinyCrossword() {
-  return (
-    <View style={styles.tiny}>
-      {[...'..#...#..'].map((cell, i) => (
-        <View key={i} style={[styles.tinyCell, cell === '#' && { backgroundColor: '#05090F' }]} />
-      ))}
-    </View>
-  );
-}
-
+/** The corner of the real grid. */
 function MiniGrid({ solution }: { solution: string[][] }) {
   const preview = solution.slice(0, 5).map((row) => row.slice(0, 5));
   return (
@@ -388,7 +213,7 @@ function MiniGrid({ solution }: { solution: string[][] }) {
             key={`${r},${c}`}
             style={[
               styles.miniCell,
-              { backgroundColor: cell === '#' ? 'transparent' : 'rgba(255,229,102,0.55)' },
+              { backgroundColor: cell === '#' ? 'transparent' : colors.goldLine },
             ]}
           />
         )),
@@ -397,59 +222,12 @@ function MiniGrid({ solution }: { solution: string[][] }) {
   );
 }
 
-function QuickAction({
-  icon,
-  tint,
-  title,
-  sub,
-  onPress,
-}: {
-  icon: string;
-  tint: string;
-  title: string;
-  sub: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.quickCard, pressed && { opacity: 0.85 }]}
-      onPress={onPress}
-    >
-      <View style={[styles.quickIcon, { backgroundColor: tint + '22' }]}>
-        <Text style={[styles.quickIconText, { color: tint }]}>{icon}</Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.quickTitle}>{title}</Text>
-        <Text style={styles.quickSub}>{sub}</Text>
-      </View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  recapTitle: { fontFamily: fonts.display, fontSize: 16, color: colors.text },
-  recapBody: { fontFamily: fonts.body, fontSize: 13.5, color: 'rgba(255,255,255,0.75)' },
-  saveOffer: {
-    marginBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    marginTop: 12,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: 'rgba(96,165,250,0.4)',
-    backgroundColor: 'rgba(96,165,250,0.1)',
-  },
-  saveYes: {
-    minHeight: 40,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-    borderRadius: radius.button,
-    backgroundColor: colors.masteryNew,
-  },
-  saveYesText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: '#0A1B33' },
-  savedBanner: {
+  logoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  logo: { fontFamily: fonts.display, fontSize: 28, letterSpacing: 1.5 },
+  subtitle: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: 1 },
+  pitch: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.textSoft, marginBottom: 14 },
+  saved: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -457,289 +235,15 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: 'rgba(96,165,250,0.4)',
-    backgroundColor: 'rgba(96,165,250,0.1)',
+    borderColor: colors.blueLine,
+    backgroundColor: colors.blueFill,
   },
-  savedText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
-  pitch: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 21,
-    color: 'rgba(255,255,255,0.8)',
-    marginBottom: 14,
-  },
-  logoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  logo: {
-    fontFamily: fonts.display,
-    fontSize: 26,
-    letterSpacing: 1.5,
-  },
-  subtitle: {
-    fontFamily: fonts.body,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: spacing.cardGap,
-    marginBottom: spacing.sectionGap,
-  },
-  statTile: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 11,
-    alignItems: 'center',
-    gap: 2,
-  },
-  // As tall as the line of text the other icons take.
-  tiny: { flexDirection: 'row', flexWrap: 'wrap', width: 17, height: 17, gap: 1, marginVertical: 1 },
-  tinyCell: { width: 5, height: 5, borderRadius: 1, backgroundColor: colors.cellBg },
-  statIcon: { fontSize: 15, lineHeight: 19, color: colors.masteryMastered },
-  statValue: { fontFamily: fonts.display, fontSize: 18 },
-  statLabel: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 11,
-    color: colors.textMuted,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  puzzleCard: {
-    borderRadius: radius.cardLarge,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    marginBottom: spacing.sectionGap,
-  },
-  puzzleHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  badgeRow: { flexDirection: 'row', gap: 6, marginBottom: 6 },
-  dailyBadge: {
-    backgroundColor: colors.yellow,
-    borderRadius: radius.pill,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  dailyBadgeText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: '#3A2A00',
-    letterSpacing: 0.6,
-  },
-  newBadge: {
-    backgroundColor: 'rgba(52,211,153,0.16)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  newBadgeText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.mint,
-    letterSpacing: 0.4,
-  },
-  puzzleTitle: {
-    fontFamily: fonts.display,
-    fontSize: 23,
-    color: colors.text,
-  },
-  puzzleMeta: {
-    fontFamily: fonts.body,
-    fontSize: 12.5,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  miniGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    width: 54,
-    height: 54,
-    gap: 2,
-  },
-  miniCell: {
-    width: 9,
-    height: 9,
-    borderRadius: 1.5,
-  },
-  sectionMicro: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.textMuted,
-    letterSpacing: 0.8,
-    marginTop: 14,
-    marginBottom: 7,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  playButton: {
-    borderRadius: radius.button,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 14,
-  },
-  playButtonText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 15,
-    color: '#3A2A00',
-    letterSpacing: 0.3,
-  },
-  setupBanner: {
-    marginBottom: spacing.sectionGap,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(255,229,102,0.07)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.22)',
-    borderRadius: radius.card,
-    padding: 12,
-    marginTop: 12,
-  },
-  aiIcon: { fontSize: 20 },
-  aiTitle: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 14,
-    color: colors.text,
-  },
-  aiBody: {
-    fontFamily: fonts.body,
-    fontSize: 12.5,
-    color: colors.textMuted,
-    marginTop: 2,
-    lineHeight: 15,
-  },
-  aiCta: {
-    backgroundColor: colors.masteryNew,
-    borderRadius: radius.pill,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-  },
-  aiCtaText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
-    color: '#0A1B33',
-  },
-  quickCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 12,
-  },
-  quickIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickIconText: { fontSize: 16 },
-  quickTitle: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 13,
-    color: colors.text,
-  },
-  quickSub: {
-    fontFamily: fonts.body,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 1,
-  },
-  classBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-    borderRadius: radius.card,
-    padding: 12,
-    marginBottom: spacing.sectionGap,
-  },
-  classIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  classTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  classTitle: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 13,
-    color: colors.text,
-  },
-  liveBadge: {
-    backgroundColor: colors.red,
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  liveText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.text,
-    letterSpacing: 0.5,
-  },
-  classSub: {
-    fontFamily: fonts.body,
-    fontSize: 11,
-    color: 'rgba(255,255,255,0.7)',
-    marginTop: 2,
-  },
-  joinButton: {
-    backgroundColor: colors.text,
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-  },
-  joinText: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
-    color: '#4338CA',
-  },
-  ticker: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 11,
-    paddingHorizontal: 13,
-  },
-  tickerDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.mint,
-  },
-  tickerText: {
-    fontFamily: fonts.body,
-    fontSize: 12.5,
-    color: colors.textMuted,
-  },
-  tickerWord: {
-    fontFamily: fonts.bodyExtra,
-    color: colors.yellow,
-  },
+  savedText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 19, color: colors.text },
+  daily: { padding: 16, gap: 16, borderRadius: radius.cardLarge, borderWidth: 1, borderColor: colors.border },
+  dailyHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  overline: { fontFamily: fonts.bodyExtra, fontSize: 11, letterSpacing: 0.9, color: colors.yellow },
+  dailyTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginTop: 3 },
+  dailyMeta: { fontFamily: fonts.body, fontSize: 14, color: colors.textSoft, marginTop: 3 },
+  miniGrid: { flexDirection: 'row', flexWrap: 'wrap', width: 54, height: 54, gap: 2 },
+  miniCell: { width: 9, height: 9, borderRadius: 1.5 },
 });

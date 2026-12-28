@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PackGoal } from '@/components/PackCard';
 import { ScreenBackground } from '@/components/ScreenBackground';
+import { ScreenTitle } from '@/components/ScreenTitle';
 import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
@@ -75,12 +76,12 @@ export default function PuzzlesScreen() {
         accessibilityRole="button"
       >
         <View style={[styles.numberBox, isToday && { backgroundColor: colors.yellow }]}>
-          <Text style={[styles.numberText, isToday && { color: '#3A2A00' }]}>#{puzzle.number}</Text>
+          <Text style={[styles.numberText, isToday && { color: colors.onGold }]}>#{puzzle.number}</Text>
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.cardTitle}>{isToday ? "Today's puzzle" : dayLabel(id)}</Text>
           <Text style={styles.cardMeta}>
-            <Difficulty of={puzzle} /> · {sizeLabel(puzzle)} · {satCount(puzzle)} SAT words
+            <Difficulty of={puzzle} /> · {sizeLabel(puzzle)} · {satCount(puzzle)} words
             {hasExpert(puzzle) ? ' · Expert' : ''}
           </Text>
         </View>
@@ -91,8 +92,9 @@ export default function PuzzlesScreen() {
             started.has(id) && { color: colors.yellow },
           ]}
         >
-          {started.has(id) ? 'Resume →' : done ? `✓ ${fmtClock(done.durationSeconds)}` : 'Play →'}
+          {started.has(id) ? 'Resume' : done ? `✓ ${fmtClock(done.durationSeconds)}` : 'Play'}
         </Text>
+        <Ionicons name="chevron-forward" size={17} color={colors.textMuted} />
       </Pressable>
     );
   };
@@ -125,7 +127,8 @@ export default function PuzzlesScreen() {
             {puzzle.kind !== 'expert' && (
               <Text style={styles.tileState}><Difficulty of={puzzle} /></Text>
             )}
-            {hasExpert(puzzle) && (
+            {/* The Expert shelf has said so. */}
+            {hasExpert(puzzle) && puzzle.kind !== 'expert' && (
               <Text style={[styles.expert, !!done?.expertSeconds && styles.expertDone]}>
                 {done?.expertSeconds ? `Expert ✓ ${fmtClock(done.expertSeconds)}` : 'Expert clues'}
               </Text>
@@ -180,12 +183,14 @@ export default function PuzzlesScreen() {
 
   const header = (
     <>
-      <Text style={styles.title}>My Puzzles</Text>
-      <Text style={styles.subtitle}>
-        {solvedIds.has(today)
-          ? `Next daily in ${untilTomorrow()}. Replay anything below.`
-          : 'Everyone gets the same puzzle each day.'}
-      </Text>
+      <ScreenTitle
+        title="Puzzles"
+        sub={
+          solvedIds.has(today)
+            ? `Next daily in ${untilTomorrow()}. Replay anything below.`
+            : 'Everyone gets the same puzzle each day.'
+        }
+      />
       {daily(today)}
 
       <View style={{ marginTop: 6 }}>
@@ -308,39 +313,31 @@ function GroupTitle({
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
-  subtitle: {
-    fontFamily: fonts.body,
-    fontSize: 13.5,
-    color: colors.textMuted,
-    marginTop: 2,
-    marginBottom: 14,
-  },
   offer: {
     marginBottom: 10,
     padding: 16,
     borderRadius: radius.cardLarge,
     borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.35)',
-    backgroundColor: 'rgba(255,229,102,0.08)',
+    borderColor: colors.goldLine,
+    backgroundColor: colors.goldFill,
   },
-  offerTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
-  offerBody: { fontFamily: fonts.body, fontSize: 14.5, lineHeight: 21, color: 'rgba(255,255,255,0.8)', marginTop: 4 },
+  offerTitle: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
+  offerBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.textSoft, marginTop: 4 },
   offerNote: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 9 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 20, marginBottom: 10 },
-  section: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
-  sectionNote: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted, textAlign: 'right' },
+  section: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
+  sectionNote: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'right' },
   pack: {
     padding: 8,
     marginBottom: 10,
     borderRadius: radius.cardLarge,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.3)',
-    backgroundColor: 'rgba(168,85,247,0.07)',
+    borderColor: colors.purpleLine,
+    backgroundColor: colors.purpleFill,
   },
-  packExtra: { borderColor: 'rgba(255,229,102,0.3)', backgroundColor: 'rgba(255,229,102,0.05)' },
+  packExtra: { borderColor: colors.goldLine, backgroundColor: colors.goldFill },
   packHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34, paddingHorizontal: 4 },
-  packTitle: { flex: 1, fontFamily: fonts.bodyExtra, fontSize: 15.5, color: colors.text },
+  packTitle: { flex: 1, fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
   packCount: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {
@@ -355,19 +352,19 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 10,
   },
-  tileDone: { borderColor: 'rgba(52,211,153,0.35)', backgroundColor: 'rgba(52,211,153,0.08)' },
-  tileOpen: { borderColor: 'rgba(255,229,102,0.45)' },
+  tileDone: { borderColor: colors.mintLine, backgroundColor: colors.mintFill },
+  tileOpen: { borderColor: colors.goldLine },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   tileSize: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
-  tileNumber: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
+  tileNumber: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.textMuted },
   expert: {
     fontFamily: fonts.bodyBold,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.masteryMasteredLight,
     marginTop: 1,
   },
   expertDone: { color: colors.mint },
-  tileState: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 1 },
+  tileState: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 1 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -379,7 +376,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8,
   },
-  cardToday: { borderColor: 'rgba(255,229,102,0.4)' },
+  cardToday: { borderColor: colors.goldLine },
   numberBox: {
     width: 46,
     height: 46,
@@ -390,9 +387,9 @@ const styles = StyleSheet.create({
   },
   numberText: { fontFamily: fonts.display, fontSize: 13, color: colors.textMuted },
   cardTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
-  cardMeta: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
+  cardMeta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },
   status: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.text },
-  about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, marginBottom: 10, paddingHorizontal: 4 },
+  about: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted, marginBottom: 10, paddingHorizontal: 4 },
   empty: {
     fontFamily: fonts.body,
     fontSize: 14,

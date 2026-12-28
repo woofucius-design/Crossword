@@ -4,15 +4,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import { FitWord } from '@/components/FitWord';
-import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
+import { ScreenTitle } from '@/components/ScreenTitle';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { Button } from '@/components/Button';
-import { TierBadge } from '@/components/TierBadge';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
 import { colors, column, masteryColor, radius, spacing } from '@/theme/tokens';
@@ -27,8 +26,8 @@ import type { CollectedWord, MasteryTier } from '@/types/models';
 type Tab = 'all' | MasteryTier;
 
 export default function CollectionScreen() {
-  const router = useRouter();
   const openPuzzle = useOpenPuzzle();
+  const wide = useWindowDimensions().width >= 700;
   const insets = useSafeAreaInsets();
   const { collectedWords, solvedIds, settings, updateSettings } = useApp();
   const sort = settings.wordSort;
@@ -41,14 +40,6 @@ export default function CollectionScreen() {
     count: collectedWords.filter((w) => w.mastery === tier).length,
   }));
   const mastered = levels.find((l) => l.tier === 'mastered')!.count;
-
-  const justCollected = useMemo(
-    () =>
-      [...collectedWords]
-        .sort((a, b) => +new Date(b.collectedAt) - +new Date(a.collectedAt))
-        .slice(0, 5),
-    [collectedWords],
-  );
 
   const filtered = useMemo(() => {
     const base = tab === 'all' ? collectedWords : collectedWords.filter((w) => w.mastery === tab);
@@ -71,17 +62,7 @@ export default function CollectionScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Text style={styles.title}>My Collection</Text>
-          <Pressable
-            hitSlop={10}
-            onPress={() => router.push('/(tabs)/profile')}
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-          >
-            <Text style={styles.gear}>⚙</Text>
-          </Pressable>
-        </View>
+        <ScreenTitle title="Collection" />
 
         <View style={styles.hero}>
           <View style={styles.heroRow}>
@@ -90,7 +71,7 @@ export default function CollectionScreen() {
               <Text style={styles.heroLabel}>Words collected</Text>
             </View>
             <View>
-              <Text style={[styles.heroNumber, { color: colors.masteryMastered }]}>{mastered}</Text>
+              <Text style={[styles.heroNumber, { color: colors.masteryMasteredLight }]}>{mastered}</Text>
               <Text style={styles.heroLabel}>Mastered</Text>
             </View>
           </View>
@@ -129,30 +110,14 @@ export default function CollectionScreen() {
           </View>
         ) : (
           <>
-        {/* Just collected */}
-        <Text style={styles.sectionLabel}>● JUST COLLECTED</Text>
+        {/* One row that scrolls to the screen's edge, however many levels there are. A
+            mouse can't push a row sideways, so where there is room they wrap. */}
         <ScrollView
-          horizontal
+          horizontal={!wide}
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingBottom: 4 }}
+          style={styles.tabBar}
+          contentContainerStyle={[styles.tabRow, wide && styles.tabWrap]}
         >
-          {justCollected.map((w) => (
-            <Pressable
-              key={w.id}
-              style={styles.justCard}
-              onPress={() => setDetail(w)}
-            >
-              <TierBadge tier={w.mastery} />
-              <FitWord word={w.word} style={styles.justWord} />
-              <Text style={styles.justDef} numberOfLines={3}>
-                {w.definition}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {/* Tabs */}
-        <View style={styles.tabBar}>
           <TabButton label="All" count={collectedWords.length} active={tab === 'all'} onPress={() => setTab('all')} />
           {levels.map(
             ({ tier, count }) =>
@@ -167,7 +132,7 @@ export default function CollectionScreen() {
                 />
               ),
           )}
-        </View>
+        </ScrollView>
 
         {filtered.length > 1 && (
           <SortMenu value={sort} onChange={(wordSort) => updateSettings({ wordSort })} />
@@ -182,7 +147,7 @@ export default function CollectionScreen() {
 
         {/* Word grid */}
         {filtered.length === 0 ? (
-          <Text style={styles.empty}>No words here yet — solve a puzzle to collect some.</Text>
+          <Text style={styles.empty}>No words at this level right now.</Text>
         ) : (
           rows.map((row, i) => (
             <View key={i} style={styles.gridRow}>
@@ -228,7 +193,7 @@ function TabButton({
       {dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
       <Text style={[styles.tabLabel, active && { color: colors.text }]}>{label}</Text>
       <View style={[styles.tabCount, active && { backgroundColor: colors.yellow }]}>
-        <Text style={[styles.tabCountText, active && { color: '#3A2A00' }]}>
+        <Text style={[styles.tabCountText, active && { color: colors.onGold }]}>
           {count}
         </Text>
       </View>
@@ -246,107 +211,62 @@ const styles = StyleSheet.create({
     gap: 12,
     marginTop: 4,
   },
-  blankTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
+  blankTitle: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   blankBody: {
     fontFamily: fonts.body,
     fontSize: 14,
     lineHeight: 20,
-    color: 'rgba(255,255,255,0.7)',
+    color: colors.textSoft,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 22,
-    color: colors.text,
-  },
-  gear: { fontSize: 20, color: colors.textMuted },
   hero: {
-    backgroundColor: 'rgba(255,229,102,0.08)',
+    backgroundColor: colors.surface,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.22)',
+    borderColor: colors.border,
     padding: 16,
     marginBottom: spacing.sectionGap,
   },
   heroRow: { flexDirection: 'row', gap: 32 },
   heroNumber: {
     fontFamily: fonts.display,
-    fontSize: 36,
+    fontSize: 34,
     color: colors.yellow,
   },
   heroLabel: {
     fontFamily: fonts.bodyBold,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     marginTop: 2,
   },
   bar: { flexDirection: 'row', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 14 },
   barPart: { minWidth: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  sectionLabel: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 11,
-    color: colors.textMuted,
-    letterSpacing: 0.9,
-    marginTop: 14,
-    marginBottom: 8,
-  },
-  justCard: {
-    width: 130,
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: 'rgba(255,229,102,0.3)',
-    padding: 11,
-  },
-  justWord: {
-    fontFamily: fonts.display,
-    fontSize: 15,
-    color: colors.text,
-    marginTop: 7,
-  },
-  justDef: {
-    fontFamily: fonts.serif,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 3,
-    lineHeight: 14,
-  },
-  about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, marginBottom: 12 },
-  tabBar: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 16,
-    marginBottom: 12,
-  },
+  about: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted, marginBottom: 12 },
+  tabBar: { marginHorizontal: -spacing.screen, marginBottom: 12, flexGrow: 0 },
+  tabWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  tabRow: { gap: 7, paddingHorizontal: spacing.screen },
   tabButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 9,
+    minHeight: 40,
     paddingHorizontal: 13,
-    borderRadius: radius.pill,
+    borderRadius: radius.button,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
   tabButtonActive: {
-    backgroundColor: 'rgba(255,229,102,0.12)',
-    borderColor: 'rgba(255,229,102,0.4)',
+    backgroundColor: colors.goldFill,
+    borderColor: colors.goldLine,
   },
   tabLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
   },
   tabCount: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: colors.track,
     borderRadius: 7,
     minWidth: 18,
     paddingHorizontal: 5,
@@ -365,7 +285,7 @@ const styles = StyleSheet.create({
   },
   empty: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     textAlign: 'center',
     marginTop: 24,

@@ -87,7 +87,7 @@ export default function Onboarding() {
               key={s}
               style={[
                 styles.dot,
-                { backgroundColor: s <= step ? colors.yellow : 'rgba(255,255,255,0.15)' },
+                { backgroundColor: s <= step ? colors.yellow : colors.track },
               ]}
             />
           ))}
@@ -136,7 +136,7 @@ export default function Onboarding() {
                         avatar === a && styles.avatarOptionActive,
                       ]}
                     >
-                      <Text style={{ fontSize: 26 }}>{avatarEmoji[a]}</Text>
+                      <Text style={{ fontSize: 28 }}>{avatarEmoji[a]}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     fontFamily: fonts.display,
-    fontSize: 26,
+    fontSize: 28,
     color: colors.text,
     textAlign: 'center',
   },
@@ -271,11 +271,11 @@ const styles = StyleSheet.create({
   },
   avatarOptionActive: {
     borderColor: colors.yellow,
-    backgroundColor: 'rgba(255,229,102,0.12)',
+    backgroundColor: colors.goldFill,
   },
   usernameInput: {
     fontFamily: fonts.display,
-    fontSize: 24,
+    fontSize: 22,
     color: colors.text,
     borderBottomWidth: 1.5,
     borderBottomColor: colors.border,
@@ -297,11 +297,11 @@ const styles = StyleSheet.create({
   },
   goalScore: {
     fontFamily: fonts.display,
-    fontSize: 24,
+    fontSize: 22,
   },
   subLabel: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     letterSpacing: 0.6,
     marginTop: 22,
@@ -321,25 +321,25 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   dateChipActive: {
-    backgroundColor: 'rgba(255,229,102,0.12)',
-    borderColor: 'rgba(255,229,102,0.4)',
+    backgroundColor: colors.goldFill,
+    borderColor: colors.goldLine,
   },
   dateChipText: {
     fontFamily: fonts.bodyExtra,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
   },
   insight: {
-    backgroundColor: 'rgba(52,211,153,0.1)',
+    backgroundColor: colors.mintFill,
     borderWidth: 1,
-    borderColor: 'rgba(52,211,153,0.25)',
+    borderColor: colors.mintLine,
     borderRadius: radius.card,
     padding: 12,
     marginTop: 18,
   },
   insightText: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.textMuted,
     lineHeight: 18,
   },

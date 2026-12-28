@@ -125,7 +125,7 @@ export function HintSheet({
           <Switch
             value={confirmWords}
             onValueChange={onConfirmWords}
-            trackColor={{ true: colors.yellowDark, false: 'rgba(255,255,255,0.15)' }}
+            trackColor={{ true: colors.yellowDark, false: colors.track }}
             accessibilityLabel="Confirm words as I go"
           />
         </View>
@@ -155,11 +155,11 @@ const styles = StyleSheet.create({
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: colors.track,
   },
   title: {
     fontFamily: fonts.display,
-    fontSize: 18,
+    fontSize: 17,
     color: colors.text,
     marginVertical: 4,
   },
@@ -182,11 +182,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  rowTitle: { fontFamily: fonts.bodyExtra, fontSize: 14.5, color: colors.text },
+  rowTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
   rowBody: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
-    color: 'rgba(255,255,255,0.6)',
+    fontSize: 13,
+    color: colors.textMuted,
     marginTop: 1,
   },
 });
