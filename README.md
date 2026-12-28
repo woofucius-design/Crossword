@@ -160,6 +160,8 @@ design/                     Original design handoff + HTML references
 - **Quiz answers count by speed.** A quick right answer can skip a level and a
   slow one stays put, judged against the length of the question and the
   player's own pace (`src/data/pace.ts`). No timer is ever shown.
+- **In progress.** Home lists up to three puzzles left part way, the last one played
+  first, for two weeks. After that only the Puzzles tab says Resume.
 - **Weekly recap.** Monday to Sunday: words collected, days played, reviews.
   Two shares: numbers for friends, words and definitions for a parent.
   Home always has a card for it, in one place: last week, marked new until it is opened

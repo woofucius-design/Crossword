@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Puzzle, SavedGame } from '@/types/models';
+import { getPuzzle } from './puzzles';
 
 /**
  * Unfinished puzzles, one storage key per puzzle. Kept apart from AppStore so
@@ -30,7 +31,7 @@ export async function loadGame(p: Puzzle): Promise<SavedGame | null> {
 }
 
 export function saveGame(id: string, game: SavedGame): void {
-  AsyncStorage.setItem(PREFIX + id, JSON.stringify(game)).catch(() => {});
+  AsyncStorage.setItem(PREFIX + id, JSON.stringify({ ...game, at: Date.now() })).catch(() => {});
 }
 
 export function clearGame(id: string): void {
@@ -47,6 +48,32 @@ export async function gamesInProgress(): Promise<Set<string>> {
   } catch {
     return new Set();
   }
+}
+
+export interface Underway {
+  puzzle: Puzzle;
+  /** How much of the grid has a letter in it, right or wrong. */
+  filled: number;
+  at: number;
+}
+
+/** After this long it was given up, not put down. The Puzzles tab still has it. */
+const STALE = 14 * 86_400_000;
+
+/** Puzzles left part way, the last one played first. */
+export async function gamesUnderway(now = Date.now()): Promise<Underway[]> {
+  const games = await Promise.all(
+    [...(await gamesInProgress())].map(async (id): Promise<Underway | null> => {
+      const puzzle = getPuzzle(id);
+      // An id from a puzzle no longer here gets today's instead.
+      if (puzzle?.id !== id) return null;
+      const game = await loadGame(puzzle);
+      if (!game || (game.at && now - game.at > STALE)) return null;
+      const squares = puzzle.solution.flat().filter((ch) => ch !== '#').length;
+      return { puzzle, filled: Object.values(game.letters).filter(Boolean).length / squares, at: game.at ?? 0 };
+    }),
+  );
+  return games.filter((g): g is Underway => !!g).sort((a, b) => b.at - a.at);
 }
 
 /** For logging out of a shared computer. */

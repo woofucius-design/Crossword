@@ -10,6 +10,7 @@ import { fonts } from '@/theme/typography';
 import { packGoal, packProgress } from '@/data/packs';
 import { getPuzzle, nextBonus, packs, sizeLabel } from '@/data/puzzles';
 import { masterLater, toMaster } from '@/data/retention';
+import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
 
@@ -38,6 +39,7 @@ export function PackCard({
   const { packs: open, solvedIds, settings, updateSettings } = useApp();
 
   const next = nextBonus(solvedIds, open);
+  const started = useGamesInProgress();
   // A pack just opened is the news, even with an earlier one unfinished. One already
   // begun isn't: the button above leads there.
   const newest = open - 1;
@@ -84,7 +86,7 @@ export function PackCard({
             small
             icon="play"
             variant={primary ? 'primary' : 'secondary'}
-            label={solved === 0 ? 'Play' : 'Next'}
+            label={started.has(next) ? 'Resume' : solved === 0 ? 'Play' : 'Next'}
             onPress={play}
           />
         )}

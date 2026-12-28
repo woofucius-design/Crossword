@@ -10,6 +10,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { CardPress } from '@/components/CardPress';
 import { Difficulty } from '@/components/Difficulty';
+import { KeepGoing } from '@/components/KeepGoing';
 import { Offer } from '@/components/Offer';
 import { PackCard } from '@/components/PackCard';
 import { QuizCard } from '@/components/QuizStatus';
@@ -26,7 +27,7 @@ import { aiAvailable } from '@/data/ai';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
-import { useGamesInProgress } from '@/hooks/useGamesInProgress';
+import { useGamesUnderway } from '@/hooks/useGamesInProgress';
 import { useInstall } from '@/install';
 import { useAccount } from '@/account/AccountProvider';
 import { accountsAvailable } from '@/account/config';
@@ -38,8 +39,8 @@ const DATE_FMT = new Intl.DateTimeFormat('en-US', {
 });
 
 /**
- * What to do now, most important first: today's puzzle, words ready to quiz, the pack
- * being played, then how the week is going. One gold button at a time.
+ * What to do now, most important first: today's puzzle, any left part way, words ready to
+ * quiz, the pack being played, then how the week is going. One gold button at a time.
  */
 export default function HomeScreen() {
   const router = useRouter();
@@ -54,7 +55,14 @@ export default function HomeScreen() {
   const newcomer = completions.length === 0;
   const puzzle = getPuzzle(today);
   const todayDone = !!completionFor(today);
-  const started = useGamesInProgress().has(today);
+  const underway = useGamesUnderway();
+  const started = underway.some((g) => g.puzzle.id === today);
+  // Today's has its own card until it is solved, and a newcomer's first one does too.
+  const starter = nextStarter(solvedIds);
+  const others = underway.filter(({ puzzle: { id } }) => (id !== today || todayDone) && !(newcomer && id === starter));
+  // Once today's is done, one thing takes over the gold button: what was left part way,
+  // or else the next in a pack.
+  const goOn = todayDone && others.length === 0;
 
   return (
     <ScreenBackground floatingWords={false}>
@@ -139,12 +147,14 @@ export default function HomeScreen() {
           </CardPress>
         )}
 
+        <KeepGoing games={others} primary={todayDone} />
+
         {!newcomer && (
           <>
             <QuizCard onQuiz={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })} />
-            <StarterCard primary={todayDone} />
+            <StarterCard primary={goOn} />
             {/* The quiz has its own card above. */}
-            <PackCard primary={todayDone && !nextStarter(solvedIds)} hasQuiz={false} />
+            <PackCard primary={goOn && !starter} hasQuiz={false} />
             <WeekCard />
           </>
         )}

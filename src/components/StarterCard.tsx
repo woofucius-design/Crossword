@@ -6,6 +6,7 @@ import { CardPress } from '@/components/CardPress';
 import { Button } from '@/components/Button';
 import { Difficulty } from '@/components/Difficulty';
 import { getPuzzle, nextStarter, satCount, sizeLabel, starterIds } from '@/data/puzzles';
+import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
 
@@ -18,6 +19,7 @@ export function StarterCard({ primary = false }: { primary?: boolean }) {
   const openPuzzle = useOpenPuzzle();
   const { solvedIds, completions } = useApp();
   const id = nextStarter(solvedIds);
+  const started = useGamesInProgress().has(id ?? '');
   if (!id) return null;
 
   const puzzle = getPuzzle(id);
@@ -41,7 +43,7 @@ export function StarterCard({ primary = false }: { primary?: boolean }) {
           small
           icon="play"
           variant={primary ? 'primary' : 'secondary'}
-          label={newcomer ? 'Play' : 'Next'}
+          label={started ? 'Resume' : newcomer ? 'Play' : 'Next'}
           onPress={() => openPuzzle(id)}
         />
       </View>

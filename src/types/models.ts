@@ -252,6 +252,8 @@ export interface SavedGame {
   /** The solve so far, keystroke by keystroke, and an id for this attempt. */
   trace?: string[];
   attempt?: string;
+  /** When it was last played. Missing in older saves. */
+  at?: number;
 }
 
 export interface Settings {
