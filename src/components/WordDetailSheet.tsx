@@ -11,6 +11,7 @@ import { Relatives } from './Relatives';
 import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
+import { useApp } from '@/stores/AppStore';
 import type { CollectedWord } from '@/types/models';
 import { daysSince, nextStep } from '@/data/retention';
 
@@ -25,6 +26,14 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
   const [trail, setTrail] = useState<CollectedWord[]>([]);
   useEffect(() => setTrail([]), [opened]);
   const word = opened && (trail[trail.length - 1] ?? opened);
+  // Seen from the moment it opens until it closes.
+  const { lookedAt } = useApp();
+  const showing = word?.word;
+  useEffect(() => {
+    if (!showing) return;
+    lookedAt(showing);
+    return () => lookedAt(showing);
+  }, [showing, lookedAt]);
   const from = trail.length > 0 ? (trail[trail.length - 2] ?? opened) : null;
   return (
     <Modal
@@ -94,7 +103,7 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
           <Text style={styles.history}>{history(word)}</Text>
           </ScrollView>
 
-          <Text style={styles.next}>{nextStep(word)}</Text>
+          <Text style={styles.next}>{nextStep(word, Date.now(), true)}</Text>
           <View style={styles.actions}>
             {/* No practice from here: the meaning is on screen. */}
             <Button label="Close" variant="secondary" onPress={onClose} style={{ flex: 1 }} />

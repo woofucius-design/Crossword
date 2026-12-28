@@ -82,6 +82,8 @@ interface AppStore extends PersistedState {
   recallWord: (word: string, right: boolean) => void;
   /** Going over a word on a card. */
   studyWord: (word: string, knew: boolean) => void;
+  /** Its card is open, or was until now. */
+  lookedAt: (word: string) => void;
   /** The player says a word shown as known was a guess. */
   markGuessed: (word: string) => void;
   /** The player says they know a word well. It counts as strong, so all that is
@@ -368,6 +370,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [reviewed],
   );
 
+  const lookedAt = useCallback((word: string) => {
+    const now = new Date().toISOString();
+    setState((s) => ({
+      ...s,
+      collectedWords: s.collectedWords.map((w) => (w.word === word ? { ...w, lookedAt: now } : w)),
+    }));
+  }, []);
+
   const markGuessed = useCallback((word: string) => {
     setState((s) => ({
       ...s,
@@ -496,6 +506,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       hydrated,
       completeOnboarding,
       collectWord,
+      lookedAt,
       markGuessed,
       markKnown,
       recallWord,
@@ -515,7 +526,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       disown,
       startOver,
     };
-  }, [state, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, markGuessed, markKnown, recallWord, studyWord, reviewWord,
+  }, [state, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, lookedAt, markGuessed, markKnown, recallWord, studyWord, reviewWord,
       addSubmission, recordCompletion, completionFor, amendResult, addToBank, getPack, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

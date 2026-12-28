@@ -77,7 +77,9 @@ export const TIER_NAME: Record<MasteryTier, string> = {
  *  would only be repeating what is still in front of their eyes. */
 export const QUIZ_WAIT = 30;
 
-const restedAt = (w: CollectedWord) => lastSeen(w) + QUIZ_WAIT * 60_000;
+/** Rested since it was last asked or seen, or its card was open. */
+const restedAt = (w: CollectedWord) =>
+  Math.max(lastSeen(w), w.lookedAt ? Date.parse(w.lookedAt) : 0) + QUIZ_WAIT * 60_000;
 
 /**
  * The outcome of one multiple-choice question. Each level has its own test: a
@@ -266,7 +268,9 @@ export function checksFor(words: CollectedWord[], now: number = Date.now()): Set
 
 /** When it will be, if only time is needed. */
 function readyAt(w: CollectedWord, now: number): number | undefined {
-  if (w.mastery !== 'mastered') return w.mastery === 'strong' ? sleptAt(w) : restedAt(w);
+  // Looking a word up puts recalling it off for as long as any question, not for a night:
+  // browsing the collection shouldn't cost a day.
+  if (w.mastery !== 'mastered') return w.mastery === 'strong' ? Math.max(sleptAt(w), restedAt(w)) : restedAt(w);
   const at = checkableAt(w);
   // It could be asked, but today's are chosen or done.
   if (at <= now) return recheck(w) ? undefined : new Date(new Date(now).setHours(24, 0, 0, 0)).getTime();
@@ -506,7 +510,9 @@ export const waitsForMorning = (w: CollectedWord, now: number = Date.now()): boo
   w.mastery !== 'mastered' && now < sleptAt(w) && (w.mastery !== 'new' || wasNews(w) || !!w.carded);
 
 /** What a word has to do next, and when it can. */
-export function nextStep(w: CollectedWord, now: number = Date.now()): string {
+export function nextStep(word: CollectedWord, now: number = Date.now(), looking = false): string {
+  // With its card open, it is being seen this minute.
+  const w = looking ? { ...word, lookedAt: new Date(now).toISOString() } : word;
   if (w.mastery === 'mastered') return 'Mastered. A quiz will check now and then that you still know it.';
   const what = [
     'pick its meaning',
@@ -517,7 +523,7 @@ export function nextStep(w: CollectedWord, now: number = Date.now()): string {
   const when = quizReady(w, now)
     ? 'Ready now'
     : at - now <= QUIZ_WAIT * 60_000
-    ? `Ready in ${Math.ceil((at - now) / 60_000)} min`
+    ? `Ready in ${Math.ceil((at - now) / 60_000)} min${looking ? ', since this card gives it away' : ''}`
     : localISODate(new Date(at)) === localISODate(new Date(now))
     ? `Ready in ${Math.ceil((at - now) / 3_600_000)} hours`
     : 'Ready tomorrow';

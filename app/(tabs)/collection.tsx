@@ -19,7 +19,7 @@ import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { dailyId, nextStarter } from '@/data/puzzles';
 import { TIER_NAME, TIERS } from '@/data/retention';
-import { sortWords } from '@/data/wordSort';
+import { sortsBefore, sortWords } from '@/data/wordSort';
 import { SortMenu } from '@/components/SortMenu';
 import type { CollectedWord, MasteryTier } from '@/types/models';
 
@@ -30,7 +30,7 @@ export default function CollectionScreen() {
   const wide = useWindowDimensions().width >= 700;
   const insets = useSafeAreaInsets();
   const { collectedWords, solvedIds, settings, updateSettings } = useApp();
-  const sort = settings.wordSort;
+  const { wordSort: sort, wordSortBefore: before } = settings;
   const [tab, setTab] = useState<Tab>('all');
   const [detail, setDetail] = useState<CollectedWord | null>(null);
 
@@ -43,8 +43,8 @@ export default function CollectionScreen() {
 
   const filtered = useMemo(() => {
     const base = tab === 'all' ? collectedWords : collectedWords.filter((w) => w.mastery === tab);
-    return sortWords(base, sort);
-  }, [tab, collectedWords, sort]);
+    return sortWords(base, sort, before);
+  }, [tab, collectedWords, sort, before]);
 
   const rows: CollectedWord[][] = [];
   for (let i = 0; i < filtered.length; i += 2) {
@@ -135,7 +135,11 @@ export default function CollectionScreen() {
         </ScrollView>
 
         {filtered.length > 1 && (
-          <SortMenu value={sort} onChange={(wordSort) => updateSettings({ wordSort })} />
+          <SortMenu
+            value={sort}
+            then={before?.[0]}
+            onChange={(wordSort) => updateSettings({ wordSort, wordSortBefore: sortsBefore(wordSort, sort, before) })}
+          />
         )}
 
         {tab === 'new' && filtered.length > 0 && (

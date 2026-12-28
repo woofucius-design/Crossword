@@ -25,6 +25,8 @@ export interface CollectedWord {
   lastReviewAt: string | null;
   /** Last met again in a puzzle, whatever that did for its level. */
   seenAt?: string;
+  /** When its card was last open. A quiz waits a little, since the card has the answer. */
+  lookedAt?: string;
   /** Asked to see it, admitted guessing it, or missed it in review: proof that
    *  it wasn't known, which being filled in by crossings is not. */
   missed?: boolean;
@@ -281,6 +283,8 @@ export interface Settings {
   packCelebrated?: number;
   /** How the collection is sorted. */
   wordSort: 'newest' | 'az' | 'least' | 'best' | 'rarest';
+  /** The sorts used before it, latest first, which settle ties. */
+  wordSortBefore?: Settings['wordSort'][];
   /** Share how puzzles are solved, or null before being asked. */
   shareSolves: boolean | null;
 }

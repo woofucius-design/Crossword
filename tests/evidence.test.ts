@@ -8,7 +8,7 @@ import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
 import { stickingPoint, teasers } from '@/game/teasers';
 import { rarityOf } from '@/data/rarity';
-import { sortWords, type WordSort } from '@/data/wordSort';
+import { sortsBefore, sortWords, type WordSort } from '@/data/wordSort';
 import { metWhen, rememberedWords } from '@/game/remembered';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
 import type { CollectedWord, Evidence, PuzzleWord, SavedGame, Solve } from '@/types/models';
@@ -754,4 +754,31 @@ test('mastering a word gives its closest relatives a head start', () => {
   assert.equal(knownRelative('ODIUM', have), undefined);
   const given = (h: Solve) => headStart('RESILIENCE', h, have);
   assert.deepEqual([given('struggled'), given('crossings'), given('sight'), given('revealed')], ['RESILIENT', 'RESILIENT', undefined, undefined]);
+});
+
+test('changing the sort keeps the order from before where words tie', () => {
+  const from = (w: string, h: Solve, puzzleId: string, m: number) => ({ ...collected(w, h), puzzleId, collectedAt: new Date(T0 + m * MIN).toISOString() });
+  // One puzzle's words are collected milliseconds apart, and are equally new.
+  const words = [from('LUCID', 'sight', 'p1', 0), from('TERSE', 'cold', 'p2', 60), from('ODIUM', 'sight', 'p2', 60.01), from('VENAL', 'cold', 'p1', 0.01)];
+  const order = (by: WordSort, before?: WordSort[]) => sortWords(words, by, before).map((w) => w.word).join(' ');
+  assert.equal(order('newest'), 'ODIUM TERSE LUCID VENAL');
+  assert.equal(order('rarest', ['newest']), 'ODIUM VENAL TERSE LUCID', 'the newest of the rarest');
+  assert.equal(order('newest', ['rarest']), 'ODIUM TERSE VENAL LUCID', 'and the rarest of the newest');
+  assert.equal(order('best', ['rarest', 'newest']), 'ODIUM LUCID VENAL TERSE', 'as far back as it takes');
+  assert.deepEqual(sortsBefore('best', 'rarest', ['newest', 'best']), ['rarest', 'newest']);
+  assert.deepEqual(sortsBefore('best', 'az', ['newest']), ['az'], 'A to Z settles everything');
+});
+
+test('a quiz waits half an hour after a word\'s card was open', () => {
+  const later = T0 + 3 * DAY;
+  const familiar = collected('A', 'partly');
+  assert.ok(quizReady(familiar, later));
+  assert.equal(nextStep(familiar, later), 'Next in a quiz: complete a sentence with it. Ready now.');
+  assert.match(nextStep(familiar, later, true), /with it\. Ready in 30 min, since this card gives it away\.$/);
+  const looked = { ...familiar, lookedAt: new Date(later).toISOString() };
+  assert.ok(!quizReady(looked, later + 29 * MIN) && quizReady(looked, later + 30 * MIN));
+  // Not another night for one waiting to be recalled: browsing shouldn't cost a day.
+  const strong = { ...collected('A', 'cold'), lookedAt: new Date(later).toISOString() };
+  assert.ok(!quizReady(strong, later + 29 * MIN) && quizReady(strong, later + 30 * MIN));
+  assert.equal(quizNext([strong], later)?.at, later + 30 * MIN);
 });
