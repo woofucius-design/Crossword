@@ -9,7 +9,7 @@ import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
-import { poolId } from '@/data/corpus';
+import { poolId, type PackedPool } from '@/data/corpus';
 import { dailyId, expertIds, extraPack, getPuzzle, hasExpert, packs as allPacks, pools, satCount, dims, sizeLabel, starterIds } from '@/data/puzzles';
 import { packsLeft, puzzlesHad } from '@/data/draw';
 import { Button } from '@/components/Button';
@@ -25,6 +25,9 @@ const dayLabel = (iso: string) =>
   });
 
 /** Digits beside sizes are hard to read: "2 9×9, 6 11×11". */
+const LEVELS = ['Easy', 'Medium', 'Hard', 'Expert'];
+const levelOf = (pool: PackedPool) => LEVELS.indexOf(pool.name);
+
 const COUNTS: Record<number, string> = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' };
 
 interface Group {
@@ -195,6 +198,47 @@ export default function PuzzlesScreen() {
     );
   };
 
+  const onSale = [...pools()].sort((a, b) => levelOf(a) - levelOf(b));
+
+  /** The way to get a pack of one difficulty, and the ones they have. */
+  const forSale = (pool: PackedPool) => {
+    const mine = drawn.filter((d) => d.pool === pool.key);
+    const more = packsLeft(pool, puzzlesHad(drawn, completions));
+    const mix = Object.entries(pool.mix).map(([n, k]) => `${COUNTS[k] ?? k} ${n}×${n}`);
+    const size = Object.values(pool.mix).reduce((a, b) => a + b);
+    return (
+      <React.Fragment key={pool.key}>
+        <View style={styles.offer}>
+          <Text style={styles.offerTitle}>
+            {mine.length > 0 && 'Another '}
+            <Difficulty of={getPuzzle(poolId(pool.key, 0))} /> pack
+          </Text>
+          <Text style={styles.offerBody}>
+            {more > 0
+              ? `${size} ${pool.name.toLowerCase()} puzzles picked for you, never one you've had: ${mix.slice(0, -1).join(', ')} and ${mix.at(-1)}.`
+              : `You've had every ${pool.name.toLowerCase()} puzzle we can fill a pack with. More are on the way.`}
+          </Text>
+          {more > 0 && (
+            <Button
+              label={justGot === pool.key ? '✓ Added below' : mine.length === 0 ? `Get ${/^[AEIOU]/.test(pool.name) ? 'an' : 'a'} ${pool.name} pack` : 'Get another'}
+              disabled={!!justGot}
+              onPress={() => setJustGot(getPack(pool.key) ? pool.key : undefined)}
+              style={{ marginTop: 12 }}
+            />
+          )}
+          {more > 0 && (
+            <Text style={styles.offerNote}>Free while we try it out · {more} left for you</Text>
+          )}
+        </View>
+        {/* The newest first. Under the button, which mustn't move: a second tap
+            would open whatever took its place. */}
+        {mine
+          .map((d, i) => group({ key: d.at, title: `${pool.name} pack ${i + 1}`, ids: d.ids }, 'extra'))
+          .reverse()}
+      </React.Fragment>
+    );
+  };
+
   const header = (
     <>
       <ScreenTitle
@@ -225,44 +269,10 @@ export default function PuzzlesScreen() {
       {(extra || pools().length > 0) && (packs > 0 || drawn.length > 0) && (
         <>
           <GroupTitle icon="bag-handle" tint={colors.yellow} title="Extra packs" note="Any time you want more" />
-          {pools().map((pool) => {
-            const mine = drawn.filter((d) => d.pool === pool.key);
-            const more = packsLeft(pool, puzzlesHad(drawn, completions));
-            const mix = Object.entries(pool.mix).map(([n, k]) => `${COUNTS[k] ?? k} ${n}×${n}`);
-            const size = Object.values(pool.mix).reduce((a, b) => a + b);
-            return (
-              <React.Fragment key={pool.key}>
-                <View style={styles.offer}>
-                  <Text style={styles.offerTitle}>
-                    {mine.length > 0 && 'Another '}
-                    <Difficulty of={getPuzzle(poolId(pool.key, 0))} /> pack
-                  </Text>
-                  <Text style={styles.offerBody}>
-                    {more > 0
-                      ? `${size} ${pool.name.toLowerCase()} puzzles picked for you, never one you've had: ${mix.slice(0, -1).join(', ')} and ${mix.at(-1)}.`
-                      : `You've had every ${pool.name.toLowerCase()} puzzle we can fill a pack with. More are on the way.`}
-                  </Text>
-                  {more > 0 && (
-                    <Button
-                      label={justGot === pool.key ? '✓ Added below' : mine.length === 0 ? `Get ${/^[AEIOU]/.test(pool.name) ? 'an' : 'a'} ${pool.name} pack` : 'Get another'}
-                      disabled={!!justGot}
-                      onPress={() => setJustGot(getPack(pool.key) ? pool.key : undefined)}
-                      style={{ marginTop: 12 }}
-                    />
-                  )}
-                  {more > 0 && (
-                    <Text style={styles.offerNote}>Free while we try it out · {more} left for you</Text>
-                  )}
-                </View>
-                {/* The newest first. Under the button, which mustn't move: a second tap
-                    would open whatever took its place. */}
-                {mine
-                  .map((d, i) => group({ key: d.at, title: `${pool.name} pack ${i + 1}`, ids: d.ids }, 'extra'))
-                  .reverse()}
-              </React.Fragment>
-            );
-          })}
+          {/* Easy to Expert. Hard is one fixed pack for now, not drawn from a pool. */}
+          {onSale.filter((pool) => levelOf(pool) <= 2).map(forSale)}
           {extra && group({ key: 'extra', title: extra.name, ids: extra.ids, about: extra.about }, 'extra')}
+          {onSale.filter((pool) => levelOf(pool) > 2).map(forSale)}
         </>
       )}
 
