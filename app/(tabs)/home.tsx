@@ -138,7 +138,7 @@ export default function HomeScreen() {
             <StatTile icon="🏆" value="#3" label="Class Rank" tint={colors.mint} />
           ) : (
             <StatTile
-              icon="🏆"
+              icon={<TinyCrossword />}
               value={String(completions.length)}
               label="Solved"
               tint={colors.mint}
@@ -352,16 +352,28 @@ function StatTile({
   label,
   tint,
 }: {
-  icon: string;
+  /** An emoji or symbol, or something drawn at that size. */
+  icon: React.ReactNode;
   value: string;
   label: string;
   tint: string;
 }) {
   return (
     <View style={styles.statTile}>
-      <Text style={styles.statIcon}>{icon}</Text>
+      {typeof icon === 'string' ? <Text style={styles.statIcon}>{icon}</Text> : icon}
       <Text style={[styles.statValue, { color: tint }]}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+/** A crossword the size of an emoji. */
+function TinyCrossword() {
+  return (
+    <View style={styles.tiny}>
+      {[...'..#...#..'].map((cell, i) => (
+        <View key={i} style={[styles.tinyCell, cell === '#' && { backgroundColor: '#05090F' }]} />
+      ))}
     </View>
   );
 }
@@ -488,7 +500,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
-  statIcon: { fontSize: 15, color: colors.masteryMastered },
+  // As tall as the line of text the other icons take.
+  tiny: { flexDirection: 'row', flexWrap: 'wrap', width: 17, height: 17, gap: 1, marginVertical: 1 },
+  tinyCell: { width: 5, height: 5, borderRadius: 1, backgroundColor: colors.cellBg },
+  statIcon: { fontSize: 15, lineHeight: 19, color: colors.masteryMastered },
   statValue: { fontFamily: fonts.display, fontSize: 18 },
   statLabel: {
     fontFamily: fonts.bodyBold,
