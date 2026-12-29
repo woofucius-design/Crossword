@@ -171,13 +171,16 @@ test('nothing changes after the solve', () => {
   assert.equal(after.hints, 0);
 });
 
-test('arrows move without turning, hop black squares and stop at the edge', () => {
+test('arrows move without turning, hop black squares and wrap at the edges', () => {
   const down = { type: 'move', dRow: 1, dCol: 0 } as const;
   let s = play(fresh(), { type: 'move', dRow: 0, dCol: 1 });
   assert.deepEqual(s.cursor, { row: 0, col: 1, direction: 'across' });
   s = play(s, down);
   assert.deepEqual(s.cursor, { row: 2, col: 1, direction: 'across' }, 'over the black square');
-  assert.deepEqual(play(s, down).cursor, s.cursor, 'stops at the edge');
+  assert.deepEqual(play(s, down).cursor, { row: 0, col: 1, direction: 'across' }, 'round to the top of the same column');
+  s = play(fresh(), { type: 'move', dRow: 0, dCol: -1 });
+  assert.deepEqual(s.cursor, { row: 0, col: 2, direction: 'across' }, 'and from the left edge to the right');
+  assert.deepEqual(play(s, { type: 'move', dRow: 0, dCol: 1 }).cursor, { row: 0, col: 0, direction: 'across' }, 'and back');
 });
 
 test('clue stepping wraps both ways', () => {
