@@ -76,7 +76,9 @@ export function buildQuestions(
 ): Question[] {
   // None is a wrong choice for another: it would give one of them away.
   const asked = new Set(words.map((w) => w.word));
-  const pool = satDefinitions().filter(([w]) => !asked.has(w));
+  // Nor is the meaning of one, which another word can share.
+  const meant = new Set(words.map((w) => w.definition));
+  const pool = satDefinitions().filter(([w, d]) => !asked.has(w) && !meant.has(d));
   return words.map(({ word, definition, mastery }) => {
     if (mastery === 'strong') return { word, definition, recall: true, also: alsoFits(word), options: [], correctIndex: -1 };
     const context = mastery === 'new' || mastery === 'learning' ? undefined : wordInContext(word);
