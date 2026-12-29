@@ -1,3 +1,4 @@
+import type { Feedback } from './feedback';
 import type { SolveReport } from './store';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -7,6 +8,7 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 interface PreviewPage {
   __saveReport?: (report: SolveReport) => Promise<boolean>;
   __deleteReports?: (player: string) => Promise<boolean>;
+  __saveFeedback?: (feedback: Feedback) => Promise<boolean>;
 }
 const page = (): PreviewPage => (typeof window === 'undefined' ? {} : (window as PreviewPage));
 
@@ -39,6 +41,17 @@ export async function erase(player: string): Promise<boolean> {
   if (remove) return remove(codeOf(player)).catch(() => false);
   if (!url || !key) return false;
   return call('delete_solve_reports', { p_player: player });
+}
+
+/** Whether there is anywhere for feedback to go. */
+export const feedbackAvailable = (): boolean => !!page().__saveFeedback || !!(url && key);
+
+/** Resolves to whether it arrived. */
+export async function sendFeedback(f: Feedback): Promise<boolean> {
+  const save = page().__saveFeedback;
+  if (save) return save(f).catch(() => false);
+  if (!url || !key) return false;
+  return call('submit_feedback', { p_id: f.id, p_data: f });
 }
 
 /** What a player can read out to say which reports are theirs. The rest of the

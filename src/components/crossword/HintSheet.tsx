@@ -4,6 +4,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
+import { FeedbackLink } from '@/components/Feedback';
+import type { Place } from '@/reports/feedback';
 import { ripple } from '@/theme/platform';
 
 export type Hint = 'reclue' | 'check' | 'letter' | 'word';
@@ -49,6 +51,8 @@ const EASIER = {
 interface HintSheetProps {
   visible: boolean;
   expert: boolean;
+  /** The puzzle and clue on screen, should they want to tell us about it. */
+  place: Place;
   canReclue: boolean;
   canCheck: boolean;
   confirmWords: boolean;
@@ -62,6 +66,7 @@ interface HintSheetProps {
 export function HintSheet({
   visible,
   expert,
+  place,
   canReclue,
   canCheck,
   confirmWords,
@@ -121,6 +126,7 @@ export function HintSheet({
             accessibilityLabel="Confirm words as I go"
           />
         </View>
+        <FeedbackLink label="Something wrong with this clue?" place={place} />
       </View>
     </Modal>
   );

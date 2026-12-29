@@ -29,6 +29,7 @@ import { isBought } from '@/data/puzzles';
 import { ReminderOffer } from '@/components/ReminderOffer';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
 import { TierBadge } from '@/components/TierBadge';
+import { FeedbackLink } from '@/components/Feedback';
 import { PackCard } from '@/components/PackCard';
 import { PackUnlocked } from '@/components/PackUnlocked';
 import { StreakStrip } from '@/components/StreakStrip';
@@ -579,6 +580,7 @@ export function CompletionSheet({
             </View>
           )}
           {tomorrow && !past && <Text style={styles.tomorrow}>{tomorrow}</Text>}
+          <FeedbackLink label="Something off? Tell us" place={{ from: 'results', puzzle: puzzleId }} />
         </ScrollView>
 
         <View style={styles.actions}>

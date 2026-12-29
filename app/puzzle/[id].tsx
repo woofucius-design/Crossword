@@ -830,6 +830,7 @@ function Board({
         <HintSheet
           visible={showHints}
           expert={expert && !solved}
+          place={{ from: 'puzzle', puzzle: puzzle.id, clue: `${active.id}: ${(expert && active.expertClue) || active.clue}` }}
           canReclue={(expert || !!active.altClue) && !reclued.includes(active.id)}
           canCheck={Object.keys(letters).length > 0}
           confirmWords={confirmWords}

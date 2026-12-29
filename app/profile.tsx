@@ -12,6 +12,7 @@ import { hourLabel } from '@/data/reminders';
 import { allowReminders, remindersSupported } from '@/notifications';
 import { useAccount } from '@/account/AccountProvider';
 import { accountsAvailable } from '@/account/config';
+import { FeedbackLink } from '@/components/Feedback';
 import { ShareSolvesSetting } from '@/components/ShareSolvesSetting';
 import { reportsAvailable } from '@/reports/config';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -160,6 +161,8 @@ export default function ProfileScreen() {
             <Chevron />
           </Pressable>
         </View>
+
+        <FeedbackLink label="Send feedback" place={{ from: 'profile' }} />
 
         <Text style={styles.legal}>
           Dexword v{appVersion}

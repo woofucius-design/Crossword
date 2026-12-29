@@ -18,6 +18,9 @@ import { AppProvider } from '@/stores/AppStore';
 // below — before the first real paint.
 void SplashScreen.preventAutoHideAsync();
 
+/** Whatever breaks below, there is something to see and a way on. */
+export { CrashScreen as ErrorBoundary } from '@/components/CrashScreen';
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const ready = fontsLoaded || !!fontError;

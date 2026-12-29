@@ -76,6 +76,11 @@ design/                     Original design handoff + HTML references
   9x9, eight 11x11 and two 15x15.
 - **The day ends on tomorrow.** Once the daily is solved, Home adds up the day
   and shows the next one, theme words hidden.
+- **Feedback.** From Profile, the results, and the clue on screen (`Feedback`). Kept and sent
+  later without a connection. If the app breaks there is a page that says so, with a way on
+  and a way to report it (`CrashScreen`), and the website says when it can't load at all.
+  Needs `supabase/migrations/004_feedback.sql`; read it with
+  `select at, data from feedback order by at desc;`.
 - **Proof that it works.** A hard word that once took work, was missed, or was studied
   here, and now comes straight from its clue, leads the results: when it was met, the
   practice since, and today. Once for each word, and never one they knew all along

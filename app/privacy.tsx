@@ -61,9 +61,14 @@ const WITH_REPORTS: [string, string] = [
   'Sharing how you solve',
   "Only if you say yes. We then receive, for each puzzle you play: which squares you filled in, in what order and how quickly, the clues you stopped on, the hints you used, how you got each SAT word, whether you finished, the date, and whether you used a touch screen. Reports carry a random code instead of your name, email or location, and we use them only to make the puzzles better. Turn this off, or delete everything you've shared, in Profile. If you're under 18, ask a parent first, and please don't share if you're under 13.",
 ];
+/** What a player writes to us. */
+const FEEDBACK: [string, string] = [
+  'Feedback',
+  "If you send us feedback or a crash report, we get what you wrote, the kind of device and browser, the app version, and the puzzle or error it is about. We don't get your name or email, so we can't write back. Please leave out anything private. It is only sent when you press Send.",
+];
 const ON_ITS_OWN: [string, string] = [
   'What we collect',
-  'Nothing, unless you choose to share how you solve (below). Dexword has no accounts, no ads and no tracking.',
+  'Nothing, unless you choose to share how you solve or send us feedback (below). Dexword has no accounts, no ads and no tracking.',
 ];
 
 /** Packs that cost money, where they are sold. */
@@ -89,6 +94,7 @@ function sections(): [string, string][] {
       ? [first[0], first[1].replace('We have no ads and no analytics', 'If you agree to, we also receive how you solve puzzles (below). We have no ads or other tracking')]
       : ON_ITS_OWN,
     WITH_REPORTS,
+    FEEDBACK,
     ...rest,
   ];
 }

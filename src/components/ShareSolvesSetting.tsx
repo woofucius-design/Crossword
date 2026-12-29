@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { colors } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { codeOf, reportsAvailable } from '@/reports/config';
+import { sendWaiting } from '@/reports/feedback';
 import { deleteReports, playerId, sendReports } from '@/reports/store';
 import { useApp } from '@/stores/AppStore';
 
@@ -13,6 +14,9 @@ export function ReportSender() {
   useEffect(() => {
     if (on) void sendReports();
   }, [on]);
+  useEffect(() => {
+    if (hydrated) void sendWaiting();
+  }, [hydrated]);
   return null;
 }
 

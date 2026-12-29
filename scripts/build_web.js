@@ -76,6 +76,8 @@ body{overflow:hidden}
 .wait i{height:34px;border-radius:3px;background:#F8F5EE;font:700 19px/34px system-ui,sans-serif;text-align:center;color:#111;animation:p 1.4s infinite both}
 .wait .x{background:linear-gradient(135deg,#FFE566,#F5A623)}
 @keyframes p{0%,50%,100%{transform:none}25%{transform:translateY(-9px)}}
+.slow{position:fixed;left:24px;right:24px;top:calc(50% + 92px);text-align:center;color:#C9D3DF;font:17px/1.5 system-ui,sans-serif}
+.slow button{margin-top:14px;padding:13px 26px;border:0;border-radius:14px;background:linear-gradient(135deg,#FFE566,#F5A623);color:#3A2A00;font:700 17px system-ui,sans-serif}
 @media (prefers-reduced-motion:reduce){.wait i{animation:none}}
 </style>
 </head>
@@ -84,9 +86,14 @@ body{overflow:hidden}
   [...'D    E    XWORD']
     .map((c, i) => (c === ' ' ? '<b></b>' : `<i${c === 'X' ? ' class="x"' : ''} style="animation-delay:${(i % 5) * 0.09 + Math.floor(i / 5) * 0.09}s">${c}</i>`))
     .join('')
-}</div></div>
+}</div><div class="slow" id="slow" hidden role="alert">Dexword is having trouble loading.<br><button onclick="location.reload()">Try again</button></div></div>
+<script>
+// The app replaces all of the above. If it can't, say so instead of loading forever.
+function slow(){var s=document.getElementById('slow');if(s)s.hidden=false}
+setTimeout(slow,15000)
+</script>
 <noscript>Dexword is a crossword game and needs JavaScript to run.</noscript>
-<script src="${url(script)}" defer></script>
+<script src="${url(script)}" defer onerror="slow()"></script>
 </body>
 </html>
 `;
@@ -101,7 +108,7 @@ const PITCH = 'Solve a crossword, collect the SAT words. Free, with nothing to i
 const home = page({ title: 'Dexword', description: PITCH, at: '/' });
 write('index.html', home);
 write('404.html', home); // the app sorts out addresses that don't exist
-for (const p of ['home', 'puzzles', 'collection', 'review', 'profile', 'privacy', 'account', 'recap', 'onboarding']) {
+for (const p of ['home', 'puzzles', 'collection', 'review', 'progress', 'profile', 'privacy', 'account', 'recap', 'onboarding']) {
   write(`${p}.html`, home);
 }
 
