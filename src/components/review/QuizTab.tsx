@@ -218,7 +218,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
           {pairs(asked).map((row) => (
             <View key={row[0].word} style={styles.cardRow}>
               {row.map((w) => (
-                <WordCard key={w.word} word={w} onPress={setDetail} right={!missed.includes(w.word)} />
+                <WordCard key={w.word} word={w} onPress={setDetail} right={!missed.includes(w.word)} was={words.find((x) => x.word === w.word)?.mastery} />
               ))}
               {/* As much padding as a card, or the last one comes out wider. */}
               {row.length === 1 && <View style={{ flex: 1, paddingHorizontal: 12, borderWidth: 1, borderColor: 'transparent' }} />}

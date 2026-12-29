@@ -15,6 +15,6 @@ sql() { psql -h "$dir" -U postgres -v ON_ERROR_STOP=1 -q "$@"; }
 sql -f tests/setup.sql
 for f in migrations/*.sql; do sql -f "$f"; done
 if [ "${1:-}" = --keep ]; then echo "$dir"; exit; fi
-{ sql -t -A -f tests/packs.sql; sql -t -A -f tests/feedback.sql; } 2>&1 | sed -n 's/.*NOTICE:  //p; /ERROR\|FAILED/p' | tee "$dir/out" | grep -v '^ok' || true
+{ sql -t -A -f tests/packs.sql; sql -t -A -f tests/gifts.sql; sql -t -A -f tests/feedback.sql; } 2>&1 | sed -n 's/.*NOTICE:  //p; /ERROR\|FAILED/p' | tee "$dir/out" | grep -v '^ok' || true
 echo "$(grep -c '^ok' "$dir/out") ok"
 ! grep -q 'ERROR\|FAILED' "$dir/out"

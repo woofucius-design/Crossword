@@ -40,6 +40,18 @@ python3 puzzle-pipeline/upload_packs.py ~/packs/*.json --upload
 The secret key can do anything to the database. Don't put it in GitHub, in the
 app, or in a chat. Run the same command again to fix a clue or add puzzles.
 
+## A free pack for beta testers
+
+This needs steps 1, 2 and 5 but not Stripe, and sells nothing. Also run
+`supabase/migrations/005_gift_packs.sql`, then in the SQL Editor:
+
+```sql
+update public.pack_pools set gift = true;
+```
+
+Everyone who logs in can now take one free pack of each kind, once. To end it, set
+`gift = false`: nobody loses a pack they took.
+
 ## 3. Stripe
 
 Use Stripe's test mode for all of this first.
@@ -68,7 +80,7 @@ Use Stripe's test mode for all of this first.
 New kinds of pack start at $2.99 and not for sale. In the SQL Editor:
 
 ```sql
-update public.pack_pools set price_cents = 299, on_sale = true where key in ('easy', 'medium');
+update public.pack_pools set price_cents = 299, on_sale = true where key in ('easypack', 'mediumpack');
 ```
 
 `on_sale = false` stops selling one. Players keep what they have.
@@ -98,5 +110,3 @@ endpoint in live mode. Test purchases are in the same table; clear them with
   or, for a larger fee, handle it for you. Neither is switched on here.
 - **Refund policy, terms and a contact address** have to be on the site. Stripe
   asks for them too.
-- **Seven of the twelve Expert pack puzzles** were once in this repository, and
-  its history is public. Replace them before selling that pack.

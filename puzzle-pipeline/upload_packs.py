@@ -39,14 +39,17 @@ def rows(pack: dict) -> tuple[dict, list[dict]]:
     """One row for the kind of pack, and one for each puzzle with only its own words."""
     if pack.get("pools"):
         (pool,) = pack["pools"]
-        name, puzzles, mix = pool["name"], pool["puzzles"], pool["mix"]
+        key, name, puzzles, mix = pool["key"], pool["name"], pool["puzzles"], pool["mix"]
     else:
         # A single fixed pack is a pool with one pack in it.
         name, puzzles = pack["extra"]["name"].split()[0], pack["extra"]["puzzles"]
         sizes = [int(len(p["g"]) ** 0.5) for p in puzzles]
         mix = {str(n): sizes.count(n) for n in sorted(set(sizes))}
+        key = f"{name.lower()}pack"
     assert name in ORDER, name
-    key, seen, out = name.lower(), {}, []
+    # "expert-1" is on the app's own Expert shelf, so the puzzles of a pack can't be that.
+    assert key.endswith("pack") and key.isalpha() and key.islower(), key
+    seen, out = {}, []
     for i, p in enumerate(puzzles, 1):
         n = int(len(p["g"]) ** 0.5)
         seen[n] = seen.get(n, 0) + 1
@@ -59,8 +62,10 @@ def rows(pack: dict) -> tuple[dict, list[dict]]:
         words = {k: {w: pack[k][w] for w in here if w in pack.get(k, {})} for k in BY_ANSWER}
         for k in BY_WORD:
             words[k] = words.get(k, {}) | {w: pack[k][w] for w in taught if w in pack.get(k, {})}
+        said = {c.upper() for c in p.get("k", {}).values()} | {words["clues"].get(w, "").upper() for w in here}
+        words["clueWords"] = {w: m for w, m in pack.get("clueWords", {}).items() if w in said}
         words["arcane"] = sorted(taught & set(pack.get("arcane", [])))
-        missing = [w for w in here if w not in words["clues"] and w not in p.get("k", {}) and w not in words["phrases"]]
+        missing = [w for w in here if w not in words["clues"] and w not in p.get("k", {})]
         if missing and not p.get("c"):
             raise SystemExit(f"{key}-{i} has no clue for {missing}")
         out.append({

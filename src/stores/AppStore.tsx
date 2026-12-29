@@ -136,7 +136,7 @@ function defaultState(): PersistedState {
     packs: 0,
     drawn: [],
     quizPace: [],
-    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, installAsked: false, shareSolves: null, wordSort: 'newest', packSeen: 0, packCelebrated: 0 },
+    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, installAsked: false, giftSeen: false, shareSolves: null, wordSort: 'newest', packSeen: 0, packCelebrated: 0 },
     onboarded: false,
     owner: null,
   };
@@ -271,6 +271,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Words since found too common are kept in the save, but no longer count or show.
   const counted = useMemo(() => state.collectedWords.filter((w) => !isDropped(w.word)), [state.collectedWords]);
+
+  // A pack of puzzles this build doesn't have can't be shown or played.
+  const drawnHere = useMemo(() => state.drawn.filter((d) => pools().some((p) => p.key === d.pool)), [state.drawn]);
 
   // Mastering words opens bonus packs, for good.
   useEffect(() => {
@@ -519,7 +522,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       solvedIds: new Set(state.completions.filter(isCurrent).map((c) => c.puzzleId)),
       addToBank,
       getPack,
-      drawn: owned.length > 0 ? [...state.drawn, ...owned] : state.drawn,
+      drawn: [...drawnHere, ...owned],
       setOwned,
       updateSettings,
       progress,

@@ -10,9 +10,7 @@ import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
-import { poolId, type PackedPool } from '@/data/corpus';
-import { dailyId, expertIds, extraPack, getPuzzle, packs as allPacks, pools, dims, sizeLabel, starterIds, vocabIn } from '@/data/puzzles';
-import { packsLeft, puzzlesHad } from '@/data/draw';
+import { dailyId, expertIds, getPuzzle, packs as allPacks, pools, dims, sizeLabel, starterIds, vocabIn } from '@/data/puzzles';
 import type { DrawnPack, Puzzle } from '@/types/models';
 import { Button } from '@/components/Button';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
@@ -20,6 +18,9 @@ import { useGamesInProgress } from '@/hooks/useGamesInProgress';
 import { useApp } from '@/stores/AppStore';
 import { useAccount } from '@/account/AccountProvider';
 import { price, useShop, type Shelf } from '@/shop/ShopProvider';
+import { useGifts } from '@/shop/gifts';
+import { GiftPacks } from '@/components/GiftPacks';
+import { LEVELS } from '@/data/levels';
 
 const dayLabel = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', {
@@ -29,8 +30,7 @@ const dayLabel = (iso: string) =>
   });
 
 /** Digits beside sizes are hard to read: "2 9×9, 6 11×11". */
-const LEVELS = ['Easy', 'Medium', 'Hard', 'Expert'];
-const levelOf = (pool: PackedPool) => LEVELS.indexOf(pool.name);
+const levelOf = (id: string) => LEVELS.indexOf(getPuzzle(id).difficulty);
 
 const COUNTS: Record<number, string> = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' };
 
@@ -56,24 +56,18 @@ interface Group {
  */
 export default function PuzzlesScreen() {
   const openPuzzle = useOpenPuzzle();
-  const { bank, solvedIds, completionFor, packs, drawn, completions, getPack, collectedWords } = useApp();
+  const { bank, solvedIds, completionFor, packs, drawn, completions, collectedWords } = useApp();
   const mastered = useMemo(
     () => new Set(collectedWords.filter((w) => w.mastery === 'mastered').map((w) => w.word)),
     [collectedWords],
   );
   const masteredIn = (p: Puzzle) => vocabIn(p).filter((w) => mastered.has(w)).length;
   const insets = useSafeAreaInsets();
-  /** For a moment after a pack is drawn, so that a double tap gets one. */
-  const [justGot, setJustGot] = useState<string>();
-  useEffect(() => {
-    if (!justGot) return;
-    const id = setTimeout(() => setJustGot(undefined), 1500);
-    return () => clearTimeout(id);
-  }, [justGot]);
   const started = useGamesInProgress();
   const router = useRouter();
   const account = useAccount();
   const shop = useShop();
+  const { gifts } = useGifts();
   const { look, expect } = shop;
   const { bought } = useLocalSearchParams<{ bought?: string }>();
   useFocusEffect(look);
@@ -109,7 +103,6 @@ export default function PuzzlesScreen() {
   const starters = starterIds();
   const packIds = allPacks();
   const experts = expertIds();
-  const extra = extraPack();
   const earlier = bank.filter((id) => id < today).sort().reverse();
 
   const daily = (id: string) => {
@@ -245,48 +238,15 @@ export default function PuzzlesScreen() {
     );
   };
 
-  const onSale = [...pools()].sort((a, b) => levelOf(a) - levelOf(b));
-
-  /** The way to get a pack of one difficulty, and the ones they have. */
-  const forSale = (pool: PackedPool) => {
-    const mine = drawn.filter((d) => d.pool === pool.key);
-    const more = packsLeft(pool, puzzlesHad(drawn, completions));
-    const mix = Object.entries(pool.mix).map(([n, k]) => `${COUNTS[k] ?? k} ${n}×${n}`);
-    const size = Object.values(pool.mix).reduce((a, b) => a + b);
-    return (
-      <React.Fragment key={pool.key}>
-        <View style={styles.offer}>
-          <Text style={styles.offerTitle}>
-            {mine.length > 0 && 'Another '}
-            <Difficulty of={getPuzzle(poolId(pool.key, 0))} /> pack
-          </Text>
-          <Text style={styles.offerBody}>
-            {more > 0
-              ? inPack(size, pool.name, mix)
-              : `You've had every ${pool.name.toLowerCase()} puzzle we can fill a pack with. More are on the way.`}
-          </Text>
-          {more > 0 && (
-            <Button
-              label={justGot === pool.key ? '✓ Added below' : mine.length === 0 ? `Get ${/^[AEIOU]/.test(pool.name) ? 'an' : 'a'} ${pool.name} pack` : 'Get another'}
-              disabled={!!justGot}
-              onPress={() => setJustGot(getPack(pool.key) ? pool.key : undefined)}
-              style={{ marginTop: 12 }}
-            />
-          )}
-          {more > 0 && (
-            <Text style={styles.offerNote}>Free while we try it out · {more} left for you</Text>
-          )}
-        </View>
-        {/* The newest first. Under the button, which mustn't move: a second tap
-            would open whatever took its place. */}
-        {mine
-          .map((d, i) => group({ key: d.at, title: `${pool.name} pack ${i + 1}`, ids: d.ids }, 'extra'))
-          .reverse()}
-      </React.Fragment>
-    );
+  /** An extra pack, numbered once there is more than one like it. */
+  const extraGroup = (d: DrawnPack & { name?: string }): Group => {
+    const alike = drawn.filter((x) => x.pool === d.pool);
+    const name = d.name ?? pools().find((p) => p.key === d.pool)?.name ?? 'Extra';
+    return { key: d.at, title: `${name} pack${alike.length > 1 ? ` ${alike.indexOf(d) + 1}` : ''}`, ids: d.ids };
   };
 
-  /** The same for packs that cost money. What is in one is up to the server. */
+  /** The way to buy a pack of one difficulty, and the ones they have. What is in one is
+   *  up to the server. */
   const inShop = (shelf: Shelf) => {
     const mine = drawn.filter((d) => d.pool === shelf.key);
     const size = Object.values(shelf.mix).reduce((a, b) => a + b);
@@ -322,15 +282,24 @@ export default function PuzzlesScreen() {
           )}
         </View>
         {mine
-          .map((d, i) => group({ key: d.at, title: `${shelf.name} pack ${i + 1}`, ids: d.ids }, 'extra'))
+          .map((d) => group(extraGroup(d), 'extra'))
           .reverse()}
       </React.Fragment>
     );
   };
-  /** Packs they own of a kind that is no longer sold, or while we can't ask what is. */
-  const kept = (drawn as (DrawnPack & { name?: string })[]).filter(
-    (d) => d.name && !shop.shelves.some((s) => s.key === d.pool),
-  );
+  const forSale = shop.shelves.filter((x) => x.sale !== false);
+  /** Packs of a kind that isn't sold: gifts, or one that no longer is. Easy to Expert. */
+  const others = drawn
+    .filter((d) => !forSale.some((x) => x.key === d.pool))
+    .sort((a, b) => levelOf(a.ids[0]) - levelOf(b.ids[0]));
+  /** Straight into a pack they were just given. */
+  const playPack = (key: string) => {
+    const ids = drawn.filter((d) => d.pool === key).at(-1)?.ids;
+    const next = ids?.find((id) => !solvedIds.has(id)) ?? ids?.[0];
+    if (next) openPuzzle(next);
+  };
+  // Not before the first solve: someone just starting has enough to look at.
+  const giving = gifts.length > 0 && completions.length > 0;
 
   const header = (
     <>
@@ -382,24 +351,12 @@ export default function PuzzlesScreen() {
         group(g, 'earned'),
       )}
 
-      {(kept.length > 0 || (shop.shelves.length > 0 && (packs > 0 || drawn.length > 0))) && (
+      {(giving || drawn.length > 0 || (forSale.length > 0 && packs > 0)) && (
         <>
-          <GroupTitle icon="bag-handle" tint={colors.yellow} title="Extra packs" note="Any time you want more" />
-          {shop.shelves.map(inShop)}
-          {kept.map((d) =>
-            group({ key: d.at, title: `${d.name} pack ${drawn.filter((x) => x.pool === d.pool).indexOf(d) + 1}`, ids: d.ids }, 'extra'),
-          )}
-        </>
-      )}
-
-      {/* Not before the first pack is earned: more is no use to someone just starting. */}
-      {(extra || pools().length > 0) && (packs > 0 || drawn.length > 0) && (
-        <>
-          <GroupTitle icon="bag-handle" tint={colors.yellow} title="Extra packs" note="Any time you want more" />
-          {/* Easy to Expert. Hard is one fixed pack for now, not drawn from a pool. */}
-          {onSale.filter((pool) => levelOf(pool) <= 2).map(forSale)}
-          {extra && group({ key: 'extra', title: extra.name, ids: extra.ids, about: extra.about }, 'extra')}
-          {onSale.filter((pool) => levelOf(pool) > 2).map(forSale)}
+          <GroupTitle icon="bag-handle" tint={colors.yellow} title="Extra packs" note={forSale.length > 0 ? 'Any time you want more' : undefined} />
+          {giving && <GiftPacks onLogin={() => router.push('/account')} onPlay={playPack} />}
+          {forSale.map(inShop)}
+          {others.map((d) => group(extraGroup(d), 'extra'))}
         </>
       )}
 

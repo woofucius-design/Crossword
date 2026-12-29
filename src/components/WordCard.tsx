@@ -2,9 +2,10 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FitWord } from '@/components/FitWord';
-import { colors, radius } from '@/theme/tokens';
+import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-import type { CollectedWord } from '@/types/models';
+import { TIER_NAME, TIERS } from '@/data/retention';
+import type { CollectedWord, MasteryTier } from '@/types/models';
 import { LevelMeter } from './LevelMeter';
 import { RarityLabel } from './RarityLabel';
 import { TierBadge } from './TierBadge';
@@ -14,9 +15,13 @@ interface WordCardProps {
   onPress: (word: CollectedWord) => void;
   /** After a quiz: whether they got it. */
   right?: boolean;
+  /** And the level it had before that. */
+  was?: MasteryTier;
 }
 
-export function WordCard({ word, onPress, right }: WordCardProps) {
+export function WordCard({ word, onPress, right, was }: WordCardProps) {
+  const now = TIER_NAME[word.mastery];
+  const down = was !== undefined && TIERS.indexOf(word.mastery) < TIERS.indexOf(was);
   return (
     <Pressable
       onPress={() => onPress(word)}
@@ -48,6 +53,15 @@ export function WordCard({ word, onPress, right }: WordCardProps) {
       <View style={{ marginTop: 10 }}>
         <LevelMeter tier={word.mastery} />
       </View>
+      {/* Where it got to, and from where: that is what a quiz was for. */}
+      {was !== undefined && (
+        <Text
+          style={[styles.moved, was !== word.mastery && { color: down ? colors.orange : word.mastery === 'mastered' ? colors.masteryMasteredLight : masteryColor[word.mastery] }]}
+          accessibilityLabel={was === word.mastery ? `Still ${now}` : `From ${TIER_NAME[was]} to ${now}`}
+        >
+          {was === word.mastery ? `Still ${now}` : `${TIER_NAME[was]} → ${now}`}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -78,6 +92,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     letterSpacing: 0.4,
   },
+  moved: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, marginTop: 7 },
   definition: {
     fontFamily: fonts.serif,
     fontSize: 13,

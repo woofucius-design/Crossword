@@ -65,6 +65,8 @@ export interface PackedPool {
   mix: Record<string, number>;
   /** In order of number. Only ever added to, since players keep the numbers. */
   puzzles: PackedPuzzle[];
+  /** One pack of it is a present to whoever is testing. */
+  gift?: boolean;
 }
 
 /** A puzzle from a pack that was paid for, with what it needs to know about its words.

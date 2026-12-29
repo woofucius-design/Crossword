@@ -282,6 +282,8 @@ export interface Settings {
   saveDeclinedOn?: string;
   /** The offer to add the website to the home screen was answered. */
   installAsked: boolean;
+  /** Told on Home about the free packs for testers, and closed it. */
+  giftSeen: boolean;
   /** Packs open when their card was last dismissed from the results. */
   packSeen: number;
   /** Earned packs whose opening has been shown. Missing from saves before there was one. */

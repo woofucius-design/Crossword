@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -29,6 +29,8 @@ import { localISODate } from '@/data/dates';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesUnderway } from '@/hooks/useGamesInProgress';
 import { useInstall } from '@/install';
+import { useGifts } from '@/shop/gifts';
+import { useShop } from '@/shop/ShopProvider';
 import { SaveOffer, useSaveAsk } from '@/components/SaveOffer';
 
 const DATE_FMT = new Intl.DateTimeFormat('en-US', {
@@ -51,6 +53,8 @@ export default function HomeScreen() {
   const today = dailyId();
   const saveAsk = useSaveAsk();
   const install = useInstall();
+  const { gifts } = useGifts();
+  useFocusEffect(useShop().look);
   const newcomer = completions.length === 0;
   const puzzle = getPuzzle(today);
   const todayDone = !!completionFor(today);
@@ -160,6 +164,17 @@ export default function HomeScreen() {
             body="Pick an avatar and a name, and set your score goal."
             action="Set up"
             onPress={() => router.push('/(auth)/onboarding')}
+          />
+        )}
+
+        {gifts.length > 0 && !gifts.some((g) => g.taken) && !newcomer && !settings.giftSeen && !saveAsk && (
+          <Offer
+            icon="gift-outline"
+            title="Free packs for testers"
+            body="One of each level, to thank you for testing."
+            action="See"
+            onPress={() => router.navigate('/(tabs)/puzzles')}
+            onDismiss={() => updateSettings({ giftSeen: true })}
           />
         )}
 

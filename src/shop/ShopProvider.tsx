@@ -14,6 +14,10 @@ export interface Shelf {
   currency: string;
   /** How many more this player could get. */
   left: number;
+  /** Whether it is sold. One that isn't may still be a gift. */
+  sale?: boolean;
+  /** One is free, and this player can still take it, or has. */
+  gift?: 'open' | 'taken' | null;
 }
 
 interface Shop {
@@ -22,13 +26,15 @@ interface Shop {
   look: () => void;
   /** Goes to the payment page. Resolves to what went wrong, if something did. */
   buy: (key: string) => Promise<string | undefined>;
+  /** Takes the free one. Resolves to what went wrong, if something did. */
+  claim: (key: string) => Promise<string | undefined>;
   /** Back from paying: `waiting` for the pack, it is `late`, or here it is. */
   arriving?: 'waiting' | 'late' | OwnedPack;
   /** Watches for a pack that was just paid for. */
   expect: (key: string) => void;
 }
 
-const Context = createContext<Shop>({ shelves: [], look: () => {}, buy: async () => undefined, expect: () => {} });
+const Context = createContext<Shop>({ shelves: [], look: () => {}, buy: async () => undefined, claim: async () => undefined, expect: () => {} });
 
 /** Stripe usually tells the server within a second or two. */
 const TRIES = 15;
@@ -80,6 +86,26 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     [token],
   );
 
+  const claim = useCallback(
+    async (key: string) => {
+      try {
+        const t = await token();
+        if (!t) return 'Please log in again first.';
+        const said = await database<string>('claim_gift_pack', { p_pool: key }, t);
+        if (said === 'none left') return "We've run out of puzzles for this one. More are on the way.";
+        if (said === 'off') return 'This gift is over.';
+        // Also after 'again': another device may have taken it, and it belongs here too.
+        await refresh();
+        setShelves((all) => all.map((s) => (s.key === key ? { ...s, gift: 'taken' as const } : s)));
+        look();
+        return undefined;
+      } catch {
+        return "We couldn't reach the server. Please try again.";
+      }
+    },
+    [token, refresh, look],
+  );
+
   const [expected, setExpected] = useState<string>();
   const expect = useCallback((key: string) => setExpected(key), []);
   const watching = useRef(false);
@@ -112,7 +138,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expected, ready]);
 
-  const value = useMemo(() => ({ shelves, look, buy, arriving, expect }), [shelves, look, buy, arriving, expect]);
+  const value = useMemo(() => ({ shelves, look, buy, claim, arriving, expect }), [shelves, look, buy, claim, arriving, expect]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
