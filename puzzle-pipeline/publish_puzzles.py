@@ -43,6 +43,7 @@ STARTERS = HERE / "data" / "starters.json"
 BONUS = HERE / "data" / "bonus.json"
 FAIR = HERE / "data" / "fair.txt"
 ALSO = HERE / "data" / "also.txt"
+ONCE = HERE / "data" / "once_taught.txt"
 EXPERTS = HERE / "data" / "experts.json"
 RESERVE = HERE / "data" / "reserve.jsonl"
 THEMES = HERE / "data" / "themes.json"
@@ -535,9 +536,14 @@ def main() -> None:
     taught = {forms.get(w, cur[w].get("teaches", w)) for w in used}
     clueing = {t for p in everything for t in p.get("v", {}).values()}
     taught = (taught | clueing) & sat
+    # And those of puzzles since replaced, which someone may have collected.
+    had = {w for w in ONCE.read_text().split("\n") if w and w[0] != "#"} & sat - taught
+    taught |= had
     if bad:
         raise SystemExit("not published:\n  " + "\n  ".join(bad[:40]))
 
+    notes = [l for l in ONCE.read_text().split("\n") if l[:1] == "#"]
+    ONCE.write_text("\n".join(notes + sorted(taught)) + "\n")
     taken = {p["g"] for p in everything}
     reserve = [{"g": g, "f": p["f"]} for g, p in reserve.items() if g not in taken]
     RESERVE.write_text("".join(json.dumps(p) + "\n" for p in reserve))
@@ -552,7 +558,7 @@ def main() -> None:
                    for w in used if w in sat and "phrase" not in cur[w]},
                 **{cur[w]["teaches"]: [cur[w]["definition"], alt_of(cur[w]["teaches"], cur)]
                    for w in used if "phrase" in cur[w]},
-                **{t: [meaning_of(t, cur), alt_of(t, cur)] for t in sorted(clueing)},
+                **{t: [meaning_of(t, cur), alt_of(t, cur)] for t in sorted(clueing | had)},
                 **{forms[w]: [meaning_of(forms[w], cur), alt_of(forms[w], cur)] for w in used if w in forms}},
         # Answers that are another form of an SAT word, which count as it.
         "forms": {w: forms[w] for w in used if w in forms},
@@ -571,7 +577,7 @@ def main() -> None:
         # For picking a best word, and a name or an abbreviation is no feat.
         "levels": {**{w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] != "W"},
                    **{t: LEVELS[t] for w in used if (t := cur[w].get("teaches") or forms.get(w)) and LEVELS[t] > 2},
-                   **{t: LEVELS[t] for t in sorted(clueing) if LEVELS.get(t, 2) > 2}},
+                   **{t: LEVELS[t] for t in sorted(clueing | had) if LEVELS.get(t, 2) > 2}},
         "puzzles": [packed(p) for p in cal],
         "starters": [packed(p) for p in starters],
         "bonus": [[packed(p) for p in pack] for pack in packs],

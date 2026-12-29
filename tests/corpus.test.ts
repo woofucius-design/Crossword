@@ -331,3 +331,12 @@ test('a clue that is vocabulary itself is offered, but only the answer counts', 
   each((p) => p.words.forEach((w) => assert.ok(!w.clueVocab || (w.isSATVocab && w.clueVocab.word !== w.vocab), w.answer)));
   assert.ok(puzzles.some((p) => p.words.some((w) => w.clueVocab)));
 });
+
+test('a word once taught keeps all that a collection shows of it', () => {
+  // GILT's puzzle has been replaced, and it was collected before that.
+  const now = new Set(puzzles.flatMap((p) => p.words.map((w) => w.vocab)));
+  const past = Object.keys(corpus.sat).filter((w) => !now.has(w));
+  assert.ok(past.length > 200);
+  for (const w of past) assert.ok(corpus.sat[w][0] && rarityOf(w), w);
+  assert.ok(past.filter((w) => corpus.context![w]).length > past.length * 0.85);
+});
