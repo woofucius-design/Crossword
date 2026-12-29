@@ -81,10 +81,8 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
           </View>
 
           <View style={styles.level}>
-            <View style={{ flex: 1 }}>
-              <LevelMeter tier={word.mastery} thick={6} />
-            </View>
             <TierBadge tier={word.mastery} />
+            <LevelMeter tier={word.mastery} thick={6} />
           </View>
 
           <Text style={styles.definition}>{word.definition}</Text>
@@ -169,12 +167,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
     lineHeight: 22,
-    marginTop: 14,
+    marginTop: 18,
   },
   back: { alignSelf: 'flex-start', paddingBottom: 10 },
   backText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   history: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 14 },
-  level: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
+  level: { gap: 8, marginTop: 18 },
   beyond: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 6 },
   example: { marginTop: 8 },
   family: { marginTop: 8 },
