@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, radius, shadows } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
+import { HAS_KEYBOARD } from '@/theme/platform';
 
 interface ButtonProps {
   label: string;
@@ -15,6 +16,8 @@ interface ButtonProps {
   style?: ViewStyle;
   /** For the end of a row in a card. */
   small?: boolean;
+  /** The key that does the same, shown where there is a keyboard. */
+  hint?: string;
   /** When the label alone wouldn't make sense read aloud. */
   accessibilityLabel?: string;
 }
@@ -28,6 +31,7 @@ export function Button({
   style,
   small = false,
   accessibilityLabel,
+  hint,
 }: ButtonProps) {
   const primary = variant === 'primary';
   const ink = primary ? colors.onGold : colors.text;
@@ -37,6 +41,7 @@ export function Button({
       <Text style={[styles.label, { color: ink, fontSize: small ? 14 : 15 }]} numberOfLines={1}>
         {label}
       </Text>
+      {hint && HAS_KEYBOARD && <Text style={[styles.hint, { color: ink }]} aria-hidden>{hint}</Text>}
     </>
   );
   const shape = [styles.base, small ? styles.small : styles.full];
@@ -72,6 +77,7 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
+  hint: { fontFamily: fonts.bodyBold, fontSize: 12, opacity: 0.6 },
   base: {
     flexDirection: 'row',
     gap: 7,

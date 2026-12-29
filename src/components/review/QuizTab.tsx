@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FitWord } from '@/components/FitWord';
 import { Button } from '@/components/Button';
 import { colors, radius } from '@/theme/tokens';
@@ -11,6 +11,8 @@ import { PackCard } from '@/components/PackCard';
 import { PackUnlocked } from '@/components/PackUnlocked';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
+import { useKeys } from '@/hooks/useKeys';
+import { HAS_KEYBOARD } from '@/theme/platform';
 import { QuizPath } from './QuizPath';
 import { RecallQuestion } from './RecallQuestion';
 import { buildQuestions } from '@/data/quiz';
@@ -86,6 +88,17 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
     return () => clearTimeout(id);
   }, [done]);
 
+  // Set below to what the keys do on the screen being drawn.
+  const onKey = useRef<(key: string, onControl: boolean) => boolean>(() => false);
+  useKeys((key, onControl) => onKey.current(key, onControl));
+  onKey.current = () => false;
+  /** Enter, unless it is meant for something they have tabbed to. */
+  const onEnter = (act: () => void) => (key: string, onControl: boolean) => {
+    if (key !== 'Enter' || onControl) return false;
+    act();
+    return true;
+  };
+
   const path = (current?: Stage) => <QuizPath current={current} />;
 
   const more =
@@ -103,6 +116,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
 
   if (words.length === 0) {
     if (collectedWords.length === 0) return more;
+    if (!more) onKey.current = onEnter(onAgain);
     return more ? (
       <View>
         {path()}
@@ -113,7 +127,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
       <View style={styles.results}>
         {path()}
         <Text style={styles.restTitle}>{nWords(clock.ready)} ready</Text>
-        <Button label="Start the quiz" onPress={onAgain} style={{ marginTop: 18, alignSelf: 'stretch' }} />
+        <Button label="Start the quiz" hint="Enter" onPress={onAgain} style={{ marginTop: 18, alignSelf: 'stretch' }} />
       </View>
     );
   }
@@ -121,6 +135,10 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
   const q = questions[index];
 
   const next = () => {
+    // Enter can get there before the clock does, and mustn't then skip one.
+    clearTimeout(timer.current);
+    // A choice that was clicked keeps the focus, and Enter would pick the same one again.
+    if (Platform.OS === 'web') (document.activeElement as HTMLElement | null)?.blur();
     if (index + 1 >= questions.length) {
       setDone(true);
       return;
@@ -169,6 +187,8 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
     const asked = questions
       .flatMap((x) => collectedWords.find((w) => w.word === x.word) ?? [])
       .sort((a, b) => Number(missed.includes(b.word)) - Number(missed.includes(a.word)));
+    // The gold button. Not at once: Enter may have been meant for the last question.
+    if (settled && (!more || score < questions.length)) onKey.current = onEnter(more ? onStudy : onAgain);
     return (
       <View style={styles.results}>
         {path()}
@@ -187,10 +207,11 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
             <Button
               label={`Study the ${questions.length - score === 1 ? 'one' : questions.length - score} you missed`}
               variant={more ? 'primary' : 'secondary'}
+              hint={more ? 'Enter' : undefined}
               onPress={onStudy}
             />
           )}
-          {!more && <Button label="Next words" onPress={onAgain} />}
+          {!more && <Button label="Next words" hint="Enter" onPress={onAgain} />}
         </View>
         <Text style={styles.cardsTitle}>Words in this quiz</Text>
         <View style={styles.cards}>
@@ -244,6 +265,16 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
     );
   }
 
+  onKey.current = (key, onControl) => {
+    const pick = PREFIX.indexOf(key.toUpperCase());
+    if (pick >= 0 && pick < q.options.length) {
+      choose(pick);
+      return true;
+    }
+    // Before an answer, Enter is for a choice they have tabbed to.
+    return picked !== null && onEnter(next)(key, false);
+  };
+
   return (
     <View>
       {counter}
@@ -254,7 +285,10 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
           <FitWord word={q.word} style={styles.word} />
         )}
       </View>
-      <Text style={styles.prompt}>{q.sentence ? 'Which word completes the sentence?' : 'Which definition fits?'}</Text>
+      <Text style={styles.prompt}>
+        {q.sentence ? 'Which word completes the sentence?' : 'Which definition fits?'}
+        {HAS_KEYBOARD && ' Click it or type its letter.'}
+      </Text>
 
       {q.options.map((option, i) => {
         const isCorrect = i === q.correctIndex;
@@ -274,6 +308,8 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
           <Pressable
             key={i}
             onPress={() => choose(i)}
+            accessibilityRole="button"
+            accessibilityLabel={`${PREFIX[i]}. ${option}`}
             style={[styles.option, { backgroundColor: bg, borderColor: border }]}
           >
             <View style={styles.optionPrefix}>
@@ -293,6 +329,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
           )}
           <Button
             label={last ? 'See my score' : 'Next question'}
+            hint="Enter"
             onPress={next}
             style={{ marginTop: 6 }}
           />

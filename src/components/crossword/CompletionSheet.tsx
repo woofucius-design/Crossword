@@ -96,6 +96,16 @@ const HOW: Record<Solve, { label: string; color: string; order: number }> = {
   sight: { label: 'Mastered on sight', color: colors.masteryMasteredLight, order: 5 },
 };
 
+/** The same of a word they had already. Its level is from before, and "MASTERED, Got there
+ *  in the end" read as though the one had come of the other. */
+const THIS_TIME: Partial<Record<Solve, string>> = {
+  revealed: 'Revealed this time',
+  crossings: 'Filled by crossings this time',
+  helped: 'Mostly from crossings this time',
+  struggled: 'Took some work this time',
+  partly: 'Slower this time',
+};
+
 /** A solve that might make someone wonder why a word is still mastered. */
 const KEPT_IN_SPITE: Solve[] = ['partly', 'helped', 'struggled', 'crossings'];
 
@@ -539,7 +549,7 @@ export function CompletionSheet({
                           ? 'Still got it'
                           : w.how === 'sight' && levelOf.get(w.word) === 'mastered'
                           ? 'On sight'
-                          : HOW[w.how].label}
+                          : (!w.isNew && THIS_TIME[w.how]) || HOW[w.how].label}
                       </Text>
                     )}
                   </View>
@@ -554,10 +564,10 @@ export function CompletionSheet({
                         w.form && `You solved ${w.form}.`,
                         w.already && KEPT_IN_SPITE.includes(w.how!) &&
                           (work.includes(w)
-                            ? "You'd mastered this one before. It gave you trouble, so it's back in your cards."
+                            ? "You mastered this one earlier. It gave you trouble, so it's back in your cards."
                             : w.how === 'crossings'
-                            ? "You'd mastered this one before, and it stays mastered."
-                            : "You'd mastered this one before, but it came slowly. A quiz will check it soon."),
+                            ? 'You mastered this one earlier, and it stays mastered.'
+                            : 'You mastered this one earlier. A quiz will check it soon.'),
                         heldBack(w) && !past &&
                           "You got this one on sight, but you'd seen it not long before. Take a quiz tomorrow to master it.",
                         w.relative && `You've mastered ${w.relative}, so this one starts at Strong.`,

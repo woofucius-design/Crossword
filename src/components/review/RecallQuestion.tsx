@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
+import React, { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Button } from '@/components/Button';
+import { KeyCap } from '@/components/KeyCap';
+import { useKeys } from '@/hooks/useKeys';
 import { Keyboard } from '@/components/crossword/Keyboard';
 import { HAS_KEYBOARD } from '@/theme/platform';
 import { colors, masteryColor, maxContentWidth, radius, spacing } from '@/theme/tokens';
@@ -37,7 +38,6 @@ export function RecallQuestion({
   onNeedRoom?: () => void;
 }) {
   const { width } = useWindowDimensions();
-  const focused = useIsFocused();
   /** How many letters are filled in from the start. */
   const [given, setGiven] = useState(1);
   /** A good answer that wasn't the word. */
@@ -92,26 +92,17 @@ export function RecallQuestion({
 
   /** Something to read, so it waits for them. */
   const over = result === 'wrong' || result === 'helped';
-  const enter = () => (over ? onNext() : check());
+  const enter = () => (result ? onNext() : check());
 
-  // A real keyboard, on the web. The tabs stay mounted behind a puzzle, so
-  // listen only while this one is on screen.
-  const latest = useRef({ type, erase, enter });
-  latest.current = { type, erase, enter };
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !focused) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (/^[a-z]$/i.test(e.key)) latest.current.type(e.key.toUpperCase());
-      else if (e.key === 'Backspace') latest.current.erase();
-      else if (e.key === 'Enter') latest.current.enter();
-      else return;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [focused]);
+  useKeys((key) => {
+    if (/^[a-z]$/i.test(key)) type(key.toUpperCase());
+    else if (key === 'Backspace') erase();
+    else if (key === 'Enter') enter();
+    // The same key with Shift or without.
+    else if (key === '?' || key === '/') showLetter();
+    else return false;
+    return true;
+  });
 
   const room = Math.min(width, maxContentWidth) - spacing.screen * 2;
   const size = Math.min(42, Math.floor((room - GAP * (word.length - 1)) / word.length));
@@ -174,7 +165,7 @@ export function RecallQuestion({
 
       {over ? (
         <View onLayout={onNeedRoom}>
-          <Button label={nextLabel} onPress={onNext} />
+          <Button label={nextLabel} onPress={onNext} hint="Enter" />
         </View>
       ) : (
         <View style={result && { opacity: 0 }} pointerEvents={result ? 'none' : 'auto'}>
@@ -183,6 +174,7 @@ export function RecallQuestion({
               <Text style={styles.passText}>
                 {!asked ? "I don't know" : given === word.length - 1 ? 'Show the word' : 'Show another letter'}
               </Text>
+              <KeyCap name="?" />
             </Pressable>
             <Button
               label="Check"
@@ -248,6 +240,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
-  pass: { minHeight: 46, paddingHorizontal: 12, justifyContent: 'center' },
+  pass: { minHeight: 46, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
   passText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.textMuted },
 });
