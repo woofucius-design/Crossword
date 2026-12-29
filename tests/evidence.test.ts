@@ -314,7 +314,7 @@ test('a hard word that took work, was studied or missed, and now comes cold is s
   const { words, e } = solved(['SEAR', 4, 0], ['ODIUM', 4, 0], ['ABBEY', 5, 0]);
   const met = (w: string, h: Solve, o: Partial<CollectedWord> = {}) => ({ ...collected(w, h), puzzleId: 'x', ...o });
   const solve = (how: Record<string, Solve>, remembered: { word: string }[] = []) =>
-    ({ puzzleId: 'x', result: { how, fresh: [], waits: [], best: [], remembered } }) as unknown as PuzzleCompletion;
+    ({ puzzleId: 'x', completedAt: new Date(T0).toISOString(), result: { how, fresh: [], waits: [], best: [], remembered } }) as unknown as PuzzleCompletion;
   const said = (had: CollectedWord[], how: Record<string, Solve>, told: { word: string }[] = []) =>
     rememberedWords(words, e, false, new Map(had.map((w) => [w.word, w])), 'y', now, [solve(how, told)]);
   const names = (...a: Parameters<typeof said>) => said(...a).map((r) => r.word);

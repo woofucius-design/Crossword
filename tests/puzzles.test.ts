@@ -4,7 +4,8 @@ import { untilTomorrow } from '@/data/dates';
 import { dailyId, expertIds, getPuzzle, nextStarter, openableId, starterIds } from '@/data/puzzles';
 import { addDays } from '@/data/corpus';
 import { gridOf } from '@/data/savedGames';
-import { followed, isCurrent, setAside } from '@/data/solves';
+import { followed, isCurrent, isFirstMeeting, setAside, solveOf } from '@/data/solves';
+import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 import corpus from '../src/data/corpus.json';
 
 test('the daily is the calendar day, held at the ends of the calendar', () => {
@@ -81,4 +82,16 @@ test('a solve is found again when the shelf gets shorter', () => {
 test('the Expert shelf goes from small to large', () => {
   const sizes = expertIds().map((id) => getPuzzle(id).size.cols);
   assert.deepEqual(sizes, [...sizes].sort((a, b) => a - b));
+});
+
+test('a word from a puzzle since replaced was met before, though its number is the same', () => {
+  // DRAMATIST came from the old Starter 6, and was then known on sight in the new one.
+  const word = { word: 'DRAMATIST', puzzleId: 'starter-6', collectedAt: '2026-12-25T16:09:58Z' } as CollectedWord;
+  const solve = { puzzleId: 'starter-6@old', grid: 'old', completedAt: '2026-12-25T16:10:00Z' } as PuzzleCompletion;
+  assert.ok(!isFirstMeeting(word, 'starter-6', [solve]));
+  assert.equal(solveOf(word, [solve]), solve);
+  // One collected a moment ago, in the puzzle there now.
+  const fresh = { ...word, collectedAt: '2026-12-29T17:32:00Z' };
+  assert.ok(isFirstMeeting(fresh, 'starter-6', [solve]));
+  assert.ok(!isFirstMeeting(fresh, 'starter-7', [solve]));
 });

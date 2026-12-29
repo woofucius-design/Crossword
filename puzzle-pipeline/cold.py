@@ -189,6 +189,22 @@ def read(src: Path) -> None:
     save(rows)
 
 
+# A square both of whose clues fewer than this many people get at once is a trap: neither
+# answer helps with the other. A tester lost most of a minute to one in a 7x7 (COB,
+# "Picnic discard", across OAR), whose corner looked easy on average.
+VAGUE = {1: 0.6, 2: 0.3}
+
+
+def vague(slots: list, clues: dict[str, str | None], rows: dict, line: float) -> list[tuple[str, str]]:
+    """The crossings where neither clue is one most solvers get."""
+    sure = {w: rows.get((w, c), (0.5,))[0] if c else 0.25 for w, c in clues.items()}
+    at: dict[int, list[str]] = {}
+    for w, cells in slots:
+        for x in cells:
+            at.setdefault(x, []).append(w)
+    return sorted({(a, b) for a, b in (ws for ws in at.values() if len(ws) == 2) if max(sure[a], sure[b]) < line})
+
+
 def report() -> None:
     rows = load()
     for name, q in puzzles():

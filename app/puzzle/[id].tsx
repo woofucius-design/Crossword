@@ -207,8 +207,8 @@ function Board({
   const [reclued, setReclued] = useState<string[]>(saved?.reclued ?? []);
   /** Expert means the tricky clues, where a puzzle has them, and no word counts. */
   const expert = puzzle.difficulty === 'Expert';
-  // As it was on opening, so that it doesn't vanish on the way to the results.
-  const [explain] = useState(() => (past ? [] : newIn(puzzle.difficulty, settings.levelsMet)));
+  /** What this level adds, until they close it. */
+  const explain = past ? [] : newIn(puzzle.difficulty, settings.levelsMet);
 
   // A friend's message asked a clue: have the answer box ready for it.
   useEffect(() => {
@@ -473,9 +473,6 @@ function Board({
         stuck: stickingPoint(puzzle.words, evidence),
       },
     }, Object.fromEntries(solves));
-    if (explain.length > 0) {
-      updateSettings({ levelsMet: [...(settings.levelsMet ?? []), ...explain.map((x) => x.level)] });
-    }
     const id = setTimeout(() => setShowSummary(true), summaryDelay(puzzle));
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -682,7 +679,7 @@ function Board({
           ? 'Just start typing. Arrow keys move, Space switches between across and down.'
           : 'Type the answer below. Tap a square twice to switch between across and down.') +
         ' Clues marked ★ are SAT words you collect.';
-  const tip = !solved && untouched && (greeting || rescue || howTo || explain.length > 0) && (
+  const tip = !solved && untouched && (greeting || rescue || howTo) && (
     <View style={[styles.stuck, styles.tip]}>
       <View style={{ flex: 1, gap: 4 }}>
         {greeting && <Text style={styles.greeting}>{greeting}</Text>}
@@ -693,10 +690,25 @@ function Board({
           </Text>
         )}
         {howTo && <Text style={[styles.statusText, { flex: 0 }]}>{howTo}</Text>}
+      </View>
+    </View>
+  );
+  // It stays while they type: the first letter came before most had read it.
+  const levelCard = !solved && explain.length > 0 && (
+    <View style={[styles.stuck, styles.tip, styles.levelCard]}>
+      <View style={{ flex: 1, gap: 4 }}>
         {explain.map((x) => (
           <Text key={x.level} style={[styles.statusText, { flex: 0 }]}>{x.says}</Text>
         ))}
       </View>
+      <Pressable
+        onPress={() => updateSettings({ levelsMet: [...(settings.levelsMet ?? []), ...explain.map((x) => x.level)] })}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityLabel={`Close what's new in ${puzzle.difficulty}`}
+      >
+        <Ionicons name="close" size={20} color={colors.textMuted} />
+      </Pressable>
     </View>
   );
   // News about the letters. It can come while the grid is scrolled, so it stays
@@ -779,6 +791,7 @@ function Board({
             </View>
             <View style={{ flex: 1 }}>
               {tip}
+              {levelCard}
               {notice}
               <ScrollView
                 ref={list}
@@ -819,6 +832,7 @@ function Board({
                 }}
               >
                 {tip}
+                {levelCard}
               </View>
               {grid}
               <View style={{ paddingHorizontal: big ? 10 : 0 }}>{clueLists}</View>
@@ -1075,6 +1089,7 @@ const styles = StyleSheet.create({
   },
   greeting: { fontFamily: fonts.bodyExtra, fontSize: 17, color: colors.yellow },
   tip: { backgroundColor: colors.goldFill, borderColor: colors.goldLine },
+  levelCard: { alignItems: 'flex-start' },
   allClear: { backgroundColor: colors.mintFill, borderColor: colors.mintLine },
   statusText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   stuckCta: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow },

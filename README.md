@@ -60,7 +60,7 @@ design/                     Original design handoff + HTML references
 
 ## What's implemented
 
-- **Each difficulty adds something,** explained once on its first puzzle (`src/data/levels.ts`):
+- **Each difficulty adds something,** explained from its first puzzle until closed (`src/data/levels.ts`):
   Easy has common and uncommon words, every Medium a ✦ rare one, every Hard a phrase with
   its word count, and every Expert a ❖ word from beyond the SAT, with no word counts. The
   clues get harder at each step. Publishing refuses a puzzle that breaks this.

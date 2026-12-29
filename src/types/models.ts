@@ -256,7 +256,7 @@ export interface SavedGame {
 
 export interface Settings {
   haptics: boolean;
-  /** Difficulties whose differences have been explained. See data/levels.ts. */
+  /** Difficulties whose explanation they have closed. See data/levels.ts. */
   levelsMet?: string[];
   /** The day the opening was last shown. */
   openingOn?: string;

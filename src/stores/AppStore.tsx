@@ -28,7 +28,7 @@ import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
 import { loadStock } from '@/shop/stock';
 import { isDropped, dailyId, packs as allPacks, pools } from '@/data/puzzles';
-import { followed, isCurrent, setAside } from '@/data/solves';
+import { followed, isCurrent, isFirstMeeting, setAside } from '@/data/solves';
 import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
@@ -309,7 +309,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             collectedWords: met(
               s.collectedWords.map((w) => {
                 const how = solves[w.word];
-                return how && w.puzzleId !== c.puzzleId ? applySolve(w, how) : w;
+                return how && !isFirstMeeting(w, c.puzzleId, s.completions) ? applySolve(w, how) : w;
               }),
               solves,
             ),

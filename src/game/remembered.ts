@@ -3,6 +3,7 @@ import { isArcane, wordLevel } from '@/data/puzzles';
 import { daysBetween } from '@/data/corpus';
 import { localISODate } from '@/data/dates';
 import { wasNews, waitsForMorning } from '@/data/retention';
+import { isFirstMeeting, solveOf } from '@/data/solves';
 import { howSolved } from './evidence';
 
 /** A word learned here before, and recalled in this puzzle. */
@@ -54,10 +55,10 @@ export function rememberedWords(
   return words.flatMap((w) => {
     const had = w.vocab ? before.get(w.vocab) : undefined;
     const how = howSolved(w, e);
-    if (!had || said.has(had.word) || had.puzzleId === puzzleId || (how !== 'sight' && how !== 'cold')) return [];
+    if (!had || said.has(had.word) || isFirstMeeting(had, puzzleId, solves) || (how !== 'sight' && how !== 'cold')) return [];
     const met = localISODate(new Date(had.collectedAt));
     const days = daysBetween(met, localISODate(new Date(now)));
-    const first = solves.find((c) => c.puzzleId === had.puzzleId)?.result?.how[had.word];
+    const first = solveOf(had, solves)?.result?.how[had.word];
     const practiced = had.reviewCount;
     const known = had.mastery === 'strong' || had.mastery === 'mastered';
     // Whether it took work at first, or was only filled in and then studied here.
@@ -83,10 +84,9 @@ export function rememberedWords(
 /** Words mastered here that weren't known when they were first met: what playing has
  *  taught this player. Only those we saw them not know. */
 export function learnedHere(words: CollectedWord[], solves: PuzzleCompletion[]): number {
-  const results = new Map(solves.map((c) => [c.puzzleId, c.result]));
   return words.filter((w) => {
     if (w.mastery !== 'mastered') return false;
-    const first = results.get(w.puzzleId)?.how[w.word];
+    const first = solveOf(w, solves)?.result?.how[w.word];
     return !!first && (HARD_WON.includes(first) || !!w.missed);
   }).length;
 }

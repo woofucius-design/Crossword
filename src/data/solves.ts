@@ -1,4 +1,4 @@
-import type { PuzzleCompletion } from '@/types/models';
+import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 import { expertIds, getPuzzle, packs } from './puzzles';
 import { gridOf } from './savedGames';
 
@@ -22,6 +22,21 @@ export const setAside = (c: PuzzleCompletion): PuzzleCompletion => ({
   ...c,
   puzzleId: `${c.puzzleId}@${c.grid}`,
 });
+
+/**
+ * The solve in which a word was first met, if it was finished. A word remembers only the
+ * place of its puzzle, and the puzzle there may have been replaced since, so it is the
+ * first solve at that place to end after the word was collected.
+ */
+export const solveOf = (w: CollectedWord, solves: PuzzleCompletion[]): PuzzleCompletion | undefined =>
+  solves
+    .filter((c) => c.puzzleId.split('@')[0] === w.puzzleId && Date.parse(c.completedAt) >= Date.parse(w.collectedAt))
+    .sort((a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt))[0];
+
+/** Whether a word was first met in the puzzle being solved now, which so far has no
+ *  solve. Meeting it isn't also a review of it. */
+export const isFirstMeeting = (w: CollectedWord, puzzleId: string, solves: PuzzleCompletion[]): boolean =>
+  w.puzzleId === puzzleId && !solveOf(w, solves);
 
 /** The grids that were Expert 1 to 6 before solves said which grid they were of. */
 const FIRST_EXPERTS = ['m4dya5', '11taf8c', 'qqzt79', '19riye2', '10tt0rg', 'jols88'];

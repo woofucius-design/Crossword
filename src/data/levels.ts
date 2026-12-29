@@ -6,8 +6,8 @@ type Difficulty = Puzzle['difficulty'];
 const LEVELS: Difficulty[] = ['Easy', 'Medium', 'Hard', 'Expert'];
 
 /**
- * What each difficulty brings that the one before didn't have. Said once, on the first
- * puzzle of that difficulty, and kept true by publish_puzzles.py:
+ * What each difficulty brings that the one before didn't have. Shown from the first
+ * puzzle of that difficulty until they close it, and kept true by publish_puzzles.py:
  *   Easy     common and uncommon words
  *   Medium   and a rare one, but no phrases
  *   Hard     and a phrase, saying how many words

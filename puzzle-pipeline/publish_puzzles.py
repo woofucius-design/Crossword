@@ -510,6 +510,10 @@ def main() -> None:
                     + [(f"pack {a}.{i}", p) for a, x in enumerate(packs, 1) for i, p in enumerate(x, 1)]
                     + [(f"expert {i}", p) for i, p in enumerate(experts, 1)]):
         bad += [f"{name}: {e}" for e in out_of_place(p, 4 if p in experts else rating(p), cur)]
+        # And a square needs a clue most people get, or nothing there helps with the rest.
+        if rating(p) in cold.VAGUE and p not in experts:
+            bad += [f"{name}: {a} and {b} cross, and neither clue is sure"
+                    for a, b in cold.vague(slots(p["g"]), shown(p), MEASURED, cold.VAGUE[rating(p)])]
     taught = {forms.get(w, cur[w].get("teaches", w)) for w in used}
     clueing = {t for p in everything for t in p.get("v", {}).values()}
     taught = (taught | clueing) & sat
