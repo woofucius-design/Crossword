@@ -65,6 +65,8 @@ design/                     Original design handoff + HTML references
   Easy has common and uncommon words, every Medium a ✦ rare one, every Hard a phrase with
   its word count, and every Expert a ❖ word from beyond the SAT, with no word counts. The
   clues get harder at each step. Publishing refuses a puzzle that breaks this.
+- **One yellow clue, one word.** When a clue is an SAT word itself (Brusque, for CURT) only
+  the answer counts. The results offer the other one's meaning under it.
 - **Phrases.** Some answers are whole phrases clued by the SAT word they mean, and
   solving one collects that word: Euphoric, OVER THE MOON.
 - **Expert clues.** The free Expert shelf has trickier clues throughout. There is no

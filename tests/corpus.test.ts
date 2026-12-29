@@ -320,3 +320,14 @@ test('a word too long to be an answer teaches as the clue to a short one', () =>
   const w = unpackStarter(one, 0).words.find((x) => x.answer === 'APE')!;
   assert.deepEqual([w.clue, w.vocab, w.isSATVocab, w.altClue, w.phrase], ['Unscrupulous', 'UNSCRUPULOUS', true, 'without morals', 'APE']);
 });
+
+test('a clue that is vocabulary itself is offered, but only the answer counts', () => {
+  const one = { ...corpus, starters: [{ g: 'CATAPETAR', f: ['CAT'], k: { APE: 'Brusque' } }], forms: {}, phrases: {},
+    clues: { ...corpus.clues, CAT: 'x', APE: 'y', TAR: 'z' }, sat: { APE: ['m', 'n'] }, clueWords: { BRUSQUE: 'short and blunt' } } as PackedCorpus;
+  const words = unpackStarter(one, 0).words;
+  assert.deepEqual(words.find((w) => w.answer === 'APE')!.clueVocab, { word: 'BRUSQUE', definition: 'short and blunt' });
+  assert.deepEqual(words.filter((w) => w.isSATVocab).map((w) => w.vocab), ['APE']);
+  // One clue, one word, everywhere.
+  each((p) => p.words.forEach((w) => assert.ok(!w.clueVocab || (w.isSATVocab && w.clueVocab.word !== w.vocab), w.answer)));
+  assert.ok(puzzles.some((p) => p.words.some((w) => w.clueVocab)));
+});

@@ -433,6 +433,7 @@ function Board({
             word: vocab,
             phrase: w.phrase,
             form: !w.phrase && vocab !== w.answer ? w.answer : undefined,
+            clueVocab: w.clueVocab,
             relative:
               !kept && how && fresh.includes(vocab) ? headStart(vocab, how, [...before.values()]) : undefined,
             definition: w.definition || w.clue,

@@ -26,7 +26,10 @@ export function LevelSheet({
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close levels" />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]} accessibilityViewIsModal>
         <View style={styles.handle} />
-        <Text style={styles.title} accessibilityRole="header">What each level adds</Text>
+        <View style={{ gap: 2 }}>
+          <Text style={styles.title} accessibilityRole="header">What each level adds</Text>
+          <Text style={styles.sub}>The clues get trickier at every level, too.</Text>
+        </View>
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
           {LEVELS.map((d) => (
             <View key={d} style={[styles.row, d === level && styles.here]}>
@@ -37,7 +40,6 @@ export function LevelSheet({
               <Text style={styles.body}>{ADDS[d]}</Text>
             </View>
           ))}
-          <Text style={styles.foot}>The clues get trickier at every level, too.</Text>
         </ScrollView>
         <Button label="Got it" onPress={onClose} />
       </View>
@@ -78,5 +80,5 @@ const styles = StyleSheet.create({
   name: { fontSize: 15 },
   this: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   body: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.text },
-  foot: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center', paddingVertical: 2 },
+  sub: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
 });

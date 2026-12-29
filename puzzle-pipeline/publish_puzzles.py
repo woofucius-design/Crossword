@@ -216,6 +216,24 @@ def rating(p: dict) -> int:
     return 1 + sum(mid >= line for line in (MEDIUM, HARD, EXPERT))
 
 
+# Clued by a sense the app doesn't teach: an exploit is a feat, but to exploit is to use.
+OTHER_SENSE = {("EXPLOIT", "FEAT")}
+
+
+def clue_words(puzzles: list[dict], shelf: list[dict], expert: dict[str, str]) -> dict[str, str]:
+    """Vocabulary that is the whole clue to other vocabulary: BRUSQUE, for CURT. One clue
+    counts for one word, its answer, but the results offer the meaning of the other."""
+    forms, out = load_forms()[0], {}
+    for p in puzzles:
+        for w, c in shown(p).items():
+            if p in shelf and w not in p.get("o", {}):
+                c = expert.get(w, c)
+            k = (c or "").upper()
+            if k in SAT and forms.get(w, w) in SAT and w not in p.get("v", {}) and (k, w) not in OTHER_SENSE:
+                out[k] = meaning_of(k, CURATED)
+    return dict(sorted(out.items()))
+
+
 def out_of_place(p: dict, level: int, cur: dict = CURATED) -> list[str]:
     """How a puzzle breaks what its level promises: Easy has no rare words, Medium has
     one and no phrases, Hard has a phrase, Expert has a word from beyond the SAT."""
@@ -540,6 +558,7 @@ def main() -> None:
         "forms": {w: forms[w] for w in used if w in forms},
         "related": {w: [x for x in group if x != w] for group in load_related() for w in group if w in taught},
         "hooks": {w: h for w, h in load_hooks().items() if w in taught},
+        "clueWords": clue_words(everything, experts, expert),
         # Taught, but from beyond the SAT.
         "arcane": sorted(taught & ARCANE),
         "dropped": dropped(),

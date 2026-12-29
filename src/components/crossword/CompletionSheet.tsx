@@ -28,6 +28,7 @@ import { buildShareText, challengeLink, siteLink } from '@/data/share';
 import { isBought } from '@/data/puzzles';
 import { ReminderOffer } from '@/components/ReminderOffer';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
+import { ClueWord } from './ClueWord';
 import { TierBadge } from '@/components/TierBadge';
 import { FeedbackLink } from '@/components/Feedback';
 import { SaveOffer, useSaveAsk } from '@/components/SaveOffer';
@@ -49,6 +50,8 @@ import type { Puzzle, PuzzleCompletion, Solve } from '@/types/models';
 export interface RecapWord {
   word: string;
   definition: string;
+  /** Its clue, when that is an SAT word too. */
+  clueVocab?: { word: string; definition: string };
   /** The phrase it clued, when the word was the clue rather than the answer. */
   phrase?: string;
   /** The form of it they solved, if not the word itself. */
@@ -559,6 +562,7 @@ export function CompletionSheet({
                       ].filter(Boolean).join(' ')}
                     </Text>
                   )}
+                  {w.clueVocab && <ClueWord {...w.clueVocab} />}
                   {/* Only on a first meeting, and only until they have said. */}
                   {w.isNew && !past && w.how && !guessed.includes(w.word) && !known.includes(w.word) && (
                     <View style={styles.correct}>

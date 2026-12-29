@@ -29,6 +29,8 @@ export interface PackedCorpus {
   dropped?: string[];
   /** Answers that are phrases: [with spaces, the SAT word that clues it]. */
   phrases?: Record<string, [string, string]>;
+  /** What SAT words mean that are the whole clue to another: { BRUSQUE: ... }, for CURT. */
+  clueWords?: Record<string, string>;
   /** Answers that are another form of an SAT word, and count as it: ABATED, ABATE. */
   forms?: Record<string, string>;
   /** For SAT words, others so close that knowing one mostly means knowing the rest:
@@ -204,7 +206,7 @@ export function packOf(bought: Record<string, BoughtPuzzle>): ExtraPack {
 
 /** Puzzles kept outside the app, and the words they bring. */
 export type ExtraPack = Pick<PackedCorpus, 'clues' | 'sat'> &
-  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'fair' | 'also' | 'context'>> &
+  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'fair' | 'also' | 'context' | 'clueWords'>> &
   Pick<PackedCorpus, 'extra' | 'pools' | 'bought'>;
 
 /** The corpus with such a pack added. What the app already has wins. */
@@ -218,6 +220,7 @@ export const addPack = (corpus: PackedCorpus, pack: ExtraPack): PackedCorpus => 
   levels: { ...pack.levels, ...corpus.levels },
   arcane: [...(corpus.arcane ?? []), ...(pack.arcane ?? [])],
   phrases: { ...pack.phrases, ...corpus.phrases },
+  clueWords: { ...pack.clueWords, ...corpus.clueWords },
   forms: { ...pack.forms, ...corpus.forms },
   related: { ...pack.related, ...corpus.related },
   hooks: { ...pack.hooks, ...corpus.hooks },
@@ -282,6 +285,9 @@ function unpackGrid(
         const base = corpus.forms?.[answer];
         const vocab = clueWord ?? base ?? (corpus.sat[answer] ? answer : undefined);
         const sat = vocab ? corpus.sat[vocab] : undefined;
+        const clue = shared ?? (v[answer] && v[answer][0] + v[answer].slice(1).toLowerCase()) ?? playful ?? corpus.clues[answer];
+        const expertClue = ownFirst && !shared ? own || corpus.expert?.[answer] : undefined;
+        const said = (expertClue ?? clue)?.toUpperCase();
         words.push({
           id: `${number}${direction === 'across' ? 'A' : 'D'}`,
           number,
@@ -290,7 +296,7 @@ function unpackGrid(
           col: c,
           length: answer.length,
           answer,
-          clue: shared ?? (v[answer] && v[answer][0] + v[answer].slice(1).toLowerCase()) ?? playful ?? corpus.clues[answer],
+          clue,
           level: corpus.levels?.[base ?? answer] ?? (sat ? 2 : 1),
           isSATVocab: !!sat,
           arcane: (vocab && corpus.arcane?.includes(vocab)) ? true : undefined,
@@ -303,7 +309,9 @@ function unpackGrid(
           altClue: phrase ? sat?.[0] : playful ? corpus.clues[answer] : base ? undefined : sat?.[1],
           sly: playful ? true : undefined,
           fair: corpus.fair?.[answer],
-          expertClue: ownFirst && !shared ? own || corpus.expert?.[answer] : undefined,
+          expertClue,
+          clueVocab:
+            vocab && said !== vocab && corpus.clueWords?.[said] ? { word: said, definition: corpus.clueWords[said] } : undefined,
           isMarquee: theme.has(answer),
         });
       }
