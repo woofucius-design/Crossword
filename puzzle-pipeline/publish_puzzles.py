@@ -208,7 +208,8 @@ def shown(p: dict) -> dict[str, str | None]:
 
 def rating(p: dict) -> int:
     # A clue picked by hand is there to be sly, or to be plain.
-    own = {w: 0 if MEASURED.get((w, c), (0,))[0] >= 0.75 else 2 for w, c in p.get("o", {}).items()}
+    picked = p.get("o", {}) | {w: t.capitalize() for w, t in p.get("v", {}).items()}
+    own = {w: 0 if MEASURED.get((w, c), (0,))[0] >= 0.75 else 2 for w, c in picked.items()}
     parts = spread_of(p["g"], LEVELS, p.get("k", {}) | own)
     mid = parts[len(parts) // 2]
     measured = cold.score(shown(p), MEASURED)
