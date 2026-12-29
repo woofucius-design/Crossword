@@ -29,8 +29,7 @@ import { localISODate } from '@/data/dates';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesUnderway } from '@/hooks/useGamesInProgress';
 import { useInstall } from '@/install';
-import { useAccount } from '@/account/AccountProvider';
-import { accountsAvailable } from '@/account/config';
+import { SaveOffer, useSaveAsk } from '@/components/SaveOffer';
 
 const DATE_FMT = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',
@@ -50,7 +49,7 @@ export default function HomeScreen() {
   // The corpus is finite, so "today's puzzle" holds at the newest published
   // one once the calendar runs past the end.
   const today = dailyId();
-  const account = useAccount();
+  const saveAsk = useSaveAsk();
   const install = useInstall();
   const newcomer = completions.length === 0;
   const puzzle = getPuzzle(today);
@@ -149,9 +148,12 @@ export default function HomeScreen() {
           </>
         )}
 
+        {/* If the results didn't settle it. */}
+        {saveAsk && <SaveOffer onSave={() => router.push('/account')} />}
+
         {/* Offered only after a first solve: personalising is worth something
             once you've seen what the app does, and is pure friction before. */}
-        {!onboarded && !newcomer && (
+        {!onboarded && !newcomer && !saveAsk && (
           <Offer
             icon="person-circle-outline"
             title="Make it yours"
@@ -161,7 +163,7 @@ export default function HomeScreen() {
           />
         )}
 
-        {install && completions.length >= 2 && !settings.installAsked && (
+        {install && completions.length >= 2 && !settings.installAsked && !saveAsk && (
           <Offer
             icon="phone-portrait-outline"
             title="Keep it one tap away"
@@ -171,21 +173,6 @@ export default function HomeScreen() {
             onDismiss={() => updateSettings({ installAsked: true })}
           />
         )}
-
-        {/* Offered once there is something worth keeping. */}
-        {accountsAvailable &&
-          account.status === 'out' &&
-          !settings.accountOfferDismissed &&
-          (streak.count >= 3 || collectedWords.length >= 20) && (
-            <Offer
-              icon="cloud-upload-outline"
-              title="Don't lose this"
-              body={`Save ${streak.count >= 2 ? `your ${streak.count}-day streak and ` : ''}${collectedWords.length} words, and play on any device.`}
-              action="Save"
-              onPress={() => router.push('/account')}
-              onDismiss={() => updateSettings({ accountOfferDismissed: true })}
-            />
-          )}
 
         {/* The only way to it: it has no tab. */}
         {aiAvailable && (

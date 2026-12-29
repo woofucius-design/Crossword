@@ -268,8 +268,9 @@ export interface Settings {
   recapSeen: string | null;
   /** The day that was, so that Home keeps showing it until the next. */
   recapSeenOn?: string;
-  /** The offer to save progress with an account was turned down. */
-  accountOfferDismissed: boolean;
+  /** Times the player has said "not now" to an account, and the last day they did. */
+  saveDeclined?: number;
+  saveDeclinedOn?: string;
   /** The offer to add the website to the home screen was answered. */
   installAsked: boolean;
   /** Packs open when their card was last dismissed from the results. */

@@ -881,6 +881,10 @@ function Board({
             setShowSummary(false);
             router.replace(`/puzzle/${id}`);
           }}
+          onSave={() => {
+            setShowSummary(false);
+            router.push('/account');
+          }}
           onQuiz={() => {
             setShowSummary(false);
             // Back down to the tabs already underneath; replace would stack a

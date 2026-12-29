@@ -30,6 +30,7 @@ import { ReminderOffer } from '@/components/ReminderOffer';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
 import { TierBadge } from '@/components/TierBadge';
 import { FeedbackLink } from '@/components/Feedback';
+import { SaveOffer, useSaveAsk } from '@/components/SaveOffer';
 import { PackCard } from '@/components/PackCard';
 import { PackUnlocked } from '@/components/PackUnlocked';
 import { StreakStrip } from '@/components/StreakStrip';
@@ -143,6 +144,8 @@ interface CompletionSheetProps {
   tomorrow?: string;
   /** Goes to a quiz of the words that are ready. */
   onQuiz: () => void;
+  /** To making an account. */
+  onSave: () => void;
   /** Into a pack this solve has opened. */
   onPlayPack: (id: string) => void;
   onDone: () => void;
@@ -194,6 +197,7 @@ export function CompletionSheet({
   tomorrow,
   offerReminder,
   onQuiz,
+  onSave,
   onPlayPack,
   onDone,
   onDismiss,
@@ -215,6 +219,13 @@ export function CompletionSheet({
     void noteSaid(puzzleId, said).then(() => (settings.shareSolves ? sendReports() : undefined));
   };
   const [copied, setCopied] = useState(false);
+  const saveAsk = useSaveAsk();
+  // Settled as the sheet opens: saying "not now" shouldn't bring up the next question.
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (visible) setSaving(saveAsk && !past);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
   const reduceMotion = useReducedMotion();
   const mark = useSharedValue(reduceMotion ? 1 : 0);
 
@@ -419,11 +430,12 @@ export function CompletionSheet({
             )}
           </View>
 
-          {/* Shown once ever, so it can afford the good spot. */}
-          {offerReminder && <ReminderOffer />}
+          {/* One request at a time, and losing everything matters most. */}
+          {saving && saveAsk && <SaveOffer onSave={onSave} />}
+          {offerReminder && !saving && <ReminderOffer />}
           {!past && (
             <>
-              <ShareSolvesOffer />
+              {!saving && <ShareSolvesOffer />}
               <View style={{ marginTop: 14 }}>
                 <PackCard quiet />
               </View>

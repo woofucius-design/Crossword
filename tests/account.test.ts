@@ -1,3 +1,4 @@
+import { askToSave } from '@/account/ask';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { oldEnough, parseYear } from '@/account/age';
@@ -159,4 +160,14 @@ test('the age check never lets a twelve-year-old through', () => {
   assert.equal(oldEnough(12, 2013, now), false, 'their birthday may be next week');
   assert.equal(oldEnough(1, 2014, now), false);
   assert.deepEqual(['2010', '1800', '2099', '20', 'abcd'].map((y) => parseYear(y, now)), [2010, undefined, undefined, undefined, undefined]);
+});
+
+test('an account is suggested when there is something to lose, three times at most', () => {
+  const at = (o: object) => askToSave({ declined: 0, solves: 0, words: 0, streak: 0, ...o }, '2027-01-05');
+  assert.ok(!at({}), 'nothing yet');
+  assert.ok(at({ solves: 1, words: 5 }), 'after the first puzzle');
+  assert.ok(!at({ solves: 9, words: 400, declined: 1, declinedOn: '2027-01-05' }), 'not twice in a day, whatever they have');
+  assert.deepEqual([at({ solves: 3, words: 20, declined: 1 }), at({ words: 40, declined: 1 }), at({ streak: 3, declined: 1 })], [false, true, true]);
+  assert.deepEqual([at({ words: 60, streak: 4, declined: 2 }), at({ words: 120, declined: 2 }), at({ streak: 7, declined: 2 })], [false, true, true]);
+  assert.ok(!at({ words: 900, streak: 60, declined: 3 }), 'then never again');
 });
