@@ -60,6 +60,9 @@ design/                     Original design handoff + HTML references
 
 ## What's implemented
 
+- **Each difficulty adds something,** explained once on its first puzzle (`src/data/levels.ts`):
+  phrases from Medium, words from beyond the SAT from Hard, and in Expert trickier clues
+  with no word counts. Publishing refuses a puzzle that breaks this.
 - **Phrases.** Some answers are whole phrases clued by the SAT word they mean, and
   solving one collects that word: Euphoric, OVER THE MOON.
 - **Expert clues.** The free Expert shelf has trickier clues throughout. There is no

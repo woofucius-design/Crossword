@@ -462,6 +462,13 @@ def main() -> None:
     forms, unrelated = load_forms()
     bad += [f"{w}: is it a form of {sorted(roots(w) & sat)}? Say so in data/forms.txt"
             for w in sorted(used) if w not in sat and w not in forms and w not in unrelated and roots(w) & sat]
+    # The app says that phrases start at Medium (src/data/levels.ts). Days before that
+    # was so stay as they were played.
+    for name, p in ([(day_of(i).isoformat(), p) for i, p in enumerate(cal) if day_of(i) > date(2026, 12, 29)]
+                    + [(f"starter {i}", p) for i, p in enumerate(starters, 1)]
+                    + [(f"pack {b + 1}.{i}", p) for b, x in enumerate(packs) for i, p in enumerate(x, 1)]):
+        if rating(p) < 2 and (ph := [w for w in answers(p["g"], side(p)) if "phrase" in cur[w]]):
+            bad.append(f"{name} is Easy and has a phrase: {ph}")
     # Words beyond the SAT are a treat for strong solvers, not a wall for the rest.
     arcane = set(load_arcane())
     for name, p in [(f"{day_of(i)}", p) for i, p in enumerate(cal)] + [(f"starter {i}", p) for i, p in enumerate(starters, 1)] \

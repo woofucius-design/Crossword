@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addPack, unpackBonus, unpackExtra, unpackDaily, unpackExpert, unpackStarter, type PackedCorpus } from '@/data/corpus';
+import { newIn } from '@/data/levels';
 import { hasExpert, nearSynonyms, relativesOf } from '@/data/puzzles';
 import corpusJson from '../src/data/corpus.json';
 
@@ -281,4 +282,22 @@ test('no puzzle has two words of one family, and no quiz offers one for the othe
 test('words once taught are answers like any other now', () => {
   assert.ok(corpus.dropped!.includes('QUIET'));
   for (const w of corpus.dropped!) assert.ok(!(w in corpus.sat) && !corpus.context![w], w);
+});
+
+test('each difficulty is explained once, with everything below it', () => {
+  const levels = (d: 'Easy' | 'Medium' | 'Hard' | 'Expert', met?: string[]) => newIn(d, met).map((x) => x.level);
+  assert.deepEqual(levels('Easy'), []);
+  assert.deepEqual(levels('Medium'), ['Medium']);
+  assert.deepEqual(levels('Expert'), ['Medium', 'Hard', 'Expert'], 'someone who starts at the top hears it all');
+  assert.deepEqual(levels('Hard', ['Medium', 'Expert']), ['Hard']);
+  assert.deepEqual(levels('Hard', ['Medium', 'Hard']), []);
+});
+
+test('and it is true: no phrase in an Easy puzzle, nothing arcane below Hard', () => {
+  for (const p of puzzles) {
+    // Played before there was a rule.
+    if (p.id >= '2026-12-17' && p.id <= '2026-12-29') continue;
+    if (p.difficulty === 'Easy') assert.ok(!p.words.some((w) => w.phrase), `${p.id} has a phrase`);
+    if (p.difficulty === 'Easy' || p.difficulty === 'Medium') assert.ok(!p.words.some((w) => w.arcane), `${p.id} has an arcane word`);
+  }
 });

@@ -50,7 +50,8 @@ const EASIER = {
 
 interface HintSheetProps {
   visible: boolean;
-  expert: boolean;
+  /** The other clue is easier, and counts as a hint. */
+  costs: boolean;
   /** The puzzle and clue on screen, should they want to tell us about it. */
   place: Place;
   canReclue: boolean;
@@ -65,7 +66,7 @@ interface HintSheetProps {
  *  that just answers. */
 export function HintSheet({
   visible,
-  expert,
+  costs,
   place,
   canReclue,
   canCheck,
@@ -96,7 +97,7 @@ export function HintSheet({
         <View style={styles.handle} />
         <Text style={styles.title}>Need a hand?</Text>
         {OPTIONS.filter((o) => offered(o.key))
-          .map((o) => (expert && o.key === 'reclue' ? { ...o, ...EASIER } : o))
+          .map((o) => (costs && o.key === 'reclue' ? { ...o, ...EASIER } : o))
           .map((o) => (
           <Pressable
             key={o.key}

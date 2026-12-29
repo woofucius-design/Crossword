@@ -255,6 +255,8 @@ export interface SavedGame {
 
 export interface Settings {
   haptics: boolean;
+  /** Difficulties whose differences have been explained. See data/levels.ts. */
+  levelsMet?: string[];
   /** The day the opening was last shown. */
   openingOn?: string;
   /** Tell the player a word is right as soon as it is. Off by default: in a

@@ -24,7 +24,7 @@ import { colors, column, maxContentWidth, radius, spacing } from '@/theme/tokens
 import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
 import { parseChallenge, versus } from '@/data/share';
-import { dailyId, dims, getPuzzle, hasExpert, nextUp, openableId, satCount, sizeLabel, tagOf, tomorrowsPuzzle } from '@/data/puzzles';
+import { dailyId, dims, getPuzzle, nextUp, openableId, satCount, sizeLabel, tagOf, tomorrowsPuzzle } from '@/data/puzzles';
 import { clearGame, gridOf, loadGame, saveGame } from '@/data/savedGames';
 import {
   clueOrder,
@@ -46,6 +46,7 @@ import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
 import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
 import { bestWords } from '@/game/bestWord';
+import { newIn } from '@/data/levels';
 import { learnedHere, rememberedWords } from '@/game/remembered';
 import { headStart, waitsForMorning } from '@/data/retention';
 import { canRescue, streakAfter, weekday } from '@/data/rescue';
@@ -68,8 +69,8 @@ const GRID_EDGE = 8;
 /** What a hint adds: behind an Expert clue, the plain one. A phrase has no plainer
  *  clue, so its help is the meaning, and that it is more than one word. */
 function easierClue(w: PuzzleWord, expert: boolean): string | undefined {
-  if (!expert) return w.altClue;
-  return w.phrase ? `${w.altClue} (${w.phrase.split(' ').length} words)` : w.clue;
+  if (expert && w.phrase) return `${w.altClue} (${w.phrase.split(' ').length} words)`;
+  return expert && w.expertClue ? w.clue : w.altClue;
 }
 
 /** Long enough to read a clue. */
@@ -204,8 +205,10 @@ function Board({
   );
   const [backTo] = useState(() => (rescue ? streakAfter(puzzle.id, completions) : undefined));
   const [reclued, setReclued] = useState<string[]>(saved?.reclued ?? []);
-  /** On the Expert shelf the clues are the tricky ones, for everyone. */
-  const expert = hasExpert(puzzle);
+  /** Expert means the tricky clues, where a puzzle has them, and no word counts. */
+  const expert = puzzle.difficulty === 'Expert';
+  // As it was on opening, so that it doesn't vanish on the way to the results.
+  const [explain] = useState(() => (past ? [] : newIn(puzzle.difficulty, settings.levelsMet)));
 
   // A friend's message asked a clue: have the answer box ready for it.
   useEffect(() => {
@@ -470,6 +473,9 @@ function Board({
         stuck: stickingPoint(puzzle.words, evidence),
       },
     }, Object.fromEntries(solves));
+    if (explain.length > 0) {
+      updateSettings({ levelsMet: [...(settings.levelsMet ?? []), ...explain.map((x) => x.level)] });
+    }
     const id = setTimeout(() => setShowSummary(true), summaryDelay(puzzle));
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -504,12 +510,16 @@ function Board({
   const onDelete = useCallback(() => dispatch({ type: 'erase' }), [dispatch]);
   const dismissToast = useCallback(() => setToast([]), []);
 
+  /** Whether the easier clue is a real hint: behind a tricky clue, or a phrase whose
+   *  words aren't counted. Otherwise it is only another angle, and free. */
+  const costs = (w: PuzzleWord) => expert && !solved && (!!w.expertClue || !!w.phrase);
+
   const onHint = (hint: Hint) => {
     setShowHints(false);
     record.hint(hint);
     if (hint === 'reclue') {
       setReclued((r) => [...r, active.id]);
-      if (expert) dispatch({ type: 'ease' });
+      if (costs(active)) dispatch({ type: 'ease' });
     } else if (hint === 'check') dispatch({ type: 'check' });
     else dispatch({ type: 'reveal', scope: hint });
   };
@@ -672,7 +682,7 @@ function Board({
           ? 'Just start typing. Arrow keys move, Space switches between across and down.'
           : 'Type the answer below. Tap a square twice to switch between across and down.') +
         ' Clues marked ★ are SAT words you collect.';
-  const tip = !solved && untouched && (greeting || rescue || howTo) && (
+  const tip = !solved && untouched && (greeting || rescue || howTo || explain.length > 0) && (
     <View style={[styles.stuck, styles.tip]}>
       <View style={{ flex: 1, gap: 4 }}>
         {greeting && <Text style={styles.greeting}>{greeting}</Text>}
@@ -683,6 +693,9 @@ function Board({
           </Text>
         )}
         {howTo && <Text style={[styles.statusText, { flex: 0 }]}>{howTo}</Text>}
+        {explain.map((x) => (
+          <Text key={x.level} style={[styles.statusText, { flex: 0 }]}>{x.says}</Text>
+        ))}
       </View>
     </View>
   );
@@ -829,9 +842,9 @@ function Board({
 
         <HintSheet
           visible={showHints}
-          expert={expert && !solved}
+          costs={costs(active)}
           place={{ from: 'puzzle', puzzle: puzzle.id, clue: `${active.id}: ${(expert && active.expertClue) || active.clue}` }}
-          canReclue={(expert || !!active.altClue) && !reclued.includes(active.id)}
+          canReclue={!!easierClue(active, expert) && !reclued.includes(active.id)}
           canCheck={Object.keys(letters).length > 0}
           confirmWords={confirmWords}
           onConfirmWords={(on) => updateSettings({ confirmWords: on })}
