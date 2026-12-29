@@ -160,6 +160,8 @@ def main() -> None:
                     help="at least this many phrase answers in each puzzle")
     ap.add_argument("--ban", help="file of answers not to use, nor their roots or clues")
     ap.add_argument("--known", help="file of SAT words to use only as plain fill, so the rest are new ones")
+    ap.add_argument("--want", help="file of answers to build around: they headline, and count as the only "
+                    "words worth having. Others are still used, as plain fill")
     ap.add_argument("--arcane", action="store_true",
                     help="allow words from beyond the SAT: for Hard and Expert puzzles only")
     ap.add_argument("--skip", help="file of answers not to use, though their relatives are fine")
@@ -184,6 +186,7 @@ def main() -> None:
     banned = {k for w in Path(a.ban).read_text().split() for k in alike(w, cur)} if a.ban else set()
     rank = frequency_rank() if a.max_rank else {}
     known, skip = (set(Path(f).read_text().split()) if f else set() for f in (a.known, a.skip))
+    want = set(Path(a.want).read_text().split()) if a.want else set()
     if not a.arcane:
         skip |= set(load_arcane())
     sat = sat_set()
@@ -199,7 +202,8 @@ def main() -> None:
                 continue
             if a.max_rank and rank.get(w, 1 << 30) > a.max_rank:
                 continue
-            kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else 0 if w in sat and w not in known else 1
+            kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else (
+                0 if (w in want if want else w in sat and w not in known) else 1)
             tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{used[w]}\n")
     counts = [sum(k == i for k in kind.values()) for i in range(4)]
     print(f"pool: {counts[0]} SAT, {counts[1]} good, {counts[2]} weak, {counts[3]} phrases", flush=True)

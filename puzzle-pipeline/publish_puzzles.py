@@ -51,6 +51,7 @@ OUT = HERE.parent / "src" / "data" / "corpus.json"
 
 SAT = sat_set()
 LEVELS = load_levels()
+ARCANE = set(load_arcane())
 CLUES = {1: load_lively(), 2: load_expert()}      # playful, tricky
 CURATED = load_curated()
 
@@ -102,7 +103,10 @@ def validate(p: dict, cur: dict) -> list[str]:
         errs.append("two answers share a clue")
     if not p["f"] or any(w not in ws for w in p["f"]):
         errs.append("theme words missing")
-    if sum(w in SAT for w in ws) < (3 if n == 7 else 4):
+    # Some words are too long to be answers. They clue a short one instead ("v").
+    errs += [f"{w} can't teach {t}" for w, t in p.get("v", {}).items()
+             if w not in ws or w in SAT or t not in SAT or "phrase" in cur.get(w, {})]
+    if sum(w in SAT for w in ws) + len(p.get("v", {})) < (3 if n == 7 else 4):
         errs.append("too few SAT words")
     if not any(w in SAT for w in p["f"]):
         errs.append("no SAT word in a theme slot")
@@ -125,7 +129,7 @@ def told(p: dict, cur: dict, expert: bool = False) -> list[str]:
         if w in skip or "phrase" in cur[w]:
             continue
         kind = 2 if expert and w in CLUES[2] else p.get("k", {}).get(w)
-        clue = p.get("o", {}).get(w) or (CLUES[kind][w] if kind else cur[w]["clue"])
+        clue = p.get("v", {}).get(w) or p.get("o", {}).get(w) or (CLUES[kind][w] if kind else cur[w]["clue"])
         out += [f"{x} is in the clue for {w}: {clue}"
                 for x in sorted({t.upper() for t in re.findall(r"[A-Za-z]+", clue)} & ws - {w})]
     return out
@@ -196,6 +200,7 @@ def shown(p: dict) -> dict[str, str | None]:
     cur = CURATED
     lone = set(p["f"]) if "t" in p else set()
     return {w: None if w in lone or "phrase" in cur[w]
+            else p["v"][w].capitalize() if w in p.get("v", {})
             else p.get("o", {}).get(w) or (CLUES[k][w] if (k := p.get("k", {}).get(w)) else cur[w]["clue"])
             for w in answers(p["g"], side(p))}
 
@@ -209,6 +214,31 @@ def rating(p: dict) -> int:
     if measured and measured[2] > 0.95:
         return 1 + sum(cold.pace(measured[0], mid) >= line for line in PACE)
     return 1 + sum(mid >= line for line in (MEDIUM, HARD, EXPERT))
+
+
+def out_of_place(p: dict, level: int, cur: dict = CURATED) -> list[str]:
+    """How a puzzle breaks what its level promises: Easy has no rare words, Medium has
+    one and no phrases, Hard has a phrase, Expert has a word from beyond the SAT."""
+    ws, forms, arcane = answers(p["g"], side(p)), load_forms()[0], ARCANE
+    taught = {cur[w].get("teaches") or forms.get(w, w) for w in ws} | set(p.get("v", {}).values())
+    rare = sorted(w for w in taught & SAT if LEVELS[w] >= 4 and w not in arcane)
+    phrases = [w for w in ws if "phrase" in cur[w]]
+    beyond = [w for w in ws if w in arcane]
+    name = ("Easy", "Medium", "Hard", "Expert")[level - 1]
+    out = []
+    if level == 1 and rare:
+        out.append(f"{name} with rare words {rare}")
+    if level == 2 and not rare:
+        out.append(f"{name} without a rare word")
+    if level < 3 and phrases:
+        out.append(f"{name} with phrases {phrases}")
+    if level == 3 and not phrases:
+        out.append(f"{name} without a phrase")
+    if level < 4 and beyond:
+        out.append(f"{name} with arcane words {beyond}")
+    if level == 4 and not 1 <= len(beyond) <= 2:
+        out.append(f"{name} with {len(beyond)} arcane words")
+    return out
 
 
 def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
@@ -462,24 +492,16 @@ def main() -> None:
     forms, unrelated = load_forms()
     bad += [f"{w}: is it a form of {sorted(roots(w) & sat)}? Say so in data/forms.txt"
             for w in sorted(used) if w not in sat and w not in forms and w not in unrelated and roots(w) & sat]
-    # The app says that phrases start at Medium (src/data/levels.ts). Days before that
-    # was so stay as they were played.
+    # The app tells players what each level adds (src/data/levels.ts). Days played before
+    # that was so stay as they were.
     for name, p in ([(day_of(i).isoformat(), p) for i, p in enumerate(cal) if day_of(i) > date(2026, 12, 29)]
                     + [(f"starter {i}", p) for i, p in enumerate(starters, 1)]
-                    + [(f"pack {b + 1}.{i}", p) for b, x in enumerate(packs) for i, p in enumerate(x, 1)]):
-        if rating(p) < 2 and (ph := [w for w in answers(p["g"], side(p)) if "phrase" in cur[w]]):
-            bad.append(f"{name} is Easy and has a phrase: {ph}")
-    # Words beyond the SAT are a treat for strong solvers, not a wall for the rest.
-    arcane = set(load_arcane())
-    for name, p in [(f"{day_of(i)}", p) for i, p in enumerate(cal)] + [(f"starter {i}", p) for i, p in enumerate(starters, 1)] \
-            + [(f"pack {a}-{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)] \
-            + [(f"expert {i}", p) for i, p in enumerate(experts, 1)]:
-        has = [w for w in answers(p["g"], side(p)) if w in arcane]
-        most = 2 if p in experts else max(0, rating(p) - 2)
-        if len(has) > most:
-            bad.append(f"{name}: {has} are arcane, and it can have {most}")
+                    + [(f"pack {a}.{i}", p) for a, x in enumerate(packs, 1) for i, p in enumerate(x, 1)]
+                    + [(f"expert {i}", p) for i, p in enumerate(experts, 1)]):
+        bad += [f"{name}: {e}" for e in out_of_place(p, 4 if p in experts else rating(p), cur)]
     taught = {forms.get(w, cur[w].get("teaches", w)) for w in used}
-    taught &= sat
+    clueing = {t for p in everything for t in p.get("v", {}).values()}
+    taught = (taught | clueing) & sat
     if bad:
         raise SystemExit("not published:\n  " + "\n  ".join(bad[:40]))
 
@@ -497,13 +519,14 @@ def main() -> None:
                    for w in used if w in sat and "phrase" not in cur[w]},
                 **{cur[w]["teaches"]: [cur[w]["definition"], alt_of(cur[w]["teaches"], cur)]
                    for w in used if "phrase" in cur[w]},
+                **{t: [meaning_of(t, cur), alt_of(t, cur)] for t in sorted(clueing)},
                 **{forms[w]: [meaning_of(forms[w], cur), alt_of(forms[w], cur)] for w in used if w in forms}},
         # Answers that are another form of an SAT word, which count as it.
         "forms": {w: forms[w] for w in used if w in forms},
         "related": {w: [x for x in group if x != w] for group in load_related() for w in group if w in taught},
         "hooks": {w: h for w, h in load_hooks().items() if w in taught},
         # Taught, but from beyond the SAT.
-        "arcane": sorted(taught & arcane),
+        "arcane": sorted(taught & ARCANE),
         "dropped": dropped(),
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
@@ -513,7 +536,8 @@ def main() -> None:
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.
         "levels": {**{w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] != "W"},
-                   **{t: LEVELS[t] for w in used if (t := cur[w].get("teaches") or forms.get(w)) and LEVELS[t] > 2}},
+                   **{t: LEVELS[t] for w in used if (t := cur[w].get("teaches") or forms.get(w)) and LEVELS[t] > 2},
+                   **{t: LEVELS[t] for t in sorted(clueing) if LEVELS.get(t, 2) > 2}},
         "puzzles": [packed(p) for p in cal],
         "starters": [packed(p) for p in starters],
         "bonus": [[packed(p) for p in pack] for pack in packs],
