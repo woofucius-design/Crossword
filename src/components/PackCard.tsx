@@ -119,11 +119,10 @@ function NextPack() {
     <View style={styles.after}>
       <View style={styles.afterRow}>
         <Ionicons name="lock-closed" size={13} color={colors.masteryMasteredLight} />
-        <Text style={[styles.afterText, { flex: 1 }]}>
-          Pack {open + 1} in <Text style={styles.afterCount}>{left}</Text> more {left === 1 ? 'word' : 'words'}
-        </Text>
+        {/* The two numbers stay apart: "Pack 6 in 18 more words" read like 6 of 18. */}
+        <Text style={[styles.afterText, { flex: 1 }]}>Pack {open + 1}</Text>
         <Text style={styles.afterText}>
-          {mastered} of {packGoal(open)} mastered
+          <Text style={styles.afterCount}>{left}</Text> more {left === 1 ? 'word' : 'words'} to master
         </Text>
       </View>
       <View style={styles.track}>
@@ -156,21 +155,21 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
               `  ${owedName(open, owed)} ${owed > 1 ? 'are' : 'is'} yours`
             ) : (
               <>
-                {'  '}Pack {open + 1} in <Text style={{ color: colors.masteryMasteredLight }}>{left}</Text> more{' '}
+                {'  '}Master <Text style={{ color: colors.masteryMasteredLight }}>{left}</Text> more{' '}
                 {left === 1 ? 'word' : 'words'}
               </>
             )}
           </Text>
           <Text style={styles.body}>
             {made
-              ? `Master ${goal} words for ${packs()[open].length} new puzzles.`
+              ? `That opens Pack ${open + 1}, with ${packs()[open].length} new puzzles.`
               : owed > 0
               ? `You've earned ${owed > 1 ? 'them' : 'it'}. We're still making ${owed > 1 ? 'them' : 'it'}, and ${owed > 1 ? "they'll" : "it'll"} open here when ready. Until then, there's a new daily every day.`
-              : `Master ${goal} words to earn it. We're still making this one, so it may open a little later.`}
+              : `That earns Pack ${open + 1}. We're still making it, so it may open a little later.`}
             {ready > 0
-              ? ` ${ready} ${ready === 1 ? 'is' : 'are'} ready to try now.`
+              ? ` You have ${ready} ready to try now.`
               : waiting > 0
-              ? ` ${waiting} ${waiting === 1 ? 'is' : 'are'} ready to try after a night's sleep.`
+              ? ` You have ${waiting} to try after a night's sleep.`
               : ''}
           </Text>
         </View>
