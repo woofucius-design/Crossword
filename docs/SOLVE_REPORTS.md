@@ -18,7 +18,7 @@ Until this is set up, nobody is asked and nothing is sent.
    Never use the `service_role` or secret key.
 4. Run **Deploy website**.
 
-Login stays hidden until there is also a `LOGIN` variable set to `on`.
+Login stays hidden until there is also a `LOGIN` variable.
 
 ## Read them
 

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { accountsAvailable } from '@/account/config';
+import { accountsAvailable, googleAvailable } from '@/account/config';
 import { shopAvailable } from '@/shop/config';
 import { reportsAvailable } from '@/reports/config';
 import { ScreenBackground } from '@/components/ScreenBackground';
@@ -43,7 +43,7 @@ const WITH_ACCOUNTS: [string, string][] = [
   ],
   [
     'Logging in',
-    "With Google, we receive your email address and basic profile, which includes your name and a link to your photo. We don't use or show the name or photo, and we never see your password or contacts. With an email code, we use your address only to send the codes you ask for. Accounts are run by Supabase, which stores this information for us.",
+    `${googleAvailable ? "With Google, we receive your email address and basic profile, which includes your name and a link to your photo. We don't use or show the name or photo, and we never see your password or contacts. " : ''}With an email code, we use your address only to send the codes you ask for. Accounts are run by Supabase, which stores this information for us, and Resend delivers the emails.`,
   ],
   [
     'Age',

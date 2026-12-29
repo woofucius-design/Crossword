@@ -233,6 +233,6 @@ daily for a week; after that it leads to the current one.
 |---|---|
 | `EXPO_PUBLIC_SHARE_URL` | The website's address, for links shared from the phone apps. The website itself doesn't need it. |
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Where solve reports go, for players who agree to share them ([docs/SOLVE_REPORTS.md](docs/SOLVE_REPORTS.md)). |
-| `EXPO_PUBLIC_LOGIN` | `on` also shows login on the website ([docs/LOGIN_SETUP.md](docs/LOGIN_SETUP.md)). |
+| `EXPO_PUBLIC_LOGIN` | `email` or `on` also shows login on the website, `on` with Google ([docs/LOGIN_SETUP.md](docs/LOGIN_SETUP.md)). |
 | `EXPO_PUBLIC_SHOP` | `on`, with login, also sells puzzle packs ([docs/SHOP_SETUP.md](docs/SHOP_SETUP.md)). |
 | `EXPO_PUBLIC_AI` | `on` also shows the AI story and writing features. `ANTHROPIC_API_KEY` stays in the edge functions, never in the app. |

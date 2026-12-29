@@ -12,8 +12,8 @@ the website's address, and email providers only send from a domain you own.
    pauses after a quiet week, so use the paid one from launch.
 2. **SQL Editor:** paste all of `supabase/migrations/001_accounts.sql`, Run.
 3. **Authentication > URL Configuration:**
-   - Site URL: `https://your.site`
-   - Redirect URLs: `https://your.site/account`
+   - Site URL: `https://dexword.com`
+   - Redirect URLs: `https://dexword.com/account`
      (with the sub-path if there is one, such as `/Crossword/account`)
 
 4. **Authentication > Audit Logs:** turn off writing audit logs to the database.
@@ -44,7 +44,7 @@ couple of times an hour.
    Platform**. Fill in Branding (name, support email, your site, privacy
    policy address). Audience: External.
 2. **Clients > Create client**, type Web application:
-   - Authorized JavaScript origins: `https://your.site`
+   - Authorized JavaScript origins: `https://dexword.com`
    - Authorized redirect URIs: the callback address shown on Supabase's Google
      provider page (`https://<project>.supabase.co/auth/v1/callback`)
 3. In Supabase, **Authentication > Sign In / Providers > Google**: turn it on
@@ -64,7 +64,7 @@ In GitHub: **Settings > Secrets and variables > Actions > Variables**, add:
 |---|---|
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_ANON_KEY` | the `anon` / publishable key |
-| `LOGIN` | `on` |
+| `LOGIN` | `email` for codes by email alone, `on` for Google as well |
 
 They are meant to be public; the database rules are what protect players. The
 **service_role** / secret key is not, and is never needed here.

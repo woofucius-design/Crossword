@@ -18,7 +18,7 @@ import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useAccount, type SyncState } from '@/account/AccountProvider';
 import { oldEnough, parseYear, recallAge, rememberAge, type Age } from '@/account/age';
-import { accountsAvailable } from '@/account/config';
+import { accountsAvailable, googleAvailable } from '@/account/config';
 import { shopAvailable } from '@/shop/config';
 import { useApp } from '@/stores/AppStore';
 
@@ -189,7 +189,7 @@ function ChooseLogin() {
     return (
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Check your email</Text>
-        <Text style={styles.cardBody}>We sent a code to {sentTo}.</Text>
+        <Text style={styles.cardBody}>We sent a code to {sentTo}. Not there in a minute? Look in your spam folder.</Text>
         <TextInput
           style={[styles.input, styles.code]}
           value={code}
@@ -226,7 +226,7 @@ function ChooseLogin() {
 
   return (
     <View style={{ gap: 14, marginTop: 20 }}>
-      {IN_APP_BROWSER ? (
+      {!googleAvailable ? null : IN_APP_BROWSER ? (
         <Text style={styles.small}>
           To use Google, open this page in your phone's own browser. An email code works right here.
         </Text>
@@ -238,11 +238,13 @@ function ChooseLogin() {
           </Text>
         </>
       )}
-      <View style={styles.or}>
-        <View style={styles.line} />
-        <Text style={styles.orText}>or</Text>
-        <View style={styles.line} />
-      </View>
+      {googleAvailable && (
+        <View style={styles.or}>
+          <View style={styles.line} />
+          <Text style={styles.orText}>or</Text>
+          <View style={styles.line} />
+        </View>
+      )}
       <TextInput
         style={styles.input}
         value={email}
@@ -259,7 +261,7 @@ function ChooseLogin() {
       />
       <Button
         label={busy ? 'One moment…' : 'Email me a code'}
-        variant="secondary"
+        variant={googleAvailable ? 'secondary' : 'primary'}
         disabled={busy || !/\S+@\S+\.\S+/.test(address)}
         onPress={() => void run(() => sendCode(address), () => setSentTo(address))}
       />
