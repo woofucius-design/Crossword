@@ -86,6 +86,9 @@ export interface PackedPuzzle {
   /** Livelier or trickier clues for some answers, chosen so that every part of
    *  the grid is about as hard as the hardest. */
   k?: Record<string, string>;
+  /** Answers whose clue is an SAT word that means the same, usually one too long to be
+   *  an answer itself: { SHADY: 'UNSCRUPULOUS' }. */
+  v?: Record<string, string>;
   /** On a synonym Sunday, the one clue all of `f` share... */
   c?: string;
   /** ...and what sets each of them apart, in the order of `f`. */
@@ -238,7 +241,7 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
 
 function unpackGrid(
   corpus: PackedCorpus,
-  { g, f, d = 1, k = {}, c: sharedClue, n: notes = [] }: PackedPuzzle,
+  { g, f, d = 1, k = {}, v = {}, c: sharedClue, n: notes = [] }: PackedPuzzle,
   /** A clue of the puzzle's own comes before the Expert one from the list. */
   ownFirst = false,
 ): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty'> {
@@ -274,7 +277,8 @@ function unpackGrid(
         // An Expert puzzle keeps the plain clue to fall back on, for a hint.
         const playful = ownFirst ? undefined : own;
         // Under a shared clue, a phrase no longer stands for its SAT word.
-        const [phrase, clueWord] = shared ? [] : corpus.phrases?.[answer] ?? [];
+        // A single word can stand for one in the same way, but only in this puzzle.
+        const [phrase, clueWord] = shared ? [] : v[answer] ? [answer, v[answer]] : corpus.phrases?.[answer] ?? [];
         const base = corpus.forms?.[answer];
         const vocab = clueWord ?? base ?? (corpus.sat[answer] ? answer : undefined);
         const sat = vocab ? corpus.sat[vocab] : undefined;
@@ -286,7 +290,7 @@ function unpackGrid(
           col: c,
           length: answer.length,
           answer,
-          clue: shared ?? playful ?? corpus.clues[answer],
+          clue: shared ?? (v[answer] && v[answer][0] + v[answer].slice(1).toLowerCase()) ?? playful ?? corpus.clues[answer],
           level: corpus.levels?.[base ?? answer] ?? (sat ? 2 : 1),
           isSATVocab: !!sat,
           arcane: (vocab && corpus.arcane?.includes(vocab)) ? true : undefined,

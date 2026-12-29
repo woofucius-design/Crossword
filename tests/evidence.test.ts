@@ -336,13 +336,13 @@ test('a hard word that took work, was studied or missed, and now comes cold is s
 // ── Sorting the collection ─────────────────────────────────────
 test('the collection sorts five ways, alphabetically where words tie', () => {
   const at = (w: string, h: Solve, days: number) => ({ ...collected(w, h), collectedAt: new Date(T0 + days * DAY).toISOString() });
-  const words = [at('LUCID', 'sight', 0), at('ARDOR', 'cold', 2), at('VENAL', 'crossings', 2), at('CANDID', 'crossings', 1)];
+  const words = [at('LUCID', 'sight', 0), at('ARDOR', 'cold', 2), at('VENAL', 'crossings', 2), at('COZY', 'crossings', 1)];
   const order = (by: WordSort) => sortWords(words, by).map((w) => w.word).join(' ');
-  assert.equal(order('newest'), 'ARDOR VENAL CANDID LUCID');
-  assert.equal(order('az'), 'ARDOR CANDID LUCID VENAL');
-  assert.equal(order('least'), 'CANDID VENAL ARDOR LUCID');
-  assert.equal(order('best'), 'LUCID ARDOR CANDID VENAL');
-  assert.equal(order('rarest'), 'VENAL LUCID ARDOR CANDID');
+  assert.equal(order('newest'), 'ARDOR VENAL COZY LUCID');
+  assert.equal(order('az'), 'ARDOR COZY LUCID VENAL');
+  assert.equal(order('least'), 'COZY VENAL ARDOR LUCID');
+  assert.equal(order('best'), 'LUCID ARDOR COZY VENAL');
+  assert.equal(order('rarest'), 'VENAL LUCID ARDOR COZY');
   assert.deepEqual(['VENAL', 'LUCID', 'AGILE', 'NOSUCHWORD'].map(rarityOf), ['Rare', 'Uncommon', 'Common', undefined]);
   assert.equal(words[0].word, 'LUCID', 'the list itself is left alone');
 });
@@ -765,7 +765,7 @@ test('a word spelled one square at a time with the cursor the wrong way was stil
 });
 
 test('a word that gave trouble is likely known unless it is rare', () => {
-  assert.deepEqual(['REVERE', 'SEDATE', 'ODIUM', 'SAGACITY'].map((w) => startsAt(w, 'struggled').mastery),
+  assert.deepEqual(['REVERE', 'SEDATE', 'ODIUM', 'VENAL'].map((w) => startsAt(w, 'struggled').mastery),
     ['familiar', 'familiar', 'learning', 'learning']);
   assert.equal(startsAt('REVERE', 'helped').mastery, 'familiar', 'or mostly filled in for them');
   assert.equal(startsAt('REVERE', 'revealed').mastery, 'learning', 'but not when they asked for it');
@@ -791,11 +791,11 @@ test('changing the sort keeps the order from before where words tie', () => {
   assert.equal(order('newest', ['rarest']), 'ODIUM TERSE VENAL LUCID', 'and the rarest of the newest');
   assert.equal(order('best', ['rarest', 'newest']), 'ODIUM LUCID VENAL TERSE', 'as far back as it takes');
   // Words with one label are equal, though some are harder than others.
-  const rare = ['VENAL', 'TYRO', 'BELAY', 'ODIUM', 'LUCID', 'GESTALT'].map((w) => collected(w, 'cold'));
+  const rare = ['VENAL', 'TYRO', 'BIER', 'ODIUM', 'LUCID', 'GESTALT'].map((w) => collected(w, 'cold'));
   assert.deepEqual(new Set(rare.slice(0, 4).map((w) => rarityOf(w.word))), new Set(['Rare']));
   assert.deepEqual(
     sortWords(rare, 'rarest', sortsBefore('rarest', 'az')).map((w) => w.word),
-    ['GESTALT', ...['VENAL', 'TYRO', 'BELAY', 'ODIUM'].sort(), 'LUCID'],
+    ['GESTALT', ...['VENAL', 'TYRO', 'BIER', 'ODIUM'].sort(), 'LUCID'],
   );
   assert.deepEqual(sortsBefore('best', 'rarest', ['newest', 'best']), ['rarest', 'newest']);
   assert.deepEqual(sortsBefore('best', 'az', ['newest']), ['az'], 'A to Z settles everything');

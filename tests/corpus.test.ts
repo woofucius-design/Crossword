@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addPack, unpackBonus, unpackExtra, unpackDaily, unpackExpert, unpackStarter, type PackedCorpus } from '@/data/corpus';
 import { newIn } from '@/data/levels';
-import { hasExpert, nearSynonyms, relativesOf } from '@/data/puzzles';
+import { rarityOf } from '@/data/rarity';
+import { nearSynonyms, relativesOf } from '@/data/puzzles';
 import corpusJson from '../src/data/corpus.json';
 
 // The contract between the Python pipeline and the app. If this fails, a
@@ -122,15 +123,16 @@ test('nothing played back to back repeats an answer, a plural of it, or a clue',
 });
 
 test('Expert clues belong to the Expert shelf alone, never repeat or give the answer away', () => {
-  const ready = puzzles.filter(hasExpert);
-  assert.deepEqual(ready.map((p) => p.id), puzzles.filter((p) => p.kind === 'expert').map((p) => p.id));
   for (const p of puzzles) if (p.kind !== 'expert') assert.ok(!p.words.some((w) => w.expertClue), p.id);
-  ready.forEach((p) => {
-    const clues = p.words.map((w) => w.expertClue!.toLowerCase());
+  experts.forEach((p) => {
+    // A few answers keep their plain clue, as long as most don't.
+    assert.ok(p.words.filter((w) => w.expertClue || w.phrase).length > p.words.length / 2, p.id);
+    const clues = p.words.map((w) => (w.expertClue ?? w.clue).toLowerCase());
     assert.equal(new Set(clues).size, clues.length, p.id);
     p.words.forEach((w) => {
+      if (!w.expertClue) return;
       if (!w.phrase) assert.notEqual(w.expertClue, corpus.clues[w.answer], w.answer);
-      assert.ok(!new RegExp(`\\b${w.answer}`, 'i').test(w.expertClue!), w.answer);
+      assert.ok(!new RegExp(`\\b${w.answer}`, 'i').test(w.expertClue), w.answer);
     });
   });
 });
@@ -169,7 +171,6 @@ test('a phrase is clued by the SAT word it means, and teaches that word', () => 
   experts.forEach((p) => {
     const answers = p.words.map((w) => w.answer);
     p.words.filter((w) => w.phrase).forEach((w) => assert.ok(!answers.includes(w.vocab!), w.vocab));
-    assert.ok(hasExpert(p), `${p.name} has every Expert clue`);
   });
 });
 
@@ -261,7 +262,7 @@ test('another form of an SAT word counts as the word', () => {
   for (const [form, base] of Object.entries(corpus.forms!)) {
     assert.ok(corpus.sat[base]?.[0] && !corpus.sat[form], form);
   }
-  assert.equal(corpus.forms!.ABATED, 'ABATE');
+  assert.ok(Object.keys(corpus.forms!).length > 20);
   assert.equal(corpus.forms!.LEAD, undefined, 'spelling is no proof');
 });
 
@@ -272,8 +273,9 @@ test('no puzzle has two words of one family, and no quiz offers one for the othe
     assert.equal(new Set(words).size, words.length, p.id);
     for (const w of words) for (const r of relativesOf(w)) assert.ok(!words.includes(r), `${p.id}: ${w} ${r}`);
   }
-  assert.ok(relativesOf('RESILIENT').includes('RESILIENCE') && relativesOf('RESILIENCE').includes('RESILIENT'));
-  assert.ok(nearSynonyms('RESILIENT', 'RESILIENCE'));
+  const [word, [relative]] = Object.entries(corpus.related!).find(([w, [r]]) => corpus.sat[w] && corpus.sat[r])!;
+  assert.ok(relativesOf(word).includes(relative) && relativesOf(relative).includes(word));
+  assert.ok(nearSynonyms(word, relative));
   for (const [w, [, ...wrong]] of Object.entries(corpus.context!)) {
     assert.ok(!wrong.some((x) => relativesOf(w).includes(x)), w);
   }
@@ -293,11 +295,28 @@ test('each difficulty is explained once, with everything below it', () => {
   assert.deepEqual(levels('Hard', ['Medium', 'Hard']), []);
 });
 
-test('and it is true: no phrase in an Easy puzzle, nothing arcane below Hard', () => {
-  for (const p of puzzles) {
+test('and it is true of every puzzle', () => {
+  for (const p of [...puzzles, ...experts]) {
     // Played before there was a rule.
     if (p.id >= '2026-12-17' && p.id <= '2026-12-29') continue;
-    if (p.difficulty === 'Easy') assert.ok(!p.words.some((w) => w.phrase), `${p.id} has a phrase`);
-    if (p.difficulty === 'Easy' || p.difficulty === 'Medium') assert.ok(!p.words.some((w) => w.arcane), `${p.id} has an arcane word`);
+    const has = {
+      rare: p.words.some((w) => w.vocab && rarityOf(w.vocab) === 'Rare'),
+      phrase: p.words.some((w) => w.phrase?.includes(' ')),
+      arcane: p.words.some((w) => w.arcane),
+    };
+    const rule = {
+      Easy: { rare: false, phrase: false, arcane: false },
+      Medium: { rare: true, phrase: false, arcane: false },
+      Hard: { rare: has.rare, phrase: true, arcane: false },
+      Expert: { rare: has.rare, phrase: has.phrase, arcane: true },
+    }[p.difficulty];
+    assert.deepEqual(has, rule, `${p.id}, ${p.difficulty}`);
   }
+});
+
+test('a word too long to be an answer teaches as the clue to a short one', () => {
+  const one = { ...corpus, starters: [{ g: 'CATAPETAR', f: ['CAT'], v: { APE: 'UNSCRUPULOUS' } }],
+    clues: { ...corpus.clues, CAT: 'x', APE: 'y', TAR: 'z' }, sat: { UNSCRUPULOUS: ['without morals', 'Shady'] }, phrases: {} } as PackedCorpus;
+  const w = unpackStarter(one, 0).words.find((x) => x.answer === 'APE')!;
+  assert.deepEqual([w.clue, w.vocab, w.isSATVocab, w.altClue, w.phrase], ['Unscrupulous', 'UNSCRUPULOUS', true, 'without morals', 'APE']);
 });

@@ -446,7 +446,7 @@ def main() -> None:
             [(str(day_of(i)), p) for i, p in enumerate(cal) if day_of(i) > date.today()]
             + [(f"starter {i}", p) for i, p in enumerate(starters, 1)]
             + [(f"pack {a}.{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]
-            + [(f"expert {i}", p) for i, p in enumerate(experts, 1)] for e in told(p, cur) + (told(p, cur, True) if side(p) >= 11 else [])]
+            + [(f"expert {i}", p) for i, p in enumerate(experts, 1)] for e in told(p, cur) + (told(p, cur, True) if p in experts and "o" not in p else [])]
     for name, p in ([(str(day_of(i)), p) for i, p in enumerate(cal)] + [(f"starter {i}", p) for i, p in enumerate(starters, 1)]
                     + [(f"pack {a}.{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]
                     + [(f"expert {i}", p) for i, p in enumerate(experts, 1)]):
@@ -466,6 +466,14 @@ def main() -> None:
             now = {k for w in answers(p["g"], side(p)) for k in alike(w, cur)}
             bad += [f"{name} repeats {k}" for k in now & met]
             met |= now
+        # Nor the clues they show, which needn't be the answers' usual ones.
+        said: dict[str, str] = {}
+        for p in run:
+            for w, c in shown(p).items():
+                if c and said.setdefault(c.lower(), w) != w:
+                    bad.append(f"{name} says {c!r} for {said[c.lower()]} and {w}")
+    for p in everything:
+        bad += [f"what {t} means gives away {w}" for w, t in p.get("v", {}).items() if w[:5].lower() in meaning_of(t, cur).lower()]
     used = sorted({w for p in everything for w in answers(p["g"], side(p))})
     for w in used:
         r = cur.get(w)
@@ -477,14 +485,17 @@ def main() -> None:
     for w in expert:
         if "phrase" not in cur[w]:
             bad += [f"{w} (expert): {e}" for e in expert_problems(w, expert[w], cur[w]["clue"])]
-    # An Expert puzzle needs a tricky clue for every answer, each different from the others.
+    # An Expert puzzle on the shelf needs a tricky clue for every answer, each different
+    # from the others.
     ready = set()
     for p in everything:
         if p not in experts:
             continue
         ws = answers(p["g"], side(p))
         if not all(w in expert for w in ws):
-            bad.append(f"no Expert clue: {[w for w in ws if w not in expert]}")
+            # Or clues of its own, hard enough taken together.
+            if rating(p) < 4:
+                bad.append(f"no Expert clue: {[w for w in ws if w not in expert]}")
         else:
             ready |= set(ws)
             if len({expert[w].lower() for w in ws}) != len(ws):

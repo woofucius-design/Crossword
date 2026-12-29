@@ -51,7 +51,7 @@ test('each level has its own question', () => {
     assert.equal(new Set(q.options).size, 4);
   }
   assert.deepEqual([ask('strong').recall, ask('strong').options], [true, []], 'nothing to choose from');
-  const none = ask('familiar', 'EUREKA');
+  const none = ask('familiar', 'NOTAWORD');
   assert.deepEqual([none.sentence, none.options.length], [undefined, 4], 'no sentence for it: ask the meaning');
 });
 

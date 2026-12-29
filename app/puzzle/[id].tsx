@@ -69,7 +69,7 @@ const GRID_EDGE = 8;
 /** What a hint adds: behind an Expert clue, the plain one. A phrase has no plainer
  *  clue, so its help is the meaning, and that it is more than one word. */
 function easierClue(w: PuzzleWord, expert: boolean): string | undefined {
-  if (expert && w.phrase) return `${w.altClue} (${w.phrase.split(' ').length} words)`;
+  if (expert && w.phrase?.includes(' ')) return `${w.altClue} (${w.phrase.split(' ').length} words)`;
   return expert && w.expertClue ? w.clue : w.altClue;
 }
 

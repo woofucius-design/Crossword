@@ -87,7 +87,8 @@ export interface PuzzleWord {
   /** The SAT word this entry teaches: usually the answer itself, but ABATED
    *  teaches ABATE, and for a phrase it is the clue. RETALIATE clues GET EVEN. */
   vocab?: string;
-  /** The answer with its spaces, when it is a phrase. */
+  /** The answer with its spaces, when the SAT word is the clue: a phrase, or a single
+   *  word that means the same. */
   phrase?: string;
   definition?: string;
   /** Sits in one of the long symmetric theme slots. */

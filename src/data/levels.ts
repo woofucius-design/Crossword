@@ -7,14 +7,19 @@ const LEVELS: Difficulty[] = ['Easy', 'Medium', 'Hard', 'Expert'];
 
 /**
  * What each difficulty brings that the one before didn't have. Said once, on the first
- * puzzle of that difficulty, and kept true by publish_puzzles.py: a phrase never turns
- * up in an Easy puzzle, nor a word from beyond the SAT below Hard.
+ * puzzle of that difficulty, and kept true by publish_puzzles.py:
+ *   Easy     common and uncommon words
+ *   Medium   and a rare one, but no phrases
+ *   Hard     and a phrase, saying how many words
+ *   Expert   and an arcane word, with no word counts
+ * The clues get harder at every step.
  */
 const NEW: Partial<Record<Difficulty, string>> = {
-  Medium:
-    'New in Medium: the vocab word can be the clue, and the answer a phrase that means it. “Clandestine” is HUSH HUSH. The clue says how many words.',
-  Hard: 'New in Hard: ❖ marks an arcane word, rarer than anything on the SAT, and yours to collect.',
-  Expert: 'New in Expert: trickier clues, and nothing tells you when an answer is more than one word.',
+  Medium: 'New in Medium: ✦ rare words, the hardest on the SAT lists.',
+  Hard:
+    'New in Hard: the vocab word can be the clue, and the answer a phrase that means it. “Clandestine” is HUSH HUSH. The clue says how many words.',
+  Expert:
+    'New in Expert: ❖ arcane words, from beyond the SAT. And nothing tells you when an answer is more than one word.',
 };
 
 /** What to explain before a puzzle of this difficulty, given the ones already played:

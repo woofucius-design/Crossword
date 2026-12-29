@@ -55,9 +55,10 @@ test('a solve belongs to its grid, not to the place the puzzle had', () => {
   assert.ok(isCurrent({ ...c, grid: gridOf(getPuzzle('expert-1')) }));
   assert.ok(isCurrent({ ...c, puzzleId: 'starter-1' }), 'from before grids were noted');
   assert.ok(!isCurrent(c), 'but Experts have changed places since');
-  const [found] = followed([c]);
-  assert.ok(isCurrent(found), 'the first six are known by their old numbers');
-  assert.equal(getPuzzle(found.puzzleId).size.cols, 15);
+  // The first six had no grid noted. Those puzzles have left the shelf, so a solve of one
+  // mustn't mark whatever has its number now.
+  const first = [1, 2, 3, 4, 5, 6].map((n) => followed([{ ...c, puzzleId: `expert-${n}` }])[0]);
+  assert.ok(!first.some(isCurrent));
   const old = { ...c, grid: 'other' };
   assert.ok(!isCurrent(old), 'the puzzle there was replaced');
   const aside = setAside(old);
