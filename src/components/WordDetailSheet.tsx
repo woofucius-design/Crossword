@@ -6,7 +6,6 @@ import { Button } from './Button';
 import { ExampleSentence } from './ExampleSentence';
 import { LevelMeter } from './LevelMeter';
 import { RarityLabel } from './RarityLabel';
-import { rarityOf } from '@/data/rarity';
 import { Relatives } from './Relatives';
 import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
@@ -74,17 +73,18 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
               <FitWord word={word.word} style={styles.word} />
-              <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <TierBadge tier={word.mastery} />
-                <RarityLabel word={word.word} size={13} />
-                {/* Beside the name it explains, not under the meaning as if part of it. */}
-                {rarityOf(word.word) === 'Arcane' && <Text style={styles.arcane}>Beyond the SAT</Text>}
+              {/* About the word. How well they know it goes with the meter, below. */}
+              <View style={{ marginTop: 3 }}>
+                <RarityLabel word={word.word} size={14} about />
               </View>
             </View>
           </View>
 
-          <View style={{ marginTop: 12 }}>
-            <LevelMeter tier={word.mastery} thick={6} />
+          <View style={styles.level}>
+            <View style={{ flex: 1 }}>
+              <LevelMeter tier={word.mastery} thick={6} />
+            </View>
+            <TierBadge tier={word.mastery} />
           </View>
 
           <Text style={styles.definition}>{word.definition}</Text>
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', paddingBottom: 10 },
   backText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   history: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 14 },
-  arcane: { flexShrink: 1, fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginLeft: -3 },
+  level: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
   beyond: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 6 },
   example: { marginTop: 8 },
   family: { marginTop: 8 },

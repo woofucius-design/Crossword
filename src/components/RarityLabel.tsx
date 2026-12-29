@@ -12,16 +12,18 @@ const TINT: Record<Rarity, string> = {
   Arcane: colors.text,
 };
 
-export function RarityLabel({ word, size = 11.5 }: { word: string; size?: number }) {
+/** With `about`, it also says what the rarest name means, in the same breath and type. */
+export function RarityLabel({ word, size = 11.5, about }: { word: string; size?: number; about?: boolean }) {
   const rarity = rarityOf(word);
   if (!rarity) return null;
+  const name = MARK[rarity] ? `${MARK[rarity]} ${rarity}` : rarity;
   return (
     <Text
       style={[styles.text, { fontSize: size, color: TINT[rarity] }, MARK[rarity] && styles.rare]}
       numberOfLines={1}
       accessibilityLabel={`${rarity} word`}
     >
-      {MARK[rarity] ? `${MARK[rarity]} ${rarity}` : rarity}
+      {about && rarity === 'Arcane' ? `${name}, beyond the SAT` : name}
     </Text>
   );
 }
