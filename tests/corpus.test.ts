@@ -340,3 +340,23 @@ test('a word once taught keeps all that a collection shows of it', () => {
   for (const w of past) assert.ok(corpus.sat[w][0] && rarityOf(w), w);
   assert.ok(past.filter((w) => corpus.context![w]).length > past.length * 0.85);
 });
+
+test('a vocabulary clue earns its word in whatever form it is written', () => {
+  const one = { ...corpus, starters: [{ g: 'CATAPETAR', f: ['CAT'], k: { APE: 'Vessels' }, v: { APE: 'VESSEL' } }], phrases: {} } as PackedCorpus;
+  const w = unpackStarter(one, 0).words.find((x) => x.answer === 'APE')!;
+  assert.deepEqual([w.clue, w.vocab, w.isSATVocab], ['Vessels', 'VESSEL', true]);
+});
+
+test('a clue that is a vocabulary word always earns one: itself, or the answer', () => {
+  const taught = (clue: string) => {
+    const k = clue.toUpperCase().replace(/[^A-Z]/g, '');
+    return !/\s/.test(clue.trim()) && (corpus.sat[k] || corpus.sat[corpus.forms![k]]);
+  };
+  let seen = 0;
+  each((p) => p.words.forEach((w) => {
+    if (!taught(w.expertClue ?? w.clue)) return;
+    seen += 1;
+    assert.ok(w.isSATVocab, `${p.id}: ${w.expertClue ?? w.clue}`);
+  }));
+  assert.ok(seen > 40);
+});

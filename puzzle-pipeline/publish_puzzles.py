@@ -130,7 +130,7 @@ def told(p: dict, cur: dict, expert: bool = False) -> list[str]:
         if w in skip or "phrase" in cur[w]:
             continue
         kind = 2 if expert and w in CLUES[2] else p.get("k", {}).get(w)
-        clue = p.get("v", {}).get(w) or p.get("o", {}).get(w) or (CLUES[kind][w] if kind else cur[w]["clue"])
+        clue = p.get("o", {}).get(w) or p.get("v", {}).get(w) or (CLUES[kind][w] if kind else cur[w]["clue"])
         out += [f"{x} is in the clue for {w}: {clue}"
                 for x in sorted({t.upper() for t in re.findall(r"[A-Za-z]+", clue)} & ws - {w})]
     return out
@@ -201,14 +201,14 @@ def shown(p: dict) -> dict[str, str | None]:
     cur = CURATED
     lone = set(p["f"]) if "t" in p else set()
     return {w: None if w in lone or "phrase" in cur[w]
-            else p["v"][w].capitalize() if w in p.get("v", {})
+            else p.get("o", {}).get(w) or p["v"][w].capitalize() if w in p.get("v", {})
             else p.get("o", {}).get(w) or (CLUES[k][w] if (k := p.get("k", {}).get(w)) else cur[w]["clue"])
             for w in answers(p["g"], side(p))}
 
 
 def rating(p: dict) -> int:
     # A clue picked by hand is there to be sly, or to be plain.
-    picked = p.get("o", {}) | {w: t.capitalize() for w, t in p.get("v", {}).items()}
+    picked = {w: t.capitalize() for w, t in p.get("v", {}).items()} | p.get("o", {})
     own = {w: 0 if MEASURED.get((w, c), (0,))[0] >= 0.75 else 2 for w, c in picked.items()}
     parts = spread_of(p["g"], LEVELS, p.get("k", {}) | own)
     mid = parts[len(parts) // 2]
@@ -220,6 +220,19 @@ def rating(p: dict) -> int:
 
 # Clued by a sense the app doesn't teach: an exploit is a feat, but to exploit is to use.
 OTHER_SENSE = {("EXPLOIT", "FEAT")}
+
+
+def uncounted(p: dict) -> dict[str, str]:
+    """{answer: the vocabulary that is its whole clue}, where neither would be collected.
+    A clue like that always earns its word, in whatever form it is written ("Vessels"),
+    unless the answer is vocabulary too and is what counts."""
+    forms, out = load_forms()[0], {}
+    for w, c in shown(p).items():
+        k = re.sub(r"[^A-Z]", "", (c or "").upper()) if len((c or "").split()) == 1 else ""
+        t = forms.get(k, k)
+        if t in SAT and w not in p.get("v", {}) and forms.get(w, w) not in SAT:
+            out[w] = t
+    return out
 
 
 def clue_words(puzzles: list[dict], shelf: list[dict], expert: dict[str, str]) -> dict[str, str]:
@@ -494,6 +507,7 @@ def main() -> None:
                     bad.append(f"{name} says {c!r} for {said[c.lower()]} and {w}")
     for p in everything:
         bad += [f"what {t} means gives away {w}" for w, t in p.get("v", {}).items() if w[:5].lower() in meaning_of(t, cur).lower()]
+        bad += [f"{t} is the clue for {w}, but isn't collected" for w, t in uncounted(p).items()]
     used = sorted({w for p in everything for w in answers(p["g"], side(p))})
     for w in used:
         r = cur.get(w)

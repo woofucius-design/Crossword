@@ -278,14 +278,15 @@ function unpackGrid(
         const shared = sharedClue && theme.has(answer) ? sharedClue : undefined;
         const own: string | undefined = k[answer];
         // An Expert puzzle keeps the plain clue to fall back on, for a hint.
-        const playful = ownFirst ? undefined : own;
+        const playful = ownFirst || v[answer] ? undefined : own;
         // Under a shared clue, a phrase no longer stands for its SAT word.
         // A single word can stand for one in the same way, but only in this puzzle.
         const [phrase, clueWord] = shared ? [] : v[answer] ? [answer, v[answer]] : corpus.phrases?.[answer] ?? [];
         const base = corpus.forms?.[answer];
         const vocab = clueWord ?? base ?? (corpus.sat[answer] ? answer : undefined);
         const sat = vocab ? corpus.sat[vocab] : undefined;
-        const clue = shared ?? (v[answer] && v[answer][0] + v[answer].slice(1).toLowerCase()) ?? playful ?? corpus.clues[answer];
+        // The word as it is, or in a form of the puzzle's own: "Vessels".
+        const clue = shared ?? (v[answer] && (own ?? v[answer][0] + v[answer].slice(1).toLowerCase())) ?? playful ?? corpus.clues[answer];
         const expertClue = ownFirst && !shared ? own || corpus.expert?.[answer] : undefined;
         const said = (expertClue ?? clue)?.toUpperCase();
         words.push({

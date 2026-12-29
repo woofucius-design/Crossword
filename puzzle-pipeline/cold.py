@@ -130,7 +130,7 @@ def puzzles() -> list[tuple[str, dict[str, str | None]]]:
         def one(w: str) -> str | None:
             if w in c["phrases"] or ("c" in p and w in p["f"]):
                 return None
-            own = p["v"][w].capitalize() if w in p.get("v", {}) else p.get("k", {}).get(w)
+            own = p.get("k", {}).get(w) or (p["v"][w].capitalize() if w in p.get("v", {}) else None)
             return own or (expert and c["expert"].get(w)) or c["clues"][w]
         return {w: one(w) for w in answers(p["g"], round(len(p["g"]) ** 0.5))}
 
