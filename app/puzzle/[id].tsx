@@ -17,6 +17,7 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { Grid, computeCellSize, type CellRenderState } from '@/components/crossword/Grid';
 import { Keyboard } from '@/components/crossword/Keyboard';
 import { ClueBar } from '@/components/crossword/ClueBar';
+import { LevelSheet } from '@/components/crossword/LevelSheet';
 import { HintSheet, type Hint } from '@/components/crossword/HintSheet';
 import { CollectionToast } from '@/components/crossword/CollectionToast';
 import { CompletionSheet, type RecapWord } from '@/components/crossword/CompletionSheet';
@@ -207,6 +208,14 @@ function Board({
   const [reclued, setReclued] = useState<string[]>(saved?.reclued ?? []);
   /** Expert means the tricky clues, where a puzzle has them, and no word counts. */
   const expert = puzzle.difficulty === 'Expert';
+  const [showLevels, setShowLevels] = useState(false);
+  /** For a moment after closing the note on this level: where to find it. */
+  const [levelClosed, setLevelClosed] = useState(false);
+  useEffect(() => {
+    if (!levelClosed) return;
+    const id = setTimeout(() => setLevelClosed(false), 5000);
+    return () => clearTimeout(id);
+  }, [levelClosed]);
   /** What this level adds, until they close it. */
   const explain = past ? [] : newIn(puzzle.difficulty, settings.levelsMet);
 
@@ -521,7 +530,7 @@ function Board({
     else dispatch({ type: 'reveal', scope: hint });
   };
 
-  const sheetOpen = showHints || showSummary;
+  const sheetOpen = showHints || showSummary || showLevels;
   useEffect(() => {
     if (Platform.OS !== 'web' || sheetOpen) return;
     // Capture phase, and no lingering focus: a clicked square would otherwise
@@ -693,8 +702,13 @@ function Board({
       </View>
     </View>
   );
-  // It stays while they type: the first letter came before most had read it.
-  const levelCard = !solved && explain.length > 0 && (
+  // It takes up room, so typing clears it, but only from this puzzle: the next one brings
+  // it back until they close it. After that it is behind the level's name.
+  const levelCard = levelClosed ? (
+    <View style={[styles.stuck, styles.tip]} accessibilityLiveRegion="polite">
+      <Text style={styles.statusText}>To see this again, tap {puzzle.difficulty} at the top.</Text>
+    </View>
+  ) : !solved && untouched && explain.length > 0 && (
     <View style={[styles.stuck, styles.tip, styles.levelCard]}>
       <View style={{ flex: 1, gap: 4 }}>
         {explain.map((x) => (
@@ -702,7 +716,10 @@ function Board({
         ))}
       </View>
       <Pressable
-        onPress={() => updateSettings({ levelsMet: [...(settings.levelsMet ?? []), ...explain.map((x) => x.level)] })}
+        onPress={() => {
+          updateSettings({ levelsMet: [...(settings.levelsMet ?? []), ...explain.map((x) => x.level)] });
+          setLevelClosed(true);
+        }}
         hitSlop={12}
         accessibilityRole="button"
         accessibilityLabel={`Close what's new in ${puzzle.difficulty}`}
@@ -744,7 +761,13 @@ function Board({
           >
             <Ionicons name="arrow-back" size={22} color={colors.text} />
           </Pressable>
-          <View style={{ flex: 1 }}>
+          <Pressable
+            style={styles.headerTap}
+            onPress={() => setShowLevels(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`${puzzle.difficulty}. ${tagOf(puzzle)}. What each level adds`}
+          >
             {/* One quiet line. What it is matters here only for telling it apart. */}
             <Text style={styles.headerTitle} numberOfLines={1}>
               <Difficulty of={puzzle} />
@@ -755,7 +778,8 @@ function Board({
                 {tagOf(puzzle)}
               </Text>
             </Text>
-          </View>
+            <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
+          </Pressable>
           {solved ? (
             <Pressable
               style={styles.solvedChip}
@@ -853,6 +877,8 @@ function Board({
             <CollectionToast key={toast[0].id} words={toast} onDismiss={dismissToast} />
           </View>
         )}
+
+        <LevelSheet visible={showLevels} level={puzzle.difficulty} onClose={() => setShowLevels(false)} />
 
         <HintSheet
           visible={showHints}
@@ -1048,7 +1074,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
+  headerTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headerTitle: { flexShrink: 1, fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
   headerMeta: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   clock: {
     fontFamily: fonts.displayMedium,
