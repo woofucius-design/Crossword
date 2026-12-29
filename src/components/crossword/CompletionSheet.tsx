@@ -108,7 +108,8 @@ const heldBack = (w: RecapWord) => w.how === 'sight' && !!w.waits;
 
 /** "TERSE, LUCID and 3 more" */
 function names(words: RecapWord[]): string {
-  const shown = words.slice(0, 3).map((w) => w.word);
+  // "And 1 more" takes the room of the word itself.
+  const shown = words.slice(0, words.length === 4 ? 4 : 3).map((w) => w.word);
   const rest = words.length - shown.length;
   return rest > 0 ? `${shown.join(', ')} and ${rest} more` : shown.join(', ');
 }
@@ -384,8 +385,8 @@ export function CompletionSheet({
               )}
               {alsoBack.length > 0 && (
                 <Text style={styles.backNext}>
-                  {back.first && !back.today ? 'Learned here too' : 'Also back'}: {alsoBack.slice(0, 3).map((r) => r.word).join(', ')}
-                  {alsoBack.length > 3 ? ` and ${alsoBack.length - 3} more` : ''}
+                  {back.first && !back.today ? 'Learned here too' : 'Also back'}: {alsoBack.slice(0, alsoBack.length === 4 ? 4 : 3).map((r) => r.word).join(', ')}
+                  {alsoBack.length > 4 ? ` and ${alsoBack.length - 3} more` : ''}
                 </Text>
               )}
             </View>
@@ -555,7 +556,9 @@ export function CompletionSheet({
                         w.already && KEPT_IN_SPITE.includes(w.how!) &&
                           (work.includes(w)
                             ? "You'd mastered this one before. It gave you trouble, so it's back in your cards."
-                            : "You'd mastered this one before, and it stays mastered."),
+                            : w.how === 'crossings'
+                            ? "You'd mastered this one before, and it stays mastered."
+                            : "You'd mastered this one before, but it came slowly. A quiz will check it soon."),
                         heldBack(w) && !past &&
                           "You got this one on sight, but you'd seen it not long before. Take a quiz tomorrow to master it.",
                         w.relative && `You've mastered ${w.relative}, so this one starts at Strong.`,

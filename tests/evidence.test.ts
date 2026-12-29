@@ -814,3 +814,24 @@ test('a quiz waits half an hour after a word\'s card was open', () => {
   assert.ok(!quizReady(strong, later + 29 * MIN) && quizReady(strong, later + 30 * MIN));
   assert.equal(quizNext([strong], later)?.at, later + 30 * MIN);
 });
+
+test('a mastered word that comes slowly is checked first the next day, not credited', () => {
+  const old = (w: string, o: Partial<CollectedWord> = {}) => ({ ...collected(w, 'sight'), lastReviewAt: new Date(T0).toISOString(), ...o });
+  const now = T0 + DAY;
+  const tomorrow = now + DAY;
+  for (const how of ['partly', 'helped', 'struggled'] as Solve[]) {
+    const w = { ...applySolve(old('LUCID'), how, now), seenAt: new Date(now).toISOString() };
+    assert.equal(w.mastery, 'mastered', how);
+    assert.equal(w.lastReviewAt, old('LUCID').lastReviewAt, 'it was not a review passed');
+    assert.ok(!checksFor([w], now + 3_600_000).has('LUCID'), 'not the same day');
+    // Ahead of others whose week is up.
+    const others = ['TERSE', 'ODIUM', 'VENAL', 'RUE', 'AGILE', 'ERR'].map((x) => old(x, { lastReviewAt: new Date(T0 - 40 * DAY).toISOString() }));
+    assert.ok(checksFor([...others, w], tomorrow).has('LUCID'), how);
+    // Known then, it goes back to waiting its week. Missed, it is learned again.
+    const kept = applyReview(w, true, tomorrow);
+    assert.ok(!kept.shaky && !checksFor([kept], tomorrow + 2 * DAY).has('LUCID'));
+    assert.equal(applyReview(w, false, tomorrow).mastery, 'strong');
+  }
+  assert.ok(!applySolve(old('LUCID'), 'cold', now).shaky);
+  assert.ok(!applySolve(old('LUCID'), 'crossings', now).shaky, 'never asked');
+});

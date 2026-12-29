@@ -33,6 +33,9 @@ export interface CollectedWord {
   /** The latest evidence that it isn't known, null once answered right. Absent on
    *  words saved before this was kept. */
   doubt?: 'missed' | 'struggled' | null;
+  /** Mastered, but it came slowly in a puzzle since. A quiz checks it first, after a
+   *  night, and any answer that shows whether it is still known clears this. */
+  shaky?: boolean;
   /** Times it was still known a week or more after last being tested, since it was
    *  mastered. Each one makes it a less likely word to check again. */
   kept?: number;

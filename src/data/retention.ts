@@ -120,6 +120,7 @@ export function applyReview(
     reviewCount: w.reviewCount + 1,
     missed: w.missed || !gotIt,
     doubt: gotIt ? null : 'missed',
+    shaky: false,
     kept: !gotIt ? 0 : w.mastery === 'mastered' && now - testedAt(w) >= WEEK ? (w.kept ?? 0) + 1 : w.kept,
     checkedAt: w.mastery === 'mastered' ? new Date(now).toISOString() : w.checkedAt,
     lastReviewAt: new Date(now).toISOString(),
@@ -134,7 +135,7 @@ export function applyReview(
 export function applyRecall(w: CollectedWord, right: boolean, now: number = Date.now()): CollectedWord {
   const at = new Date(now).toISOString();
   return right
-    ? { ...w, ...STARTS_AT.sight, missed: false, doubt: null, reviewCount: w.reviewCount + 1, lastReviewAt: at }
+    ? { ...w, ...STARTS_AT.sight, missed: false, shaky: false, doubt: null, reviewCount: w.reviewCount + 1, lastReviewAt: at }
     : { ...w, retention: Math.min(w.retention, DUE_BELOW - 10), missed: true, doubt: 'missed', seenAt: at };
 }
 
@@ -195,6 +196,11 @@ export function applySolve(
 ): CollectedWord {
   if (how === 'revealed') return applyReview(w, false, now);
   if (how === 'crossings') return w;
+  // A mastered word that took work is slipping, or had a hard clue. It isn't a review
+  // passed, which would put its next check off. A quiz tells which, and soon.
+  if (w.mastery === 'mastered' && how !== 'sight' && how !== 'cold') {
+    return { ...w, shaky: true, doubt: how === 'struggled' && studyReason(w) !== 'missed' ? 'struggled' : w.doubt };
+  }
   const mastery = w.mastery === 'new' ? startsAt(w.word, how).mastery : w.mastery;
   if (how === 'helped') return { ...w, mastery };
   if (how === 'struggled') {
@@ -240,7 +246,8 @@ const recheck = (w: CollectedWord): boolean => !!w.check || w.doubt === 'missed'
 /** When a mastered word can next be checked: a week after it was last tested, not
  *  on a day it was seen, and with some chance that it has gone. */
 const checkableAt = (w: CollectedWord): number =>
-  Math.max(
+  // One that has just come slowly waits only for a night.
+  w.shaky ? sleptAt(w) : Math.max(
     testedAt(w) + WEEK,
     sleptAt(w),
     testedAt(w) + halfLife(w) * DAY * Math.log2(w.retention / (100 - SURE_ENOUGH)),
@@ -259,8 +266,9 @@ export function checksFor(words: CollectedWord[], now: number = Date.now()): Set
     words
       .filter((w) => w.mastery === 'mastered' && checkableAt(w) <= now)
       .map((w) => ({ w, left: recall(w, now) }))
-      // Words from beyond the SAT only when there is nothing else to check.
-      .sort((a, b) => beyond(a.w) - beyond(b.w) || a.left - b.left || lastSeen(a.w) - lastSeen(b.w))
+      // Those that came slowly first. Words from beyond the SAT only when there is
+      // nothing else to check.
+      .sort((a, b) => Number(!!b.w.shaky) - Number(!!a.w.shaky) || beyond(a.w) - beyond(b.w) || a.left - b.left || lastSeen(a.w) - lastSeen(b.w))
       .slice(0, Math.max(0, CHECKS - done))
       .map(({ w }) => w.word),
   );
@@ -513,6 +521,7 @@ export const waitsForMorning = (w: CollectedWord, now: number = Date.now()): boo
 export function nextStep(word: CollectedWord, now: number = Date.now(), looking = false): string {
   // With its card open, it is being seen this minute.
   const w = looking ? { ...word, lookedAt: new Date(now).toISOString() } : word;
+  if (w.mastery === 'mastered' && w.shaky) return 'Mastered, but it came slowly last time. A quiz will check it soon.';
   if (w.mastery === 'mastered') return 'Mastered. A quiz will check now and then that you still know it.';
   const what = [
     'pick its meaning',
