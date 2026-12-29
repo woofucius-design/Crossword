@@ -91,6 +91,9 @@ export interface PackedPuzzle {
   /** Answers whose clue is an SAT word that means the same, usually one too long to be
    *  an answer itself: { SHADY: 'UNSCRUPULOUS' }. */
   v?: Record<string, string>;
+  /** The other clue a hint gives, for answers whose usual one says the same thing over
+   *  again, or is no easier. */
+  h?: Record<string, string>;
   /** On a synonym Sunday, the one clue all of `f` share... */
   c?: string;
   /** ...and what sets each of them apart, in the order of `f`. */
@@ -244,7 +247,7 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
 
 function unpackGrid(
   corpus: PackedCorpus,
-  { g, f, d = 1, k = {}, v = {}, c: sharedClue, n: notes = [] }: PackedPuzzle,
+  { g, f, d = 1, k = {}, v = {}, h = {}, c: sharedClue, n: notes = [] }: PackedPuzzle,
   /** A clue of the puzzle's own comes before the Expert one from the list. */
   ownFirst = false,
 ): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty'> {
@@ -286,7 +289,7 @@ function unpackGrid(
         const vocab = clueWord ?? base ?? (corpus.sat[answer] ? answer : undefined);
         const sat = vocab ? corpus.sat[vocab] : undefined;
         // The word as it is, or in a form of the puzzle's own: "Vessels".
-        const clue = shared ?? (v[answer] && (own ?? v[answer][0] + v[answer].slice(1).toLowerCase())) ?? playful ?? corpus.clues[answer];
+        const clue = shared ?? (v[answer] && (own ?? v[answer][0] + v[answer].slice(1).toLowerCase())) ?? playful ?? (ownFirst ? h[answer] : undefined) ?? corpus.clues[answer];
         const expertClue = ownFirst && !shared ? own || corpus.expert?.[answer] : undefined;
         const said = (expertClue ?? clue)?.toUpperCase();
         words.push({
@@ -307,7 +310,7 @@ function unpackGrid(
           // For a phrase the clue is the vocabulary, so its meaning is the hint.
           // Behind a playful clue, the plain one. The word's own other clue is no
           // good for a different form of it.
-          altClue: phrase ? sat?.[0] : playful ? corpus.clues[answer] : base ? undefined : sat?.[1],
+          altClue: phrase ? sat?.[0] : h[answer] ? h[answer] : playful ? corpus.clues[answer] : base ? undefined : sat?.[1],
           sly: playful ? true : undefined,
           fair: corpus.fair?.[answer],
           expertClue,

@@ -30,6 +30,7 @@ import { ReminderOffer } from '@/components/ReminderOffer';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
 import { ClueWord } from './ClueWord';
 import { TierBadge } from '@/components/TierBadge';
+import { RarityLabel } from '@/components/RarityLabel';
 import { FeedbackLink } from '@/components/Feedback';
 import { SaveOffer, useSaveAsk } from '@/components/SaveOffer';
 import { PackCard } from '@/components/PackCard';
@@ -520,30 +521,28 @@ export function CompletionSheet({
                 >
                   <View style={styles.wordRow}>
                     <Text style={styles.word}>{w.word}</Text>
-                    {levelOf.has(w.word) && (
-                      <View style={styles.level}>
-                        <TierBadge tier={levelOf.get(w.word)!} />
-                      </View>
+                    <RarityLabel word={w.word} size={13} />
+                  </View>
+                  {/* Laid out as a word's own card is: what it is, how well they know it, what it
+                      means. The level has the colour, and what led to it follows in plain type. */}
+                  <View style={styles.levelRow}>
+                    {levelOf.has(w.word) && <TierBadge tier={levelOf.get(w.word)!} />}
+                    {w.how && (
+                      <Text style={styles.how}>
+                        {guessed.includes(w.word)
+                          ? "We'll practice it"
+                          : known.includes(w.word)
+                          ? 'You know it'
+                          : heldBack(w)
+                          ? HOW.cold.label
+                          : w.already && (w.how === 'sight' || w.how === 'cold')
+                          ? 'Still got it'
+                          : w.how === 'sight' && levelOf.get(w.word) === 'mastered'
+                          ? 'On sight'
+                          : HOW[w.how].label}
+                      </Text>
                     )}
                   </View>
-                  {w.how && (
-                    <Text
-                      style={[
-                        styles.how,
-                        { color: guessed.includes(w.word) ? colors.orange : known.includes(w.word) || heldBack(w) ? HOW.cold.color : HOW[w.how].color },
-                      ]}
-                    >
-                      {guessed.includes(w.word)
-                        ? "We'll practice it"
-                        : known.includes(w.word)
-                        ? 'You know it'
-                        : heldBack(w)
-                        ? HOW.cold.label
-                        : w.already && (w.how === 'sight' || w.how === 'cold')
-                        ? 'Still got it'
-                        : HOW[w.how].label}
-                    </Text>
-                  )}
                   {/* For a phrase, their own answer is the first part of the meaning. */}
                   <Text style={styles.definition}>
                     {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
@@ -777,23 +776,16 @@ const styles = StyleSheet.create({
     padding: 13,
     marginBottom: 8,
   },
-  wordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
+  // Beside the word, or under one too long to share its line.
+  wordRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 9 },
   word: {
     fontFamily: fonts.display,
     fontSize: 17,
     color: colors.yellow,
     letterSpacing: 0.4,
   },
-  level: { marginLeft: 'auto' },
-  how: {
-    marginTop: 1,
-    fontFamily: fonts.bodyExtra,
-    fontSize: 13,
-  },
+  levelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginTop: 6 },
+  how: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textSoft },
   guess: { alignSelf: 'flex-start', marginTop: 8 },
   link: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 6 },
   correct: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 },
@@ -837,7 +829,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.serif,
     fontSize: 14,
     color: colors.textSoft,
-    marginTop: 5,
+    marginTop: 8,
     lineHeight: 20,
   },
   actions: {

@@ -32,7 +32,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from context import questions
-from curate import dropped, expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
+from curate import clue_leaks, dropped, expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
 from evenness import level, open_up, slots, spread_of
 from make_puzzles import alike, answers, family
@@ -44,6 +44,7 @@ BONUS = HERE / "data" / "bonus.json"
 FAIR = HERE / "data" / "fair.txt"
 ALSO = HERE / "data" / "also.txt"
 ONCE = HERE / "data" / "once_taught.txt"
+HINTS = HERE / "data" / "hints.tsv"
 EXPERTS = HERE / "data" / "experts.json"
 RESERVE = HERE / "data" / "reserve.jsonl"
 THEMES = HERE / "data" / "themes.json"
@@ -306,10 +307,40 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
         cal.append({"g": best["g"], "f": best["f"]})
 
 
+def load_hints() -> dict[tuple[str, str], str]:
+    """{(answer, the clue shown): a better hint than the answer's usual other clue}"""
+    rows = [l.split("\t") for l in HINTS.read_text().split("\n") if l and l[0] != "#"]
+    return {(w, shown): hint for w, shown, hint in rows}
+
+
+BETTER = load_hints()
+
+def usual_hint(p: dict, w: str, expert: dict[str, str] | None = None) -> str | None:
+    """The other clue the app has for an answer when none is picked for it, as corpus.ts does."""
+    cur, own = CURATED, p.get("o", {}).get(w) or p.get("k", {}).get(w)
+    if w in p.get("v", {}) or "phrase" in cur[w] or ("t" in p and w in p["f"]):
+        return None
+    if own or (expert and w in expert):
+        return cur[w]["clue"]
+    return alt_of(w, cur) if w in SAT and w not in load_forms()[0] else None
+
+
+SMALL = set("a an the of to in on at as for or and with by from is it its your you that like one be into up not very "
+            "having do".split())
+
+
+def repeats(clue: str, hint: str) -> bool:
+    """Whether a hint is its clue over again: "Promoting peace" for "Aiming at peace"."""
+    a, b = ({re.sub(r"(ing|ed|s|e|ful|ly|d)$", "", x) for x in re.findall(r"[a-z']+", t.lower()) if x not in SMALL}
+            for t in (clue, hint))
+    return bool(a and b) and (a <= b or b <= a or len(a & b) / len(a | b) >= 0.5)
+
+
 def packed(p: dict) -> dict:
     """A puzzle as the app gets it: rated, and with a synonym Sunday's shared
     clue and notes."""
-    p = {**p, "d": rating(p)}
+    better = {w: BETTER[w, c] for w, c in shown(p).items() if (w, c) in BETTER and w not in p.get("v", {})}
+    p = {**p, "d": rating(p)} | ({"h": dict(sorted(better.items()))} if better else {})
     # Clues of its own come on top of those picked from the lists.
     if "k" in p or "o" in p:
         own = p.pop("o", {})
@@ -508,6 +539,14 @@ def main() -> None:
     for p in everything:
         bad += [f"what {t} means gives away {w}" for w, t in p.get("v", {}).items() if w[:5].lower() in meaning_of(t, cur).lower()]
         bad += [f"{t} is the clue for {w}, but isn't collected" for w, t in uncounted(p).items()]
+        for w, c in shown(p).items():
+            c = (expert.get(w) or c) if p in experts and w not in p.get("o", {}) else c
+            h = BETTER.get((w, c)) or (usual_hint(p, w, expert if p in experts else None) if c else None)
+            if h and (w, c) not in BETTER and repeats(c, h):
+                bad.append(f"the hint for {w} only repeats its clue: {c} / {h}")
+            if h and (w, c) in BETTER and (clue_leaks(w, h) or {t.upper() for t in re.findall(r"[A-Za-z]+", h)}
+                                           & set(answers(p["g"], side(p))) - PLAIN):
+                bad.append(f"the hint for {w} gives an answer away: {h}")
     used = sorted({w for p in everything for w in answers(p["g"], side(p))})
     for w in used:
         r = cur.get(w)

@@ -187,7 +187,7 @@ test('livelier clues even out a puzzle, and the plain one is a free hint', () =>
       const w = d.words.find((x) => x.answer === answer)!;
       assert.ok(w && !w.phrase, `${d.id} ${answer}`);
       assert.equal(w.clue, clue);
-      assert.equal(w.altClue, corpus.clues[answer], `${answer} keeps its plain clue as a hint`);
+      assert.equal(w.altClue, corpus.puzzles[i].h?.[answer] ?? corpus.clues[answer], `${answer} keeps its plain clue as a hint, or a better one`);
     });
     const clues = d.words.filter((w) => !(d.theme && w.isMarquee)).map((w) => w.clue.toLowerCase());
     assert.equal(new Set(clues).size, clues.length, `${d.id} says something twice`);
@@ -359,4 +359,14 @@ test('a clue that is a vocabulary word always earns one: itself, or the answer',
     assert.ok(w.isSATVocab, `${p.id}: ${w.expertClue ?? w.clue}`);
   }));
   assert.ok(seen > 40);
+});
+
+test('a hint is another way in, never the clue over again', () => {
+  const said = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '');
+  each((p) => p.words.forEach((w) => {
+    if (w.altClue && !w.phrase) assert.notEqual(said(w.altClue), said(w.expertClue ?? w.clue), `${p.id}: ${w.answer}`);
+  }));
+  // The one a tester asked about.
+  const irenic = puzzles.flatMap((p) => p.words).find((w) => w.answer === 'IRENIC')!;
+  assert.deepEqual([irenic.clue, irenic.altClue], ['Aiming at peace', 'Opposite of warlike']);
 });
