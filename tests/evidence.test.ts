@@ -290,8 +290,7 @@ test('only words that were news here, and are now known, are said to come back',
   const back = rememberedWords(words, e, false, before, 'expert-7', now);
   assert.deepEqual(back, [
     { word: 'ODIUM', days: 3, today: false, sight: true },
-    { word: 'DEIST', days: 0, today: true, sight: true },
-  ]);
+  ], 'not DEIST, which only its crossings filled in, however rare');
   assert.deepEqual(rememberedWords(words, e, true, before, 'expert-7', now), [], 'not when words were confirmed');
   assert.deepEqual(rememberedWords(words, e, false, before, 'x', now), [], 'nor for the puzzle it came from');
   assert.equal(metWhen(1), 'You met it yesterday.');
@@ -321,13 +320,25 @@ test('a hard word that took work, was studied or missed, and now comes cold is s
 
   const [sear] = said([met('SEAR', 'struggled', { mastery: 'mastered', reviewCount: 2 })], { SEAR: 'struggled' });
   assert.deepEqual([sear.first, sear.days, sear.practiced, sear.held, firstTime(sear)], ['struggled', 3, 2, true, 'It gave you trouble'], 'a quiz mastering it in between is to its credit');
-  assert.deepEqual(names([met('SEAR', 'partly'), met('ODIUM', 'partly')], { SEAR: 'partly', ODIUM: 'partly' }), ['ODIUM', 'SEAR'], 'the rarest first');
+  assert.deepEqual(names([met('SEAR', 'struggled'), met('ODIUM', 'revealed')], { SEAR: 'struggled', ODIUM: 'revealed' }), ['ODIUM', 'SEAR'], 'the rarest first');
+  assert.deepEqual(names([met('SEAR', 'partly'), met('ODIUM', 'helped')], { SEAR: 'partly', ODIUM: 'helped' }), [], 'a few tries or letters prove nothing');
   assert.deepEqual(names([met('ABBEY', 'struggled')], { ABBEY: 'struggled' }), [], 'nothing to boast of in a common one');
   assert.deepEqual(names([met('SEAR', 'cold')], { SEAR: 'cold' }), [], 'known from the start');
   assert.deepEqual(names([met('SEAR', 'cold', { missed: true })], { SEAR: 'cold' }), ['SEAR'], 'unless a quiz showed otherwise');
   assert.deepEqual(names([met('SEAR', 'crossings')], { SEAR: 'crossings' }), [], 'filled in by crossings, they may have known it for years');
-  assert.deepEqual(names([met('SEAR', 'crossings', { mastery: 'strong', reviewCount: 2 })], { SEAR: 'crossings' }), ['SEAR'], 'but not if they studied it here');
+  assert.deepEqual(names([met('SEAR', 'crossings', { mastery: 'strong', reviewCount: 2 })], { SEAR: 'crossings' }), [], 'and still may, whatever they did since');
   assert.deepEqual(names([met('SEAR', 'struggled')], { SEAR: 'struggled' }, [{ word: 'SEAR' }]), [], 'and it is said once');
+
+  // ADO, as a tester met it: filled in once, then had at a glance in three puzzles.
+  const ado = solved(['ADO', 3, 0], ['TIRADE', 6, 0]);
+  const later = (how: Record<string, Solve>) => ({ ...solve(how), puzzleId: 'z', completedAt: new Date(T0 + DAY).toISOString() });
+  const told = (h: Solve, o: Partial<CollectedWord> = {}, since: Record<string, Solve> = {}) =>
+    rememberedWords(ado.words, ado.e, false, new Map(['ADO', 'TIRADE'].map((w) => [w, met(w, h, o)])), 'y', now,
+      [solve({ ADO: h, TIRADE: h }), later(since)]).map((r) => r.word);
+  assert.deepEqual(told('crossings', { mastery: 'mastered', reviewCount: 3 }, { ADO: 'sight', TIRADE: 'sight' }), []);
+  assert.deepEqual(told('struggled'), ['TIRADE'], 'a crossword regular is no boast');
+  assert.deepEqual(told('struggled', {}, { TIRADE: 'cold' }), [], 'nor is one that has already come back');
+  assert.deepEqual(told('sight', { missed: true }).sort(), ['ADO', 'TIRADE'], 'missed in a quiz, any word is');
 
   const all = [met('SEAR', 'struggled', { mastery: 'mastered' }), met('ODIUM', 'sight'), met('ABBEY', 'struggled')];
   assert.equal(learnedHere(all, [solve({ SEAR: 'struggled', ODIUM: 'sight', ABBEY: 'struggled' })]), 1);

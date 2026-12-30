@@ -25,9 +25,12 @@ export interface Remembered {
   held?: boolean;
 }
 
-/** Ways of first meeting a word that show it wasn't known. Its crossings filling it in
- *  shows nothing: they were never asked. */
-const HARD_WON: Solve[] = ['partly', 'helped', 'struggled', 'revealed'];
+/** Ways of first meeting a word that prove it wasn't known. Its crossings filling it in
+ *  proves nothing, since they were never asked, nor does needing a few letters: a hard
+ *  clue does that to a word known for years. */
+const NOT_KNOWN: Solve[] = ['struggled', 'revealed'];
+/** Shorter ones are known to anyone who does crosswords: ADO, IRE, LEA. */
+const LONG_ENOUGH = 4;
 
 /** Hard enough that learning it is worth pointing out. */
 const HARD = 3;
@@ -61,12 +64,14 @@ export function rememberedWords(
     const first = solveOf(had, solves)?.result?.how[had.word];
     const practiced = had.reviewCount;
     const known = had.mastery === 'strong' || had.mastery === 'mastered';
-    // Whether it took work at first, or was only filled in and then studied here.
-    const learned =
-      days > 0 && rank(had.word) >= HARD && !!first &&
-      (HARD_WON.includes(first) || !!had.missed || (first === 'crossings' && practiced > 0 && known));
-    // Without that, only what has just come right can be news.
-    if (!learned && (known || !wasNews(had))) return [];
+    // A quiz they missed settles it. Otherwise it was a struggle at first, and hasn't come
+    // to them from its clue in any puzzle since: then this is no news.
+    const again = solves.some((c) => ['sight', 'cold'].includes(c.result?.how[had.word] ?? ''));
+    const proof = !!had.missed || (had.word.length >= LONG_ENOUGH && !again && !!first && NOT_KNOWN.includes(first));
+    const learned = days > 0 && rank(had.word) >= HARD && !!first && proof;
+    // Without a first time to show, only what has just come right can be news.
+    const news = !!had.missed || (wasNews(had) && had.mastery === 'learning' && !again && (!first || proof));
+    if (!learned && (known || !news)) return [];
     return [{
       word: had.word,
       days,
@@ -87,7 +92,7 @@ export function learnedHere(words: CollectedWord[], solves: PuzzleCompletion[]):
   return words.filter((w) => {
     if (w.mastery !== 'mastered') return false;
     const first = solveOf(w, solves)?.result?.how[w.word];
-    return !!first && (HARD_WON.includes(first) || !!w.missed);
+    return !!first && (NOT_KNOWN.includes(first) || !!w.missed);
   }).length;
 }
 
