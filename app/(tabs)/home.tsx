@@ -61,7 +61,7 @@ export default function HomeScreen() {
   const guest = useGuest();
   /** Has an account, as far as this device can tell, and isn't in it. */
   const away = guest && settings.hadAccount;
-  const { gifts } = useGifts();
+  const { gifts, chosen } = useGifts();
   useFocusEffect(useShop().look);
   const newcomer = completions.length === 0;
   const puzzle = getPuzzle(today);
@@ -188,12 +188,13 @@ export default function HomeScreen() {
           />
         )}
 
-        {gifts.length > 0 && !gifts.some((g) => g.taken) && !newcomer && !settings.giftSeen && !saveAsk && (
+        {/* Once they have played enough to know their level. Before that it only waits on Puzzles. */}
+        {gifts.length > 0 && !chosen && completions.length >= 5 && !settings.giftSeen && !saveAsk && (
           <Offer
             icon="gift-outline"
-            title="Free packs for testers"
-            body="One of each level, to thank you for testing."
-            action="See"
+            title="Pick your free pack"
+            body="You've played enough to know your level. One pack, any level."
+            action="Pick"
             onPress={() => router.navigate('/(tabs)/puzzles')}
             onDismiss={() => updateSettings({ giftSeen: true })}
           />

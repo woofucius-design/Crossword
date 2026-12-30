@@ -16,7 +16,7 @@ export interface Shelf {
   left: number;
   /** Whether it is sold. One that isn't may still be a gift. */
   sale?: boolean;
-  /** One is free, and this player can still take it, or has. */
+  /** `open` while this could be their free pack, `taken` on the one that is. */
   gift?: 'open' | 'taken' | null;
 }
 
@@ -26,7 +26,7 @@ interface Shop {
   look: () => void;
   /** Goes to the payment page. Resolves to what went wrong, if something did. */
   buy: (key: string) => Promise<string | undefined>;
-  /** Takes the free one. Resolves to what went wrong, if something did. */
+  /** Takes the one free pack, of this kind. Resolves to what went wrong, if something did. */
   claim: (key: string) => Promise<string | undefined>;
   /** Back from paying: `waiting` for the pack, it is `late`, or here it is. */
   arriving?: 'waiting' | 'late' | OwnedPack;
@@ -94,9 +94,15 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         const said = await database<string>('claim_gift_pack', { p_pool: key }, t);
         if (said === 'none left') return "We've run out of puzzles for this one. More are on the way.";
         if (said === 'off') return 'This gift is over.';
+        if (said === 'taken') {
+          // On another device, most likely.
+          await refresh();
+          look();
+          return "You've already chosen your free pack. It's in the list below.";
+        }
         // Also after 'again': another device may have taken it, and it belongs here too.
         await refresh();
-        setShelves((all) => all.map((s) => (s.key === key ? { ...s, gift: 'taken' as const } : s)));
+        setShelves((all) => all.map((s) => ({ ...s, gift: s.key === key ? ('taken' as const) : null })));
         look();
         return undefined;
       } catch {

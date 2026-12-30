@@ -6,7 +6,7 @@ import { useApp } from '@/stores/AppStore';
 import type { Puzzle } from '@/types/models';
 import { useShop } from './ShopProvider';
 
-/** A pack to be had for nothing, one of each kind. */
+/** A kind of pack to be had for nothing. They get one, so taking one is choosing it. */
 export interface Gift {
   key: string;
   level: Puzzle['difficulty'];
@@ -15,12 +15,14 @@ export interface Gift {
 }
 
 /**
- * The free packs for people who test the app: one of each level. On the website the server
- * deals them, once to an account. In a build that carries its own puzzles to try out,
- * they are drawn here.
+ * The free pack for people who test the app, of whichever level they choose. On the website
+ * the server deals it, once to an account. In a build that carries its own puzzles to try out,
+ * it is drawn here.
  */
 export function useGifts(): {
   gifts: Gift[];
+  /** They have chosen. */
+  chosen?: Gift;
   /** They have to log in first. */
   locked: boolean;
   /** Resolves to what went wrong, if something did. */
@@ -42,6 +44,7 @@ export function useGifts(): {
   }, [here, shelves, drawn]);
   return {
     gifts,
+    chosen: gifts.find((g) => g.taken),
     locked: here.length === 0 && status !== 'in',
     take: here.length > 0
       ? async (key) => (getPack(key) ? undefined : "We couldn't fill this pack. Please tell us.")

@@ -50,7 +50,13 @@ update public.pack_pools set gift = true;
 ```
 
 In GitHub set the variable `SHOP` to `gift` (step 5 says `on`, for selling) and deploy.
-Everyone who logs in can now take one free pack of each kind, once. To end it, set
+Everyone who logs in can now choose one free pack, of any of those kinds. Who chose what:
+
+```sql
+select u.email, b.pool, b.bought_at from public.pack_purchases b
+join auth.users u on u.id = b.user_id where b.provider = 'gift' order by b.bought_at;
+```
+ To end it, set
 `gift = false`: nobody loses a pack they took.
 
 ## 3. Stripe
