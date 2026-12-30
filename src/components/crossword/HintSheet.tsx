@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
@@ -58,6 +58,9 @@ interface HintSheetProps {
   canCheck: boolean;
   confirmWords: boolean;
   onConfirmWords: (on: boolean) => void;
+  /** Undefined where there is no vocabulary left to go to. */
+  vocabFirst?: boolean;
+  onVocabFirst: (on: boolean) => void;
   onPick: (hint: Hint) => void;
   onClose: () => void;
 }
@@ -72,6 +75,8 @@ export function HintSheet({
   canCheck,
   confirmWords,
   onConfirmWords,
+  vocabFirst,
+  onVocabFirst,
   onPick,
   onClose,
 }: HintSheetProps) {
@@ -96,6 +101,8 @@ export function HintSheet({
       >
         <View style={styles.handle} />
         <Text style={styles.title}>Need a hand?</Text>
+        {/* On the smallest phones it is taller than the screen. */}
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false}>
         {OPTIONS.filter((o) => offered(o.key))
           .map((o) => (costs && o.key === 'reclue' ? { ...o, ...EASIER } : o))
           .map((o) => (
@@ -113,6 +120,22 @@ export function HintSheet({
             </View>
           </Pressable>
         ))}
+        {vocabFirst !== undefined && (
+          <View style={styles.toggle}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Vocab first</Text>
+              <Text style={styles.rowBody}>
+                Takes you to the ★ words, then to clues that help with them.
+              </Text>
+            </View>
+            <Switch
+              value={vocabFirst}
+              onValueChange={onVocabFirst}
+              trackColor={{ true: colors.yellowDark, false: colors.track }}
+              accessibilityLabel="Vocab first"
+            />
+          </View>
+        )}
         <View style={styles.toggle}>
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>Confirm words as I go</Text>
@@ -128,6 +151,7 @@ export function HintSheet({
           />
         </View>
         <FeedbackLink label="Something wrong with this clue?" place={place} />
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -137,6 +161,7 @@ const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(4,10,18,0.6)' },
   sheet: {
     marginTop: 'auto',
+    maxHeight: '92%',
     width: '100%',
     maxWidth: maxContentWidth,
     alignSelf: 'center',

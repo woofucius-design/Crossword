@@ -1,4 +1,5 @@
 import type { Evidence, Puzzle, PuzzleWord, Solve } from '@/types/models';
+import { chanceSince, patternOf } from './vocabFirst';
 import { isWordCorrect, isWordFilled, keyOf, wordAt, wordCells, type Cursor, type Letters } from './logic';
 
 /**
@@ -14,17 +15,27 @@ export const noEvidence = (): Evidence => ({ via: {}, looks: {}, missed: [], hel
 const add = (list: string[], id: string) => (list.includes(id) ? list : [...list, id]);
 
 /** One look: the player paused on a clue, or typed into it. Coming back
- *  counts again only after looking at another. */
+ *  counts again only after looking at another. With `brought`, it is the app that brings
+ *  them back, so a look counts only if there was a real new chance at the word: letters
+ *  from its crossings that weren't there at the last look that did. */
 export function lookAt(
   e: Evidence,
   word: PuzzleWord,
   letters: Letters,
   last: string | null,
+  brought = false,
 ): Evidence {
   if (last === word.id || isWordFilled(word, letters)) return e;
+  const now = patternOf(word, letters);
+  if (brought && e.looks[word.id]) {
+    // Their own letters are no news to them.
+    const given = wordCells(word).map((c, i) => (e.via[keyOf(c)] === word.direction ? '.' : now[i])).join('');
+    if (chanceSince(e.at?.[word.id] ?? now, given) !== 'real') return e;
+  }
   const looks = { ...e.looks, [word.id]: (e.looks[word.id] ?? 0) + 1 };
   const early = !e.looks[word.id] && wordCells(word).every((c) => !letters[keyOf(c)]);
-  return early ? { ...e, looks, early: add(e.early ?? [], word.id) } : { ...e, looks };
+  const at = { ...e.at, [word.id]: now };
+  return early ? { ...e, looks, at, early: add(e.early ?? [], word.id) } : { ...e, looks, at };
 }
 
 /** Too short to misspell: one letter off is another word. */

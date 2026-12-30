@@ -130,6 +130,8 @@ export function afterType(
   letters: Letters,
   cur: Cursor,
   overwrote: boolean,
+  /** Where to go once the word is full. */
+  onward: (w: PuzzleWord) => Cursor = (w) => stepClue(p, letters, w, 1),
 ): Cursor {
   const w = wordAt(p, cur, cur.direction);
   if (!w) return cur;
@@ -139,7 +141,7 @@ export function afterType(
   if (gap) return at(gap, cur.direction);
   if (overwrote && i + 1 < cells.length) return at(cells[i + 1], cur.direction);
   // Nothing left anywhere: stay, so a wrong last letter is under the cursor.
-  return isFull(p, letters) ? cur : stepClue(p, letters, w, 1);
+  return isFull(p, letters) ? cur : onward(w);
 }
 
 /** Backspace clears this cell, or steps back and clears that one. Locked

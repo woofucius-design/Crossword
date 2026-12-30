@@ -21,6 +21,8 @@ export interface SolveReport {
   hints: number;
   assisted: boolean;
   touch: boolean;
+  /** "Vocab first" was on at the end. */
+  vocabFirst?: boolean;
   /** SAT words, and how each was got. */
   words: Record<string, Solve>;
   /** What the player said when we had a word wrong. */

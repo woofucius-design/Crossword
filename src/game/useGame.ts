@@ -1,4 +1,5 @@
 import { useMemo, useReducer } from 'react';
+import { nextForVocab, patternOf, type Seen } from './vocabFirst';
 import type { Evidence, Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/models';
 import {
   afterType,
@@ -53,6 +54,14 @@ export interface GameState {
   evidence: Evidence;
   /** The clue last looked at, so staying on it is one look. */
   lastLook: string | null;
+  /** "Vocab first" is on. */
+  vocabFirst: boolean;
+  /** The letters each clue had when they last left it. */
+  seen: Seen;
+  /** The app chose the clue they are on, by "Vocab first", and not they. */
+  brought: boolean;
+  /** Clues they came through, for going back: with this on there is no order to reverse. */
+  trail: string[];
   /** Per-cell keystroke counter, drives the letter-pop. */
   pops: Record<string, number>;
 }
@@ -69,7 +78,8 @@ export type GameAction =
   | { type: 'ease' }
   | { type: 'check' }
   | { type: 'reveal'; scope: 'letter' | 'word' }
-  | { type: 'finish' };
+  | { type: 'finish' }
+  | { type: 'vocabFirst'; on: boolean };
 
 /** The clue under the cursor. Every open cell is crossed both ways. */
 export const activeWordOf = (p: Puzzle, c: Cursor): PuzzleWord =>
@@ -80,12 +90,16 @@ export function initialGame(
   p: Puzzle,
   saved: SavedGame | null,
   past?: PuzzleCompletion,
+  vocabFirst = false,
 ): GameState {
   const letters = past ? answersOf(p) : saved?.letters ?? {};
   const first = p.words.find((w) => w.direction === 'across')!;
   const start = enterWord(first, letters);
   // Resuming: skip ahead if the first clue is already done.
-  const cursor = letters[keyOf(start)] ? stepClue(p, letters, first, 1) : start;
+  const usual = letters[keyOf(start)] ? stepClue(p, letters, first, 1) : start;
+  const seen = saved?.seen ?? {};
+  const starred = vocabFirst && !past ? nextForVocab(p, letters, seen) : undefined;
+  const cursor = starred ? enterWord(starred, letters) : usual;
   return {
     letters,
     cursor,
@@ -99,6 +113,10 @@ export function initialGame(
     solved: !!past,
     evidence: saved?.evidence ?? noEvidence(),
     lastLook: null,
+    vocabFirst,
+    seen,
+    brought: !!starred,
+    trail: [],
     pops: {},
   };
 }
@@ -114,8 +132,35 @@ function answersOf(p: Puzzle): Letters {
   return all;
 }
 
+const TRAIL = 60;
+
 export function gameReducer(p: Puzzle) {
+  const act = actions(p);
+  // Whatever moved them, the clue they left is noted with the letters it had. One they only
+  // passed on the way, by arrow or tap, isn't: they haven't read it.
   return (s: GameState, a: GameAction): GameState => {
+    const next = act(s, a);
+    const [was, is] = [activeWordOf(p, s.cursor), activeWordOf(p, next.cursor)];
+    if (was.id === is.id || next.solved) return next;
+    const chosen = a.type === 'tap' || a.type === 'move' || a.type === 'turn' || a.type === 'select';
+    const read = a.type === 'step' || a.type === 'type' || next.lastLook === was.id || s.lastLook === was.id;
+    return {
+      ...next,
+      brought: next.vocabFirst && !chosen,
+      seen: read ? { ...next.seen, [was.id]: patternOf(was, standing(next.letters, next.wrong)) } : next.seen,
+      trail: a.type === 'step' && a.by === -1 ? next.trail : [...next.trail, was.id].slice(-TRAIL),
+    };
+  };
+}
+
+function actions(p: Puzzle) {
+  return (s: GameState, a: GameAction): GameState => {
+    /** From one clue to the next, which with "Vocab first" on goes by what is worth trying. */
+    const onward = (from: PuzzleWord, letters: Letters): Cursor => {
+      const seen = { ...s.seen, [from.id]: patternOf(from, letters) };
+      const word = s.vocabFirst ? nextForVocab(p, letters, seen, from.id) : undefined;
+      return word ? enterWord(word, letters) : stepClue(p, letters, from, 1);
+    };
     const put = (keys: string[], letters: Letters): GameState => {
       const solved = isSolved(p, letters);
       const firstFull = s.offBy === null && !solved && isFull(p, letters);
@@ -143,12 +188,12 @@ export function gameReducer(p: Puzzle) {
         const word = activeWordOf(p, s.cursor);
         const before = standing(s.letters, s.wrong);
         const after = standing(letters, s.wrong.filter((k) => k !== key));
-        const looked = lookAt(s.evidence, word, before, s.lastLook);
+        const looked = lookAt(s.evidence, word, before, s.lastLook, s.brought);
         return {
           ...put([key], letters),
           evidence: noteTyped(p, looked, s.cursor, s.letters, letters),
           lastLook: word.id,
-          cursor: afterType(p, after, s.cursor, !!before[key]),
+          cursor: afterType(p, after, s.cursor, !!before[key], (w) => onward(w, after)),
         };
       }
       case 'erase': {
@@ -183,11 +228,21 @@ export function gameReducer(p: Puzzle) {
         };
       case 'move':
         return { ...s, cursor: moveCursor(p, s.cursor, a.dRow, a.dCol) };
-      case 'step':
-        return {
-          ...s,
-          cursor: stepClue(p, standing(s.letters, s.wrong), activeWordOf(p, s.cursor), a.by),
-        };
+      case 'step': {
+        const letters = standing(s.letters, s.wrong);
+        const from = activeWordOf(p, s.cursor);
+        if (a.by === 1) return { ...s, cursor: onward(from, letters) };
+        const trail = [...s.trail];
+        const last = trail.pop();
+        const back = s.vocabFirst ? p.words.find((w) => w.id === last) : undefined;
+        return back ? { ...s, trail, cursor: enterWord(back, letters) } : { ...s, cursor: stepClue(p, letters, from, -1) };
+      }
+      case 'vocabFirst': {
+        const letters = standing(s.letters, s.wrong);
+        // Switched on, it goes to the first of them at once.
+        const word = a.on && !s.solved ? nextForVocab(p, letters, s.seen) : undefined;
+        return { ...s, vocabFirst: a.on, ...(word ? { cursor: enterWord(word, letters) } : {}) };
+      }
       case 'select':
         return { ...s, cursor: enterWord(a.word, standing(s.letters, s.wrong)) };
       case 'look': {
@@ -195,7 +250,7 @@ export function gameReducer(p: Puzzle) {
         if (s.solved || s.lastLook === word.id) return s;
         return {
           ...s,
-          evidence: lookAt(s.evidence, word, standing(s.letters, s.wrong), s.lastLook),
+          evidence: lookAt(s.evidence, word, standing(s.letters, s.wrong), s.lastLook, s.brought),
           lastLook: word.id,
         };
       }
@@ -243,7 +298,7 @@ export function gameReducer(p: Puzzle) {
           revealed: [...s.revealed, ...todo.map(keyOf)],
           hints: s.hints + 1,
           evidence: noteRevealed(s.evidence, word, todo.map(keyOf)),
-          cursor: afterType(p, letters, s.cursor, false),
+          cursor: afterType(p, letters, s.cursor, false, (w) => onward(w, letters)),
         };
       }
     }
@@ -254,7 +309,7 @@ export function gameReducer(p: Puzzle) {
 export const isWordKnown = (w: PuzzleWord, known: string[]) =>
   wordCells(w).every((c) => known.includes(keyOf(c)));
 
-export function useGame(p: Puzzle, saved: SavedGame | null, past?: PuzzleCompletion) {
+export function useGame(p: Puzzle, saved: SavedGame | null, past?: PuzzleCompletion, vocabFirst = false) {
   const reducer = useMemo(() => gameReducer(p), [p]);
-  return useReducer(reducer, null, () => initialGame(p, saved, past));
+  return useReducer(reducer, null, () => initialGame(p, saved, past, vocabFirst));
 }

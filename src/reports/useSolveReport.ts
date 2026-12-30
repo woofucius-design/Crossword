@@ -67,6 +67,7 @@ export function useSolveReport({
         hints,
         assisted,
         touch: !HAS_KEYBOARD,
+        ...(game.vocabFirst ? { vocabFirst: true } : {}),
         words: solved
           ? Object.fromEntries(sat.map((w) => [w.vocab!, howSolved(w, evidence, assisted)]))
           : {},

@@ -239,6 +239,8 @@ export interface Evidence {
    *  crossing it: see `strung` in src/game/evidence.ts. `run` when the letter
    *  before it went into the same answer. */
   last?: { key: string; strung?: string; run?: boolean };
+  /** The letters each clue had at its last look that counted. Missing from older games. */
+  at?: Record<string, string>;
   /** Words first completed with a wrong letter of their own. */
   missed: string[];
   /** Words a reveal was asked for. */
@@ -262,6 +264,8 @@ export interface SavedGame {
   rescue?: boolean;
   /** Words whose second clue has been shown. */
   reclued?: string[];
+  /** The letters each clue had when they last left it, for "Vocab first". */
+  seen?: Record<string, string>;
   /** Which grid the letters belong to. Missing in older saves. */
   grid?: string;
   /** Missing in games saved before words had starting levels. */
@@ -295,6 +299,12 @@ export interface Settings {
   saveDeclinedOn?: string;
   /** The offer to add the website to the home screen was answered. */
   installAsked: boolean;
+  /** Go to the starred words first. On in built puzzles, which are made of them, unless
+   *  switched off there, and off in others unless switched on. */
+  vocabFirst?: boolean;
+  vocabFirstBuilt?: boolean;
+  /** Told that there is such a thing. */
+  vocabFirstTold?: boolean;
   /** Told on Home that puzzles can be built for them, and went or closed it. */
   buildSeen?: boolean;
   /** Someone has logged in on this device, so whoever is here now may well have an account. */
