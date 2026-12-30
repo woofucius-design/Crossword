@@ -24,7 +24,7 @@ import { canonical, mergeProgress, parseProgress, type Progress } from '@/accoun
 import { clearAllGames, followGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
 import { isBuilt } from '@/data/built';
-import { applyKnown, applyReview, applySolve, applyStudy, checksFor, headStart, lessSure, metLately, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
+import { applyKnown, applyReview, applySolve, applyStudy, headStart, lessSure, metLately, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
 import { loadStock } from '@/shop/stock';
@@ -517,7 +517,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // Anything that depends on the time is computed on the way out, so what
     // is stored stays a plain record of what the player did.
     const now = Math.max(foregrounded, Date.now());
-    const checks = checksFor(counted, now);
     return {
       ...state,
       profile: { ...state.profile, streak: streak.count },
@@ -525,7 +524,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       collectedWords: counted.map((w) => ({
         ...w,
         retention: retentionNow(w, now),
-        check: checks.has(w.word),
       })),
       hydrated,
       completeOnboarding,

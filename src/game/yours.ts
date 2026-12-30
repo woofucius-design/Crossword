@@ -1,6 +1,6 @@
 import { cluesFor, isBuilt, LONGEST_BUILT, wordBank } from '@/data/built';
 import { aboutWord, getPuzzle, isTaught, satDefinitions } from '@/data/puzzles';
-import { reviewOrder, saysKnew, sleptAt } from '@/data/retention';
+import { fading, reviewOrder, saysKnew, sleptAt } from '@/data/retention';
 import { learnedWords } from './remembered';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 import type { Entry, Order } from './build';
@@ -96,10 +96,11 @@ export function orderFor(
   // The long word it is all for, then those it could master, then the rest.
   const turn = new Map(wanted.map((w) => [w.word, w.mastery !== 'strong' ? 2 : w.word.length > SHORT ? 0 : 1]));
   const learned = new Set(learnedWords(words, completions).map((w) => w.word));
-  /** Of mastered words, the ones learned here are the ones worth seeing again. */
+  /** Of mastered words, those that may be going are the ones worth seeing again, then the
+   *  ones learned here. This is where a mastered word is checked. */
   const pull = (w: CollectedWord) =>
-    w.mastery === 'strong' ? 1.5 : w.mastery !== 'mastered' ? 1 : learned.has(w.word) ? 1.2 : saysKnew(w) ? 0 : 0.5;
-  // A mastered one is welcome too: it is a check that it has stuck.
+    w.mastery === 'strong' ? 1.5 : w.mastery !== 'mastered' ? 1 : saysKnew(w) ? 0 : fading(w, now) ? 1.3 : learned.has(w.word) ? 1.1 : 0.4;
+  // Mastered ones fill in round them, which is how they are checked.
   const usable = new Set([...targets, ...words.filter((w) => w.mastery === 'mastered' && slept(w, now)).map((w) => w.word)]);
   const had = cluesHad(usable, completions);
   const taught = new Set(satDefinitions().map(([w]) => w));

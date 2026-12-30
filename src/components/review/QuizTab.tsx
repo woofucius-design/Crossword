@@ -8,11 +8,11 @@ import { paceOf, speedOf, type Speed } from '@/data/pace';
 import { applyReview, nWords, stage, TIER_NAME, type Stage } from '@/data/retention';
 import { EmptyState } from '@/components/EmptyState';
 import { PackUnlocked } from '@/components/PackUnlocked';
-import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
 import { useKeys } from '@/hooks/useKeys';
 import { HAS_KEYBOARD } from '@/theme/platform';
 import { QuizPath } from './QuizPath';
+import { QuizResults } from './QuizResults';
 import { buildQuestions } from '@/data/quiz';
 import { useApp } from '@/stores/AppStore';
 import { answerCorrect, answerWrong } from '@/theme/haptics';
@@ -43,7 +43,6 @@ const PREFIX = ['A', 'B', 'C', 'D'];
 /** Says when a word moves up. Nothing is ever said about being slow. */
 function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string } | undefined {
   const { mastery } = applyReview(w, true, Date.now(), speed);
-  if (w.mastery === 'mastered') return { text: 'Still got it.', color: colors.masteryMasteredLight };
   if (mastery === w.mastery) return undefined;
   const level = TIER_NAME[mastery];
   return speed === 'quick'
@@ -175,10 +174,11 @@ export function QuizTab({ words, clock, onReview, onAgain, onStudy, onBuild, onP
 
   if (done) {
     const pct = Math.round((score / questions.length) * 100);
-    // As they are now, and the missed ones first: those are the ones to look at.
-    const asked = questions
-      .flatMap((x) => collectedWords.find((w) => w.word === x.word) ?? [])
-      .sort((a, b) => Number(missed.includes(b.word)) - Number(missed.includes(a.word)));
+    const asked = questions.flatMap((x) => {
+      const word = collectedWords.find((w) => w.word === x.word);
+      const was = words.find((w) => w.word === x.word)?.mastery;
+      return word && was ? [{ word, was, right: !missed.includes(x.word) }] : [];
+    });
     // The gold button. Not at once: Enter may have been meant for the last question.
     if (settled && (!more || score < questions.length)) onKey.current = onEnter(more ? onStudy : onAgain);
     return (
@@ -200,18 +200,7 @@ export function QuizTab({ words, clock, onReview, onAgain, onStudy, onBuild, onP
           )}
           {!more && <Button label="Next words" hint="Enter" onPress={onAgain} />}
         </View>
-        <Text style={styles.cardsTitle}>Words in this quiz</Text>
-        <View style={styles.cards}>
-          {pairs(asked).map((row) => (
-            <View key={row[0].word} style={styles.cardRow}>
-              {row.map((w) => (
-                <WordCard key={w.word} word={w} onPress={setDetail} right={!missed.includes(w.word)} was={words.find((x) => x.word === w.word)?.mastery} />
-              ))}
-              {/* As much padding as a card, or the last one comes out wider. */}
-              {row.length === 1 && <View style={{ flex: 1, paddingHorizontal: 12, borderWidth: 1, borderColor: 'transparent' }} />}
-            </View>
-          ))}
-        </View>
+        <QuizResults asked={asked} onPress={setDetail} />
         {more}
         <WordDetailSheet word={detail} onClose={() => setDetail(null)} />
         <PackUnlocked ready={settled} onPlay={onPlayPack} />
@@ -329,21 +318,8 @@ function Blank({ sentence, word }: { sentence: string; word?: string }) {
   );
 }
 
-const pairs = <T,>(items: T[]): T[][] =>
-  Array.from({ length: Math.ceil(items.length / 2) }, (_, i) => items.slice(2 * i, 2 * i + 2));
-
 const styles = StyleSheet.create({
   actions: { alignSelf: 'stretch', gap: 10, marginTop: 16 },
-  cardsTitle: {
-    alignSelf: 'flex-start',
-    fontFamily: fonts.display,
-    fontSize: 17,
-    color: colors.text,
-    marginTop: 22,
-    marginBottom: 10,
-  },
-  cards: { alignSelf: 'stretch', gap: 8 },
-  cardRow: { flexDirection: 'row', gap: 8 },
   sentence: {
     fontFamily: fonts.serif,
     fontSize: 17,

@@ -82,7 +82,6 @@ function wrongHere(
  *   up to Learning   pick what it means in a sentence, both the way the SAT asks
  *   Familiar         fill in the blank in another
  *   Strong           on to a puzzle, and nothing here
- * A mastered word that has faded gets a blank, as a light check.
  *
  * Never a meaning to match with one of four words: a player who knows three of
  * them can work out the fourth.

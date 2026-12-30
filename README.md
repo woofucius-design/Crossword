@@ -134,11 +134,11 @@ design/                     Original design handoff + HTML references
   until a quiz says otherwise. 
   A Strong or Mastered word shows its example sentence, unless that is about to be
   asked again (`sentenceKnown`). With nothing to study, a refresher goes over older words of every level, the
-  shakiest first (`pickRefresh`). From a week after
-  it was last tested a mastered word can be checked again, five a day at most: the ones
-  likeliest to have gone (`checksFor`). Missed before or rare counts against a word;
-  common, known on sight or still there at earlier checks counts for it. No word has a
-  date of its own, so a busy week never comes back all at once.
+  shakiest first (`pickRefresh`). A quiz never asks a mastered word.
+  Puzzles built for the player bring those back as fill, first the ones likeliest to have gone
+  (`fading`): from a week after it was last tested, sooner if it was missed before or is rare,
+  later if it is common, known on sight or was still there last time. One that takes work is
+  *shaky*, and a second struggle in a row takes it back to Strong.
 - **Words hang together.** A word's card names an everyday word with the same origin and how
   they connect (`puzzle-pipeline/data/hooks.txt`: "Think of rodent: it gnaws; to erode is to
   eat away"), and its family. Family members in the collection are links; the rest are only

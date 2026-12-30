@@ -395,7 +395,7 @@ export function CompletionSheet({
                   : back.today
                   ? 'Know it again another day and it\'s mastered.'
                   : back.held
-                  ? 'You mastered it in a quiz, and it held.'
+                  ? 'You had mastered it, and it held.'
                   : back.sight
                   ? "And now it's mastered."
                   : 'It moved up to Strong.'}
@@ -596,7 +596,7 @@ export function CompletionSheet({
                             ? "You mastered this one earlier. It gave you trouble, so it's back in your cards."
                             : w.how === 'crossings'
                             ? 'You mastered this one earlier, and it stays mastered.'
-                            : 'You mastered this one earlier. A quiz will check it soon.'),
+                            : "You mastered this one earlier. A puzzle built for you will bring it back."),
                         heldBack(w) && !past &&
                           "You got this one on sight, but you'd seen it not long before. Know it again another day and it's mastered.",
                         w.relative && `You've mastered ${w.relative}, so this one starts at Strong.`,

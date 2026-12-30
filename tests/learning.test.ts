@@ -59,20 +59,6 @@ test('repeated quizzes work through every word before any repeats', () => {
   assert.equal(new Set(rounds.flat()).size, 20);
 });
 
-test('checks on mastered words keep their place in a quiz, however many others there are', () => {
-  const fresh = Array.from({ length: 9 }, (_, i) => ({ ...word, word: `N${i}` }));
-  const old = [95, 80, 90, 85, 97].map((retention) => ({
-    ...word, reviewCount: 2, lastReviewAt: word.collectedAt, mastery: 'mastered' as const, word: `R${retention}`, retention, check: true,
-  }));
-  const asked = (words: CollectedWord[]) => pickQuiz(words.filter((w) => quizReady(w, T0 + DAY))).map((w) => w.word);
-  const strong = fresh.map((w) => ({ ...w, word: `S${w.word}`, mastery: 'strong' as const }));
-  const checks = (words: CollectedWord[]) => asked(words).filter((w) => w.startsWith('R'));
-  assert.deepEqual(checks([...old, ...fresh, ...strong]), ['R80', 'R85'], 'two of several, the most faded first');
-  assert.deepEqual(checks([...old.slice(0, 2), ...fresh, ...strong]), ['R80'], 'or one of a few');
-  assert.equal(asked([...old, ...fresh, ...strong]).filter((w) => w.startsWith('S')).length, 0, 'strong words are for a puzzle');
-  assert.deepEqual(checks([{ ...old[0], check: false }, ...fresh]), [], 'and never one whose turn it isn\'t');
-});
-
 test('a miss drops a tier and comes straight back', () => {
   const strong = { ...word, mastery: 'strong' as const, reviewCount: 3, lastReviewAt: word.collectedAt };
   const w = applyReview(strong, false, T0 + DAY);

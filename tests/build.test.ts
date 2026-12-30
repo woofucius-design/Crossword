@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { mergeProgress, type Progress } from '@/account/progress';
 import { builtId, isBuilt, readBuilt, wordBank } from '@/data/built';
 import { aboutWord, dims, getPuzzle, openableId, satDefinitions, sizeLabel, wordLevel } from '@/data/puzzles';
-import { applyStudy, checksFor, lessSure, metLately, pickRefresh, saysKnew } from '@/data/retention';
+import { applyStudy, fading, lessSure, metLately, pickRefresh, saysKnew } from '@/data/retention';
 import { build, related, runs, type Filled } from '@/game/build';
 import { keyOf, vocabTag, wordCells } from '@/game/logic';
 import { gameReducer, initialGame } from '@/game/useGame';
@@ -98,6 +98,18 @@ test('it takes enough Strong words, and ones they have slept on', () => {
   const order = orderFor([...words, word(some(6, 60).find((w) => !words.some((x) => x.word === w))!, { seenAt: new Date().toISOString() })], []);
   assert.equal(order.targets.length, 4);
   assert.ok(!order.entries.some((e) => e.role === 'mine' && !order.targets.includes(e.word)), 'nor is one seen today used as fill');
+});
+
+test('mastered words come back as fill, the ones that may be going before the others', () => {
+  const at = (days: number) => ({ collectedAt: new Date(Date.now() - 90 * DAY).toISOString(), lastReviewAt: new Date(Date.now() - days * DAY).toISOString(), reviewCount: 2 });
+  const [a, b, c, ...rest] = some(51, 8);
+  const order = orderFor([
+    word(a, { mastery: 'mastered', missed: true, ...at(60) }), word(b, { mastery: 'mastered', ...at(2) }),
+    word(c, { mastery: 'mastered', shaky: true, ...at(2) }), ...rest.map((w) => word(w, { mastery: 'strong' })),
+  ], []);
+  const pull = (w: string) => order.entries.find((e) => e.word === w)!.pull!;
+  assert.ok(!order.targets.some((w) => [a, b, c].includes(w)), 'it is not built round them');
+  assert.ok(pull(a) > pull(b) && pull(c) > pull(b) && pull(rest[0]) > pull(a));
 });
 
 test('Strong words go in before the rest, as this is where they are mastered', () => {
@@ -254,8 +266,8 @@ test('a word they knew all along is asked, dealt and built with less than one le
   const knew = { knew: { yes: true, at: long } };
   const [here, before] = [mastered(a), mastered(a, knew)];
   // The same word both ways, so that only what they said can make the difference.
-  assert.ok(checksFor([here]).size >= checksFor([before]).size);
-  const days = (w: CollectedWord) => Array.from({ length: 400 }, (_, d) => d).find((d) => checksFor([w], Date.parse(long) + d * DAY).size > 0)!;
+  assert.ok(Number(fading(here)) >= Number(fading(before)));
+  const days = (w: CollectedWord) => Array.from({ length: 400 }, (_, d) => d).find((d) => fading(w, Date.parse(long) + d * DAY))!;
   assert.ok(days(before) >= 2 * days(here), `${days(here)} days, then ${days(before)}`);
   const cards = (first: CollectedWord, other: CollectedWord) => Array.from({ length: 40 }, () => pickRefresh([first, other], 1)[0]?.word);
   const [x, y] = [mastered(a, { lastReviewAt: new Date(Date.now() - 2 * DAY).toISOString() }), mastered(b, { lastReviewAt: new Date(Date.now() - 2 * DAY).toISOString(), ...knew })];

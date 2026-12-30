@@ -33,17 +33,12 @@ export interface CollectedWord {
   /** The latest evidence that it isn't known, null once answered right. Absent on
    *  words saved before this was kept. */
   doubt?: 'missed' | 'struggled' | null;
-  /** Mastered, but it came slowly in a puzzle since. A quiz checks it first, after a
-   *  night, and any answer that shows whether it is still known clears this. */
+  /** Mastered, but it came slowly in a puzzle since. The next puzzle tells: a
+   *  struggle there too takes it back to Strong, and knowing it clears this. */
   shaky?: boolean;
   /** Times it was still known a week or more after last being tested, since it was
    *  mastered. Each one makes it a less likely word to check again. */
   kept?: number;
-  /** When a quiz last checked it as a mastered word: only so many are a day. */
-  checkedAt?: string;
-  /** One of the mastered words to check today. Worked out by the store each time and
-   *  never saved: it depends on all the others. */
-  check?: boolean;
   /** Whether they say they knew it before the app, and when they said so. Then it isn't a
    *  word learned here, whatever it looked like to us, and with false it is. Null once
    *  taken back. */

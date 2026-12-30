@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { checksFor, QUIZ_WAIT, quizNext, quizReady, masterReady, sleptAt, applyKnown, applySolve, applyStudy, headStart, knownRelative, startsAt, studyReason, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { fading, QUIZ_WAIT, quizNext, quizReady, masterReady, sleptAt, applyKnown, applySolve, applyStudy, headStart, knownRelative, startsAt, studyReason, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven, lookAt, noEvidence, noteTyped } from '@/game/evidence';
 import type { Letters } from '@/game/logic';
 import { bestWords } from '@/game/bestWord';
@@ -193,8 +193,17 @@ test('a word they say they knew is mastered there and then', () => {
 
 test('a card the player did not know comes up sooner, and rests like any other', () => {
   const w = applyStudy({ ...collected('A', 'sight') }, false, T0 + DAY);
-  assert.deepEqual([w.mastery, w.missed, w.retention < 70], ['mastered', true, true]);
-  assert.equal(quizReady(w, T0 + DAY + 10 * 60_000), false);
+  assert.deepEqual([w.mastery, w.missed, w.retention < 70], ['strong', true, true]);
+  assert.equal(masterReady(w, T0 + DAY + 10 * 60_000), false);
+  assert.equal(applyStudy(collected('B', 'cold'), false, T0 + DAY).mastery, 'strong', 'no other level moves');
+});
+
+test('no quiz masters a word, at any level and however quick', () => {
+  for (const h of ['crossings', 'struggled', 'partly', 'cold'] as const) {
+    let w = collected('A', h);
+    for (let day = 1; day <= 12; day++) w = applyReview(w, true, T0 + day * DAY, 'quick');
+    assert.equal(w.mastery, 'strong', h);
+  }
 });
 
 test('a strong word is for a puzzle, however long, and never for a quiz', () => {
@@ -385,11 +394,6 @@ test('arcane words are the rarest, and wait behind the SAT ones', () => {
   const later = T0 + 2 * DAY;
   assert.equal(by(pickCards(words, 3))[2], 'GESTALT');
   assert.equal(by(pickCards([{ ...words[0], doubt: 'missed' as const }, words[1]], 1))[0], 'VENAL');
-  // And to check once mastered.
-  const many = ['TERSE', 'ODIUM', 'LUCID', 'VENAL', 'RAPID'].map((w) => learned(w));
-  const arcane = learned('GESTALT', { missed: true });
-  assert.ok(!checksFor([arcane, ...many], T0 + 30 * DAY).has('GESTALT'));
-  assert.ok(checksFor([arcane, ...many.slice(1)], T0 + 30 * DAY).has('GESTALT'));
 });
 
 // ── Untested words ─────────────────────────────────────────────
@@ -495,41 +499,19 @@ test('every right answer to a ready word counts, up to strong on the day', () =>
   assert.equal(applySolve(w, 'cold', T0 + DAY).mastery, 'mastered');
 });
 
-// ── Checking mastered words ────────────────────────────────────
-/** As the store serves them. */
-const served = (words: CollectedWord[], now: number) => {
-  const checks = checksFor(words, now);
-  return words.map((w) => ({ ...w, retention: retentionNow(w, now), check: checks.has(w.word) }));
-};
-const readyOn = (words: CollectedWord[], day: number) =>
-  served(words, T0 + day * DAY).filter((w) => quizReady(w, T0 + day * DAY)).map((w) => w.word);
+// ── Mastered words ─────────────────────────────────────────────
 const learned = (word: string, o: Partial<CollectedWord> = {}) =>
   ({ ...collected(word, 'sight'), reviewCount: 3, lastReviewAt: new Date(T0).toISOString(), ...o });
 
-test('a week after it was mastered, a word can be checked, five a day at most', () => {
-  const words = Array.from({ length: 12 }, (_, i) => learned(`W${i}`));
-  assert.deepEqual([0, 3, 6.5].map((d) => readyOn(words, d).length), [0, 0, 0]);
-  assert.equal(readyOn(words, 7.1).length, 5);
-  // Answering one doesn't let another in until tomorrow.
-  let now = words;
-  const answer = (day: number) => {
-    const w = readyOn(now, day)[0];
-    now = now.map((x) => (x.word === w ? applyReview(x, true, T0 + day * DAY) : x));
-    return w;
-  };
-  const asked = [1, 2, 3, 4, 5].map(() => answer(7.1));
-  assert.equal(new Set(asked).size, 5);
-  assert.equal(readyOn(now, 7.2).length, 0);
-  const tomorrow = readyOn(now, 8.1);
-  assert.equal(tomorrow.length, 5);
-  assert.ok(tomorrow.every((w) => !asked.includes(w)), 'the others first');
-  // The clock says when, and doesn't count everyone who is waiting.
-  const next = quizNext(served(now, T0 + 7.2 * DAY), T0 + 7.2 * DAY)!;
-  assert.deepEqual([next.words, new Date(next.at).getHours()], [5, 0]);
-  assert.equal(quizNext(served(words, T0 + DAY), T0 + DAY), undefined, 'nothing to count down to for days');
+test('no quiz asks a mastered word, whatever its age or trouble', () => {
+  const words = [learned('TERSE'), learned('LUCID', { missed: true }), learned('ODIUM', { shaky: true, doubt: 'struggled' }), learned('VENAL', { doubt: 'missed' })];
+  for (const day of [0, 1, 8, 40, 400]) {
+    for (const w of words) assert.equal(quizReady({ ...w, retention: retentionNow(w, T0 + day * DAY) }, T0 + day * DAY), false, `${w.word} on day ${day}`);
+    assert.equal(quizNext(words, T0 + day * DAY), undefined);
+  }
 });
 
-test('the words likeliest to have gone are checked first', () => {
+test('the words likeliest to have gone are the first a puzzle brings back', () => {
   const words = [
     { ...collected('SEDATE', 'sight') }, // known all along
     learned('RAPID'), // common
@@ -539,14 +521,14 @@ test('the words likeliest to have gone are checked first', () => {
     learned('VENAL', { missed: true }), // rare, and missed once
     learned('ELOQUENT', { kept: 2, reviewCount: 5 }), // there at two checks before
   ];
-  const order = served(words, T0 + 20 * DAY).filter((w) => w.check).map((w) => w.word);
-  assert.deepEqual(new Set(order), new Set(['VENAL', 'LUCID', 'ODIUM', 'TERSE', 'RAPID']));
+  const from = (word: string) => Array.from({ length: 900 }, (_, d) => d).find((d) => fading(words.find((w) => w.word === word)!, T0 + d * DAY))!;
+  assert.ok(from('VENAL') >= 7 && from('VENAL') <= from('ODIUM') && from('ODIUM') <= from('RAPID') && from('RAPID') < from('ELOQUENT'), 'a week at the least');
   const left = (word: string) => retentionNow(words.find((w) => w.word === word)!, T0 + 40 * DAY);
   assert.ok(left('VENAL') < left('LUCID') && left('LUCID') <= left('ODIUM') && left('ODIUM') < left('TERSE'));
   assert.ok(left('TERSE') < left('RAPID') && left('RAPID') < left('SEDATE'));
 });
 
-test('a check passed makes a word less likely to be next, one failed starts it over', () => {
+test('knowing it again puts its return off, and failing starts it over', () => {
   const w = learned('TERSE');
   const kept = applyReview(w, true, T0 + 8 * DAY);
   assert.deepEqual([kept.mastery, kept.kept], ['mastered', 1]);
@@ -554,10 +536,9 @@ test('a check passed makes a word less likely to be next, one failed starts it o
   assert.equal(applyReview(kept, true, T0 + 9 * DAY).kept, 1, 'the next day proves nothing');
   const lost = applyReview(kept, false, T0 + 20 * DAY);
   assert.deepEqual([lost.mastery, lost.kept, studyReason(lost)], ['strong', 0, 'missed']);
-  // Knowing it in a puzzle counts for the word, but isn't one of the day's five.
   const solved = applySolve(w, 'sight', T0 + 8 * DAY);
-  assert.deepEqual([solved.kept, solved.checkedAt], [1, undefined]);
-  assert.deepEqual([readyOn([w], 8.5), readyOn([solved], 8.5)], [['TERSE'], []], 'met in a puzzle since, it can wait');
+  assert.equal(solved.kept, 1);
+  assert.deepEqual([fading(w, T0 + 12 * DAY), fading(solved, T0 + 12 * DAY)], [true, false]);
 });
 
 test('the clock runs to the next words, and not for strong ones, which are for a puzzle', () => {
@@ -622,7 +603,7 @@ test('a refresher goes over older words of every level, without getting in the w
     ({ ...collected(word, h), collectedAt: new Date(now - days * DAY).toISOString(), retention });
   const can = (w: CollectedWord, at = now) => canRefresh(w, at);
   assert.ok(can(old('A', 'crossings', 3)) && can(old('A', 'partly', 3)) && can(old('A', 'sight', 9, 90)));
-  assert.equal(can({ ...old('A', 'sight', 40, 60), check: true }), false, 'a mastered word due for a check: the quiz first');
+  assert.equal(can(old('A', 'sight', 40, 60)), true, 'a mastered word, however faded');
   assert.equal(can(old('A', 'struggled', 3)), true, 'an easy word, so not one to study');
   assert.equal(can(old('TYRO', 'struggled', 3)), false, 'one to study has its own deck');
   assert.equal(can(old('A', 'cold', 3)), false, 'ready to be recalled');
@@ -644,10 +625,9 @@ test('a refresher goes over older words of every level, without getting in the w
 });
 
 test('a word shows its example sentence once the quiz has no more need of it', () => {
-  const at = (h: Solve, check = false) => sentenceKnown({ ...collected('A', h), check });
+  const at = (h: Solve) => sentenceKnown(collected('A', h));
   assert.deepEqual([at('crossings'), at('struggled'), at('partly')], [false, false, false], 'still to be asked');
   assert.deepEqual([at('cold'), at('sight')], [true, true]);
-  assert.equal(at('sight', true), false, 'up for a check, so it will be asked again');
 });
 
 test('a card proves nothing, and admitting a word is gone brings it back', () => {
@@ -655,7 +635,7 @@ test('a card proves nothing, and admitting a word is gone brings it back', () =>
   const kept = applyStudy({ ...collected('A', 'sight'), retention: 80 }, true, now);
   assert.deepEqual([kept.mastery, kept.retention, studyReason(kept)], ['mastered', 80, undefined]);
   const gone = applyStudy(collected('A', 'sight'), false, now);
-  assert.deepEqual([gone.mastery, studyReason(gone), quizReady(gone, now + 31 * MIN)], ['mastered', 'missed', true]);
+  assert.deepEqual([gone.mastery, studyReason(gone), quizReady(gone, now + 31 * MIN)], ['strong', 'missed', false], 'for a puzzle to master again');
   // An untested word may be mastered on sight the same day, unless its card was just read.
   const untested = collected('RAPID', 'crossings');
   assert.equal(applySolve(untested, 'sight', T0 + 60 * MIN).mastery, 'mastered');
@@ -824,23 +804,21 @@ test('a quiz waits half an hour after a word\'s card was open', () => {
   assert.ok(!quizReady(looked, later + 29 * MIN) && quizReady(looked, later + 30 * MIN));
 });
 
-test('a mastered word that comes slowly is checked first the next day, not credited', () => {
-  const old = (w: string, o: Partial<CollectedWord> = {}) => ({ ...collected(w, 'sight'), lastReviewAt: new Date(T0).toISOString(), ...o });
+test('a mastered word that comes slowly has one more chance, in the next puzzle', () => {
+  const old = (w: string) => ({ ...collected(w, 'sight'), lastReviewAt: new Date(T0).toISOString() });
   const now = T0 + DAY;
   const tomorrow = now + DAY;
   for (const how of ['partly', 'helped', 'struggled'] as Solve[]) {
     const w = { ...applySolve(old('LUCID'), how, now), seenAt: new Date(now).toISOString() };
-    assert.equal(w.mastery, 'mastered', how);
+    assert.deepEqual([w.mastery, w.shaky], ['mastered', true], how);
     assert.equal(w.lastReviewAt, old('LUCID').lastReviewAt, 'it was not a review passed');
-    assert.ok(!checksFor([w], now + 3_600_000).has('LUCID'), 'not the same day');
-    // Ahead of others whose week is up.
-    const others = ['TERSE', 'ODIUM', 'VENAL', 'RUE', 'AGILE', 'ERR'].map((x) => old(x, { lastReviewAt: new Date(T0 - 40 * DAY).toISOString() }));
-    assert.ok(checksFor([...others, w], tomorrow).has('LUCID'), how);
-    // Known then, it goes back to waiting its week. Missed, it is learned again.
-    const kept = applyReview(w, true, tomorrow);
-    assert.ok(!kept.shaky && !checksFor([kept], tomorrow + 2 * DAY).has('LUCID'));
-    assert.equal(applyReview(w, false, tomorrow).mastery, 'strong');
+    assert.deepEqual([fading(w, now + 3_600_000), fading(w, tomorrow)], [false, true], 'after a night, not a week');
+    const kept = applySolve(w, 'sight', tomorrow);
+    assert.deepEqual([kept.mastery, kept.shaky, fading(kept, tomorrow + 2 * DAY)], ['mastered', false, false]);
+    assert.equal(applySolve(w, 'partly', tomorrow).mastery, 'mastered');
+    assert.equal(applySolve(w, 'struggled', tomorrow).mastery, 'strong', 'twice in a row, it is one to master again');
   }
   assert.ok(!applySolve(old('LUCID'), 'cold', now).shaky);
   assert.ok(!applySolve(old('LUCID'), 'crossings', now).shaky, 'never asked');
 });
+
