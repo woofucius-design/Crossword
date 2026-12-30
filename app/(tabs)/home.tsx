@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,6 +40,8 @@ const DATE_FMT = new Intl.DateTimeFormat('en-US', {
   month: 'long',
   day: 'numeric',
 });
+/** "Wed, Dec 30", where Log in needs the room. */
+const SHORT_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 /**
  * What to do now, most important first: today's puzzle, any left part way, words ready to
@@ -49,6 +51,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { collectedWords, completions, streak, settings, updateSettings, onboarded, completionFor, solvedIds } = useApp();
   // The corpus is finite, so "today's puzzle" holds at the newest published
   // one once the calendar runs past the end.
@@ -84,7 +87,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.logoRow}>
-          <HomeLogo note={DATE_FMT.format(new Date())} />
+          <HomeLogo note={(guest && width < 390 ? SHORT_DATE : DATE_FMT).format(new Date())} />
           <ProfileLink />
         </View>
 
