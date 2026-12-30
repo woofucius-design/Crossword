@@ -158,6 +158,18 @@ export function eraseTarget(
   return isBlack(p, back) ? cur : at(back, cur.direction);
 }
 
+/**
+ * What the clue bar calls a vocabulary clue. Where a puzzle has a word from beyond the
+ * SAT, all of them get the same name: marking that one, or leaving it out of "SAT word",
+ * would be a hint, and it is better found out at the end. Asking for help with it gives
+ * it away, and tells them it isn't just them.
+ */
+export function vocabTag(p: Puzzle, w: PuzzleWord, helped: boolean): string | undefined {
+  if (!w.isSATVocab) return undefined;
+  if (w.arcane && helped) return '❖ ARCANE';
+  return p.words.some((x) => x.arcane) ? '★ VOCAB WORD' : '★ SAT WORD';
+}
+
 /** Arrow keys only move, hopping over black squares and round from one edge to the
  *  other of the same row or column. The typing direction is left alone: turning is
  *  Space's job, so each key does one thing. */

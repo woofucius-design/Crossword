@@ -1,3 +1,4 @@
+import { vocabTag } from '@/game/logic';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addPack, unpackBonus, unpackExtra, unpackDaily, unpackExpert, unpackStarter, type PackedCorpus } from '@/data/corpus';
@@ -369,4 +370,19 @@ test('a hint is another way in, never the clue over again', () => {
   // The one a tester asked about.
   const irenic = puzzles.flatMap((p) => p.words).find((w) => w.answer === 'IRENIC')!;
   assert.deepEqual([irenic.clue, irenic.altClue], ['Aiming at peace', 'Opposite of warlike']);
+});
+
+test('nothing marks out the arcane word of a puzzle until they ask for help with it', () => {
+  let seen = 0;
+  each((p) => {
+    const tags = new Set(p.words.filter((w) => w.isSATVocab).map((w) => vocabTag(p, w, false)));
+    assert.ok(tags.size <= 1, `${p.id}: ${[...tags]}`);
+    p.words.filter((w) => w.arcane).forEach((w) => {
+      seen += 1;
+      assert.equal(vocabTag(p, w, false), '★ VOCAB WORD');
+      assert.equal(vocabTag(p, w, true), '❖ ARCANE');
+    });
+    assert.ok(p.words.filter((w) => !w.isSATVocab).every((w) => vocabTag(p, w, true) === undefined));
+  });
+  assert.ok(seen >= 6);
 });

@@ -109,6 +109,9 @@ const THIS_TIME: Partial<Record<Solve, string>> = {
 /** A solve that might make someone wonder why a word is still mastered. */
 const KEPT_IN_SPITE: Solve[] = ['partly', 'helped', 'struggled', 'crossings'];
 
+/** Got by themselves, however long it took. */
+const OWN: Solve[] = ['sight', 'cold', 'partly', 'struggled'];
+
 /** Where we may have given too little credit, and too much. */
 const UNSURE: Solve[] = ['struggled', 'helped', 'crossings', 'partly'];
 const CREDITED: Solve[] = ['sight', 'cold', 'partly'];
@@ -285,7 +288,11 @@ export function CompletionSheet({
   const top = best.find((b) => !b.vocab || (!guessed.includes(b.vocab) && b.vocab !== back?.word));
   const newCount = words.filter((w) => w.isNew).length;
   // Theme words lead within each group; sorting keeps their order.
-  const ordered = [...words].sort((a, b) => (a.how && b.how ? HOW[a.how].order - HOW[b.how].order : 0));
+  // First, one from beyond the SAT that they got themselves: the puzzle kept quiet about
+  // it, so this is where they find out. Then those with the most to read.
+  const place = (w: RecapWord) =>
+    !w.how ? 0 : rarityOf(w.word) === 'Arcane' && OWN.includes(w.how) && !guessed.includes(w.word) ? -1 : HOW[w.how].order;
+  const ordered = [...words].sort((a, b) => place(a) - place(b));
   const sight = words.filter((w) => w.how === 'sight' && !w.waits && !w.already && !guessed.includes(w.word));
   const knew = words.filter((w) => (w.how === 'cold' || heldBack(w)) && !w.already && !guessed.includes(w.word));
   const work = ordered.filter(

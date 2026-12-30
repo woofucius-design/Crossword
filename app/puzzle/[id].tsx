@@ -34,6 +34,7 @@ import {
   answerSize,
   isWordFilled,
   standing,
+  vocabTag,
   keyOf,
   wordCells,
 } from '@/game/logic';
@@ -657,6 +658,7 @@ function Board({
       word={active}
       expert={expert}
       extraClue={reclued.includes(active.id) ? easierClue(active, expert) : undefined}
+      tag={vocabTag(puzzle, active, solved || reclued.includes(active.id) || evidence.helped.includes(active.id))}
       onTurn={() => dispatch({ type: 'turn' })}
       onStep={(by) => dispatch({ type: 'step', by })}
     />

@@ -11,12 +11,14 @@ interface ClueBarProps {
   expert?: boolean;
   /** Second clue, once the player has asked for it. */
   extraClue?: string;
+  /** What to call it if it is vocabulary: see vocabTag(). */
+  tag?: string;
   onTurn: () => void;
   onStep: (by: 1 | -1) => void;
 }
 
 /** The current clue. Arrows walk the clue list; tapping the clue turns. */
-export function ClueBar({ word, expert, extraClue, onTurn, onStep }: ClueBarProps) {
+export function ClueBar({ word, expert, extraClue, tag, onTurn, onStep }: ClueBarProps) {
   const vocab = word.isSATVocab;
   const clue = (expert && word.expertClue) || word.clue;
   const size = answerSize(word, expert);
@@ -34,7 +36,7 @@ export function ClueBar({ word, expert, extraClue, onTurn, onStep }: ClueBarProp
           <Text style={[styles.meta, vocab && { color: colors.yellow }]}>
             {word.number} {word.direction.toUpperCase()}
           </Text>
-          {vocab && <Text style={styles.vocabTag}>{word.arcane ? '❖ BEYOND THE SAT' : '★ SAT WORD'}</Text>}
+          {tag && <Text style={styles.vocabTag}>{tag}</Text>}
         </View>
         <Text style={styles.clue} numberOfLines={3}>
           {clue} <Text style={styles.count}>({size})</Text>
