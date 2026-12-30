@@ -206,7 +206,8 @@ design/                     Original design handoff + HTML references
   from the same idea. The name is written Dexword. Storage keys still say `lexicon`: that
   was its first name, and changing them would lose everyone's progress.
 - One gold button to a screen: the main thing to do there. Everything beside it is
-  secondary (`Button`). A card with a button opens from anywhere on it (`CardPress`).
+  secondary (`Button`). A card with a button opens from anywhere on it (`CardPress`). Review has one at each step, as each step
+  is its own thing to do.
 - Colors mean something: gold is the main action and what is selected, purple packs
   earned and mastery, mint done, blue rest and savers, orange the streak. Lines and
   fills for each are in `src/theme/tokens.ts`; don't mix new ones in a screen.

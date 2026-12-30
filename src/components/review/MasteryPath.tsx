@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button } from '@/components/Button';
 import type { QuizClock } from '@/components/QuizStatus';
@@ -25,7 +25,8 @@ interface MasteryPathProps {
 
 /**
  * How a word gets mastered, as the way to do it: three steps, each with how many words are at
- * it and the button that sees to them. Gold is the step nearest to mastering something.
+ * it and the button that sees to them. The buttons look alike: each is the thing to do at its
+ * step.
  */
 export function MasteryPath({ words, clock, studying, auto, onAuto, onPlay, onQuiz, onCards }: MasteryPathProps) {
   const { learning, strong, ready, open, can, left, waiting, failed, build, goOn } = useOwnPuzzle();
@@ -37,6 +38,9 @@ export function MasteryPath({ words, clock, studying, auto, onAuto, onPlay, onQu
     // Once, on arriving.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto]);
+  // The smallest phones have room for the number alone.
+  const tight = useWindowDimensions().width < 360;
+  const count = (n: number) => (tight ? String(n) : `${n} ready`);
   const puzzleNow = !!left || can;
   const quizNow = clock.ready > 0;
   return (
@@ -55,10 +59,9 @@ export function MasteryPath({ words, clock, studying, auto, onAuto, onPlay, onQu
           </Text>
           {quizNow ? (
             <Button
-              label={`Quiz · ${clock.ready} ready`}
-              variant={puzzleNow ? 'secondary' : 'primary'}
+              label={`Take a quiz · ${count(clock.ready)}`}
+              icon="play"
               onPress={onQuiz}
-              accessibilityLabel={`Quiz, ${nWords(clock.ready)} ready`}
               style={styles.button}
             />
           ) : (
@@ -95,7 +98,7 @@ export function MasteryPath({ words, clock, studying, auto, onAuto, onPlay, onQu
             <>
               {failed && <Text style={styles.wait}>We couldn't fit your words together this time.</Text>}
               <Button
-                label={failed ? 'Try again' : left ? 'Build a new one' : ready > 0 ? `Build my puzzle · ${ready} ready` : 'Build my puzzle'}
+                label={failed ? 'Try again' : left ? 'Build a new one' : ready > 0 ? `Build my puzzle · ${count(ready)}` : 'Build my puzzle'}
                 icon={left || failed ? undefined : 'play'}
                 variant={left || failed ? 'secondary' : 'primary'}
                 onPress={build}
