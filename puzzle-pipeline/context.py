@@ -63,7 +63,8 @@ def pick(word: str, text: dict, meaning: dict, levels: dict, near: list[set[str]
     about = gist(meaning[word])
     rng = random.Random(word)
     ok = [w for w in text
-          if w != word and w in meaning and text[w][0] == pos and w[:4] != word[:4]
+          # A word given up since has no level, and no place in a question.
+          if w != word and w in levels and w in meaning and text[w][0] == pos and w[:4] != word[:4]
           and (not after or article(w) == after[1])
           and not any(word in g and w in g for g in near)
           and not about & gist(meaning[w])]

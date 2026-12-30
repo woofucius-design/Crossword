@@ -233,7 +233,8 @@ def uncounted(p: dict) -> dict[str, str]:
     for w, c in shown(p).items():
         k = re.sub(r"[^A-Z]", "", (c or "").upper()) if len((c or "").split()) == 1 else ""
         t = forms.get(k, k)
-        if t in SAT and w not in p.get("v", {}) and forms.get(w, w) not in SAT:
+        # Not a phrase, which only looks like one word with its spaces out.
+        if t in SAT and "phrase" not in CURATED.get(t, {}) and w not in p.get("v", {}) and forms.get(w, w) not in SAT:
             out[w] = t
     return out
 
