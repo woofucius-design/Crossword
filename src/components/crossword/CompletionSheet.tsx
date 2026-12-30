@@ -43,10 +43,12 @@ import type { Teaser } from '@/game/teasers';
 import { QuizCard } from '@/components/QuizStatus';
 import { shareMessage } from '@/shareMessage';
 import { rarityOf } from '@/data/rarity';
-import { maybeUnknown } from '@/data/retention';
+import { maybeUnknown, TIER_NAME, TIERS } from '@/data/retention';
+import { isBuilt } from '@/data/built';
+import { AlsoMet } from './AlsoMet';
 import { noteSaid, sendReports } from '@/reports/store';
 import { select } from '@/theme/haptics';
-import type { Puzzle, PuzzleCompletion, Solve } from '@/types/models';
+import type { MasteryTier, Puzzle, PuzzleCompletion, Solve } from '@/types/models';
 
 export interface RecapWord {
   word: string;
@@ -63,6 +65,8 @@ export interface RecapWord {
   isNew: boolean;
   /** Seen earlier today, so it can't be mastered before tomorrow. */
   waits?: boolean;
+  /** In a built puzzle, its level before. */
+  was?: MasteryTier;
   /** Mastered before this puzzle, which a solve never undoes. */
   already?: boolean;
   /** How it was solved, or undefined on a replay. */
@@ -154,6 +158,8 @@ interface CompletionSheetProps {
   rescued?: string;
   /** How it went against the friend whose link opened this puzzle. */
   result?: string;
+  /** Vocabulary in a built puzzle that wasn't theirs. */
+  alsoMet?: { word: string; definition: string }[];
   /** What to play after this, if anything is waiting. */
   next?: { label: string; onPress: () => void };
   /** Offer the daily reminder here. */
@@ -211,6 +217,7 @@ export function CompletionSheet({
   streak,
   rescued,
   result,
+  alsoMet = [],
   next,
   tomorrow,
   offerReminder,
@@ -307,9 +314,9 @@ export function CompletionSheet({
     select();
     const teasers = tease({ cold: top?.id, back: back?.word });
     const message = buildShareText({
-      name, durationSeconds, hints, assisted, streak, difficulty, teasers,
+      name: isBuilt(puzzleId) ? 'puzzle made from my own words' : name, durationSeconds, hints, assisted, streak, difficulty, teasers,
       // A friend can't open a puzzle that was paid for.
-      link: isBought(puzzleId) ? siteLink() : challengeLink(puzzleId, durationSeconds, teasers[0]?.id),
+      link: isBought(puzzleId) || isBuilt(puzzleId) ? siteLink() : challengeLink(puzzleId, durationSeconds, teasers[0]?.id),
     });
     if (!(await shareMessage(message))) return;
     setCopied(true);
@@ -434,7 +441,7 @@ export function CompletionSheet({
 
           <View style={styles.statsRow}>
             <Stat value={fmtDuration(durationSeconds)} label="Time" tint={colors.text} />
-            <Stat value={String(words.length)} label={words.some((w) => rarityOf(w.word) === 'Arcane') ? 'Vocab words' : 'SAT words'} tint={colors.yellow} />
+            <Stat value={String(words.length)} label={isBuilt(puzzleId) ? 'Your words' : words.some((w) => rarityOf(w.word) === 'Arcane') ? 'Vocab words' : 'SAT words'} tint={colors.yellow} />
             <Stat value={`${streak}`} label="Day streak" tint={colors.orange} />
           </View>
 
@@ -482,7 +489,7 @@ export function CompletionSheet({
           {words.length > 0 && (
             <>
               <View style={styles.recapHeader}>
-                <Text style={styles.sectionLabel}>WORDS FROM THIS PUZZLE</Text>
+                <Text style={styles.sectionLabel}>{isBuilt(puzzleId) ? 'YOUR WORDS IN THIS PUZZLE' : 'WORDS FROM THIS PUZZLE'}</Text>
                 {newCount > 0 && !past && (
                   <Text style={styles.newSummary}>
                     {newCount} new to your collection
@@ -560,6 +567,7 @@ export function CompletionSheet({
                       </Text>
                     )}
                   </View>
+                  {w.was && !guessed.includes(w.word) && !known.includes(w.word) && <Moved was={w.was} now={past ? undefined : levelOf.get(w.word)} />}
                   {/* For a phrase, their own answer is the first part of the meaning. */}
                   <Text style={styles.definition}>
                     {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
@@ -606,6 +614,8 @@ export function CompletionSheet({
             </>
           )}
 
+          {alsoMet.length > 0 && <AlsoMet words={alsoMet} />}
+
           {/* Not these words: their meanings are right above. */}
           <QuizCard onQuiz={onQuiz} earlier={!past} />
 
@@ -626,6 +636,21 @@ export function CompletionSheet({
       {/* Inside this one: iOS won't put a second sheet beside the first. */}
       <PackUnlocked ready={settled} onPlay={onPlayPack} />
     </Modal>
+  );
+}
+
+/** Where a word got to in a built puzzle, which is what it was for. */
+function Moved({ was, now }: { was: MasteryTier; now?: MasteryTier }) {
+  // The badge above has said it when nothing changed.
+  if (!now || now === was) return null;
+  const up = TIERS.indexOf(now) > TIERS.indexOf(was);
+  return (
+    <Text
+      style={[styles.moved, up && { color: now === 'mastered' ? colors.masteryMasteredLight : masteryColor[now] }]}
+      accessibilityLabel={`From ${TIER_NAME[was]} to ${TIER_NAME[now]}`}
+    >
+      {TIER_NAME[was]} → {TIER_NAME[now]}
+    </Text>
   );
 }
 
@@ -751,6 +776,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     marginTop: 3,
   },
+  moved: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted, marginTop: 6 },
   tomorrow: {
     fontFamily: fonts.body,
     fontSize: 13,

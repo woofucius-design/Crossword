@@ -23,7 +23,8 @@ import type {
 import { canonical, mergeProgress, parseProgress, type Progress } from '@/account/progress';
 import { clearAllGames, followGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
-import { applyRecall, applyReview, applySolve, applyStudy, checksFor, headStart, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
+import { isBuilt } from '@/data/built';
+import { applyRecall, applyReview, applySolve, applyStudy, checksFor, headStart, lessSure, metLately, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
 import { loadStock } from '@/shop/stock';
@@ -61,6 +62,9 @@ interface PersistedState {
   packs: number;
   /** Packs drawn from a pool, first to last. */
   drawn: DrawnPack[];
+  /** Vocabulary met in a puzzle built for them, which couldn't be collected there, and
+   *  when. Knowing one soon after isn't knowing it on sight. */
+  met: Record<string, string>;
   /** Recent quiz answers, as time taken over time expected. Stays on this
    *  device: it only tells how fast this player reads. */
   quizPace: number[];
@@ -135,8 +139,9 @@ function defaultState(): PersistedState {
     reviewLog: {},
     packs: 0,
     drawn: [],
+    met: {},
     quizPace: [],
-    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, installAsked: false, hadAccount: false, giftSeen: false, shareSolves: null, wordSort: 'newest', packSeen: 0, packCelebrated: 0 },
+    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, installAsked: false, buildSeen: false, hadAccount: false, giftSeen: false, shareSolves: null, wordSort: 'newest', packSeen: 0, packCelebrated: 0 },
     onboarded: false,
     owner: null,
   };
@@ -298,6 +303,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         completions: prev.completions.map((x) =>
           x.puzzleId === c.puzzleId && !isCurrent(x) ? setAside(x) : x,
         ),
+        met: c.result?.met?.length
+          ? { ...prev.met, ...Object.fromEntries(c.result.met.map((w) => [w, c.completedAt])) }
+          : prev.met,
       };
       // A replay proves little: the answers were on screen last time.
       return s.completions.some((x) => x.puzzleId === c.puzzleId)
@@ -323,7 +331,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const collectWord = useCallback<AppStore['collectWord']>((word, puzzleId, how) => {
     setState((s) => {
       // Keyed on the word itself. Clue numbers repeat in every puzzle.
-      if (!word.vocab || s.collectedWords.some((w) => w.word === word.vocab)) return s;
+      if (!word.vocab || isBuilt(puzzleId) || s.collectedWords.some((w) => w.word === word.vocab)) return s;
       // Someone who has mastered RESILIENT has only to recall RESILIENCE once.
       const head = !!headStart(word.vocab, how, s.collectedWords);
       const collected: CollectedWord = {
@@ -331,7 +339,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         userId: s.profile.id,
         word: word.vocab,
         definition: word.definition ?? word.clue,
-        ...(head ? STARTS_AT.cold : startsAt(word.vocab, how)),
+        ...(head ? STARTS_AT.cold : startsAt(word.vocab, metLately(s.met[word.vocab]) ? lessSure(how) : how)),
         missed: how === 'revealed',
         doubt: how === 'revealed' ? 'missed' : how === 'struggled' && !head ? 'struggled' : null,
         reviewCount: 0,
@@ -437,10 +445,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
   }, []);
 
-  const { profile, onboarded, collectedWords, completions, bank, reviewLog, packs, drawn } = state;
+  const { profile, onboarded, collectedWords, completions, bank, reviewLog, packs, drawn, met: metWords } = state;
   const progress = useMemo<Progress>(
-    () => ({ profile, onboarded, collectedWords, completions, bank, reviewLog, packs, drawn }),
-    [profile, onboarded, collectedWords, completions, bank, reviewLog, packs, drawn],
+    () => ({ profile, onboarded, collectedWords, completions, bank, reviewLog, packs, drawn, met: metWords }),
+    [profile, onboarded, collectedWords, completions, bank, reviewLog, packs, drawn, metWords],
   );
 
   const mergeIn = useCallback((userId: string, remote: Progress) => {

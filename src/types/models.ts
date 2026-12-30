@@ -54,11 +54,12 @@ export interface CollectedWord {
  * `daily` ones are the same for everyone on a given day.
  * `bonus` packs open as a player masters words.
  * `expert` puzzles are open to all and made for strong solvers.
+ * `built` ones are made on the device from a player's own words. See data/built.ts.
  */
 export interface Puzzle {
   /** The calendar date for a daily, "starter-3" for a starter. */
   id: string;
-  kind: 'daily' | 'starter' | 'bonus' | 'expert' | 'pool';
+  kind: 'daily' | 'starter' | 'bonus' | 'expert' | 'pool' | 'built';
   number: number;
   /** "Daily Puzzle #8", "Starter 3". */
   name: string;
@@ -87,6 +88,8 @@ export interface PuzzleWord {
   isSATVocab: boolean;
   /** Taught, but from beyond the SAT. */
   arcane?: true;
+  /** In a built puzzle, vocabulary they don't have: not marked, and not collected here. */
+  stranger?: true;
   /** The SAT word this entry teaches: usually the answer itself, but ABATED
    *  teaches ABATE, and for a phrase it is the clue. RETALIATE clues GET EVEN. */
   vocab?: string;
@@ -130,6 +133,10 @@ export interface SolveResult {
   known?: string[];
   /** They already knew the word that "came back". */
   knewIt?: boolean;
+  /** In a built puzzle, the level each word had before. */
+  was?: Record<string, MasteryTier>;
+  /** And the vocabulary in it that wasn't theirs. */
+  met?: string[];
 }
 
 /** A pack a player got: puzzles picked for them from a pool. See data/draw.ts. */
@@ -282,6 +289,8 @@ export interface Settings {
   saveDeclinedOn?: string;
   /** The offer to add the website to the home screen was answered. */
   installAsked: boolean;
+  /** Told on Home that puzzles can be built for them, and went or closed it. */
+  buildSeen?: boolean;
   /** Someone has logged in on this device, so whoever is here now may well have an account. */
   hadAccount: boolean;
   /** Told on Home about the free packs for testers, and closed it. */

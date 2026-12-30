@@ -21,6 +21,8 @@ export interface Progress {
   packs: number;
   /** Packs drawn from a pool, first to last. */
   drawn: DrawnPack[];
+  /** Vocabulary met in built puzzles, and when. Missing from accounts older than those. */
+  met?: Record<string, string>;
   /** Unfinished puzzles, by id. Only on the way to and from the server: here each is
    *  stored by itself. See data/savedGames.ts. */
   games?: Games;
@@ -133,6 +135,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   );
 
   const games = mergeGames(a.games, b.games);
+  const met = [...new Set([...Object.keys(a.met ?? {}), ...Object.keys(b.met ?? {})])].sort()
+    .map((w): [string, string] => [w, [a.met?.[w] ?? '', b.met?.[w] ?? ''].sort((x, y) => time(y) - time(x) || (x < y ? -1 : 1))[0]]);
   const days = new Set([...Object.keys(a.reviewLog), ...Object.keys(b.reviewLog)]);
   return {
     profile,
@@ -154,6 +158,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
       [...days].sort().map((d) => [d, Math.max(a.reviewLog[d] ?? 0, b.reviewLog[d] ?? 0)]),
     ),
     ...(Object.keys(games).length > 0 ? { games } : {}),
+    ...(met.length > 0 ? { met: Object.fromEntries(met) } : {}),
   };
 }
 
@@ -191,6 +196,7 @@ export function parseProgress(x: unknown, fallback: Progress): Progress {
     reviewLog: Object.fromEntries(
       Object.entries(o.reviewLog ?? {}).filter(([, n]) => typeof n === 'number'),
     ),
+    met: Object.fromEntries(Object.entries(o.met ?? {}).filter(([, at]) => typeof at === 'string' && !!time(at))),
     games: Object.fromEntries(
       Object.entries(o.games ?? {}).filter(
         ([, g]) => typeof g?.at === 'number' && (!g.game || (typeof g.game.letters === 'object' && Array.isArray(g.game.known))),

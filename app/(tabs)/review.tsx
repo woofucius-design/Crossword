@@ -10,6 +10,7 @@ import { ScreenTitle } from '@/components/ScreenTitle';
 import { StoryTab } from '@/components/review/StoryTab';
 import { FlashcardTab } from '@/components/review/FlashcardTab';
 import { useQuizClock } from '@/components/QuizStatus';
+import { BuildTab } from '@/components/review/BuildTab';
 import { QuizTab } from '@/components/review/QuizTab';
 import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -18,11 +19,12 @@ import { canRefresh, nWords, pickCards, pickQuiz, pickRefresh, quizReady, recall
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
-type Tab = 'story' | 'cards' | 'quiz';
+type Tab = 'story' | 'cards' | 'quiz' | 'build';
 
 const TABS: { key: Tab; icon: React.ComponentProps<typeof Ionicons>['name']; label: string }[] = [
   { key: 'quiz', icon: 'school', label: 'Quiz' },
   { key: 'cards', icon: 'albums', label: 'Cards' },
+  { key: 'build', icon: 'grid', label: 'Puzzle' },
   ...(aiAvailable ? [{ key: 'story' as const, icon: 'book' as const, label: 'Story' }] : []),
 ];
 
@@ -36,7 +38,7 @@ export default function ReviewScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const play = () => openPuzzle(nextStarter(solvedIds) ?? dailyId());
-  // "quiz" to land on the quiz, whichever tab was left open.
+  // "quiz" or "build" to land there, whichever tab was left open.
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [tab, setTab] = useState<Tab>('quiz');
   // Screen-scoped, not router.setParams: the latter dispatches without a
@@ -45,7 +47,7 @@ export default function ReviewScreen() {
   const navigation = useNavigation();
   useEffect(() => {
     if (!mode) return;
-    setTab('quiz');
+    setTab(mode === 'build' ? 'build' : 'quiz');
     // Consume it: the param lives on the tab's route, so leaving it set
     // would apply again on every later visit. Cleared to '' rather than
     // undefined: expo-router runs values through decodeURIComponent, which
@@ -109,7 +111,9 @@ export default function ReviewScreen() {
         <ScreenTitle
           title="Review"
           sub={
-            tab === 'quiz'
+            tab === 'build'
+              ? 'A puzzle from your own words'
+              : tab === 'quiz'
               ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
               : refreshing ? 'Going over older words'
               : studying.length > 0 ? `${nWords(studying.length)} to study` : 'Nothing to study right now'
@@ -138,6 +142,7 @@ export default function ReviewScreen() {
         </View>
 
         <View style={{ marginTop: 16 }}>
+          {tab === 'build' && <BuildTab onPlay={play} />}
           {tab === 'story' && <StoryTab key={session} words={reviewWords} />}
           {tab === 'cards' && (
             <FlashcardTab

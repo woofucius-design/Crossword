@@ -23,6 +23,7 @@ import {
   type PackedCorpus,
 } from './corpus';
 import { localISODate } from './dates';
+import { isBuilt, unpackBuilt, type About } from './built';
 
 /**
  * The whole corpus ships inside the binary: no backend, no per-request cost,
@@ -120,7 +121,7 @@ export function openableId(
   bank: string[],
   today: string = dailyId(),
 ): { id: string; expired: boolean } {
-  if (starterIds().includes(id) || bonusAt(id) || expertIds().includes(id) || extraIds().includes(id) || poolAt(id) || isBought(id) || bank.includes(id)) {
+  if (builtPuzzle(id) || starterIds().includes(id) || bonusAt(id) || expertIds().includes(id) || extraIds().includes(id) || poolAt(id) || isBought(id) || bank.includes(id)) {
     return { id, expired: false };
   }
   const { anchor } = load();
@@ -134,6 +135,8 @@ export function openableId(
  * of range or more than a day ahead resolves to today's puzzle.
  */
 export function getPuzzle(id: string): Puzzle {
+  const built = builtPuzzle(id);
+  if (built) return built;
   const c = load();
   const starter = starterIds().indexOf(id);
   const bonus = bonusAt(id);
@@ -164,6 +167,29 @@ export function getPuzzle(id: string): Puzzle {
       : unpackDaily(c, daysBetween(c.anchor, key));
     unpacked.set(key, puzzle);
   }
+  return puzzle;
+}
+
+/** What there is to say of a word in a built puzzle. */
+export function aboutWord(word: string): About {
+  const c = load();
+  const sat = c.sat[word];
+  return {
+    // Not from a phrase or another form of a word, whose clue would be for that.
+    clues: c.phrases?.[word] || c.forms?.[word] ? [] : [c.clues[word], sat?.[1]],
+    definition: sat?.[0],
+    level: wordLevel(word),
+    arcane: isArcane(word) || undefined,
+  };
+}
+
+/** A puzzle made on a device, from its id alone. */
+function builtPuzzle(id: string): Puzzle | undefined {
+  if (!isBuilt(id)) return undefined;
+  const had = unpacked.get(id);
+  if (had) return had;
+  const puzzle = unpackBuilt(id, aboutWord);
+  if (puzzle) unpacked.set(id, puzzle);
   return puzzle;
 }
 

@@ -29,6 +29,7 @@ import { localISODate } from '@/data/dates';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesUnderway } from '@/hooks/useGamesInProgress';
 import { useInstall } from '@/install';
+import { standing } from '@/game/yours';
 import { useGuest } from '@/account/useGuest';
 import { WelcomeBack } from '@/components/WelcomeBack';
 import { useGifts } from '@/shop/gifts';
@@ -185,6 +186,20 @@ export default function HomeScreen() {
             body="Pick an avatar and a name, and set your score goal."
             action="Set up"
             onPress={() => router.push('/(auth)/onboarding')}
+          />
+        )}
+
+        {!settings.buildSeen && completions.length > 0 && !saveAsk && standing(collectedWords, completions).can && (
+          <Offer
+            icon="construct-outline"
+            title="Crosswords from your own words"
+            body="You have enough words now. We'll build a puzzle around the ones you're learning."
+            action="Build"
+            onPress={() => {
+              updateSettings({ buildSeen: true });
+              router.navigate({ pathname: '/(tabs)/review', params: { mode: 'build' } });
+            }}
+            onDismiss={() => updateSettings({ buildSeen: true })}
           />
         )}
 

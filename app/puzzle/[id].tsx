@@ -26,6 +26,7 @@ import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
 import { parseChallenge, versus } from '@/data/share';
 import { dailyId, dims, getPuzzle, nextUp, openableId, satCount, sizeLabel, tagOf, tomorrowsPuzzle } from '@/data/puzzles';
+import { isBuilt } from '@/data/built';
 import { clearGame, gridOf, loadGame, onGames, putDown, saveGame } from '@/data/savedGames';
 import {
   clueOrder,
@@ -50,7 +51,7 @@ import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/mo
 import { bestWords } from '@/game/bestWord';
 import { newIn } from '@/data/levels';
 import { learnedHere, rememberedWords } from '@/game/remembered';
-import { headStart, waitsForMorning } from '@/data/retention';
+import { headStart, metLately, waitsForMorning } from '@/data/retention';
 import { canRescue, streakAfter, weekday } from '@/data/rescue';
 import { stickingPoint, teasers } from '@/game/teasers';
 import { howSolved } from '@/game/evidence';
@@ -200,7 +201,7 @@ function Board({
   const { width, height } = useWindowDimensions();
   const {
     profile, collectWord, collectedWords, recordCompletion, completions, solvedIds, packs, drawn, settings,
-    updateSettings,
+    updateSettings, met,
   } = useApp();
   const { confirmWords } = settings;
 
@@ -235,7 +236,7 @@ function Board({
     return () => clearTimeout(id);
   }, [levelClosed]);
   /** What this level adds, until they close it. */
-  const explain = past ? [] : newIn(puzzle.difficulty, settings.levelsMet);
+  const explain = past || puzzle.kind === 'built' ? [] : newIn(puzzle.difficulty, settings.levelsMet);
 
   // A friend's message asked a clue: have the answer box ready for it.
   useEffect(() => {
@@ -439,6 +440,7 @@ function Board({
   const [before] = useState(() => new Map(collectedWords.map((w) => [w.word, w])));
   const [solvedBefore] = useState(() => completions);
   const kept = past?.result;
+  const built = puzzle.kind === 'built';
   const remembered = useMemo(
     () =>
       kept ? kept.remembered : solved && firstSolve
@@ -469,12 +471,22 @@ function Board({
             isNew: (kept?.fresh ?? fresh).includes(vocab),
             waits: kept
               ? kept.waits.includes(vocab)
-              : before.has(vocab) && waitsForMorning(before.get(vocab)!),
+              : before.has(vocab) ? waitsForMorning(before.get(vocab)!) : metLately(met[vocab]),
+            was: kept ? kept.was?.[vocab] : built ? before.get(vocab)?.mastery : undefined,
             already: kept ? !!kept.already?.includes(vocab) : before.get(vocab)?.mastery === 'mastered',
             how,
           };
         }),
     [kept, puzzle, fresh, solved, firstSolve, evidence, assisted, confirmWords, before],
+  );
+
+  /** Vocabulary in a built puzzle that they didn't have when they solved it. */
+  const alsoMet = useMemo(
+    () =>
+      puzzle.words
+        .filter((w) => w.stranger && (kept?.met ? kept.met.includes(w.answer) : !before.has(w.answer)))
+        .map((w) => ({ word: w.answer, definition: w.definition! })),
+    [puzzle, kept, before],
   );
 
   const best = useMemo(
@@ -510,6 +522,9 @@ function Board({
         best: best.slice(0, 3),
         remembered,
         stuck: stickingPoint(puzzle.words, evidence),
+        ...(built
+          ? { was: Object.fromEntries(recapWords.flatMap((w) => (w.was ? [[w.word, w.was]] : []))), met: alsoMet.map((w) => w.word) }
+          : {}),
       },
     }, Object.fromEntries(solves));
     const id = setTimeout(() => setShowSummary(true), summaryDelay(puzzle));
@@ -711,6 +726,8 @@ function Board({
     ? 'Your friend missed this one. Solve it, then share your result to save their streak.'
     : rival
     ? `Your friend solved this in ${fmtClock(rival)}. Can you beat it?`
+    : built && !past && !completions.some((c) => isBuilt(c.puzzleId))
+    ? 'This one was made for you. Clues marked ★ are your own words, and solving them without hints moves them up.'
     : undefined;
   const howTo =
     completions.length > 0
@@ -945,8 +962,15 @@ function Board({
           words={recapWords}
           streak={profile.streak}
           rescued={rescue ? weekday(puzzle.id) : undefined}
+          alsoMet={alsoMet}
           next={
-            upNext && {
+            built && (!upNext || upNext.kind !== 'daily') ? {
+              label: 'Build another',
+              onPress: () => {
+                setShowSummary(false);
+                closeTo(router, { pathname: '/(tabs)/review', params: { mode: 'build' } });
+              },
+            } : upNext && {
               label:
                 upNext.kind === 'daily' ? "Today's puzzle" : upNext.name,
               onPress: () => {

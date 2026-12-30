@@ -167,6 +167,7 @@ export function eraseTarget(
 export function vocabTag(p: Puzzle, w: PuzzleWord, helped: boolean): string | undefined {
   if (!w.isSATVocab) return undefined;
   if (w.arcane && helped) return '❖ ARCANE';
+  if (p.kind === 'built') return '★ YOUR WORD';
   return p.words.some((x) => x.arcane) ? '★ VOCAB WORD' : '★ SAT WORD';
 }
 

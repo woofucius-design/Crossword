@@ -705,6 +705,9 @@ def main() -> None:
     print(f"{n_sat / len(entries):.1%} SAT, {n_weak / len(entries):.1%} weak, "
           f"{len({w for w in used if w in sat}):,} different SAT words")
 
+    # What puzzles built on the device are made of depends on what is taught.
+    import build_bank
+    build_bank.main()
 
 if __name__ == "__main__":
     main()

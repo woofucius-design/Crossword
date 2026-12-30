@@ -180,6 +180,13 @@ export const STARTS_AT: Record<Solve, Pick<CollectedWord, 'mastery' | 'retention
 export const startsAt = (word: string, how: Solve) =>
   STARTS_AT[(how === 'struggled' || how === 'helped') && !maybeUnknown(word) ? 'partly' : how];
 
+/** How long having met a word in a built puzzle, with its meaning in the results, makes
+ *  knowing it no surprise. */
+const LATELY = 30 * DAY;
+export const metLately = (at: string | undefined, now: number = Date.now()): boolean => !!at && now - Date.parse(at) < LATELY;
+/** The same solve by someone who was shown the word not long before: a step less sure. */
+export const lessSure = (how: Solve): Solve => (how === 'sight' ? 'cold' : how === 'cold' ? 'partly' : how);
+
 /** A mastered word that this one is so close to that they likely know it too. */
 export const knownRelative = (word: string, collected: CollectedWord[]): string | undefined =>
   relativesOf(word).find((r) => collected.some((w) => w.word === r && w.mastery === 'mastered'));
