@@ -16,14 +16,16 @@ interface VocabFirstProps {
   onKnown: () => void;
   /** So that typing doesn't go into the grid behind the sheet. */
   onSheet: (open: boolean) => void;
+  /** On a phone, where every bit of the line counts. */
+  tight: boolean;
 }
 
 /**
- * Always by the clue, on or off: it changes where the next clue is, which would be baffling
+ * Always at the top, on or off: it changes where the next clue is, which would be baffling
  * to someone who had forgotten switching it on. The box switches it, and says what it does
  * the first time. The name says so any time.
  */
-export function VocabFirst({ on, built, known, onChange, onKnown, onSheet }: VocabFirstProps) {
+export function VocabFirst({ on, built, known, onChange, onKnown, onSheet, tight }: VocabFirstProps) {
   const [sheet, setSheet] = useState<'box' | 'name' | null>(null);
   const insets = useSafeAreaInsets();
   const open = (from: 'box' | 'name') => {
@@ -61,7 +63,7 @@ export function VocabFirst({ on, built, known, onChange, onKnown, onSheet }: Voc
         accessibilityLabel="What Vocab first does"
       >
         <Text style={[styles.label, on && { color: colors.text }]}>Vocab first</Text>
-        <Ionicons name="information-circle-outline" size={15} color={colors.textMuted} />
+        {!tight && <Ionicons name="information-circle-outline" size={15} color={colors.textMuted} />}
       </Pressable>
 
       <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={close}>
@@ -82,6 +84,7 @@ export function VocabFirst({ on, built, known, onChange, onKnown, onSheet }: Voc
           <Point icon="hand-left-outline">
             Tap any square to go your own way. Where it takes you never gives away whether a letter is right.
           </Point>
+          {sheet === 'box' && <Text style={styles.again}>To see this again, tap the words Vocab first.</Text>}
           <Button
             label={offer ? 'Turn it on' : 'Got it'}
             onPress={() => {
@@ -107,8 +110,8 @@ function Point({ icon, children }: { icon: React.ComponentProps<typeof Ionicons>
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 30 },
-  box: { paddingLeft: 4, paddingRight: 7, height: 30, justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 30 },
+  box: { paddingRight: 6, height: 30, justifyContent: 'center' },
   name: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30 },
   label: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(4,10,18,0.6)' },
@@ -131,5 +134,6 @@ const styles = StyleSheet.create({
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.textSoft },
   star: { color: colors.yellow },
   point: { flexDirection: 'row', gap: 12 },
+  again: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted },
   pointText: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text },
 });

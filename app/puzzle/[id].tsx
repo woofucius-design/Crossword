@@ -504,6 +504,10 @@ function Board({
   // still counts as one: wrong tries are part of how a word is judged.
   const starred = useMemo(() => (built ? puzzle.words.filter((w) => w.isSATVocab) : []), [built, puzzle]);
   const mineIn = !solved && starred.length > 0 && starred.every((w) => isWordCorrect(w, letters));
+  /** All filled in, and this many not right. Saying nothing looked as if finishing were broken. */
+  const mineOff = solved || mineIn || starred.length === 0 || !starred.every((w) => isWordFilled(w, good))
+    ? 0
+    : starred.filter((w) => !isWordCorrect(w, letters)).length;
   /** Asked once. After that a button stays by the clue for whenever they have had enough. */
   const [wordsDone, setWordsDone] = useState<'no' | 'asking' | 'later'>(mineIn ? 'later' : 'no');
   useEffect(() => {
@@ -612,6 +616,7 @@ function Board({
   };
 
   const [vocabSheet, setVocabSheet] = useState(false);
+  const tag = tagOf(puzzle);
   const sheetOpen = showHints || showSummary || showLevels || vocabSheet || wordsDone === 'asking';
   useEffect(() => {
     if (Platform.OS !== 'web' || sheetOpen) return;
@@ -753,6 +758,7 @@ function Board({
       onChange={setVocabFirst}
       onKnown={() => updateSettings({ vocabFirstShown: true })}
       onSheet={setVocabSheet}
+      tight={!wide}
     />
   );
 
@@ -832,6 +838,13 @@ function Board({
       <Text style={styles.statusText}>{starred.length === 1 ? 'Your word is in.' : 'All your words are in.'}</Text>
       <Text style={styles.stuckCta}>Finish</Text>
     </Pressable>
+  ) : mineOff > 0 && !stuck ? (
+    <Pressable style={styles.stuck} onPress={() => dispatch({ type: 'check' })} accessibilityRole="button">
+      <Text style={styles.statusText}>
+        {starred.length === 1 ? "Your word is filled in, but it isn't right yet." : `Your words are all filled in, but ${mineOff === 1 ? "one isn't" : `${mineOff} aren't`} right yet.`}
+      </Text>
+      <Text style={styles.stuckCta}>Show me</Text>
+    </Pressable>
   ) : stuck ? (
     <Pressable
       style={styles.stuck}
@@ -853,11 +866,11 @@ function Board({
   return (
     <ScreenBackground floatingWords={false} maxWidth={wide ? 1120 : undefined}>
       <View style={{ flex: 1, paddingTop: insets.top + 4 }}>
-        <View style={[styles.header, !wide && column]}>
+        <View style={[styles.header, !wide && column, width < 360 && { gap: 5 }]}>
           <Pressable
             onPress={leave}
             hitSlop={12}
-            style={styles.iconButton}
+            style={[styles.iconButton, width < 360 && { width: 28 }]}
             accessibilityRole="button"
             accessibilityLabel="Back"
           >
@@ -870,17 +883,18 @@ function Board({
             accessibilityRole="button"
             accessibilityLabel={`${puzzle.difficulty}. ${tagOf(puzzle)}. What each level adds`}
           >
-            {/* One quiet line. What it is matters here only for telling it apart. */}
-            <Text style={styles.headerTitle} numberOfLines={1}>
-              <Difficulty of={puzzle} />
-              {/* The grid shows its size. On the smallest phones a name needs the room. */}
-              {width >= 360 || tagOf(puzzle).startsWith('#') ? ` ${dims(puzzle)}` : ''}
-              <Text style={styles.headerMeta}>
-                {'  '}
-                {tagOf(puzzle)}
+            {/* Two short lines on a phone, so that the controls fit beside them. */}
+            <View style={[{ flexShrink: 1, minWidth: 0 }, wide && styles.titleLine]}>
+              <View style={styles.levelLine}>
+                <Text style={styles.headerTitle}><Difficulty of={puzzle} /></Text>
+                {!wide && <Ionicons name="information-circle-outline" size={14} color={colors.textMuted} />}
+              </View>
+              {/* The grid shows its size, so it is the first thing to go. */}
+              <Text style={wide ? styles.headerMeta : styles.headerSmall} numberOfLines={1}>
+                {wide ? tag : tag.replace(/(Challenge|Puzzle) /, '')}{wide || (width >= 375 && tag.length <= 20) ? ` · ${dims(puzzle)}` : ''}
               </Text>
-            </Text>
-            <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
+              {wide && <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />}
+            </View>
           </Pressable>
           {solved ? (
             <Pressable
@@ -894,11 +908,12 @@ function Board({
             </Pressable>
           ) : (
             <>
+              {vocabFirst}
               <ClockChip clock={clock} />
               <Pressable
                 onPress={() => setShowHints(true)}
                 hitSlop={8}
-                style={styles.iconButton}
+                style={[styles.iconButton, width < 360 && { width: 28 }]}
                 accessibilityRole="button"
                 accessibilityLabel="Hints"
               >
@@ -916,7 +931,6 @@ function Board({
               {grid}
             </View>
             <View style={{ flex: 1 }}>
-              {vocabFirst && <View style={{ marginBottom: 10 }}>{vocabFirst}</View>}
               {tip}
               {levelCard}
               {notice}
@@ -936,10 +950,7 @@ function Board({
           </View>
         ) : (
           <>
-            <View style={[column, styles.clueBarPinned]}>
-              {clueBar}
-              {vocabFirst && <View style={{ marginTop: 6 }}>{vocabFirst}</View>}
-            </View>
+            <View style={[column, styles.clueBarPinned]}>{clueBar}</View>
             {notice && <View style={[column, styles.noticePinned]}>{notice}</View>}
             <ScrollView
               ref={scroller}
@@ -1208,11 +1219,14 @@ const styles = StyleSheet.create({
   headerTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerTitle: { flexShrink: 1, fontFamily: fonts.bodyExtra, fontSize: 15, color: colors.text },
   headerMeta: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
+  headerSmall: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 17, color: colors.textMuted },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  levelLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   clock: {
     fontFamily: fonts.displayMedium,
     fontSize: 15,
     color: colors.text,
-    minWidth: 44,
+    minWidth: 36,
     textAlign: 'right',
   },
   again: {

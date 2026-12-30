@@ -181,7 +181,7 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
             small
             variant="secondary"
             label={build ? 'Build' : 'Quiz'}
-            onPress={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: build ? 'build' : 'quiz' } })}
+            onPress={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: build ? 'go' : 'quiz' } })}
           />
         )}
       </View>

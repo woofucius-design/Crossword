@@ -300,8 +300,6 @@ export interface Settings {
   vocabFirstBuilt?: boolean;
   /** Told what it does. */
   vocabFirstShown?: boolean;
-  /** Told on Home that puzzles can be built for them, and went or closed it. */
-  buildSeen?: boolean;
   /** Someone has logged in on this device, so whoever is here now may well have an account. */
   hadAccount: boolean;
   /** Told on Home about the free packs for testers, and closed it. */

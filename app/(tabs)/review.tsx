@@ -1,32 +1,27 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { dailyId, nextStarter } from '@/data/puzzles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Button } from '@/components/Button';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { StoryTab } from '@/components/review/StoryTab';
 import { FlashcardTab } from '@/components/review/FlashcardTab';
-import { useQuizClock } from '@/components/QuizStatus';
-import { BuildTab } from '@/components/review/BuildTab';
+import { useQuizClock, useToMaster } from '@/components/QuizStatus';
+import { MasteryPath } from '@/components/review/MasteryPath';
 import { QuizTab } from '@/components/review/QuizTab';
-import { colors, column, radius, spacing } from '@/theme/tokens';
+import { colors, column, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
 import { canRefresh, nWords, pickCards, pickQuiz, pickRefresh, quizReady, toStudy } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
-type Tab = 'story' | 'cards' | 'quiz' | 'build';
-
-const TABS: { key: Tab; icon: React.ComponentProps<typeof Ionicons>['name']; label: string }[] = [
-  { key: 'quiz', icon: 'school', label: 'Quiz' },
-  { key: 'cards', icon: 'albums', label: 'Cards' },
-  { key: 'build', icon: 'grid', label: 'Puzzle' },
-  ...(aiAvailable ? [{ key: 'story' as const, icon: 'book' as const, label: 'Story' }] : []),
-];
+/** `steps` is where Review opens, and the rest are gone to from there. */
+type ViewName = 'steps' | 'quiz' | 'cards' | 'story';
 
 const SESSION = 8;
 /** A refresher is an extra, so it stays short. */
@@ -38,22 +33,36 @@ export default function ReviewScreen() {
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const play = () => openPuzzle(nextStarter(solvedIds) ?? dailyId());
-  // "quiz" or "build" to land there, whichever tab was left open.
+  // "quiz" to land in one, "go" to have a puzzle built at once, anything else for the steps.
   const { mode } = useLocalSearchParams<{ mode?: string }>();
-  const [tab, setTab] = useState<Tab>('quiz');
+  const [view, setView] = useState<ViewName>('steps');
+  const [auto, setAuto] = useState(false);
   // Screen-scoped, not router.setParams: the latter dispatches without a
   // source, so it lands on the root navigator's focused route rather than
   // this screen's own params, and the mode would never clear.
   const navigation = useNavigation();
   useEffect(() => {
     if (!mode) return;
-    setTab(mode === 'build' ? 'build' : 'quiz');
+    setView(mode === 'quiz' ? 'quiz' : 'steps');
+    setAuto(mode === 'go');
     // Consume it: the param lives on the tab's route, so leaving it set
     // would apply again on every later visit. Cleared to '' rather than
     // undefined: expo-router runs values through decodeURIComponent, which
     // turns undefined into the literal string "undefined" and stays truthy.
     navigation.setParams({ mode: '' } as never);
   }, [mode, navigation]);
+
+  const back = useCallback(() => setView('steps'), []);
+  // Android's own back button goes to the steps before it leaves.
+  useFocusEffect(
+    useCallback(() => {
+      if (view === 'steps') return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => (back(), true));
+      return () => sub.remove();
+    }, [view, back]),
+  );
+  // Coming back later is a fresh start, not the middle of an old quiz.
+  useFocusEffect(useCallback(() => back, [back]));
 
   /** Cards gone through on this visit. Ones not known yet are still to study, but
    *  not again straight away. */
@@ -63,7 +72,7 @@ export default function ReviewScreen() {
   // Cards are for studying the words that need it. A quiz only asks what has had
   // time to be forgotten.
   const pick = () =>
-    tab === 'quiz'
+    view === 'quiz'
       ? pickQuiz(collectedWords.filter((w) => quizReady(w)))
       : pickCards(collectedWords.filter((w) => !dealt.current.has(w.word)), SESSION);
   const studying = collectedWords.filter(toStudy);
@@ -89,10 +98,11 @@ export default function ReviewScreen() {
     setSession((n) => n + 1);
   };
   useFocusEffect(deal);
-  useEffect(deal, [deal, tab, hydrated]);
+  useEffect(deal, [deal, view, hydrated]);
 
   // Follows every answer, unlike the session.
   const quizClock = useQuizClock();
+  const toMaster = useToMaster();
 
   const scroller = useRef<ScrollView>(null);
 
@@ -111,40 +121,43 @@ export default function ReviewScreen() {
         <ScreenTitle
           title="Review"
           sub={
-            tab === 'build'
-              ? 'A puzzle from your own words'
-              : tab === 'quiz'
+            view === 'quiz'
               ? quizClock.ready > 0 ? `${nWords(quizClock.ready)} ready to quiz` : 'Nothing ready to quiz yet'
-              : refreshing ? 'Going over older words'
-              : studying.length > 0 ? `${nWords(studying.length)} to study` : 'Nothing to study right now'
+              : view === 'cards'
+              ? refreshing ? 'Going over older words' : studying.length > 0 ? `${nWords(studying.length)} to study` : 'Nothing to study right now'
+              : toMaster > 0
+              ? `${nWords(toMaster)} ready to master`
+              : quizClock.ready > 0
+              ? `${nWords(quizClock.ready)} ready to quiz`
+              : collectedWords.length > 0 ? 'Nothing waiting right now' : 'Where your words get mastered'
           }
         />
 
-        {/* Tab selector */}
-        <View style={styles.tabSelector}>
-          {TABS.map((t) => {
-            const active = t.key === tab;
-            return (
-              <Pressable
-                key={t.key}
-                onPress={() => setTab(t.key)}
-                style={[styles.tab, active && styles.tabActive]}
-                accessibilityRole="tab"
-                aria-selected={active}
-              >
-                <Ionicons name={t.icon} size={16} color={active ? colors.yellow : colors.textMuted} />
-                <Text style={[styles.tabLabel, active && { color: colors.yellow }]}>
-                  {t.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {view !== 'steps' && (
+          <Pressable onPress={back} hitSlop={10} style={styles.back} accessibilityRole="button" accessibilityLabel="Back to all steps">
+            <Ionicons name="chevron-back" size={18} color={colors.textSoft} />
+            <Text style={styles.backText}>All steps</Text>
+          </Pressable>
+        )}
 
-        <View style={{ marginTop: 16 }}>
-          {tab === 'build' && <BuildTab onPlay={play} />}
-          {tab === 'story' && <StoryTab key={session} words={reviewWords} />}
-          {tab === 'cards' && (
+        <View>
+          {view === 'steps' && (
+            <MasteryPath
+              words={collectedWords.length}
+              clock={quizClock}
+              studying={studying.length}
+              auto={auto && hydrated}
+              onAuto={() => setAuto(false)}
+              onPlay={play}
+              onQuiz={() => setView('quiz')}
+              onCards={() => setView('cards')}
+            />
+          )}
+          {view === 'steps' && aiAvailable && collectedWords.length > 0 && (
+            <Button label="Write with your words" icon="book" variant="secondary" onPress={() => setView('story')} style={{ marginTop: 12 }} />
+          )}
+          {view === 'story' && <StoryTab key={session} words={reviewWords} />}
+          {view === 'cards' && (
             <FlashcardTab
               key={session}
               words={reviewWords}
@@ -164,7 +177,7 @@ export default function ReviewScreen() {
               onAgain={() => setSession((n) => n + 1)}
             />
           )}
-          {tab === 'quiz' && (
+          {view === 'quiz' && (
             <QuizTab
               key={session}
               words={reviewWords}
@@ -177,8 +190,11 @@ export default function ReviewScreen() {
               }}
               onReview={reviewWord}
               onAgain={deal}
-              onStudy={() => setTab('cards')}
-              onBuild={() => setTab('build')}
+              onStudy={() => setView('cards')}
+              onBuild={() => {
+                setAuto(true);
+                back();
+              }}
               // On a small phone the button to go on starts below the screen.
               onNeedRoom={() => scroller.current?.scrollToEnd()}
             />
@@ -190,28 +206,6 @@ export default function ReviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  // One control, not two buttons.
-  tabSelector: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: radius.button,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  tab: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 7,
-    minHeight: 40,
-    borderRadius: 10,
-  },
-  tabActive: { backgroundColor: colors.track },
-  tabLabel: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 13,
-    color: colors.textMuted,
-  },
+  back: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 32, marginBottom: 12 },
+  backText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textSoft },
 });

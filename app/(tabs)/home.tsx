@@ -13,7 +13,7 @@ import { KeepGoing } from '@/components/KeepGoing';
 import { Offer } from '@/components/Offer';
 import { PackCard } from '@/components/PackCard';
 import { ProfileLink } from '@/components/ProfileLink';
-import { QuizCard } from '@/components/QuizStatus';
+import { MasteryTiles } from '@/components/MasteryTiles';
 import { RescueCard } from '@/components/RescueCard';
 import { StarterCard } from '@/components/StarterCard';
 import { StatTiles } from '@/components/StatTiles';
@@ -29,7 +29,6 @@ import { localISODate } from '@/data/dates';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesUnderway } from '@/hooks/useGamesInProgress';
 import { useInstall } from '@/install';
-import { standing } from '@/game/yours';
 import { useGuest } from '@/account/useGuest';
 import { WelcomeBack } from '@/components/WelcomeBack';
 import { useGifts } from '@/shop/gifts';
@@ -165,12 +164,9 @@ export default function HomeScreen() {
 
         {!newcomer && (
           <>
-            <QuizCard
-              onQuiz={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })}
-              onBuild={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'build' } })}
-            />
+            <MasteryTiles />
             <StarterCard primary={goOn} />
-            {/* The quiz has its own card above. */}
+            {/* The quiz has its own tile above. */}
             <PackCard primary={goOn && !starter} hasQuiz={false} />
             {/* Only while last week's is news. The Progress tab always has it. */}
             <WeekCard which="last" />
@@ -189,20 +185,6 @@ export default function HomeScreen() {
             body="Pick an avatar and a name, and set your score goal."
             action="Set up"
             onPress={() => router.push('/(auth)/onboarding')}
-          />
-        )}
-
-        {!settings.buildSeen && completions.length > 0 && !saveAsk && standing(collectedWords, completions).can && (
-          <Offer
-            icon="construct-outline"
-            title="Crosswords from your own words"
-            body="Some of your words are Strong now. Get them in a puzzle built for you and they're mastered."
-            action="Build"
-            onPress={() => {
-              updateSettings({ buildSeen: true });
-              router.navigate({ pathname: '/(tabs)/review', params: { mode: 'build' } });
-            }}
-            onDismiss={() => updateSettings({ buildSeen: true })}
           />
         )}
 

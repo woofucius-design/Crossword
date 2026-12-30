@@ -35,9 +35,8 @@ export function useQuizClock(): QuizClock {
 }
 
 /** How many words are ready to quiz, or a clock until some are. */
-export function QuizCard({ onQuiz, onBuild, earlier }: { onQuiz: () => void; onBuild?: () => void; earlier?: boolean }) {
+export function QuizCard({ onQuiz, earlier }: { onQuiz: () => void; earlier?: boolean }) {
   const { ready, wait } = useQuizClock();
-  const master = useToMaster();
   if (ready > 0) {
     return (
       <CardPress onPress={onQuiz} style={styles.card}>
@@ -52,7 +51,6 @@ export function QuizCard({ onQuiz, onBuild, earlier }: { onQuiz: () => void; onB
       </CardPress>
     );
   }
-  if (master > 0 && onBuild) return <MasterCard words={master} onBuild={onBuild} />;
   if (!wait) return null;
   return (
     <View style={styles.card} accessible>
