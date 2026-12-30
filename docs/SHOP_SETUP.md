@@ -49,6 +49,7 @@ This needs steps 1, 2 and 5 but not Stripe, and sells nothing. Also run
 update public.pack_pools set gift = true;
 ```
 
+In GitHub set the variable `SHOP` to `gift` (step 5 says `on`, for selling) and deploy.
 Everyone who logs in can now take one free pack of each kind, once. To end it, set
 `gift = false`: nobody loses a pack they took.
 

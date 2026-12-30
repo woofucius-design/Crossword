@@ -1,10 +1,13 @@
 import { accountConfig, accountsAvailable } from '@/account/config';
 
 /**
- * Whether packs are sold here. Only where there are accounts, since a pack belongs to
+ * Whether there are packs to be had here. Only where there are accounts, since a pack belongs to
  * one, so for now only on the website: the phone stores insist on their own payments.
  */
-export const shopAvailable = accountsAvailable && process.env.EXPO_PUBLIC_SHOP === 'on';
+const shop = process.env.EXPO_PUBLIC_SHOP;
+/** `gift` while packs are only given away, to testers. `on` once they are sold. */
+export const shopAvailable = accountsAvailable && (shop === 'on' || shop === 'gift');
+export const selling = shopAvailable && shop === 'on';
 
 const TIMEOUT = 15_000;
 

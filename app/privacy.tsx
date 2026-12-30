@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accountsAvailable, googleAvailable } from '@/account/config';
-import { shopAvailable } from '@/shop/config';
+import { selling, shopAvailable } from '@/shop/config';
 import { reportsAvailable } from '@/reports/config';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { colors, column, spacing } from '@/theme/tokens';
@@ -72,6 +72,10 @@ const ON_ITS_OWN: [string, string] = [
 ];
 
 /** Packs that cost money, where they are sold. */
+const GIVEN: [string, string] = [
+  'Free packs',
+  "If you take a free pack, we keep a record of which one and when, so it's on every device you log in on. Deleting your account deletes that record and the packs with it.",
+];
 const BUYING: [string, string] = [
   'Buying packs',
   "Stripe takes the payment on its own page. We never see your card. We give Stripe your email address, a code for your account and which pack you chose, and we keep a record of which packs you have, when you got them and what they cost. Deleting your account deletes that record and the packs with it. Stripe keeps its own record of the payment, as the law requires. If you're under 18, ask a parent before buying.",
@@ -86,7 +90,7 @@ function sections(): [string, string][] {
         ),
       ]
     : [...GUEST];
-  if (shopAvailable) base.splice(2, 0, BUYING);
+  if (shopAvailable) base.splice(2, 0, selling ? BUYING : GIVEN);
   if (!reportsAvailable()) return base;
   const [first, ...rest] = base;
   return [

@@ -343,7 +343,7 @@ function LoggedIn() {
           <Text style={styles.cardBody}>
             This erases your email and saved progress from our servers for good. The copy in this
             browser stays, so you can keep playing here without an account.
-            {shopAvailable && ' Packs you bought go with the account, and can’t be brought back.'}
+            {shopAvailable && ' Your extra packs go with the account, and can’t be brought back.'}
           </Text>
           {error && <Text style={styles.error}>{error}</Text>}
           <Button label="Keep my account" onPress={() => setAsk(undefined)} disabled={busy} />
