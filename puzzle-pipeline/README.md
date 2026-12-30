@@ -166,6 +166,12 @@ the tested meaning for SAT words. Before publishing a batch, have someone who
 hasn't seen the answers solve it from the clues and a crossing letter or two.
 That caught five of the first eighty, one of them a factual slip.
 
+Who it is for: students of about 15 to 17 getting ready for the SAT. A word counts if many
+starting high school couldn't explain it, whatever list it is on. A clue teaches a word or asks
+for something met in school. No pop culture, brands or local trivia: `data/pop.txt` has the names
+that stop a clue from being published. People and places from school may be answers
+(`data/names.txt`), but no two of them may cross.
+
 `data/not_sat.txt` lists everyday words from the source SAT list that don't
 count as SAT words.
 

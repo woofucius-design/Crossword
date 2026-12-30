@@ -189,7 +189,8 @@ def load_levels() -> dict[str, int]:
         elif line and line[0] != "#":
             listed |= {w: level for w in line.split()}
     listed = {w: 5 for w in load_arcane()} | listed
-    cur, sat = load_curated(), sat_set()
+    # Words that no longer count are as hard to come up with as they were.
+    cur, sat = load_curated(), sat_set() | set(dropped())
     out = {w: listed.get(w, 2 if w in sat else 1) for w in cur.keys() | sat}
     return out | {w: max(2, listed.get(r["teaches"], 2)) for w, r in cur.items() if "phrase" in r}
 
@@ -215,7 +216,7 @@ def sat_set() -> set[str]:
     }
     words = json.loads((HERE / "data/sat_words.json").read_text())
     phrases = {p.replace(" ", "") for p, _ in load_phrases()}
-    return ({e["word"] for e in words} - everyday) | set(load_extra()) | set(load_arcane()) | phrases
+    return ({e["word"] for e in words} | set(load_extra())) - everyday | set(load_arcane()) | phrases
 
 
 def dropped() -> list[str]:

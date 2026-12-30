@@ -45,6 +45,8 @@ FAIR = HERE / "data" / "fair.txt"
 ALSO = HERE / "data" / "also.txt"
 ONCE = HERE / "data" / "once_taught.txt"
 HINTS = HERE / "data" / "hints.tsv"
+POP = HERE / "data/pop.txt"
+NAMES = HERE / "data/names.txt"
 EXPERTS = HERE / "data" / "experts.json"
 RESERVE = HERE / "data" / "reserve.jsonl"
 THEMES = HERE / "data" / "themes.json"
@@ -325,6 +327,26 @@ def usual_hint(p: dict, w: str, expert: dict[str, str] | None = None) -> str | N
     return alt_of(w, cur) if w in SAT and w not in load_forms()[0] else None
 
 
+def pop_culture() -> re.Pattern:
+    """Names a clue may not have in it. See data/pop.txt."""
+    rows = [l for l in POP.read_text().split("\n") if l and l[0] != "#"]
+    return re.compile(r"(?<![A-Za-z])(?:" + "|".join(
+        re.escape(l[:-2]) + " [A-Z]" if l.endswith(" +") else re.escape(l) + "(?![A-Za-z])" for l in rows) + ")")
+
+
+POP_CULTURE = pop_culture()
+
+
+def fact_meets_fact(p: dict) -> list[str]:
+    """Names from data/names.txt that cross: someone who knows neither is stuck there."""
+    names = {l for l in NAMES.read_text().split("\n") if l and l[0] != "#"}
+    at: dict[int, list[str]] = {}
+    for w, cells in slots(p["g"]):
+        for x in cells:
+            at.setdefault(x, []).append(w)
+    return sorted({" and ".join(sorted(ws)) for ws in at.values() if len(ws) == 2 and set(ws) <= names})
+
+
 SMALL = set("a an the of to in on at as for or and with by from is it its your you that like one be into up not very "
             "having do".split())
 
@@ -500,7 +522,9 @@ def main() -> None:
     bonus = [p for pack in packs for p in pack]
     experts = json.loads(EXPERTS.read_text()) if EXPERTS.exists() else []
     everything = cal + starters + bonus + experts
-    bad = [f"{day_of(i)}: {e}" for i, p in enumerate(cal) for e in validate(p, cur)]
+    bad = [f"{day_of(i)}: {e}" for i, p in enumerate(cal) for e in validate(p, cur)
+           # Days played stay as they were, though a word of theirs has been given up since.
+           if not (e.endswith("is banned") and day_of(i) <= date.today())]
     bad += [f"starter {i}: {e}" for i, p in enumerate(starters, 1) for e in validate(p, cur)]
     bad += [f"bonus {i}: {e}" for i, p in enumerate(bonus, 1) for e in validate(p, cur)]
     bad += [f"expert {i}: {e}" for i, p in enumerate(experts, 1) for e in validate(p, cur)]
@@ -549,11 +573,13 @@ def main() -> None:
                 if c and said.setdefault(c.lower(), w) != w:
                     bad.append(f"{name} says {c!r} for {said[c.lower()]} and {w}")
     for p in everything:
+        bad += [f"names cross: {x}" for x in fact_meets_fact(p)]
         bad += [f"what {t} means gives away {w}" for w, t in p.get("v", {}).items() if w[:5].lower() in meaning_of(t, cur).lower()]
         bad += [f"{t} is the clue for {w}, but isn't collected" for w, t in uncounted(p).items()]
         for w, c in shown(p).items():
             c = (expert.get(w) or c) if p in experts and w not in p.get("o", {}) else c
             h = BETTER.get((w, c)) or (usual_hint(p, w, expert if p in experts else None) if c else None)
+            bad += [f"{w} is clued by pop culture: {x}" for x in (c, h) if x and POP_CULTURE.search(x)]
             if h and (w, c) not in BETTER and repeats(c, h):
                 bad.append(f"the hint for {w} only repeats its clue: {c} / {h}")
             if h and (w, c) in BETTER and (clue_leaks(w, h) or {t.upper() for t in re.findall(r"[A-Za-z]+", h)}
