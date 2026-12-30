@@ -94,8 +94,8 @@ interface AppStore extends PersistedState {
   /** The player says they know a word well. It counts as strong, so all that is
    *  left is to recall it once another day. */
   markKnown: (word: string) => void;
-  /** They knew a word before the app, or didn't after all. */
-  sayKnew: (word: string, yes: boolean) => void;
+  /** They knew a word before the app, or didn't. Null takes back what they said. */
+  sayKnew: (word: string, yes: boolean | null) => void;
   /** `answer` is how fast a quiz question was answered, when that is known. */
   reviewWord: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
   addSubmission: (submission: PassageSubmission) => void;
@@ -413,7 +413,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const sayKnew = useCallback((word: string, yes: boolean) => {
+  const sayKnew = useCallback((word: string, yes: boolean | null) => {
     const at = new Date().toISOString();
     setState((s) => ({
       ...s,

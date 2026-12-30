@@ -44,9 +44,10 @@ export interface CollectedWord {
   /** One of the mastered words to check today. Worked out by the store each time and
    *  never saved: it depends on all the others. */
   check?: boolean;
-  /** They say they knew it before the app, or took that back, and when. Then it isn't a
-   *  word learned here, whatever it looked like to us. */
-  knew?: { yes: boolean; at: string; /** Then missed it all the same. */ slipped?: true };
+  /** Whether they say they knew it before the app, and when they said so. Then it isn't a
+   *  word learned here, whatever it looked like to us, and with false it is. Null once
+   *  taken back. */
+  knew?: { yes: boolean | null; at: string; /** Then missed it all the same. */ slipped?: true };
   /** Its card has been read, so knowing it soon after proves less. */
   carded?: boolean;
   puzzleId: string;

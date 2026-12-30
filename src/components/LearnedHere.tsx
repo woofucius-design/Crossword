@@ -15,8 +15,8 @@ import { select } from '@/theme/haptics';
 export function LearnedHere({ show = false }: { /** Come for from a puzzle's results, so open. */ show?: boolean }) {
   const { collectedWords, completions, sayKnew } = useApp();
   const [open, setOpen] = useState(false);
-  /** The last one taken off, to put back. */
-  const [off, setOff] = useState<string>();
+  /** What they last said of a word, to take back. */
+  const [last, setLast] = useState<{ word: string; says: string }>();
   useEffect(() => {
     if (show) setOpen(true);
   }, [show]);
@@ -24,8 +24,13 @@ export function LearnedHere({ show = false }: { /** Come for from a puzzle's res
     () => learnedWords(collectedWords, completions).map((w) => w.word).sort(),
     [collectedWords, completions],
   );
+  const say = (word: string, knew: boolean, says: string) => {
+    select();
+    sayKnew(word, knew);
+    setLast({ word, says });
+  };
   // Not gone from under them with the last word, or there would be no undoing it.
-  if (words.length === 0 && !off) return null;
+  if (words.length === 0 && !last) return null;
   const one = words.length === 1;
   return (
     <View style={styles.card}>
@@ -40,7 +45,7 @@ export function LearnedHere({ show = false }: { /** Come for from a puzzle's res
           <Text style={styles.title}>{words.length} {one ? 'word' : 'words'} learned here</Text>
           {words.length > 0 && (
             <Text style={styles.sub}>
-              You didn't know {one ? 'it' : 'them'} when you first met. Now {one ? "it's" : "they're"} mastered.
+              {one ? 'It' : 'They'} gave you real trouble at first. Now {one ? "it's" : "they're"} mastered.
             </Text>
           )}
         </View>
@@ -48,14 +53,13 @@ export function LearnedHere({ show = false }: { /** Come for from a puzzle's res
       </Pressable>
       {open && (
         <>
-          {words.length > 0 && <Text style={styles.how}>Knew one already? Tap ✕ to take it off this list.</Text>}
-          {off && (
+          {last && (
             <View style={styles.off} accessibilityLiveRegion="polite">
-              <Text style={styles.offText}>{off} is off the list. It's still in your collection.</Text>
+              <Text style={styles.offText}>{last.says}</Text>
               <Pressable
                 onPress={() => {
-                  sayKnew(off, false);
-                  setOff(undefined);
+                  sayKnew(last.word, null);
+                  setLast(undefined);
                 }}
                 hitSlop={12}
                 accessibilityRole="button"
@@ -64,25 +68,26 @@ export function LearnedHere({ show = false }: { /** Come for from a puzzle's res
               </Pressable>
             </View>
           )}
-          <View style={styles.words}>
-            {words.map((w) => (
-              <View key={w} style={styles.word}>
-                <Text style={styles.name}>{w}</Text>
-                <Pressable
-                  onPress={() => {
-                    select();
-                    sayKnew(w, true);
-                    setOff(w);
-                  }}
-                  style={({ pressed }) => [styles.x, pressed && { opacity: 0.5 }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`I knew ${w} already. Take it off this list`}
-                >
-                  <Ionicons name="close" size={16} color={colors.textMuted} />
-                </Pressable>
+          {words.length > 0 && (
+            <>
+              <Text style={styles.how}>Knew one already? Tap ✕ to take it off this list.</Text>
+              <View style={styles.words}>
+                {words.map((w) => (
+                  <View key={w} style={styles.word}>
+                    <Text style={styles.name}>{w}</Text>
+                    <Pressable
+                      onPress={() => say(w, true, `${w} is off the list. It's still in your collection.`)}
+                      style={({ pressed }) => [styles.x, pressed && { opacity: 0.5 }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`I knew ${w} already. Take it off this list`}
+                    >
+                      <Ionicons name="close" size={16} color={colors.textMuted} />
+                    </Pressable>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </>
+          )}
         </>
       )}
     </View>

@@ -23,6 +23,8 @@ export interface Remembered {
   practiced?: number;
   /** A quiz had mastered it already, and here it held. */
   held?: boolean;
+  /** They really hadn't known it, so it is one learned here. Otherwise it only came back. */
+  learned?: boolean;
 }
 
 /** Ways of first meeting a word that prove it wasn't known. Its crossings filling it in
@@ -32,8 +34,19 @@ const NOT_KNOWN: Solve[] = ['struggled', 'revealed'];
 /** Shorter ones are known to anyone who does crosswords: ADO, IRE, LEA. */
 const LONG_ENOUGH = 4;
 
-/** Hard enough that learning it is worth pointing out. */
-const HARD = 3;
+/** Known from its clue the first time, so whatever happened since, not learned here. */
+const KNOWN_THEN: Solve[] = ['sight', 'cold'];
+/**
+ * Whether we saw them really not know a word: they asked to see it, got it wrong in a quiz,
+ * or struggled with it in more than one puzzle. Struggling once is nothing to go by. A
+ * tester's list was 21 words they had only needed a moment for, MYTH and REBUILD, to one
+ * they hadn't known.
+ */
+function reallyStruggled(w: CollectedWord, solves: PuzzleCompletion[]): boolean {
+  const first = solveOf(w, solves)?.result?.how[w.word];
+  if (!first || KNOWN_THEN.includes(first)) return false;
+  return first === 'revealed' || !!w.missed || solves.filter((c) => c.result?.how[w.word] === 'struggled').length > 1;
+}
 
 const rank = (word: string) => wordLevel(word) + Number(isArcane(word));
 
@@ -68,7 +81,8 @@ export function rememberedWords(
     // to them from its clue in any puzzle since: then this is no news.
     const again = solves.some((c) => ['sight', 'cold'].includes(c.result?.how[had.word] ?? ''));
     const proof = !!had.missed || (had.word.length >= LONG_ENOUGH && !again && !!first && NOT_KNOWN.includes(first));
-    const learned = !had.knew?.yes && days > 0 && rank(had.word) >= HARD && !!first && proof;
+    // However well it came today, not one that had only been slow in coming.
+    const learned = !had.knew?.yes && days > 0 && reallyStruggled(had, solves);
     // Without a first time to show, only what has just come right can be news.
     const news = !!had.missed || (wasNews(had) && had.mastery === 'learning' && !again && (!first || proof));
     if (!learned && (known || !news)) return [];
@@ -79,6 +93,7 @@ export function rememberedWords(
       sight: how === 'sight',
       ...(first ? { first, met, practiced } : {}),
       ...(had.mastery === 'mastered' ? { held: true } : {}),
+      ...(learned ? { learned: true } : {}),
     }];
   }).sort(
     (a, b) =>
@@ -86,15 +101,12 @@ export function rememberedWords(
   );
 }
 
-/** Words mastered here that weren't known when they were first met: what playing has
- *  taught this player. Only those we saw them not know. */
-export function learnedWords(words: CollectedWord[], solves: PuzzleCompletion[]): CollectedWord[] {
-  return words.filter((w) => {
-    if (w.mastery !== 'mastered' || w.knew?.yes) return false;
-    const first = solveOf(w, solves)?.result?.how[w.word];
-    return !!first && (NOT_KNOWN.includes(first) || !!w.missed);
-  });
-}
+/**
+ * Words they really struggled with, and have mastered since: what playing has taught this
+ * player. They show this to people, so it takes proof, and what they say goes over ours.
+ */
+export const learnedWords = (words: CollectedWord[], solves: PuzzleCompletion[]): CollectedWord[] =>
+  words.filter((w) => w.mastery === 'mastered' && !w.knew?.yes && reallyStruggled(w, solves));
 export const learnedHere = (words: CollectedWord[], solves: PuzzleCompletion[]): number => learnedWords(words, solves).length;
 
 /** What to say of the first time. */

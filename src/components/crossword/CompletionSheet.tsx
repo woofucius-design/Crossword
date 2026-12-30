@@ -373,12 +373,12 @@ export function CompletionSheet({
           {back && (
             <View style={[styles.best, styles.back]} accessible>
               <Text style={[styles.bestLabel, { color: colors.mint }]}>
-                {back.first && !back.today && !knewIt
+                {back.learned && !back.today && !knewIt
                   ? `YOU LEARNED THIS HERE${['Rare', 'Arcane'].includes(rarityOf(back.word) ?? '') ? ` · ${rarityOf(back.word)!.toUpperCase()}` : ''}`
                   : 'IT CAME BACK TO YOU'}
               </Text>
               <FitWord word={back.word} style={styles.bestWord} />
-              {back.first && back.met && !back.today && !knewIt ? (
+              {back.learned && back.first && back.met && !back.today && !knewIt ? (
                 <View style={styles.path}>
                   <Step when={shortDay(back.met)} what={firstTime(back)} />
                   {!!back.practiced && (
@@ -401,13 +401,13 @@ export function CompletionSheet({
                   : 'It moved up to Strong.'}
               </Text>
               {/* Worth saying once it adds up to something. */}
-              {learned >= 5 && !back.today && (
+              {learned >= 5 && back.learned && !back.today && !knewIt && (
                 <Pressable onPress={onLearned} hitSlop={8} style={styles.learned} accessibilityRole="link">
                   <Text style={styles.learnedText}>{learned} words learned here so far</Text>
                   <Ionicons name="chevron-forward" size={15} color={colors.mint} />
                 </Pressable>
               )}
-              {(back.today ? !past : !!back.first) && !knewIt && (
+              {(back.today ? !past : !!back.learned) && !knewIt && (
                 <Pressable
                   onPress={() => {
                     setKnewIt(true);
@@ -424,7 +424,7 @@ export function CompletionSheet({
               )}
               {alsoBack.length > 0 && (
                 <Text style={styles.backNext}>
-                  {back.first && !back.today ? 'Learned here too' : 'Also back'}: {alsoBack.slice(0, alsoBack.length === 4 ? 4 : 3).map((r) => r.word).join(', ')}
+                  {back.learned && !back.today ? 'Learned here too' : 'Also back'}: {alsoBack.slice(0, alsoBack.length === 4 ? 4 : 3).map((r) => r.word).join(', ')}
                   {alsoBack.length > 4 ? ` and ${alsoBack.length - 3} more` : ''}
                 </Text>
               )}
