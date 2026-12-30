@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, daysBetween, isDate } from '@/data/corpus';
 import { paceOf, rememberPace, speedOf } from '@/data/pace';
-import { applyRecall, applyReview, isDue, pickQuiz, quizReady, retentionNow } from '@/data/retention';
+import { applyReview, applySolve, isDue, pickQuiz, quizReady, retentionNow } from '@/data/retention';
 import { buildShareText, challengeLink, parseChallenge, versus } from '@/data/share';
 import { hourLabel, planReminders, suggestedHour } from '@/data/reminders';
 import { lastWeek, monthOf, monthsPlayed, streakOf } from '@/data/streak';
@@ -28,7 +28,7 @@ test('spaced successes climb to mastered, with growing gaps', () => {
   for (const [tier, gap] of [['familiar', 1], ['strong', 6], ['mastered', 14]] as const) {
     now += gap * DAY;
     assert.equal(dueAfter(w, 0, now), true, `due before ${tier}`);
-    w = tier === 'mastered' ? applyRecall(w, true, now) : applyReview(w, true, now);
+    w = tier === 'mastered' ? applySolve(w, 'cold', now) : applyReview(w, true, now);
     assert.equal(w.mastery, tier);
   }
 });

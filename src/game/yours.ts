@@ -1,5 +1,5 @@
-import { cluesFor, isBuilt, wordBank } from '@/data/built';
-import { aboutWord, getPuzzle, isTaught, satDefinitions, typedOnly } from '@/data/puzzles';
+import { cluesFor, isBuilt, LONGEST_BUILT, wordBank } from '@/data/built';
+import { aboutWord, getPuzzle, isTaught, satDefinitions } from '@/data/puzzles';
 import { reviewOrder, saysKnew, sleptAt } from '@/data/retention';
 import { learnedWords } from './remembered';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
@@ -16,7 +16,7 @@ const DULL = /Abbr|\bbriefly\b|for short|\b(pt|mo|co|dept|org)\./;
 
 /** Still being learned, and a word some puzzle can hold. */
 const inProgress = (w: CollectedWord): boolean =>
-  w.mastery !== 'mastered' && w.word.length >= 3 && !typedOnly(w.word) && isTaught(w.word);
+  w.mastery !== 'mastered' && w.word.length >= 3 && w.word.length <= LONGEST_BUILT && isTaught(w.word);
 
 /** Not in front of them since last night, so that knowing it now says something. */
 const slept = (w: CollectedWord, now: number): boolean => now >= sleptAt(w);
@@ -136,7 +136,7 @@ const TRIES = {
   eight: [[5, 1500], [LEAST, 5000], [3, 5000]],
   // Its short places take only their shortest words. With few of those, one round the long
   // word alone is still the only way to master it.
-  wide: [[4, 1200], [3, 2000], [2, 3000], [1, 4000]],
+  wide: [[4, 1200], [3, 2000], [2, 3000], [1, 5000]],
 } as const;
 
 /**

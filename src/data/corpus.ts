@@ -40,9 +40,6 @@ export interface PackedCorpus {
   hooks?: Record<string, [word: string, note: string]>;
   /** For SAT words, other answers that fit their clue just as well. */
   fair?: Record<string, string[]>;
-  /** For SAT words, others with the same first letter and length that fit the
-   *  definition too. */
-  also?: Record<string, string[]>;
   /** A pack that isn't part of the app: see addPack. */
   extra?: { name: string; about: string; puzzles: PackedPuzzle[] };
   /** Puzzles that packs are drawn from, also not part of the app. */
@@ -55,8 +52,6 @@ export interface PackedCorpus {
   /** A sentence with _ for the word, that shows it in use and doesn't explain it, then
    *  words whose meanings would make sense there and are wrong. */
   use?: Record<string, [sentence: string, ...wrong: string[]]>;
-  /** Words no puzzle can be built round. */
-  typed?: string[];
   /** SAT words too close in meaning to tell apart in a quiz. */
   synonyms?: string[][];
 }
@@ -216,7 +211,7 @@ export function packOf(bought: Record<string, BoughtPuzzle>): ExtraPack {
 
 /** Puzzles kept outside the app, and the words they bring. */
 export type ExtraPack = Pick<PackedCorpus, 'clues' | 'sat'> &
-  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'fair' | 'also' | 'context' | 'use' | 'typed' | 'clueWords'>> &
+  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'fair' | 'context' | 'use' | 'clueWords'>> &
   Pick<PackedCorpus, 'extra' | 'pools' | 'bought'>;
 
 /** The corpus with such a pack added. What the app already has wins. */
@@ -235,10 +230,8 @@ export const addPack = (corpus: PackedCorpus, pack: ExtraPack): PackedCorpus => 
   related: { ...pack.related, ...corpus.related },
   hooks: { ...pack.hooks, ...corpus.hooks },
   fair: { ...pack.fair, ...corpus.fair },
-  also: { ...pack.also, ...corpus.also },
   context: { ...pack.context, ...corpus.context },
   use: { ...pack.use, ...corpus.use },
-  typed: [...(corpus.typed ?? []), ...(pack.typed ?? [])],
 });
 
 export const expertId = (index: number) => `expert-${index + 1}`;

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mergeProgress, type Progress } from '@/account/progress';
 import { builtId, isBuilt, readBuilt, wordBank } from '@/data/built';
-import { aboutWord, dims, getPuzzle, openableId, satDefinitions, sizeLabel, typedOnly, wordLevel } from '@/data/puzzles';
-import { applyRecall, checksFor, lessSure, metLately, pickRefresh, saysKnew } from '@/data/retention';
+import { aboutWord, dims, getPuzzle, openableId, satDefinitions, sizeLabel, wordLevel } from '@/data/puzzles';
+import { applyStudy, checksFor, lessSure, metLately, pickRefresh, saysKnew } from '@/data/retention';
 import { build, related, runs, type Filled } from '@/game/build';
 import { keyOf, vocabTag, wordCells } from '@/game/logic';
 import { gameReducer, initialGame } from '@/game/useGame';
@@ -111,7 +111,7 @@ test('Strong words go in before the rest, as this is where they are mastered', (
 });
 
 test('a long word gets a puzzle of its own, wide and five rows deep', () => {
-  const longs = satDefinitions().map(([w]) => w).filter((w) => w.length >= 9 && w.length <= 15 && !typedOnly(w));
+  const longs = satDefinitions().map(([w]) => w).filter((w) => w.length >= 9);
   const r = seeded(8);
   for (let seed = 1; seed <= 14; seed++) {
     const long = longs[Math.floor(r() * longs.length)];
@@ -133,6 +133,29 @@ test('a long word gets a puzzle of its own, wide and five rows deep', () => {
     assert.ok(p.words.filter((w) => w.isSATVocab).length >= 2 && p.words.every((w) => w.length >= 3));
     assert.ok(p.words.filter((w) => w.length > 7).length === 1);
   }
+});
+
+test('the most awkward long words get one too, with every letter crossed', () => {
+  for (const long of ['RELINQUISH', 'COLLOQUIAL', 'DISPROPORTIONATE']) {
+    const words = [word(long, { mastery: 'strong' }), ...some(17, 14).map((w) => word(w))];
+    const work = build({ ...orderFor(words, [], Date.now(), { long }), need: 1 }, seeded(5));
+    let got = work.next();
+    for (let i = 0; !got.done && i < 60_000; i++) got = work.next();
+    const p = getPuzzle(builtId(got.value as Filled, new Map([[long, 'mine']]), 1));
+    assert.deepEqual([p.size.cols, p.words.find((w) => w.answer === long)?.isSATVocab], [long.length, true]);
+    const crossed = new Set(p.words.filter((w) => w.answer !== long).flatMap((w) => wordCells(w).map(keyOf)));
+    assert.ok(wordCells(p.words.find((w) => w.answer === long)!).every((c) => crossed.has(keyOf(c))), long);
+  }
+});
+
+test('it knows at once when nothing can go in, and says so', () => {
+  const words = [word('RELINQUISH', { mastery: 'strong' }), ...some(17, 14).map((w) => word(w))];
+  const order = orderFor(words, [], Date.now(), { long: 'RELINQUISH' });
+  const work = build({ ...order, entries: order.entries.filter((e) => !e.word.includes('Q') || e.word === 'RELINQUISH'), need: 1 }, seeded(5));
+  let got = work.next();
+  let steps = 0;
+  for (; !got.done && steps < 2000; steps++) got = work.next();
+  assert.deepEqual([got.done, got.value], [true, undefined]);
 });
 
 test('eight letters fit in a square one with places for them', () => {
@@ -157,7 +180,6 @@ test('the kinds take turns, with something always to fall back on', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => kind(n, all)[0]), ['wide', 'square', 'wide', 'eight', 'square', 'wide']);
   assert.ok([0, 1, 2, 3].every((n) => new Set(kind(n, all)).size === 3));
   assert.deepEqual(kind(0, [...short, word('BENEVOLENT')]), ['square'], 'a long word that is not Strong yet has the quiz first');
-  assert.deepEqual(kind(0, [...short, strong('RELINQUISH')]), ['square'], 'and one that will not go in is typed');
   assert.deepEqual(kind(0, [strong('BENEVOLENT')]), [], 'nor is one word enough');
 });
 
@@ -177,11 +199,11 @@ test('every clue in the bank is for a word that needs nothing said of it, or is 
   for (const l of layouts) assert.ok(runs(l, 9).every((r) => r.length >= 3 && r.length <= 7));
   for (const l of eights) assert.ok(l.length === 81 && runs(l, 9).filter((r) => r.length === 8).length >= 2);
   for (const [n, list] of Object.entries(wide)) for (const l of list) assert.ok(l.length === 5 * Number(n) && runs(l, Number(n)).filter((r) => r.length > 6).length === 1);
-  assert.deepEqual(Object.keys(wide).map(Number), [9, 10, 11, 12, 13, 14, 15]);
+  assert.deepEqual(Object.keys(wide).map(Number), [9, 10, 11, 12, 13, 14, 15, 16, 17]);
   assert.ok(names.every((n) => words[n]));
   for (const [w, row] of Object.entries(words)) {
     assert.ok(row.length % 2 === 0 && row.length <= 6, w);
-    assert.ok(w.length <= (aboutWord(w).definition ? 15 : 9), w);
+    assert.ok(w.length <= (aboutWord(w).definition ? 17 : 9), w);
     assert.ok(!new RegExp(`\\b${w}\\b`, 'i').test(String(row[0])), `${w}: ${row[0]}`);
     if (aboutWord(w).definition === undefined) assert.ok(Number(row[1]) >= 60, `${w} is too vague for an everyday word`);
   }
@@ -245,5 +267,5 @@ test('a word they knew all along is asked, dealt and built with less than one le
   assert.deepEqual(order.targets, [a, b], 'and a puzzle is built from the others first');
   // Missed after all, it is a word to practise like any other.
   assert.equal(saysKnew(before), true);
-  assert.equal(saysKnew(applyRecall(before, false)), false);
+  assert.equal(saysKnew(applyStudy(before, false)), false);
 });

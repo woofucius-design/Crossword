@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { alsoFits, nearSynonyms, satDefinitions, wordInContext, wordInUse } from '@/data/puzzles';
+import { nearSynonyms, satDefinitions, wordInContext, wordInUse } from '@/data/puzzles';
 import { buildQuestions, wrongDefinitions } from '@/data/quiz';
 
 const all = satDefinitions();
@@ -39,10 +39,10 @@ test('a definition that shares a key word could pass for right, so it is left ou
 });
 
 test('each level has its own question', () => {
-  const ask = (mastery: 'new' | 'learning' | 'familiar' | 'strong' | 'mastered', word = 'LUCID') =>
+  const ask = (mastery: 'new' | 'learning' | 'familiar' | 'mastered', word = 'LUCID') =>
     buildQuestions([{ word, definition: 'clearly expressed', mastery }])[0];
   for (const m of ['new', 'learning'] as const) {
-    assert.deepEqual([ask(m).sentence, ask(m).recall, ask(m).options.length], [undefined, undefined, 4]);
+    assert.deepEqual([ask(m).sentence, ask(m).options.length], [undefined, 4]);
     assert.match(ask(m).use!, /_/, 'read in a sentence');
   }
   for (const m of ['familiar', 'mastered'] as const) {
@@ -51,7 +51,6 @@ test('each level has its own question', () => {
     assert.equal(q.options[q.correctIndex], 'LUCID');
     assert.equal(new Set(q.options).size, 4);
   }
-  assert.deepEqual([ask('strong').recall, ask('strong').options], [true, []], 'nothing to choose from');
   const none = ask('familiar', 'NOTAWORD');
   assert.deepEqual([none.sentence, none.options.length], [undefined, 4], 'no sentence for it: ask the meaning');
 });
@@ -92,14 +91,5 @@ test('no word in a quiz is a wrong choice for another', () => {
       const wrong = q.options.filter((_, i) => i !== q.correctIndex).map((o) => (q.sentence ? o : meaning.get(o)!));
       assert.deepEqual(wrong.filter((w) => names.includes(w)), [], q.word);
     }
-  }
-});
-
-test('another word that fits the meaning is known, so it can get another try', () => {
-  assert.ok(alsoFits('PERSISTENCE').includes('PERSEVERING'));
-  const [q] = buildQuestions([{ word: 'PERSISTENCE', definition: 'x', mastery: 'strong' }]);
-  assert.deepEqual(q.also, alsoFits('PERSISTENCE'));
-  for (const [w] of all) {
-    for (const x of alsoFits(w)) assert.ok(x !== w && x.length === w.length && x[0] === w[0], `${w} / ${x}`);
   }
 });

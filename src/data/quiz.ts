@@ -1,5 +1,5 @@
 import type { CollectedWord } from '@/types/models';
-import { alsoFits, nearSynonyms, satDefinitions, wordInContext, wordInUse } from './puzzles';
+import { nearSynonyms, satDefinitions, wordInContext, wordInUse } from './puzzles';
 
 export interface Question {
   word: string;
@@ -9,10 +9,6 @@ export interface Question {
   sentence?: string;
   /** For that one, a sentence to read the word in, with _ for it. */
   use?: string;
-  /** Nothing to choose from: type the word from its meaning. */
-  recall?: boolean;
-  /** Other words the meaning fits, which get another try. */
-  also?: string[];
   options: string[];
   correctIndex: number;
 }
@@ -85,8 +81,7 @@ function wrongHere(
  * One question a word, in the order given, by how far along it is:
  *   up to Learning   pick what it means in a sentence, both the way the SAT asks
  *   Familiar         fill in the blank in another
- *   Strong           on to a puzzle, and nothing here, but for the few that no puzzle can
- *                    hold: those are typed from their meaning, which masters them
+ *   Strong           on to a puzzle, and nothing here
  * A mastered word that has faded gets a blank, as a light check.
  *
  * Never a meaning to match with one of four words: a player who knows three of
@@ -101,7 +96,6 @@ export function buildQuestions(
   const meant = new Set(words.map((w) => w.definition));
   const pool = satDefinitions().filter(([w, d]) => !asked.has(w) && !meant.has(d));
   return words.map(({ word, definition, mastery }) => {
-    if (mastery === 'strong') return { word, definition, recall: true, also: alsoFits(word), options: [], correctIndex: -1 };
     const context = mastery === 'new' || mastery === 'learning' ? undefined : wordInContext(word);
     const [sentence, ...others] = context ?? [];
     const [use, ...tempting] = (!context && wordInUse(word)) || [];

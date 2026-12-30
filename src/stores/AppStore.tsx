@@ -24,7 +24,7 @@ import { canonical, mergeProgress, parseProgress, type Progress } from '@/accoun
 import { clearAllGames, followGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
 import { isBuilt } from '@/data/built';
-import { applyRecall, applyReview, applySolve, applyStudy, checksFor, headStart, lessSure, metLately, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
+import { applyKnown, applyReview, applySolve, applyStudy, checksFor, headStart, lessSure, metLately, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
 import { loadStock } from '@/shop/stock';
@@ -84,7 +84,7 @@ interface AppStore extends PersistedState {
   ) => void;
   collectWord: (word: PuzzleWord, puzzleId: string, how: Solve) => void;
   /** Naming a word from its meaning: right is mastered, a miss costs nothing. */
-  recallWord: (word: string, right: boolean) => void;
+  masterWord: (word: string) => void;
   /** Going over a word on a card. */
   studyWord: (word: string, knew: boolean) => void;
   /** Its card is open, or was until now. */
@@ -374,8 +374,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reviewLog: { ...s.reviewLog, [today]: (s.reviewLog[today] ?? 0) + 1 },
     }));
   }, []);
-  const recallWord = useCallback(
-    (word: string, right: boolean) => reviewed(word, (w) => applyRecall(w, right)),
+  const masterWord = useCallback(
+    (word: string) => reviewed(word, (w) => applyKnown(w)),
     [reviewed],
   );
   const studyWord = useCallback(
@@ -534,7 +534,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       markGuessed,
       markKnown,
       sayKnew,
-      recallWord,
+      masterWord,
       studyWord,
       reviewWord,
       addSubmission,
@@ -553,7 +553,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       disown,
       startOver,
     };
-  }, [state, owned, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, lookedAt, markGuessed, markKnown, sayKnew, recallWord, studyWord, reviewWord,
+  }, [state, owned, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, lookedAt, markGuessed, markKnown, sayKnew, masterWord, studyWord, reviewWord,
       addSubmission, recordCompletion, completionFor, amendResult, addToBank, getPack, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

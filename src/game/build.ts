@@ -109,8 +109,9 @@ export function runs(layout: string, n: number): number[][] {
   return out;
 }
 
-/** Yields between steps. Ends with a puzzle; whoever runs it decides when to give up. */
-export function* build(order: Order, random: () => number = Math.random): Generator<undefined, Filled> {
+/** Yields between steps. Ends with a puzzle, or with nothing when no pattern can take these
+ *  words at all. Otherwise whoever runs it decides when to give up. */
+export function* build(order: Order, random: () => number = Math.random): Generator<undefined, Filled | undefined> {
   const { size: n, layouts, need, others, names } = order;
   const byLength = banks(order.entries);
   const entry = new Map(order.entries.map((e) => [e.word, e]));
@@ -123,7 +124,11 @@ export function* build(order: Order, random: () => number = Math.random): Genera
     yield;
     const layout = layouts[Math.floor(random() * layouts.length)];
     const cells = runs(layout, n);
-    if (cells.some((c) => !byLength.has(c.length))) continue;
+    if (cells.some((c) => !byLength.has(c.length))) {
+      starts.set(layout, null);
+      if (starts.size === layouts.length && [...starts.values()].every((x) => x === null)) return undefined;
+      continue;
+    }
     const slots: Slot[] = cells.map((c) => ({ cells: c, bank: byLength.get(c.length)! }));
     const at: number[][] = Array.from({ length: layout.length }, () => []);
     slots.forEach((s, i) => s.cells.forEach((x) => at[x].push(i)));
@@ -188,7 +193,10 @@ export function* build(order: Order, random: () => number = Math.random): Genera
       ready = settle(fresh, slots.map((_, i) => i)) ? fresh : null;
       starts.set(layout, ready);
     }
-    if (!ready) continue;
+    if (!ready) {
+      if (starts.size === layouts.length && [...starts.values()].every((x) => x === null)) return undefined;
+      continue;
+    }
     let state: State = { left: ready.left.map((x) => x.slice()), open: ready.open.slice() };
 
     // Their words first. Only ever where one still fits, and only while enough of them do.

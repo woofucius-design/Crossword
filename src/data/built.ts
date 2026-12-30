@@ -40,11 +40,12 @@ const KINDS = 3;
 /** The id is in the address bar, so the letters are moved along. It isn't a secret, only
  *  not something to read by accident. */
 const shift = (i: number) => (i * 7 + (i >> 3) * 5 + 11) % 26;
-/** Rows in a wide one. */
+/** Rows in a wide one, and the longest word it can go round. */
 const WIDE = 5;
+export const LONGEST_BUILT = 17;
 /** How wide a grid of this many squares is: the squares alone say which kind it is. */
 const widthOf = (squares: number): number | undefined =>
-  squares === 81 ? 9 : squares % WIDE === 0 && squares >= 9 * WIDE && squares <= 15 * WIDE ? squares / WIDE : undefined;
+  squares === 81 ? 9 : squares % WIDE === 0 && squares >= 9 * WIDE && squares <= LONGEST_BUILT * WIDE ? squares / WIDE : undefined;
 const MIXED = 'QKZWJXVBPYGFMCULDRHSNIOATE';
 
 export function builtId(filled: Filled, roles: Map<string, Role>, stamp: number): string {
@@ -63,7 +64,7 @@ interface Read { grid: string; width: number; answers: { word: string; clue: num
 
 /** What an id says, or undefined if it isn't one. Ids come from the address bar too. */
 export function readBuilt(id: string): Read | undefined {
-  const m = /^built-[a-z0-9]{1,12}-([a-z0]{45,81})-([0-8]+)$/.exec(id);
+  const m = /^built-[a-z0-9]{1,12}-([a-z0]{45,85})-([0-8]+)$/.exec(id);
   const width = m ? widthOf(m[1].length) : undefined;
   if (!m || !width) return undefined;
   const grid = [...m[1]]

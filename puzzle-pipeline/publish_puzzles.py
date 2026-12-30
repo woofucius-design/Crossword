@@ -31,7 +31,7 @@ from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
-from context import in_use, questions, typed
+from context import in_use, questions
 from curate import clue_leaks, dropped, expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
 from evenness import level, open_up, slots, spread_of
@@ -42,7 +42,6 @@ CALENDAR = HERE / "data" / "calendar.json"
 STARTERS = HERE / "data" / "starters.json"
 BONUS = HERE / "data" / "bonus.json"
 FAIR = HERE / "data" / "fair.txt"
-ALSO = HERE / "data" / "also.txt"
 ONCE = HERE / "data" / "once_taught.txt"
 HINTS = HERE / "data" / "hints.tsv"
 POP = HERE / "data/pop.txt"
@@ -172,14 +171,13 @@ def pack_target(pack: int, i: int) -> float:
     return 0.90 + 0.17 * pack + 0.05 * i
 
 
-def fair_answers(file: Path | None = None) -> dict[str, list[str]]:
-    """Other words that answer a clue as well as the answer does, or with
-    also.txt, that fit the definition as well."""
-    rows = (l.split() for l in (file or FAIR).read_text().splitlines() if l and not l.startswith("#"))
+def fair_answers() -> dict[str, list[str]]:
+    """Other words that answer a clue as well as the answer does."""
+    rows = (l.split() for l in FAIR.read_text().splitlines() if l and not l.startswith("#"))
     out = {w: others for w, *others in rows}
     wrong = [w for w, others in out.items() if any(len(x) != len(w) or x == w for x in others)]
     if wrong:
-        raise SystemExit(f"{(file or FAIR).name}: not the same length: {wrong}")
+        raise SystemExit(f"{FAIR.name}: not the same length: {wrong}")
     return out
 
 
@@ -663,10 +661,8 @@ def main() -> None:
         "dropped": dropped(),
         "phrases": {w: [cur[w]["phrase"], cur[w]["teaches"]] for w in used if "phrase" in cur[w]},
         "expert": {w: expert[w] for w in used if w in ready},
-        "also": {w: o for w, o in fair_answers(ALSO).items() if w in sat},
         "context": questions(taught),
         "use": in_use(taught),
-        "typed": [w for w in typed() if w in taught],
         "fair": {w: a for w, a in fair_answers().items() if w in used},
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.

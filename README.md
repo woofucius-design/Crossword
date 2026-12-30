@@ -131,8 +131,7 @@ design/                     Original design handoff + HTML references
   guessed this one", and a shared solve report includes it. New and fading words are the app's
   own doubts, so those go to the quiz. Cards are for studying and prove nothing:
   "Still learning" shows one once more at the end, and "I know it" takes it off the list
-  until a quiz says otherwise. The few words no puzzle can hold are typed
-  from their meaning instead (`typedOnly`), and stay out of the cards when that is due (`recallFirst`).
+  until a quiz says otherwise. 
   A Strong or Mastered word shows its example sentence, unless that is about to be
   asked again (`sentenceKnown`). With nothing to study, a refresher goes over older words of every level, the
   shakiest first (`pickRefresh`). From a week after
@@ -176,9 +175,6 @@ design/                     Original design handoff + HTML references
   are sold, the dealing has to move to a server.
 - **Mastering a word** always means coming up with it: at Strong, mostly from its clue in a
   puzzle after a night, or on sight in any puzzle.
-- **Stuck on a recall question,** "I don't know" shows one more letter, then another for
-  each tap. The first tap is a miss for the day, as the player has met the word before;
-  the rest is for working it out.
 - **On sight** means the player typed at least half the word on the first real look at
   its clue, with no wrong try first. The question is whether they know the word, not how
   fast it came: letters given help people find a word but don't teach it, and most words

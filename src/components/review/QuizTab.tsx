@@ -7,14 +7,12 @@ import { fonts } from '@/theme/typography';
 import { paceOf, speedOf, type Speed } from '@/data/pace';
 import { applyReview, nWords, stage, TIER_NAME, type Stage } from '@/data/retention';
 import { EmptyState } from '@/components/EmptyState';
-import { PackCard } from '@/components/PackCard';
 import { PackUnlocked } from '@/components/PackUnlocked';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
 import { useKeys } from '@/hooks/useKeys';
 import { HAS_KEYBOARD } from '@/theme/platform';
 import { QuizPath } from './QuizPath';
-import { RecallQuestion } from './RecallQuestion';
 import { buildQuestions } from '@/data/quiz';
 import { useApp } from '@/stores/AppStore';
 import { answerCorrect, answerWrong } from '@/theme/haptics';
@@ -26,8 +24,6 @@ interface QuizTabProps {
   /** Words still ready to be asked, or how long until some are. */
   clock: QuizClock;
   onReview: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
-  /** The answer to a word named from its meaning. */
-  onRecall: (word: string, right: boolean) => void;
   /** Deals a new session, which remounts this. */
   onAgain: () => void;
   /** Goes to the cards, where what was missed comes first. */
@@ -57,13 +53,12 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, onBuild, onPlay, onPlayPack, onNeedRoom }: QuizTabProps) {
+export function QuizTab({ words, clock, onReview, onAgain, onStudy, onBuild, onPlay, onPlayPack, onNeedRoom }: QuizTabProps) {
   const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
-  const [mastered, setMastered] = useState<string[]>([]);
   const [missed, setMissed] = useState<string[]>([]);
   /** A word opened from the results. */
   const [detail, setDetail] = useState<CollectedWord | null>(null);
@@ -157,18 +152,6 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
     setNote(undefined);
   };
 
-  const recall = (right: boolean) => {
-    onRecall(q.word, right);
-    if (!right) {
-      setMissed((m) => [...m, q.word]);
-      return answerWrong();
-    }
-    answerCorrect();
-    setScore((s) => s + 1);
-    setMastered((m) => [...m, q.word]);
-    timer.current = setTimeout(next, 1300);
-  };
-
   const choose = (optionIndex: number) => {
     if (picked !== null) return;
     setPicked(optionIndex);
@@ -205,11 +188,6 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
         <Text style={styles.resultLabel}>
           {score} of {questions.length} correct
         </Text>
-        {mastered.length > 0 && (
-          <Text style={styles.masteredWords}>
-            ◆ {nWords(mastered.length)} mastered
-          </Text>
-        )}
         {/* What to do next comes before the cards, which can fill a screen. */}
         <View style={styles.actions}>
           {score < questions.length && (
@@ -234,11 +212,6 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
             </View>
           ))}
         </View>
-        {mastered.length > 0 && (
-          <View style={{ alignSelf: 'stretch', marginTop: 14 }}>
-            <PackCard viaPuzzles />
-          </View>
-        )}
         {more}
         <WordDetailSheet word={detail} onClose={() => setDetail(null)} />
         <PackUnlocked ready={settled} onPlay={onPlayPack} />
@@ -255,24 +228,6 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
       </Text>
     </>
   );
-
-  if (q.recall) {
-    return (
-      <View>
-        {counter}
-        <RecallQuestion
-          key={index}
-          word={q.word}
-          definition={q.definition}
-          also={q.also}
-          nextLabel={last ? 'See my score' : 'Next question'}
-          onAnswer={recall}
-          onNext={next}
-          onNeedRoom={onNeedRoom}
-        />
-      </View>
-    );
-  }
 
   onKey.current = (key, onControl) => {
     const pick = PREFIX.indexOf(key.toUpperCase());
@@ -402,14 +357,6 @@ const styles = StyleSheet.create({
   optionWord: { fontFamily: fonts.bodyExtra, letterSpacing: 0.4 },
   meaning: { fontFamily: fonts.serif, fontSize: 15, lineHeight: 21, color: colors.text, marginVertical: 6 },
   meaningWord: { fontFamily: fonts.bodyExtra, color: colors.mint },
-  masteredWords: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.masteryMasteredLight,
-    textAlign: 'center',
-    marginTop: 10,
-  },
   restTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.text, marginTop: 8 },
   counter: {
     fontFamily: fonts.bodyBold,

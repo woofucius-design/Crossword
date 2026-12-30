@@ -216,11 +216,6 @@ export const wordInContext = (word: string) => load().context?.[word];
  *  whose meanings would make sense there and are wrong. */
 export const wordInUse = (word: string) => load().use?.[word];
 
-/** The longest word a puzzle built on the device can hold. */
-export const LONGEST_BUILT = 15;
-/** Whether a puzzle can't be built round this word: too long, or its letters are too awkward
- *  to cross. A quiz has it typed instead. */
-export const typedOnly = (word: string): boolean => word.length > LONGEST_BUILT || !!load().typed?.includes(word);
 
 /** SAT words of the same family, ones the app teaches first. */
 export function relativesOf(word: string): string[] {
@@ -230,9 +225,6 @@ export function relativesOf(word: string): string[] {
 
 /** An everyday word to remember this one by, and how they connect. */
 export const hookFor = (word: string) => load().hooks?.[word];
-
-/** Other words of the same length and first letter that fit a word's meaning. */
-export const alsoFits = (word: string): string[] => load().also?.[word] ?? [];
 
 /** Whether two SAT words mean nearly the same, so a quiz can't ask which. */
 export function nearSynonyms(a: string, b: string): boolean {

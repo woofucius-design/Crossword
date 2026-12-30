@@ -6,7 +6,6 @@ data/context/choices.tsv   WORD<tab>wrong words that were checked not to fit
 data/use/*.txt        WORD|sentence with _ for the word|WRONG,WRONG,... The sentence shows the word
                       in use without explaining it, for the question of what it means there. The
                       others are words whose meanings would make sense there too, and are wrong
-data/typed.txt        words no puzzle can be built round, which a quiz has typed instead
 
   python3 context.py          picks wrong words for new sentences
   python3 context.py --check  lists problems
@@ -57,10 +56,6 @@ def in_use(words) -> dict[str, list[str]]:
     rows = (l.split("|") for l in lines if l)
     text = {w: [s, *(x for x in wrong.split(",") if x in words)] for w, s, wrong in rows}
     return {w: text[w] for w in sorted(words) if w in text}
-
-
-def typed() -> list[str]:
-    return [l for l in (HERE.parent / "typed.txt").read_text().splitlines() if l and l[0] != "#"]
 
 
 def article(word: str) -> str:

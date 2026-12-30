@@ -18,7 +18,7 @@ OUT = HERE.parent / "src/data/bank.json"
 CORPUS = HERE.parent / "src/data/corpus.json"
 LAYOUTS, EIGHTS, WIDE = (HERE / f"data/layouts_{n}.txt" for n in ("9", "8", "wide"))
 # Only a word being learned can be a long one, across the middle of a wide puzzle.
-LONGEST, LONGEST_TAUGHT = 9, 15
+LONGEST, LONGEST_TAUGHT = 9, 17
 EASY, WEAK, TAUGHT = 0.62, 0.78, 0.3
 # Fine in a puzzle somebody has looked over. Nobody looks these over.
 NEVER = {"UTA", "SDI"}

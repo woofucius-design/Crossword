@@ -62,7 +62,12 @@ export function prepare(words: CollectedWord[], completions: PuzzleCompletion[])
     const since = now();
     while (now() - since < SLICE) {
       const got = work.next();
-      if (got.done) return finish(got.value);
+      if (!got.done) continue;
+      if (got.value) return finish(got.value);
+      // Not with these patterns, however few of their words it held.
+      tries = [];
+      if (!another()) return set({ state: 'failed' });
+      break;
     }
     spent += now() - since;
     if (spent > tries[0][1]) {

@@ -3,7 +3,7 @@ Grids for puzzles built on the device round a long word.
 
   python3 layouts_long.py    writes data/layouts_8.txt and data/layouts_wide.txt
 
-layouts_wide.txt is five rows with one word of 9 to 15 letters right across the middle, one
+layouts_wide.txt is five rows with one word of 9 to 17 letters right across the middle, one
 "WIDTH pattern" a line. Every word down is short, so nearly any long word can go in. They
 need their black squares: open ones stack five whole words on each other, and nothing fits.
 layouts_8.txt is 9 by 9 like layouts_9.txt, but with two places for a word of eight letters.
@@ -87,6 +87,6 @@ def joined(grid: str) -> bool:
 if __name__ == "__main__":
     eight = eights()
     (DATA / "layouts_8.txt").write_text("\n".join(eight) + "\n")
-    by = {w: wide(w) for w in range(9, 16)}
+    by = {w: wide(w) for w in range(9, 18)}
     (DATA / "layouts_wide.txt").write_text("".join(f"{w} {g}\n" for w, gs in by.items() for g in gs))
     print(len(eight), "with eights; wide:", {w: len(g) for w, g in by.items()})

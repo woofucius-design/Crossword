@@ -234,7 +234,7 @@ export function CompletionSheet({
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
-  const { streak: { earnedToday }, markGuessed, markKnown, sayKnew, recallWord, amendResult, collectedWords, settings } = useApp();
+  const { streak: { earnedToday }, markGuessed, markKnown, sayKnew, masterWord, amendResult, collectedWords, settings } = useApp();
   const levelOf = new Map(collectedWords.map((w) => [w.word, w.mastery]));
   /** Said to have come back, but known all along. */
   const [saidKnew, setKnewIt] = useState(!!past?.result?.knewIt);
@@ -411,7 +411,7 @@ export function CompletionSheet({
                 <Pressable
                   onPress={() => {
                     setKnewIt(true);
-                    if (back.today) recallWord(back.word, true);
+                    if (back.today) masterWord(back.word);
                     sayKnew(back.word, true);
                     amendResult(puzzleId, { knewIt: true });
                   }}

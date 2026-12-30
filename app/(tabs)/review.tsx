@@ -15,7 +15,7 @@ import { QuizTab } from '@/components/review/QuizTab';
 import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { canRefresh, nWords, pickCards, pickQuiz, pickRefresh, quizReady, recallFirst, toStudy } from '@/data/retention';
+import { canRefresh, nWords, pickCards, pickQuiz, pickRefresh, quizReady, toStudy } from '@/data/retention';
 import { aiAvailable } from '@/data/ai';
 import type { CollectedWord } from '@/types/models';
 
@@ -34,7 +34,7 @@ const REFRESH = 5;
 
 export default function ReviewScreen() {
   const insets = useSafeAreaInsets();
-  const { collectedWords, solvedIds, reviewWord, recallWord, studyWord, hydrated } = useApp();
+  const { collectedWords, solvedIds, reviewWord, studyWord, hydrated } = useApp();
   const router = useRouter();
   const openPuzzle = useOpenPuzzle();
   const play = () => openPuzzle(nextStarter(solvedIds) ?? dailyId());
@@ -66,7 +66,7 @@ export default function ReviewScreen() {
     tab === 'quiz'
       ? pickQuiz(collectedWords.filter((w) => quizReady(w)))
       : pickCards(collectedWords.filter((w) => !dealt.current.has(w.word)), SESSION);
-  const studying = collectedWords.filter((w) => toStudy(w));
+  const studying = collectedWords.filter(toStudy);
 
   // A session is a fixed list, dealt when the screen gains focus or the mode
   // changes. It must not follow `collectedWords` live: every answer changes a
@@ -150,7 +150,6 @@ export default function ReviewScreen() {
               words={reviewWords}
               empty={collectedWords.length === 0}
               left={studying.filter((w) => !dealt.current.has(w.word)).length}
-              recallable={collectedWords.filter((w) => recallFirst(w)).length}
               refreshing={refreshing}
               refreshable={Math.min(REFRESH, collectedWords.filter((w) => canRefresh(w)).length)}
               onRefresh={refresh}
@@ -177,7 +176,6 @@ export default function ReviewScreen() {
                 openPuzzle(id);
               }}
               onReview={reviewWord}
-              onRecall={recallWord}
               onAgain={deal}
               onStudy={() => setTab('cards')}
               onBuild={() => setTab('build')}
