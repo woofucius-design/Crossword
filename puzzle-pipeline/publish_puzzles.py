@@ -336,10 +336,12 @@ def repeats(clue: str, hint: str) -> bool:
     return bool(a and b) and (a <= b or b <= a or len(a & b) / len(a | b) >= 0.5)
 
 
-def packed(p: dict) -> dict:
+def packed(p: dict, shelf: bool = False) -> dict:
     """A puzzle as the app gets it: rated, and with a synonym Sunday's shared
     clue and notes."""
-    better = {w: BETTER[w, c] for w, c in shown(p).items() if (w, c) in BETTER and w not in p.get("v", {})}
+    # On the Expert shelf the listed Expert clue is what shows, unless it has its own.
+    says = {w: (CLUES[2].get(w) or c) if shelf and c and w not in p.get("o", {}) else c for w, c in shown(p).items()}
+    better = {w: BETTER[w, c] for w, c in says.items() if (w, c) in BETTER and w not in p.get("v", {})}
     p = {**p, "d": rating(p)} | ({"h": dict(sorted(better.items()))} if better else {})
     # Clues of its own come on top of those picked from the lists.
     if "k" in p or "o" in p:
@@ -514,7 +516,9 @@ def main() -> None:
     for name, p in ([(str(day_of(i)), p) for i, p in enumerate(cal)] + [(f"starter {i}", p) for i, p in enumerate(starters, 1)]
                     + [(f"pack {a}.{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]
                     + [(f"expert {i}", p) for i, p in enumerate(experts, 1)]):
-        bad += [f"{name}: {w}: {e}" for w, c in p.get("o", {}).items() for e in expert_problems(w, c, cur[w]["clue"] if name.startswith("expert") else "")]
+        bad += [f"{name}: {w}: {e}" for w, c in p.get("o", {}).items() for e in expert_problems(
+            # On the shelf the plain clue is the easier one to ask for, unless a hint is picked.
+            w, c, cur[w]["clue"] if name.startswith("expert") and (w, c) not in BETTER else "")]
     # Days played already stay as they were.
     bad += [f"{name}: one answer made from another" for name, p in
             [(str(day_of(i)), p) for i, p in enumerate(cal) if day_of(i) > date.today()]
@@ -526,10 +530,18 @@ def main() -> None:
     for name, run in [("starters and pack 1", starters + sum(packs[:1], []))] + [
             (f"pack {i}", pack) for i, pack in enumerate(packs[1:], 2)]:
         met: set[str] = set()
+        # Save the short fill of an Expert puzzle, which a big grid can't do without. It
+        # may have come up, but not by the same clue.
+        by: dict[str, str] = {}
         for p in run:
-            now = {k for w in answers(p["g"], side(p)) for k in alike(w, cur)}
+            free = {w for w in answers(p["g"], side(p))
+                    if len(w) <= (4 if load_forms()[0].get(w, w) in SAT else 6)} if rating(p) == 4 else set()
+            for w, c in shown(p).items():
+                if c and by.setdefault(w, c.lower()) == c.lower() and w in free and w in met:
+                    bad.append(f"{name} clues {w} twice as {c!r}")
+            now = {k for w in answers(p["g"], side(p)) if w not in free for k in alike(w, cur)}
             bad += [f"{name} repeats {k}" for k in now & met]
-            met |= now
+            met |= now | set(answers(p["g"], side(p)))
         # Nor the clues they show, which needn't be the answers' usual ones.
         said: dict[str, str] = {}
         for p in run:
@@ -635,7 +647,7 @@ def main() -> None:
         "puzzles": [packed(p) for p in cal],
         "starters": [packed(p) for p in starters],
         "bonus": [[packed(p) for p in pack] for pack in packs],
-        "experts": [packed(p) for p in experts],
+        "experts": [packed(p, True) for p in experts],
     }, separators=(",", ":"), ensure_ascii=False))
 
     print(f"clues changed to even out: {sum(len(p.get('k', [])) for p in cal)}")
