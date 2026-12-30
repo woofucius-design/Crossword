@@ -136,7 +136,7 @@ function defaultState(): PersistedState {
     packs: 0,
     drawn: [],
     quizPace: [],
-    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, installAsked: false, giftSeen: false, shareSolves: null, wordSort: 'newest', packSeen: 0, packCelebrated: 0 },
+    settings: { haptics: true, confirmWords: false, reminderHour: null, reminderAsked: false, recapSeen: null, installAsked: false, hadAccount: false, giftSeen: false, shareSolves: null, wordSort: 'newest', packSeen: 0, packCelebrated: 0 },
     onboarded: false,
     owner: null,
   };

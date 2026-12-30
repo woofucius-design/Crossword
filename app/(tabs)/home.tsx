@@ -29,6 +29,8 @@ import { localISODate } from '@/data/dates';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useGamesUnderway } from '@/hooks/useGamesInProgress';
 import { useInstall } from '@/install';
+import { useGuest } from '@/account/useGuest';
+import { WelcomeBack } from '@/components/WelcomeBack';
 import { useGifts } from '@/shop/gifts';
 import { useShop } from '@/shop/ShopProvider';
 import { SaveOffer, useSaveAsk } from '@/components/SaveOffer';
@@ -53,6 +55,9 @@ export default function HomeScreen() {
   const today = dailyId();
   const saveAsk = useSaveAsk();
   const install = useInstall();
+  const guest = useGuest();
+  /** Has an account, as far as this device can tell, and isn't in it. */
+  const away = guest && settings.hadAccount;
   const { gifts } = useGifts();
   useFocusEffect(useShop().look);
   const newcomer = completions.length === 0;
@@ -85,12 +90,25 @@ export default function HomeScreen() {
 
         {/* A row of zeros is no welcome. Say what this is instead, and open
             with something small enough to finish. */}
+        {away && <WelcomeBack playing={!newcomer} onLogin={() => router.push('/account')} />}
         {newcomer ? (
           <>
-            <Text style={styles.pitch}>
-              Solve crosswords. Collect the SAT words. Come back for a new puzzle every day.
-            </Text>
-            <StarterCard primary />
+            {!away && (
+              <Text style={styles.pitch}>
+                Solve crosswords. Collect the SAT words. Come back for a new puzzle every day.
+              </Text>
+            )}
+            <StarterCard primary={!away} />
+            {/* On a new device an old player looks like a new one. */}
+            {guest && !away && (
+              <Text style={styles.already}>
+                Already playing?{' '}
+                <Text style={styles.alreadyLink} accessibilityRole="link" onPress={() => router.push('/account')}>
+                  Log in
+                </Text>{' '}
+                to get your words back.
+              </Text>
+            )}
           </>
         ) : (
           <StatTiles />
@@ -153,7 +171,7 @@ export default function HomeScreen() {
         )}
 
         {/* If the results didn't settle it. */}
-        {saveAsk && <SaveOffer onSave={() => router.push('/account')} />}
+        {saveAsk && !away && <SaveOffer onSave={() => router.push('/account')} />}
 
         {/* Offered only after a first solve: personalising is worth something
             once you've seen what the app does, and is pure friction before. */}
@@ -226,6 +244,8 @@ function MiniGrid({ solution }: { solution: string[][] }) {
 
 const styles = StyleSheet.create({
   logoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  already: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.textSoft, textAlign: 'center', marginTop: 2, marginBottom: 16 },
+  alreadyLink: { fontFamily: fonts.bodyExtra, color: colors.yellow, textDecorationLine: 'underline' },
   pitch: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.textSoft, marginBottom: 14 },
   saved: {
     flexDirection: 'row',

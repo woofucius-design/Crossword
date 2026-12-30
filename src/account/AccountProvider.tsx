@@ -130,6 +130,12 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       });
   }, [connect]);
 
+  // So that Home can say welcome back after they log out, not hello.
+  const { settings, updateSettings } = app;
+  useEffect(() => {
+    if (hydrated && status === 'in' && !settings.hadAccount) updateSettings({ hadAccount: true });
+  }, [hydrated, status, settings.hadAccount, updateSettings]);
+
   // A guest's progress simply comes along. Another account's needs a decision:
   // it may be a sibling's, or the player's own under an old login.
   const userId = user?.id;
@@ -283,9 +289,11 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     if (failed) return failed;
     const ended = forget();
     if (!conflict) disown();
+    // There is nothing to log back in to.
+    updateSettings({ hadAccount: false });
     await ended;
     return undefined;
-  }, [attempt, conflict, forget, disown]);
+  }, [attempt, conflict, forget, disown, updateSettings]);
 
   const token = useCallback(async () => {
     if (!user) return undefined;
