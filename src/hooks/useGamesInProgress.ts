@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { gamesInProgress, gamesUnderway, type Underway } from '@/data/savedGames';
+import { gamesInProgress, gamesUnderway, onGames, type Underway } from '@/data/savedGames';
 
 /** Ids of unfinished puzzles, refreshed whenever the screen regains focus. */
 export const useGamesInProgress = (): Set<string> => useOnFocus(gamesInProgress, NONE);
@@ -17,11 +17,16 @@ function useOnFocus<T>(read: () => Promise<T>, before: T): T {
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      void read().then((d) => {
-        if (live) setFound(d);
-      });
+      const look = () =>
+        void read().then((d) => {
+          if (live) setFound(d);
+        });
+      look();
+      // Another device's may turn up while they are looking.
+      const stop = onGames(look);
       return () => {
         live = false;
+        stop();
       };
     }, [read]),
   );

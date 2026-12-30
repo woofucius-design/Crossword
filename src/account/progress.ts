@@ -2,6 +2,7 @@ import type {
   CollectedWord,
   DrawnPack,
   PuzzleCompletion,
+  SavedGame,
   UserProfile,
 } from '@/types/models';
 
@@ -20,6 +21,34 @@ export interface Progress {
   packs: number;
   /** Packs drawn from a pool, first to last. */
   drawn: DrawnPack[];
+  /** Unfinished puzzles, by id. Only on the way to and from the server: here each is
+   *  stored by itself. See data/savedGames.ts. */
+  games?: Games;
+}
+
+/** A puzzle left part way, or without `game`, word that it was finished or cleared:
+ *  another device still has its copy, and has to be told. */
+export interface KeptGame {
+  at: number;
+  game?: SavedGame;
+}
+export type Games = Record<string, KeptGame>;
+
+/** Long enough for every device to have heard, and for anyone to come back to a puzzle. */
+const KEEP_GAMES = 60 * 86_400_000;
+const MOST_GAMES = 40;
+
+/**
+ * Whichever copy of a puzzle was played last. The two aren't combined: letters rubbed
+ * out on one device would come back from the other.
+ */
+export function mergeGames(a: Games = {}, b: Games = {}, now = Date.now()): Games {
+  const all = [...new Set([...Object.keys(a), ...Object.keys(b)])].map((id): [string, KeptGame] => [
+    id, a[id] && b[id] ? pick(a[id], b[id], (g) => g.at, (g) => g) : a[id] ?? b[id],
+  ]);
+  return Object.fromEntries(
+    all.filter(([, g]) => now - g.at < KEEP_GAMES).sort((x, y) => y[1].at - x[1].at || (x[0] < y[0] ? -1 : 1)).slice(0, MOST_GAMES),
+  );
 }
 
 const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
@@ -44,10 +73,26 @@ function pick<T>(a: T, b: T, when: (x: T) => number, look: (x: T) => unknown): T
   return canonical(look(b)) < canonical(look(a)) ? b : a;
 }
 
-/** The later review decides how well a word is known; either device may have
- *  met it first. */
+const TIER: CollectedWord['mastery'][] = ['new', 'learning', 'familiar', 'strong', 'mastered'];
+
+/** A word mastered on sight, the first time it was met, was put to the test then. Said
+ *  outright, so that it holds its own against a copy a quiz has asked about. */
+const tested = (w: CollectedWord): CollectedWord =>
+  w.mastery === 'mastered' && !w.lastReviewAt ? { ...w, lastReviewAt: w.collectedAt } : w;
+
+/**
+ * Which copy says how well a word is known: the one tested later, even if that went badly.
+ * Of two never tested since they were met, the higher: someone who plays logged out
+ * and then logs in shouldn't lose by it, as a solve never lowers a word.
+ */
+const better = (a: CollectedWord, b: CollectedWord): CollectedWord => {
+  const gap = time(b.lastReviewAt) - time(a.lastReviewAt) || TIER.indexOf(b.mastery) - TIER.indexOf(a.mastery);
+  return gap !== 0 ? (gap > 0 ? b : a) : pick(a, b, () => 0, (w) => w.retention);
+};
+
+/** Either device may have met it first. */
 function joinWord(a: CollectedWord, b: CollectedWord): CollectedWord {
-  const reviewed = pick(a, b, (w) => time(w.lastReviewAt), (w) => [w.mastery, w.retention]);
+  const reviewed = better(a, b);
   const met = pick(a, b, (w) => -time(w.collectedAt), (w) => w.puzzleId);
   const seen = pick(a, b, (w) => time(w.seenAt), (w) => w.seenAt);
   const latest = pick(a, b, (w) => Math.max(time(w.lastReviewAt), time(w.seenAt)), (w) => [w.doubt, w.shaky]);
@@ -87,6 +132,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     a, b, (p) => (p.onboarded ? 1 + time(p.profile.updatedAt) : 0), (p) => p.profile,
   );
 
+  const games = mergeGames(a.games, b.games);
   const days = new Set([...Object.keys(a.reviewLog), ...Object.keys(b.reviewLog)]);
   return {
     profile,
@@ -95,7 +141,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
       (x, y) => time(x.at) - time(y.at) || (x.pool < y.pool ? -1 : 1),
     ),
     onboarded: a.onboarded || b.onboarded,
-    collectedWords: byKey(a.collectedWords, b.collectedWords, (w) => w.word, joinWord).sort(
+    collectedWords: byKey(a.collectedWords.map(tested), b.collectedWords.map(tested), (w) => w.word, joinWord).sort(
       (x, y) => time(y.collectedAt) - time(x.collectedAt) || (x.word < y.word ? -1 : 1),
     ),
     completions: byKey(a.completions, b.completions, (c) => c.puzzleId, joinSolve).sort(
@@ -107,6 +153,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     reviewLog: Object.fromEntries(
       [...days].sort().map((d) => [d, Math.max(a.reviewLog[d] ?? 0, b.reviewLog[d] ?? 0)]),
     ),
+    ...(Object.keys(games).length > 0 ? { games } : {}),
   };
 }
 
@@ -143,6 +190,11 @@ export function parseProgress(x: unknown, fallback: Progress): Progress {
     bank: list<string>(o.bank, (d) => typeof d === 'string'),
     reviewLog: Object.fromEntries(
       Object.entries(o.reviewLog ?? {}).filter(([, n]) => typeof n === 'number'),
+    ),
+    games: Object.fromEntries(
+      Object.entries(o.games ?? {}).filter(
+        ([, g]) => typeof g?.at === 'number' && (!g.game || (typeof g.game.letters === 'object' && Array.isArray(g.game.known))),
+      ),
     ),
   };
 }

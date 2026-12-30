@@ -10,6 +10,7 @@ import React, {
 import { AppState } from 'react-native';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { useApp } from '@/stores/AppStore';
+import { allGames, onGames, takeGames } from '@/data/savedGames';
 import { rememberAge } from './age';
 import { endSession, loadClient } from './client';
 import { accountsAvailable, SESSION_KEY } from './config';
@@ -169,9 +170,12 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         try {
           setSync('saving');
           const c = await connect();
-          const merged = await syncProgress(c, userId, latest.current);
+          const { games, ...merged } = await syncProgress(c, userId, { ...latest.current, games: await allGames() });
+          // Logged out while it was under way: this isn't theirs to put here any more.
+          if (ownerNow.current !== userId) return true;
           lastSaved.current = canonical(merged);
           mergeIn(userId, merged);
+          await takeGames(games ?? {});
           setSync('saved');
           return true;
         } catch {
@@ -207,10 +211,13 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!active) return;
     const again = () => void save(active);
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && again());
+    // On the way out too, with a puzzle as far as they got.
+    const sub = AppState.addEventListener('change', (s) => s !== 'inactive' && again());
+    const stop = onGames((ids) => ids.length === 0 && again());
     window.addEventListener('online', again);
     return () => {
       sub.remove();
+      stop();
       window.removeEventListener('online', again);
     };
   }, [active, save]);

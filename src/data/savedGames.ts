@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Games } from '@/account/progress';
 import type { Puzzle, SavedGame } from '@/types/models';
 import { expertIds, getPuzzle, packs } from './puzzles';
 
@@ -7,6 +8,23 @@ import { expertIds, getPuzzle, packs } from './puzzles';
  * a keystroke writes one small record instead of the whole app state.
  */
 const PREFIX = 'lexicon.game.v2.';
+/** Puzzles finished or cleared here, and when, for the other devices of an account. */
+const GONE = 'lexicon.games.gone.v1';
+
+/** Told when games changed by themselves: `ids` of the ones another device had played
+ *  since, or none when it was only this one being put down. */
+type Listener = (ids: string[]) => void;
+const listeners = new Set<Listener>();
+export function onGames(f: Listener): () => void {
+  listeners.add(f);
+  return () => void listeners.delete(f);
+}
+const tell = (ids: string[]) => listeners.forEach((f) => f(ids));
+/** A puzzle was left part way, or finished: a good time to save it to an account. */
+export const putDown = () => tell([]);
+
+/** What is being cleared is somebody else's. Nothing may read it in the meantime. */
+let clearing: Promise<void> = Promise.resolve();
 
 /** Short fingerprint of a grid, so letters are never put into another one. */
 export function gridOf(p: Puzzle): string {
@@ -30,12 +48,63 @@ export async function loadGame(p: Puzzle): Promise<SavedGame | null> {
   }
 }
 
-export function saveGame(id: string, game: SavedGame): void {
-  AsyncStorage.setItem(PREFIX + id, JSON.stringify({ ...game, at: Date.now() })).catch(() => {});
+/** `at` is when it was last played, which isn't always now: a board that is only being
+ *  put away mustn't look later than one another device has gone on with. */
+export function saveGame(id: string, game: SavedGame, at = Date.now()): void {
+  AsyncStorage.setItem(PREFIX + id, JSON.stringify({ ...game, at })).catch(() => {});
 }
 
 export function clearGame(id: string): void {
-  AsyncStorage.removeItem(PREFIX + id).catch(() => {});
+  void (async () => {
+    // Nothing was kept, so there is nothing to say of it.
+    if (!(await AsyncStorage.getItem(PREFIX + id))) return;
+    await AsyncStorage.removeItem(PREFIX + id);
+    await noteGone({ [id]: Date.now() });
+  })().catch(() => {});
+}
+
+const readGone = async (): Promise<Record<string, number>> => {
+  try {
+    return (JSON.parse((await AsyncStorage.getItem(GONE)) ?? '{}') as Record<string, number>) ?? {};
+  } catch {
+    return {};
+  }
+};
+const noteGone = async (more: Record<string, number>) =>
+  AsyncStorage.setItem(GONE, JSON.stringify({ ...(await readGone()), ...more }));
+
+/** Everything part way here, for an account. The keystrokes stay behind: they are long,
+ *  and only for the report on a solve. */
+export async function allGames(): Promise<Games> {
+  await clearing;
+  const out: Games = Object.fromEntries(Object.entries(await readGone()).map(([id, at]) => [id, { at }]));
+  for (const id of await gamesInProgress()) {
+    try {
+      const { trace, attempt, ...game } = JSON.parse((await AsyncStorage.getItem(PREFIX + id))!) as SavedGame;
+      out[id] = { at: game.at ?? 1, game };
+    } catch {
+      // not one we can read
+    }
+  }
+  return out;
+}
+
+/** Takes in what an account has that was played later than the copy here. */
+export async function takeGames(games: Games): Promise<void> {
+  const here = await allGames();
+  const newer = Object.entries(games).filter(([id, g]) => g.at > (here[id]?.at ?? 0));
+  if (newer.length === 0) return;
+  for (const [id, g] of newer) {
+    if (g.game) await AsyncStorage.setItem(PREFIX + id, JSON.stringify({ ...g.game, at: g.at }));
+    else await AsyncStorage.removeItem(PREFIX + id);
+  }
+  const gone = await readGone();
+  for (const [id, g] of newer) {
+    if (g.game) delete gone[id];
+    else gone[id] = g.at;
+  }
+  await AsyncStorage.setItem(GONE, JSON.stringify(gone));
+  tell(newer.map(([id]) => id));
 }
 
 /** Puts games of pack and Expert puzzles under the number their puzzle has today, as
@@ -100,11 +169,14 @@ export async function gamesUnderway(now = Date.now()): Promise<Underway[]> {
 }
 
 /** For logging out of a shared computer. */
-export async function clearAllGames(): Promise<void> {
-  try {
-    const keys = await AsyncStorage.getAllKeys();
-    await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(PREFIX)));
-  } catch {
-    // nothing to clear
-  }
+export function clearAllGames(): Promise<void> {
+  clearing = (async () => {
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      await AsyncStorage.multiRemove([GONE, ...keys.filter((k) => k.startsWith(PREFIX))]);
+    } catch {
+      // nothing to clear
+    }
+  })();
+  return clearing;
 }

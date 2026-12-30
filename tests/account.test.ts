@@ -2,7 +2,7 @@ import { askToSave } from '@/account/ask';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { oldEnough, parseYear } from '@/account/age';
-import { canonical, mergeProgress, parseProgress, type Progress } from '@/account/progress';
+import { canonical, mergeGames, mergeProgress, parseProgress, type Progress } from '@/account/progress';
 import { syncProgress } from '@/account/sync';
 import type { CollectedWord, PuzzleCompletion, UserProfile } from '@/types/models';
 
@@ -170,4 +170,53 @@ test('an account is suggested when there is something to lose, three times at mo
   assert.deepEqual([at({ solves: 3, words: 20, declined: 1 }), at({ words: 40, declined: 1 }), at({ streak: 3, declined: 1 })], [false, true, true]);
   assert.deepEqual([at({ words: 60, streak: 4, declined: 2 }), at({ words: 120, declined: 2 }), at({ streak: 7, declined: 2 })], [false, true, true]);
   assert.ok(!at({ words: 900, streak: 60, declined: 3 }), 'then never again');
+});
+
+// ── Unfinished puzzles ─────────────────────────────────────────
+const left = (letters: Record<string, string>) => ({ letters, seconds: 60, hints: 0, revealed: [], known: [], assisted: false, offBy: null, fresh: [] });
+test('an unfinished puzzle carries on from wherever it was played last', () => {
+  const now = Date.now();
+  const laptop = { 'expert-6': { at: now - 9000, game: left({ '0,0': 'A' }) }, 'starter-2': { at: now - 500, game: left({ '0,0': 'B' }) } };
+  const phone = { 'expert-6': { at: now - 1000, game: left({ '0,0': 'A', '0,1': 'C' }) } };
+  const m = mergeGames(laptop, phone, now);
+  assert.deepEqual(m['expert-6'], phone['expert-6']);
+  assert.deepEqual(m['starter-2'], laptop['starter-2'], 'and one only on one of them is on both');
+  assert.equal(canonical(mergeGames(phone, laptop, now)), canonical(m), 'whichever syncs first');
+  assert.equal(canonical(mergeGames(m, m, now)), canonical(m));
+  // Finished on the phone, it doesn't come back from the laptop. Begun again, it does.
+  const done = { 'expert-6': { at: now - 100 } };
+  assert.deepEqual(mergeGames(laptop, done, now)['expert-6'], done['expert-6']);
+  const again = { 'expert-6': { at: now - 50, game: left({ '1,1': 'Z' }) } };
+  assert.deepEqual(mergeGames(done, again, now)['expert-6'], again['expert-6']);
+  assert.deepEqual(mergeGames({ old: { at: now - 90 * 86_400_000, game: left({}) } }, {}, now), {}, 'not for ever');
+  const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, { at: now - i, game: left({}) }]));
+  assert.deepEqual(Object.keys(mergeGames(many, {}, now)).slice(-1), ['p39'], 'the latest forty');
+});
+
+test('unfinished puzzles go to the server and nowhere else, and only sound ones come back', () => {
+  assert.ok(!('games' in mergeProgress(progress(), progress())), 'the app has no copy in its own state');
+  const g = { x: { at: Date.now(), game: left({ '0,0': 'Q' }) } };
+  assert.deepEqual(mergeProgress(progress({ games: g }), progress()).games, g);
+  const back = parseProgress({ games: { ...g, bad: { at: 'x' }, worse: { at: 1, game: { letters: 3 } }, none: null } }, progress());
+  assert.deepEqual(Object.keys(back.games!), ['x']);
+  assert.deepEqual(parseProgress({}, progress()).games, {}, 'from before there were any');
+});
+
+test('playing logged out and then logging in only ever helps a word', () => {
+  const level = (account: Partial<CollectedWord>, guest: Partial<CollectedWord>) => {
+    const [a, b] = [progress({ collectedWords: [word('A', account)] }), progress({ collectedWords: [word('A', guest)] })];
+    const m = mergeProgress(a, b);
+    assert.equal(canonical(mergeProgress(b, a)), canonical(m));
+    assert.equal(canonical(mergeProgress(m, a)), canonical(m), 'and it stays that way');
+    assert.equal(canonical(mergeProgress(m, b)), canonical(m));
+    assert.equal(m.collectedWords[0].collectedAt, at(1), 'first met when it was');
+    return m.collectedWords[0].mastery;
+  };
+  const guest = { collectedAt: at(9) };
+  assert.equal(level({ mastery: 'mastered' }, { ...guest, mastery: 'learning' }), 'mastered', 'on sight, then a struggle');
+  assert.equal(level({ mastery: 'mastered', lastReviewAt: at(3) }, { ...guest, mastery: 'learning' }), 'mastered');
+  assert.equal(level({ mastery: 'learning', lastReviewAt: at(3) }, { ...guest, mastery: 'mastered' }), 'mastered', 'a struggle, then on sight');
+  assert.equal(level({ mastery: 'strong', lastReviewAt: at(3) }, { ...guest, mastery: 'familiar', lastReviewAt: at(10) }), 'familiar', 'a quiz since then settles it');
+  // An old copy, from before a quiz was missed, has nothing to add.
+  assert.equal(level({ mastery: 'mastered' }, { collectedAt: at(1), mastery: 'learning', lastReviewAt: at(5) }), 'learning');
 });

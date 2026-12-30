@@ -83,8 +83,8 @@ Then run **Deploy website** again.
 
 - **Phones:** the apps don't offer login yet. The iPhone app would also need
   Sign in with Apple.
-- **Half-finished puzzles** stay on the device they were started on. Solved
-  ones, words, streaks, the bank and reviews are saved.
+- **The same account on two devices:** words, solves and streaks add up, and an
+  unfinished puzzle carries on from wherever it was played last.
 - **Under 13:** the age question comes before login, and younger players keep
   the no-account version. Have a lawyer confirm this approach, and the rules
   where your players live; some countries set the age higher.

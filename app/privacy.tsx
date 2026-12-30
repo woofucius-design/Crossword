@@ -39,7 +39,7 @@ const GUEST: [string, string][] = [
 const WITH_ACCOUNTS: [string, string][] = [
   [
     'What we collect',
-    'Without an account, nothing: your progress stays in this browser. If you choose to log in, we keep your email address and your game progress (words, reviews, solved puzzles and times, streak, and the name, avatar, goal and test date you set). We have no ads and no analytics, and we never sell or share your information for marketing.',
+    'Without an account, nothing: your progress stays in this browser. If you choose to log in, we keep your email address and your game progress (words, reviews, solved puzzles and times, puzzles left unfinished, streak, and the name, avatar, goal and test date you set). We have no ads and no analytics, and we never sell or share your information for marketing.',
   ],
   [
     'Logging in',

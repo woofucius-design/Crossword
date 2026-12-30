@@ -26,7 +26,7 @@ import { fonts } from '@/theme/typography';
 import { durations } from '@/theme/animations';
 import { parseChallenge, versus } from '@/data/share';
 import { dailyId, dims, getPuzzle, nextUp, openableId, satCount, sizeLabel, tagOf, tomorrowsPuzzle } from '@/data/puzzles';
-import { clearGame, gridOf, loadGame, saveGame } from '@/data/savedGames';
+import { clearGame, gridOf, loadGame, onGames, putDown, saveGame } from '@/data/savedGames';
 import {
   clueOrder,
   isFull,
@@ -115,33 +115,46 @@ export default function PuzzleScreen() {
   useEffect(() => {
     if (hydrated && puzzle.kind === 'daily') addToBank(puzzle.id);
   }, [hydrated, puzzle, addToBank]);
-  const [loaded, setLoaded] = useState<{ id: string; game: SavedGame | null }>();
+  const [loaded, setLoaded] = useState<{ id: string; game: SavedGame | null; n: number }>();
 
+  /** Which loading the board may still save. */
+  const current = useRef(0);
   useEffect(() => {
     let live = true;
-    void loadGame(puzzle).then((game) => {
-      if (live) setLoaded({ id: puzzle.id, game });
+    current.current = 0;
+    const load = (n: number) =>
+      void loadGame(puzzle).then((game) => {
+        if (live) setLoaded({ id: puzzle.id, game, n });
+      });
+    load(0);
+    // Played further, or finished, on another device since: carry on from there.
+    const stop = onGames((ids) => {
+      if (!ids.includes(puzzle.id)) return;
+      // Whatever is on the board now is the older copy, and mustn't be saved over it.
+      current.current = Date.now();
+      load(current.current);
     });
     return () => {
       live = false;
+      stop();
     };
   }, [puzzle]);
 
   // Also decided once: solving it on this visit mustn't swap the board.
-  const visit = useRef<{ id: string; past?: PuzzleCompletion }>();
+  const visit = useRef<{ id: string; n: number; past?: PuzzleCompletion }>();
   /** Bumped by Play again, for a clean board on this visit. */
   const [round, setRound] = useState<{ visit?: object; n: number }>({ n: 0 });
 
   if (!hydrated || loaded?.id !== puzzle.id) {
     return <ScreenBackground floatingWords={false}>{null}</ScreenBackground>;
   }
-  if (visit.current?.id !== puzzle.id) {
-    visit.current = { id: puzzle.id, past: loaded.game ? undefined : completionFor(puzzle.id) };
+  if (visit.current?.id !== puzzle.id || visit.current.n !== loaded.n) {
+    visit.current = { id: puzzle.id, n: loaded.n, past: loaded.game ? undefined : completionFor(puzzle.id) };
   }
   const replays = round.visit === visit.current ? round.n : 0;
   return (
     <Board
-      key={`${puzzle.id}:${replays}`}
+      key={`${puzzle.id}:${loaded.n}:${replays}`}
       puzzle={puzzle}
       saved={replays ? null : loaded.game}
       past={replays ? undefined : visit.current.past}
@@ -150,6 +163,7 @@ export default function PuzzleScreen() {
       asked={expired ? undefined : params.at}
       asking={!expired && !!params.ask}
       expired={expired}
+      mine={() => current.current === loaded.n}
     />
   );
 }
@@ -163,9 +177,12 @@ function Board({
   asked,
   asking,
   expired,
+  mine,
 }: {
   puzzle: Puzzle;
   saved: SavedGame | null;
+  /** False once another device's later copy has arrived to take this one's place. */
+  mine: () => boolean;
   /** Solved before, with no replay under way: opens as the finished grid. */
   past?: PuzzleCompletion;
   onAgain: () => void;
@@ -367,11 +384,18 @@ function Board({
 
   // ── Saving ──────────────────────────────────────────────────
   const opened = useRef({ letters, hints, assisted });
+  /** As of the last change to the board, and when that was. */
+  const played = useRef({ letters, hints, known, at: saved?.at ?? Date.now() });
   const save = useCallback(() => {
     // A board nobody has touched has nothing to say about the saved game.
     const was = opened.current;
     if (letters === was.letters && hints === was.hints && assisted === was.assisted) return;
+    if (!mine()) return;
     if (solved || Object.keys(letters).length === 0) return clearGame(puzzle.id);
+    const p = played.current;
+    if (letters !== p.letters || hints !== p.hints || known !== p.known) {
+      played.current = { letters, hints, known, at: Date.now() };
+    }
     saveGame(puzzle.id, {
       grid: gridOf(puzzle),
       rescue,
@@ -379,7 +403,7 @@ function Board({
       letters, seconds: clock.current, hints, revealed, known, assisted, offBy, fresh,
       evidence,
       ...record.kept(),
-    });
+    }, played.current.at);
     // The record is read at that moment; it changes with the letters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved, letters, hints, revealed, known, assisted, offBy, fresh, evidence, expert,
@@ -396,6 +420,8 @@ function Board({
     return () => {
       sub.remove();
       latestSave.current();
+      // After that write, so that it is in what goes to the account.
+      setTimeout(putDown, 50);
     };
   }, []);
 
