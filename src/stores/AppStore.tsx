@@ -94,6 +94,8 @@ interface AppStore extends PersistedState {
   /** The player says they know a word well. It counts as strong, so all that is
    *  left is to recall it once another day. */
   markKnown: (word: string) => void;
+  /** They knew a word before the app, or didn't after all. */
+  sayKnew: (word: string, yes: boolean) => void;
   /** `answer` is how fast a quiz question was answered, when that is known. */
   reviewWord: (word: string, gotIt: boolean, answer?: { pace: number; speed: Speed }) => void;
   addSubmission: (submission: PassageSubmission) => void;
@@ -411,6 +413,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const sayKnew = useCallback((word: string, yes: boolean) => {
+    const at = new Date().toISOString();
+    setState((s) => ({
+      ...s,
+      collectedWords: s.collectedWords.map((w) => 
+        // Whatever made it look unknown is explained, so it is no longer one to study.
+        w.word === word ? { ...w, knew: { yes, at }, ...(yes ? { doubt: null, shaky: false } : {}) } : w,
+      ),
+    }));
+  }, []);
+
   const amendResult = useCallback<AppStore['amendResult']>((puzzleId, patch) => {
     setState((s) => ({
       ...s,
@@ -520,6 +533,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       lookedAt,
       markGuessed,
       markKnown,
+      sayKnew,
       recallWord,
       studyWord,
       reviewWord,
@@ -539,7 +553,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       disown,
       startOver,
     };
-  }, [state, owned, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, lookedAt, markGuessed, markKnown, recallWord, studyWord, reviewWord,
+  }, [state, owned, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, lookedAt, markGuessed, markKnown, sayKnew, recallWord, studyWord, reviewWord,
       addSubmission, recordCompletion, completionFor, amendResult, addToBank, getPack, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

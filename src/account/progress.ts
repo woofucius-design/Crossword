@@ -104,6 +104,8 @@ function joinWord(a: CollectedWord, b: CollectedWord): CollectedWord {
     missed: a.missed || b.missed,
     doubt: latest.doubt,
     shaky: latest.shaky,
+    // Left out while nobody has said, so that nothing new is nothing to save.
+    ...(a.knew || b.knew ? { knew: pick(a, b, (w) => time(w.knew?.at), (w) => w.knew).knew } : {}),
     collectedAt: met.collectedAt,
     puzzleId: met.puzzleId,
     reviewCount: Math.max(a.reviewCount, b.reviewCount),

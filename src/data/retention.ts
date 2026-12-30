@@ -25,6 +25,14 @@ const WEEK = 7 * DAY;
 const MOST_DOUBLINGS = 5;
 
 /**
+ * They told us they had it before the app, and nothing since has said otherwise. Such a
+ * word needs far less practice than one learned here: it is checked less often, seldom
+ * comes up as a card, and isn't what a puzzle is built from.
+ */
+export const saysKnew = (w: CollectedWord): boolean => !!w.knew?.yes && !w.knew.slipped;
+const slipped = (w: CollectedWord): Pick<CollectedWord, 'knew'> => (w.knew?.yes ? { knew: { ...w.knew, slipped: true } } : {});
+
+/**
  * How long a mastered word lasts goes by everything known about it. One missed at
  * some point, or that few people know, goes sooner. One the player had before the
  * app, everyday, or still there at earlier checks lasts longer.
@@ -33,11 +41,12 @@ function halfLife(w: CollectedWord): number {
   if (w.mastery !== 'mastered') return HALF_LIFE[w.mastery];
   const kept = w.kept ?? 0;
   const level = wordLevel(w.word);
-  const learnedHere = w.reviewCount > kept;
+  const knew = saysKnew(w);
+  const learnedHere = w.reviewCount > kept && !knew;
   return (
     HALF_LIFE.mastered *
     2 ** Math.min(kept, MOST_DOUBLINGS) *
-    (w.missed ? 0.5 : 1) *
+    (w.missed && !knew ? 0.5 : 1) *
     (level >= 4 ? 0.6 : level <= 2 ? 1.5 : 1) *
     (learnedHere ? 1 : 2)
   );
@@ -114,6 +123,7 @@ export function applyReview(
     : Math.max(tier - 1, 1);
   return {
     ...w,
+    ...(gotIt ? {} : slipped(w)),
     mastery: TIERS[next],
     // A miss stays below the due line so the word comes straight back.
     retention: gotIt ? 100 : DUE_BELOW - 10,
@@ -136,7 +146,7 @@ export function applyRecall(w: CollectedWord, right: boolean, now: number = Date
   const at = new Date(now).toISOString();
   return right
     ? { ...w, ...STARTS_AT.sight, missed: false, shaky: false, doubt: null, reviewCount: w.reviewCount + 1, lastReviewAt: at }
-    : { ...w, retention: Math.min(w.retention, DUE_BELOW - 10), missed: true, doubt: 'missed', seenAt: at };
+    : { ...w, ...slipped(w), retention: Math.min(w.retention, DUE_BELOW - 10), missed: true, doubt: 'missed', seenAt: at };
 }
 
 /** Going over a word on a card. It is for learning, so it proves nothing and moves
@@ -145,6 +155,7 @@ export function applyRecall(w: CollectedWord, right: boolean, now: number = Date
 export function applyStudy(w: CollectedWord, knew: boolean, now: number = Date.now()): CollectedWord {
   return {
     ...w,
+    ...(knew ? {} : slipped(w)),
     retention: knew ? w.retention : Math.min(w.retention, DUE_BELOW - 10),
     missed: w.missed || !knew,
     doubt: knew ? null : 'missed',
@@ -250,12 +261,12 @@ const SURE_ENOUGH = 2.5;
 /** A mastered word whose turn it is, or that they said on a card is gone. */
 const recheck = (w: CollectedWord): boolean => !!w.check || w.doubt === 'missed';
 
-/** When a mastered word can next be checked: a week after it was last tested, not
- *  on a day it was seen, and with some chance that it has gone. */
+/** When a mastered word can next be checked: a week after it was last tested, or four for
+ *  one they knew before the app, not on a day it was seen, and with some chance that it has gone. */
 const checkableAt = (w: CollectedWord): number =>
   // One that has just come slowly waits only for a night.
   w.shaky ? sleptAt(w) : Math.max(
-    testedAt(w) + WEEK,
+    testedAt(w) + (saysKnew(w) ? 4 : 1) * WEEK,
     sleptAt(w),
     testedAt(w) + halfLife(w) * DAY * Math.log2(w.retention / (100 - SURE_ENOUGH)),
   );
@@ -387,7 +398,7 @@ const SURE: Record<MasteryTier, number> = { new: 0.5, learning: 0.6, familiar: 0
  * the last day can wait its turn.
  */
 const sureness = (w: CollectedWord, now: number): number =>
-  100 * beyond(w) + w.retention * SURE[w.mastery] - 5 * (wordLevel(w.word) - 2) + (now - lastSeen(w) < DAY ? 25 : 0);
+  100 * beyond(w) + w.retention * SURE[w.mastery] - 5 * (wordLevel(w.word) - 2) + (now - lastSeen(w) < DAY ? 25 : 0) + (saysKnew(w) ? 50 : 0);
 
 /**
  * Whether going over a word now would do no harm. One to study has its own deck,

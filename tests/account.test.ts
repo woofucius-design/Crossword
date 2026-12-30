@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { oldEnough, parseYear } from '@/account/age';
 import { canonical, mergeGames, mergeProgress, parseProgress, type Progress } from '@/account/progress';
 import { syncProgress } from '@/account/sync';
+import { learnedHere } from '@/game/remembered';
 import type { CollectedWord, PuzzleCompletion, UserProfile } from '@/types/models';
 
 const at = (day: number, hour = 12) => new Date(Date.UTC(2026, 9, day, hour)).toISOString();
@@ -219,4 +220,16 @@ test('playing logged out and then logging in only ever helps a word', () => {
   assert.equal(level({ mastery: 'strong', lastReviewAt: at(3) }, { ...guest, mastery: 'familiar', lastReviewAt: at(10) }), 'familiar', 'a quiz since then settles it');
   // An old copy, from before a quiz was missed, has nothing to add.
   assert.equal(level({ mastery: 'mastered' }, { collectedAt: at(1), mastery: 'learning', lastReviewAt: at(5) }), 'learning');
+});
+
+test('a word they say they knew all along is not one learned here, on any device', () => {
+  const [on, off] = [word('A', { mastery: 'mastered', missed: true, knew: { yes: true, at: at(5) } }), word('A', { mastery: 'mastered', missed: true })];
+  const m = mergeProgress(progress({ collectedWords: [on] }), progress({ collectedWords: [off] }));
+  assert.equal(m.collectedWords[0].knew?.yes, true);
+  const back = mergeProgress(m, progress({ collectedWords: [word('A', { mastery: 'mastered', missed: true, knew: { yes: false, at: at(6) } })] }));
+  assert.equal(back.collectedWords[0].knew?.yes, false, 'and taking it back counts, being later');
+  assert.ok(!('knew' in mergeProgress(progress({ collectedWords: [off] }), progress({ collectedWords: [off] })).collectedWords[0]));
+  const solves = [solve('starter-1', { completedAt: at(2), result: { how: { A: 'struggled' }, fresh: ['A'], waits: [], best: [], remembered: [] } })];
+  assert.equal(learnedHere([off], solves), 1);
+  assert.equal(learnedHere([on], solves), 0);
 });

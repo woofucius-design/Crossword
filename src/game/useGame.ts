@@ -68,7 +68,8 @@ export type GameAction =
   | { type: 'look' }
   | { type: 'ease' }
   | { type: 'check' }
-  | { type: 'reveal'; scope: 'letter' | 'word' };
+  | { type: 'reveal'; scope: 'letter' | 'word' }
+  | { type: 'finish' };
 
 /** The clue under the cursor. Every open cell is crossed both ways. */
 export const activeWordOf = (p: Puzzle, c: Cursor): PuzzleWord =>
@@ -216,6 +217,14 @@ export function gameReducer(p: Puzzle) {
           offBy: isFull(p, s.letters) ? wrong.length : s.offBy,
           hints: s.hints + 1,
         };
+      }
+      case 'finish': {
+        // A built puzzle whose starred words are all in: the rest is filled for them. It is
+        // no hint, and how those words were solved is already known and stays as it was.
+        if (s.solved) return s;
+        const letters = answersOf(p);
+        const given = Object.keys(letters).filter((k) => s.letters[k] !== letters[k]);
+        return { ...s, letters, wrong: [], revealed: [...s.revealed, ...given], solved: true };
       }
       case 'reveal': {
         if (s.solved) return s;

@@ -3,9 +3,11 @@ import { test } from 'node:test';
 import { mergeProgress, type Progress } from '@/account/progress';
 import { builtId, isBuilt, readBuilt, wordBank } from '@/data/built';
 import { aboutWord, getPuzzle, openableId, satDefinitions, wordLevel } from '@/data/puzzles';
-import { lessSure, metLately } from '@/data/retention';
+import { applyRecall, checksFor, lessSure, metLately, pickRefresh, saysKnew } from '@/data/retention';
 import { build, related, runs, type Filled } from '@/game/build';
-import { vocabTag } from '@/game/logic';
+import { keyOf, vocabTag, wordCells } from '@/game/logic';
+import { gameReducer, initialGame } from '@/game/useGame';
+import { howSolved } from '@/game/evidence';
 import { LEAST, orderFor, standing, TO_UNLOCK } from '@/game/yours';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 
@@ -130,4 +132,51 @@ test('meeting a word in one is remembered, so knowing it soon after proves less'
   assert.deepEqual(m.met, { ARID: b.met!.ARID, CANTO: a.met!.CANTO });
   assert.deepEqual(mergeProgress(b, a), m);
   assert.ok(!('met' in mergeProgress(p({}), p())), 'nothing to keep is nothing new to save');
+});
+
+test('stopping once their own words are in leaves how those were solved alone', () => {
+  const { id } = make(some(9, 24).map((w) => word(w)), 9);
+  const p = getPuzzle(id);
+  const play = gameReducer(p);
+  let s = initialGame(p, null);
+  for (const w of p.words.filter((x) => x.isSATVocab)) {
+    s = play(s, { type: 'select', word: w });
+    for (const c of wordCells(w)) {
+      s = play(s, { type: 'tap', pos: c });
+      if (s.cursor.direction !== w.direction) s = play(s, { type: 'turn' });
+      s = play(s, { type: 'type', letter: p.solution[c.row][c.col] });
+    }
+  }
+  const before = p.words.filter((x) => x.isSATVocab).map((w) => howSolved(w, s.evidence));
+  assert.ok(!s.solved);
+  const typed = Object.keys(s.letters);
+  const end = play(s, { type: 'finish' });
+  assert.ok(end.solved && end.hints === 0);
+  assert.deepEqual(p.words.filter((x) => x.isSATVocab).map((w) => howSolved(w, end.evidence)), before);
+  assert.ok(typed.every((k) => !end.revealed.includes(k)), 'only what they had not filled in is given');
+  assert.equal(end.revealed.length + typed.length, p.solution.flat().filter((ch) => ch !== '#').length);
+  assert.ok(end.letters[keyOf(wordCells(p.words[0])[0])]);
+});
+
+test('a word they knew all along is asked, dealt and built with less than one learned here', () => {
+  const long = new Date(Date.now() - 22 * DAY).toISOString();
+  const [a, b] = some(11, 2);
+  const mastered = (w: string, o: Partial<CollectedWord> = {}) => word(w, { mastery: 'mastered', missed: true, doubt: null, reviewCount: 3, collectedAt: long, lastReviewAt: long, ...o });
+  const knew = { knew: { yes: true, at: long } };
+  const [here, before] = [mastered(a), mastered(a, knew)];
+  // The same word both ways, so that only what they said can make the difference.
+  assert.ok(checksFor([here]).size >= checksFor([before]).size);
+  const days = (w: CollectedWord) => Array.from({ length: 400 }, (_, d) => d).find((d) => checksFor([w], Date.parse(long) + d * DAY).size > 0)!;
+  assert.ok(days(before) >= 2 * days(here), `${days(here)} days, then ${days(before)}`);
+  const cards = (first: CollectedWord, other: CollectedWord) => Array.from({ length: 40 }, () => pickRefresh([first, other], 1)[0]?.word);
+  const [x, y] = [mastered(a, { lastReviewAt: new Date(Date.now() - 2 * DAY).toISOString() }), mastered(b, { lastReviewAt: new Date(Date.now() - 2 * DAY).toISOString(), ...knew })];
+  assert.ok(cards(x, y).every((w) => w === a), 'as a card, only after the others');
+  const solves = [{ puzzleId: 'starter-1', completedAt: new Date().toISOString(), result: { how: { [a]: 'struggled', [b]: 'struggled' } } } as unknown as PuzzleCompletion];
+  const pull = (w: string) => orderFor([x, y], solves).entries.find((e) => e.word === w)?.pull;
+  assert.ok(pull(a)! > 1 && pull(b) === 0);
+  const order = orderFor([word(b, knew), word(a)], []);
+  assert.deepEqual(order.targets, [a, b], 'and a puzzle is built from the others first');
+  // Missed after all, it is a word to practise like any other.
+  assert.equal(saysKnew(before), true);
+  assert.equal(saysKnew(applyRecall(before, false)), false);
 });

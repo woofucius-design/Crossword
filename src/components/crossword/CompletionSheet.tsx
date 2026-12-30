@@ -158,6 +158,8 @@ interface CompletionSheetProps {
   rescued?: string;
   /** How it went against the friend whose link opened this puzzle. */
   result?: string;
+  /** They stopped once their own words were in. */
+  early?: boolean;
   /** Vocabulary in a built puzzle that wasn't theirs. */
   alsoMet?: { word: string; definition: string }[];
   /** What to play after this, if anything is waiting. */
@@ -168,6 +170,8 @@ interface CompletionSheetProps {
   tomorrow?: string;
   /** Goes to a quiz of the words that are ready. */
   onQuiz: () => void;
+  /** To the list of words learned here. */
+  onLearned: () => void;
   /** To making an account. */
   onSave: () => void;
   /** Into a pack this solve has opened. */
@@ -218,20 +222,22 @@ export function CompletionSheet({
   rescued,
   result,
   alsoMet = [],
+  early = false,
   next,
   tomorrow,
   offerReminder,
   onQuiz,
+  onLearned,
   onSave,
   onPlayPack,
   onDone,
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
-  const { streak: { earnedToday }, markGuessed, markKnown, recallWord, amendResult, collectedWords, settings } = useApp();
+  const { streak: { earnedToday }, markGuessed, markKnown, sayKnew, recallWord, amendResult, collectedWords, settings } = useApp();
   const levelOf = new Map(collectedWords.map((w) => [w.word, w.mastery]));
   /** Said to have come back, but known all along. */
-  const [knewIt, setKnewIt] = useState(!!past?.result?.knewIt);
+  const [saidKnew, setKnewIt] = useState(!!past?.result?.knewIt);
   const [guessed, setGuessed] = useState<string[]>(past?.result?.guessed ?? []);
   const [known, setKnown] = useState<string[]>(past?.result?.known ?? []);
   /** Our reading of a word was wrong, and they told us. */
@@ -291,6 +297,8 @@ export function CompletionSheet({
   }));
 
   const [back, ...alsoBack] = remembered.filter((r) => !guessed.includes(r.word));
+  // Said here, or since then on the Progress page.
+  const knewIt = saidKnew || !!(back && collectedWords.find((w) => w.word === back.word)?.knew?.yes);
   // Not one they have just owned up to guessing, nor the one celebrated above.
   const top = best.find((b) => !b.vocab || (!guessed.includes(b.vocab) && b.vocab !== back?.word));
   const newCount = words.filter((w) => w.isNew).length;
@@ -352,12 +360,12 @@ export function CompletionSheet({
             <Animated.View style={[styles.badge, shadows.gold, markStyle]}>
               <Ionicons name="checkmark" size={30} color={colors.yellow} />
             </Animated.View>
-            <Text style={styles.title}>Solved</Text>
+            <Text style={styles.title}>{early ? 'All your words, done' : 'Solved'}</Text>
             <Text style={styles.subtitle}>
               {name}
               {/* "Expert 5" and "Medium 9×9 #5" have said it. */}
               {name.startsWith(difficulty) ? '' : ` · ${difficulty}`}
-              {hints === 0 && !assisted ? ' · no hints' : ''}
+              {hints === 0 && !assisted && !early ? ' · no hints' : ''}
               {past ? ` · ${solvedOn(past)}` : ''}
             </Text>
           </View>
@@ -365,12 +373,12 @@ export function CompletionSheet({
           {back && (
             <View style={[styles.best, styles.back]} accessible>
               <Text style={[styles.bestLabel, { color: colors.mint }]}>
-                {back.first && !back.today
+                {back.first && !back.today && !knewIt
                   ? `YOU LEARNED THIS HERE${['Rare', 'Arcane'].includes(rarityOf(back.word) ?? '') ? ` · ${rarityOf(back.word)!.toUpperCase()}` : ''}`
                   : 'IT CAME BACK TO YOU'}
               </Text>
               <FitWord word={back.word} style={styles.bestWord} />
-              {back.first && back.met && !back.today ? (
+              {back.first && back.met && !back.today && !knewIt ? (
                 <View style={styles.path}>
                   <Step when={shortDay(back.met)} what={firstTime(back)} />
                   {!!back.practiced && (
@@ -383,7 +391,7 @@ export function CompletionSheet({
               )}
               <Text style={styles.backNext}>
                 {knewIt
-                  ? "Mastered, then. Thanks for telling us."
+                  ? back.today ? 'Mastered, then. Thanks for telling us.' : "Thanks for telling us. It won't count as learned here."
                   : back.today
                   ? 'Take a quiz tomorrow to master it.'
                   : back.held
@@ -391,14 +399,20 @@ export function CompletionSheet({
                   : back.sight
                   ? "And now it's mastered."
                   : 'It moved up to Strong.'}
-                {/* Worth saying once it adds up to something. */}
-                {learned >= 5 && !back.today ? ` That's ${learned} words you've learned here.` : ''}
               </Text>
-              {back.today && !knewIt && !past && (
+              {/* Worth saying once it adds up to something. */}
+              {learned >= 5 && !back.today && (
+                <Pressable onPress={onLearned} hitSlop={8} style={styles.learned} accessibilityRole="link">
+                  <Text style={styles.learnedText}>{learned} words learned here so far</Text>
+                  <Ionicons name="chevron-forward" size={15} color={colors.mint} />
+                </Pressable>
+              )}
+              {(back.today ? !past : !!back.first) && !knewIt && (
                 <Pressable
                   onPress={() => {
                     setKnewIt(true);
-                    recallWord(back.word, true);
+                    if (back.today) recallWord(back.word, true);
+                    sayKnew(back.word, true);
                     amendResult(puzzleId, { knewIt: true });
                   }}
                   hitSlop={8}
@@ -776,6 +790,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     marginTop: 3,
   },
+  learned: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 9 },
+  learnedText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.mint, textDecorationLine: 'underline' },
   moved: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted, marginTop: 6 },
   tomorrow: {
     fontFamily: fonts.body,

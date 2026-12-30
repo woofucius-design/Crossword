@@ -17,6 +17,7 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { Grid, computeCellSize, type CellRenderState } from '@/components/crossword/Grid';
 import { Keyboard } from '@/components/crossword/Keyboard';
 import { ClueBar } from '@/components/crossword/ClueBar';
+import { WordsDone } from '@/components/crossword/WordsDone';
 import { LevelSheet } from '@/components/crossword/LevelSheet';
 import { HintSheet, type Hint } from '@/components/crossword/HintSheet';
 import { CollectionToast } from '@/components/crossword/CollectionToast';
@@ -51,7 +52,7 @@ import type { Puzzle, PuzzleCompletion, PuzzleWord, SavedGame } from '@/types/mo
 import { bestWords } from '@/game/bestWord';
 import { newIn } from '@/data/levels';
 import { learnedHere, rememberedWords } from '@/game/remembered';
-import { headStart, metLately, waitsForMorning } from '@/data/retention';
+import { applySolve, headStart, metLately, TIERS, waitsForMorning } from '@/data/retention';
 import { canRescue, streakAfter, weekday } from '@/data/rescue';
 import { stickingPoint, teasers } from '@/game/teasers';
 import { howSolved } from '@/game/evidence';
@@ -201,7 +202,7 @@ function Board({
   const { width, height } = useWindowDimensions();
   const {
     profile, collectWord, collectedWords, recordCompletion, completions, solvedIds, packs, drawn, settings,
-    updateSettings, met,
+    updateSettings, met, streak,
   } = useApp();
   const { confirmWords } = settings;
 
@@ -494,6 +495,31 @@ function Board({
     [kept, solved, firstSolve, puzzle, evidence, assisted, confirmWords, expert],
   );
 
+  // ── Their own words done ────────────────────────────────────
+  // Only in a built puzzle, and only when all of them are right. A guess found this way
+  // still counts as one: wrong tries are part of how a word is judged.
+  const starred = useMemo(() => (built ? puzzle.words.filter((w) => w.isSATVocab) : []), [built, puzzle]);
+  const mineIn = !solved && starred.length > 0 && starred.every((w) => isWordCorrect(w, letters));
+  /** Asked once. After that a button stays by the clue for whenever they have had enough. */
+  const [wordsDone, setWordsDone] = useState<'no' | 'asking' | 'later'>(mineIn ? 'later' : 'no');
+  useEffect(() => {
+    if (!mineIn || wordsDone !== 'no') return;
+    // After the last letter has landed, and not if it was the last of the whole grid.
+    const id = setTimeout(() => {
+      vocabCollected();
+      setWordsDone('asking');
+    }, 450);
+    return () => clearTimeout(id);
+  }, [mineIn, wordsDone]);
+  const early = useRef(false);
+  const finishEarly = useCallback(() => {
+    early.current = true;
+    setWordsDone('later');
+    record.hint('finish');
+    dispatch({ type: 'finish' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch]);
+
   // ── Finish ──────────────────────────────────────────────────
   useEffect(() => {
     if (!solved || past) return;
@@ -512,7 +538,8 @@ function Board({
       hints,
       assisted,
       completedAt: new Date().toISOString(),
-      days: [...new Set([openedOn.current, localISODate()])],
+      // A streak is for solving a puzzle, which this only partly was.
+      days: early.current ? [] : [...new Set([openedOn.current, localISODate()])],
       rescued: rescue ? puzzle.id : undefined,
       result: {
         how: Object.fromEntries(solves),
@@ -523,7 +550,7 @@ function Board({
         remembered,
         stuck: stickingPoint(puzzle.words, evidence),
         ...(built
-          ? { was: Object.fromEntries(recapWords.flatMap((w) => (w.was ? [[w.word, w.was]] : []))), met: alsoMet.map((w) => w.word) }
+          ? { was: Object.fromEntries(recapWords.flatMap((w) => (w.was ? [[w.word, w.was]] : []))), met: alsoMet.map((w) => w.word), ...(early.current ? { early: true as const } : {}) }
           : {}),
       },
     }, Object.fromEntries(solves));
@@ -575,7 +602,7 @@ function Board({
     else dispatch({ type: 'reveal', scope: hint });
   };
 
-  const sheetOpen = showHints || showSummary || showLevels;
+  const sheetOpen = showHints || showSummary || showLevels || wordsDone === 'asking';
   useEffect(() => {
     if (Platform.OS !== 'web' || sheetOpen) return;
     // Capture phase, and no lingering focus: a clicked square would otherwise
@@ -727,7 +754,7 @@ function Board({
     : rival
     ? `Your friend solved this in ${fmtClock(rival)}. Can you beat it?`
     : built && !past && !completions.some((c) => isBuilt(c.puzzleId))
-    ? 'This one was made for you. Clues marked ★ are your own words, and solving them without hints moves them up.'
+    ? 'This one was made for you. Clues marked ★ are your own words. Get them all without hints to move them up, and stop there if you like.'
     : undefined;
   const howTo =
     completions.length > 0
@@ -778,7 +805,12 @@ function Board({
   );
   // News about the letters. It can come while the grid is scrolled, so it stays
   // with the clue, which doesn't scroll.
-  const notice = solved || untouched ? null : stuck ? (
+  const notice = solved || untouched ? null : mineIn && wordsDone === 'later' ? (
+    <Pressable style={[styles.stuck, styles.allClear]} onPress={finishEarly} accessibilityRole="button">
+      <Text style={styles.statusText}>All your words are in.</Text>
+      <Text style={styles.stuckCta}>Finish</Text>
+    </Pressable>
+  ) : stuck ? (
     <Pressable
       style={styles.stuck}
       onPress={() => dispatch({ type: 'check' })}
@@ -928,6 +960,19 @@ function Board({
 
         <LevelSheet visible={showLevels} level={puzzle.difficulty} onClose={() => setShowLevels(false)} />
 
+        <WordsDone
+          visible={wordsDone === 'asking' && !solved}
+          count={starred.length}
+          up={starred.some((w) => {
+            const had = before.get(w.vocab!);
+            const how = howSolved(w, evidence, assisted || confirmWords);
+            return !!had && TIERS.indexOf(applySolve(had, how).mastery) > TIERS.indexOf(had.mastery);
+          })}
+          streakWaits={!streak.solvedToday}
+          onFinish={finishEarly}
+          onGoOn={() => setWordsDone('later')}
+        />
+
         <HintSheet
           visible={showHints}
           costs={costs(active)}
@@ -963,6 +1008,7 @@ function Board({
           streak={profile.streak}
           rescued={rescue ? weekday(puzzle.id) : undefined}
           alsoMet={alsoMet}
+          early={kept ? !!kept.early : early.current}
           next={
             built && (!upNext || upNext.kind !== 'daily') ? {
               label: 'Build another',
@@ -992,6 +1038,10 @@ function Board({
           onSave={() => {
             setShowSummary(false);
             router.push('/account');
+          }}
+          onLearned={() => {
+            setShowSummary(false);
+            closeTo(router, { pathname: '/(tabs)/progress', params: { show: 'learned' } });
           }}
           onQuiz={() => {
             setShowSummary(false);

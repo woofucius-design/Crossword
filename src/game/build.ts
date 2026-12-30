@@ -17,6 +17,8 @@ export interface Entry {
   clues: { text: string; odds: number; seen?: boolean }[];
   /** An abbreviation or the like: a couple are fine. */
   dull?: boolean;
+  /** How much it is wanted beside the targets, for one of theirs. 1 unless given. */
+  pull?: number;
 }
 
 export interface Order {
@@ -244,7 +246,7 @@ export function* build(order: Order, random: () => number = Math.random): Genera
           if ((e.role === 'other' && strangers >= others) || (e.dull && dull >= MOST_DULL)) continue;
           options.push({
             index,
-            worth: e.clues[0].odds / 100 + (e.role === 'mine' ? 1 : e.role === 'other' ? -0.3 : 0) - (e.dull ? 0.8 : 0) + random() * 1.5,
+            worth: e.clues[0].odds / 100 + (e.role === 'mine' ? e.pull ?? 1 : e.role === 'other' ? -0.3 : 0) - (e.dull ? 0.8 : 0) + random() * 1.5,
           });
         }
       });

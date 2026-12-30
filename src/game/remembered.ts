@@ -68,7 +68,7 @@ export function rememberedWords(
     // to them from its clue in any puzzle since: then this is no news.
     const again = solves.some((c) => ['sight', 'cold'].includes(c.result?.how[had.word] ?? ''));
     const proof = !!had.missed || (had.word.length >= LONG_ENOUGH && !again && !!first && NOT_KNOWN.includes(first));
-    const learned = days > 0 && rank(had.word) >= HARD && !!first && proof;
+    const learned = !had.knew?.yes && days > 0 && rank(had.word) >= HARD && !!first && proof;
     // Without a first time to show, only what has just come right can be news.
     const news = !!had.missed || (wasNews(had) && had.mastery === 'learning' && !again && (!first || proof));
     if (!learned && (known || !news)) return [];
@@ -88,13 +88,14 @@ export function rememberedWords(
 
 /** Words mastered here that weren't known when they were first met: what playing has
  *  taught this player. Only those we saw them not know. */
-export function learnedHere(words: CollectedWord[], solves: PuzzleCompletion[]): number {
+export function learnedWords(words: CollectedWord[], solves: PuzzleCompletion[]): CollectedWord[] {
   return words.filter((w) => {
-    if (w.mastery !== 'mastered') return false;
+    if (w.mastery !== 'mastered' || w.knew?.yes) return false;
     const first = solveOf(w, solves)?.result?.how[w.word];
     return !!first && (NOT_KNOWN.includes(first) || !!w.missed);
-  }).length;
+  });
 }
+export const learnedHere = (words: CollectedWord[], solves: PuzzleCompletion[]): number => learnedWords(words, solves).length;
 
 /** What to say of the first time. */
 export function firstTime(r: Remembered): string {

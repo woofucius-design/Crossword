@@ -1,7 +1,8 @@
 import { cluesFor, isBuilt, wordBank } from '@/data/built';
 import { localISODate } from '@/data/dates';
 import { aboutWord, getPuzzle, isTaught, satDefinitions } from '@/data/puzzles';
-import { lastSeen, reviewOrder, sleptAt } from '@/data/retention';
+import { lastSeen, reviewOrder, saysKnew, sleptAt } from '@/data/retention';
+import { learnedWords } from './remembered';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 import type { Entry, Order } from './build';
 
@@ -54,7 +55,13 @@ function cluesHad(words: Set<string>, completions: PuzzleCompletion[]): Set<stri
 export function orderFor(words: CollectedWord[], completions: PuzzleCompletion[], now: number = Date.now()): Omit<Order, 'need'> {
   const bank = wordBank();
   const theirs = new Map(words.map((w) => [w.word, w]));
-  const targets = reviewOrder(words.filter((w) => inProgress(w) && slept(w, now))).map((w) => w.word);
+  // One they say they had all along waits behind those they are really learning.
+  const targets = reviewOrder(words.filter((w) => inProgress(w) && slept(w, now)))
+    .sort((a, b) => Number(saysKnew(a)) - Number(saysKnew(b)))
+    .map((w) => w.word);
+  const learned = new Set(learnedWords(words, completions).map((w) => w.word));
+  /** Of mastered words, the ones learned here are the ones worth seeing again. */
+  const pull = (w: CollectedWord) => (w.mastery !== 'mastered' ? 1 : learned.has(w.word) ? 1.2 : saysKnew(w) ? 0 : 0.5);
   // A mastered one is welcome too: it is a check that it has stuck.
   const usable = new Set([...targets, ...words.filter((w) => w.mastery === 'mastered' && slept(w, now)).map((w) => w.word)]);
   const had = cluesHad(usable, completions);
@@ -73,6 +80,7 @@ export function orderFor(words: CollectedWord[], completions: PuzzleCompletion[]
       word, role,
       clues: role === 'mine' ? clues.map((c) => ({ ...c, seen: had.has(`${word}|${c.text}`) })) : clues,
       dull: role === 'plain' && DULL.test(clues[0].text),
+      ...(role === 'mine' ? { pull: pull(theirs.get(word)!) } : {}),
     });
   }
   return { size: SIZE, layouts: bank.layouts, entries, targets, others: 3, names: new Set(bank.names) };

@@ -44,6 +44,9 @@ export interface CollectedWord {
   /** One of the mastered words to check today. Worked out by the store each time and
    *  never saved: it depends on all the others. */
   check?: boolean;
+  /** They say they knew it before the app, or took that back, and when. Then it isn't a
+   *  word learned here, whatever it looked like to us. */
+  knew?: { yes: boolean; at: string; /** Then missed it all the same. */ slipped?: true };
   /** Its card has been read, so knowing it soon after proves less. */
   carded?: boolean;
   puzzleId: string;
@@ -137,6 +140,8 @@ export interface SolveResult {
   was?: Record<string, MasteryTier>;
   /** And the vocabulary in it that wasn't theirs. */
   met?: string[];
+  /** They stopped once their own words were in. */
+  early?: true;
 }
 
 /** A pack a player got: puzzles picked for them from a pool. See data/draw.ts. */

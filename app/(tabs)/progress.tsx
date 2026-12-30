@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button } from '@/components/Button';
 import { Difficulty } from '@/components/Difficulty';
 import { EmptyState } from '@/components/EmptyState';
+import { LearnedHere } from '@/components/LearnedHere';
 import { LevelBars } from '@/components/LevelBars';
 import { MonthCard } from '@/components/MonthCard';
 import { ScreenBackground } from '@/components/ScreenBackground';
@@ -32,6 +33,23 @@ export default function ProgressScreen() {
   const { completions, collectedWords, reviewLog, solvedIds, settings } = useApp();
   const [allWeeks, setAllWeeks] = useState(false);
   const [solves, setSolves] = useState(SOLVES);
+  // "learned" from a puzzle's results, to land on the words it spoke of.
+  const { show } = useLocalSearchParams<{ show?: string }>();
+  const navigation = useNavigation();
+  const scroller = useRef<ScrollView>(null);
+  const learnedAt = useRef(0);
+  const toLearned = () => scroller.current?.scrollTo({ y: Math.max(0, learnedAt.current - 90), animated: false });
+  useFocusEffect(
+    useCallback(() => {
+      if (show !== 'learned') return;
+      const id = setTimeout(toLearned, 60);
+      // Used up on leaving, or every later visit would land here too.
+      return () => {
+        clearTimeout(id);
+        navigation.setParams({ show: '' } as never);
+      };
+    }, [show, navigation]),
+  );
 
   const weeks = useMemo(
     () => {
@@ -55,6 +73,7 @@ export default function ProgressScreen() {
   return (
     <ScreenBackground floatingWords={false}>
       <ScrollView
+        ref={scroller}
         contentContainerStyle={{
           ...column,
           paddingTop: insets.top + 8,
@@ -88,6 +107,14 @@ export default function ProgressScreen() {
               <>
                 <Section title="Words" note={`${mastered} of ${collectedWords.length} mastered`} />
                 <LevelBars />
+                <View
+                  onLayout={(e) => {
+                    learnedAt.current = e.nativeEvent.layout.y;
+                    if (show === 'learned') toLearned();
+                  }}
+                >
+                  <LearnedHere show={show === 'learned'} />
+                </View>
               </>
             )}
 
