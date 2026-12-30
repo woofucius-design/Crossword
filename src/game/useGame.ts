@@ -9,6 +9,7 @@ import {
   isFull,
   standing,
   isSolved,
+  isWordFilled,
   keyOf,
   moveCursor,
   settle,
@@ -62,6 +63,9 @@ export interface GameState {
   brought: boolean;
   /** Clues they came through, for going back: with this on there is no order to reverse. */
   trail: string[];
+  /** Unfinished clues they stepped aside from to a crossing one, the latest last, with the
+   *  letters each had: they are after a letter, and go back once they have it. */
+  aside: { id: string; had: string }[];
   /** Per-cell keystroke counter, drives the letter-pop. */
   pops: Record<string, number>;
 }
@@ -117,6 +121,7 @@ export function initialGame(
     seen,
     brought: !!starred,
     trail: [],
+    aside: [],
     pops: {},
   };
 }
@@ -144,8 +149,15 @@ export function gameReducer(p: Puzzle) {
     if (was.id === is.id || next.solved) return next;
     const chosen = a.type === 'tap' || a.type === 'move' || a.type === 'turn' || a.type === 'select';
     const read = a.type === 'step' || a.type === 'type' || next.lastLook === was.id || s.lastLook === was.id;
+    const letters = standing(next.letters, next.wrong);
+    const last = s.aside.at(-1);
+    let aside: GameState['aside'] = [];
+    if (last?.id === is.id) aside = s.aside.slice(0, -1);
+    else if (chosen && crosses(was, is))
+      aside = isWordFilled(was, letters) ? s.aside : [...s.aside, { id: was.id, had: patternOf(was, letters) }];
     return {
       ...next,
+      aside,
       brought: next.vocabFirst && !chosen,
       seen: read ? { ...next.seen, [was.id]: patternOf(was, standing(next.letters, next.wrong)) } : next.seen,
       trail: a.type === 'step' && a.by === -1 ? next.trail : [...next.trail, was.id].slice(-TRAIL),
@@ -153,10 +165,20 @@ export function gameReducer(p: Puzzle) {
   };
 }
 
+const crosses = (a: PuzzleWord, b: PuzzleWord): boolean => {
+  const cells = new Set(wordCells(a).map(keyOf));
+  return a.direction !== b.direction && wordCells(b).some((c) => cells.has(keyOf(c)));
+};
+
 function actions(p: Puzzle) {
   return (s: GameState, a: GameAction): GameState => {
     /** From one clue to the next, which with "Vocab first" on goes by what is worth trying. */
     const onward = (from: PuzzleWord, letters: Letters): Cursor => {
+      // First of all back to a clue they left to get a letter for, if they got one.
+      const left = s.vocabFirst ? s.aside.at(-1) : undefined;
+      const home = left && p.words.find((w) => w.id === left.id);
+      if (home && !isWordFilled(home, letters) && [...patternOf(home, letters)].some((ch, i) => ch !== '.' && ch !== left.had[i]))
+        return enterWord(home, letters);
       const seen = { ...s.seen, [from.id]: patternOf(from, letters) };
       const word = s.vocabFirst ? nextForVocab(p, letters, seen, from.id) : undefined;
       return word ? enterWord(word, letters) : stepClue(p, letters, from, 1);

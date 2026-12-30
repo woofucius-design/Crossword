@@ -139,3 +139,29 @@ test('every starter can be played through this way, with the starred words seen 
     assert.ok(s.solved, id);
   }
 });
+
+test('stepping aside for a letter comes back once there is one', () => {
+  const turn: GameAction = { type: 'turn' };
+  // Blank, at its first square: over to the clue that crosses it, and back with the letter.
+  const s = run(start(), look, turn);
+  assert.equal(on(s), '1D');
+  const home = run(s, ...type('CORES'));
+  assert.equal(on(home), '1A', 'though 5A has not been seen yet');
+  assert.equal(home.cursor.col, 1, 'at its next gap');
+  assert.equal(on(run(home, next)), '5A', 'then on as usual');
+  // One letter will do, wherever it is, and without the rest of that clue.
+  const middle = run(start(), look, { type: 'tap', pos: { row: 0, col: 2 } }, turn);
+  assert.equal(on(middle), '2D');
+  assert.equal(on(run(middle, ...type('A'), next)), '1A');
+  assert.equal(on(run(middle, next)), '5A', 'with no letter there is nothing to go back for');
+  // From one aside to another, and back through both.
+  const deep = run(s, { type: 'tap', pos: { row: 2, col: 0 } }, turn);
+  assert.equal(on(deep), '4A');
+  const up = run(deep, ...type('RIOTS'));
+  assert.equal(on(up), '1D');
+  assert.equal(on(run(up, ...type('COES'))), '1A');
+  // Going elsewhere altogether forgets it, and so does switching the option off.
+  assert.equal(on(run(s, { type: 'select', word: p.words[5] }, ...type('PASTS'))), '5A');
+  assert.equal(on(run(initialGame(p, null), turn, ...type('CORES'))), '2D', 'the usual order');
+  assert.equal(howSolved(p.words[0], run(home, look, ...type('LASP')).evidence), 'sight');
+});
