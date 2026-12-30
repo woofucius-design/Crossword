@@ -345,7 +345,9 @@ function Board({
 
     // One cue per event: stacked, these read as a single muddy buzz.
     if (solved) puzzleSolved();
-    else if (added.length > 0) {
+    else if (added.length > 0 && confirmWords) {
+      // Only as they go. After a check or a reveal they asked about their letters, and
+      // what they collected is for the results. It is theirs already all the same.
       vocabCollected();
       setToast(added);
     } else wordSolved();
