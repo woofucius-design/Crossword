@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -44,6 +44,14 @@ function AccountScreen() {
   useEffect(() => {
     if ((code || error) && status !== 'loading') router.replace('/account');
   }, [code, error, status, router]);
+  // Logged out, or the account deleted: back to the profile. This page has turned into the
+  // one for logging in by then, which would ask for their birthday on the way out.
+  const wasIn = useRef(false);
+  if (status === 'in') wasIn.current = true;
+  const leaving = wasIn.current && status === 'out';
+  useEffect(() => {
+    if (leaving) router.dismissTo('/profile');
+  }, [leaving, router]);
   return (
     <ScreenBackground floatingWords={false}>
       <ScrollView
@@ -64,7 +72,7 @@ function AccountScreen() {
         >
           <Ionicons name="arrow-back" size={22} color={colors.text} />
         </Pressable>
-        {status === 'loading' ? (
+        {status === 'loading' || leaving ? (
           <ActivityIndicator color={colors.yellow} style={{ marginTop: 80 }} />
         ) : status === 'in' ? (
           <LoggedIn />
