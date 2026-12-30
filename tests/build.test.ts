@@ -100,6 +100,21 @@ test('it takes enough Strong words, and ones they have slept on', () => {
   assert.ok(!order.entries.some((e) => e.role === 'mine' && !order.targets.includes(e.word)), 'nor is one seen today used as fill');
 });
 
+test('Familiar words come after Strong ones, and Learning ones only when there are too few', () => {
+  const [strong, familiar, learning] = [some(61, 30).slice(0, 5), some(61, 30).slice(5, 15), some(61, 30).slice(15, 25)];
+  const list = (n: number) => [
+    ...strong.map((w) => word(w, { mastery: 'strong' })), ...familiar.slice(0, n).map((w) => word(w, { mastery: 'familiar' })),
+    ...learning.map((w) => word(w)), word(some(62, 60).find((w) => ![...strong, ...familiar, ...learning].includes(w))!, { mastery: 'new' }),
+  ];
+  const plenty = orderFor(list(10), []);
+  assert.deepEqual(new Set(plenty.targets), new Set([...strong, ...familiar]));
+  assert.ok(!plenty.entries.some((e) => learning.includes(e.word)), 'nor as fill');
+  const few = orderFor(list(2), []);
+  assert.equal(few.targets.length, 5 + 2 + 11, 'a short list needs them all');
+  const turn = (w: string) => few.turn!.get(w)!;
+  assert.ok(turn(strong[0]) < turn(familiar[0]) && turn(familiar[0]) < turn(learning[0]));
+});
+
 test('mastered words come back as fill, the ones that may be going before the others', () => {
   const at = (days: number) => ({ collectedAt: new Date(Date.now() - 90 * DAY).toISOString(), lastReviewAt: new Date(Date.now() - days * DAY).toISOString(), reviewCount: 2 });
   const [a, b, c, ...rest] = some(51, 8);

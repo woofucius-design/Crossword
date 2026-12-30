@@ -11,6 +11,11 @@ export const TO_UNLOCK = 4;
 export const LEAST = 4;
 /** The longest word an ordinary 9 by 9 has room for. */
 const SHORT = 7;
+/** Strong and Familiar words it takes to fill puzzles with no help from the rest. */
+const ENOUGH = 12;
+/** They know what it means, so coming up with it is a fair thing to ask. A word still at
+ *  Learning, or never asked, has a quiz to teach it first, and in here would be a guess. */
+const known = (w: CollectedWord): boolean => w.mastery === 'strong' || w.mastery === 'familiar';
 /** Everyday entries nobody enjoys. */
 const DULL = /Abbr|\bbriefly\b|for short|\b(pt|mo|co|dept|org)\./;
 
@@ -90,16 +95,18 @@ export function orderFor(
   const fits = (w: string) => w.length <= (shape === 'eight' ? SHORT + 1 : SHORT) || w === long;
   const theirs = new Map(words.map((w) => [w.word, w]));
   // One they say they had all along waits behind those they are really learning.
-  const wanted = reviewOrder(words.filter((w) => inProgress(w) && slept(w, now) && fits(w.word)))
+  const rested = words.filter((w) => inProgress(w) && slept(w, now) && fits(w.word));
+  const enough = rested.filter(known).length >= ENOUGH;
+  const wanted = reviewOrder(enough ? rested.filter(known) : rested)
     .sort((a, b) => Number(saysKnew(a)) - Number(saysKnew(b)));
   const targets = wanted.map((w) => w.word);
-  // The long word it is all for, then those it could master, then the rest.
-  const turn = new Map(wanted.map((w) => [w.word, w.mastery !== 'strong' ? 2 : w.word.length > SHORT ? 0 : 1]));
+  // The long word it is all for, then those it could master, then Familiar ones.
+  const turn = new Map(wanted.map((w) => [w.word, w.mastery === 'strong' ? (w.word.length > SHORT ? 0 : 1) : known(w) ? 2 : 3]));
   const learned = new Set(learnedWords(words, completions).map((w) => w.word));
   /** Of mastered words, those that may be going are the ones worth seeing again, then the
    *  ones learned here. This is where a mastered word is checked. */
   const pull = (w: CollectedWord) =>
-    w.mastery === 'strong' ? 1.5 : w.mastery !== 'mastered' ? 1 : saysKnew(w) ? 0 : fading(w, now) ? 1.3 : learned.has(w.word) ? 1.1 : 0.4;
+    w.mastery === 'strong' ? 1.5 : w.mastery === 'familiar' ? 1 : w.mastery !== 'mastered' ? 0 : saysKnew(w) ? 0 : fading(w, now) ? 1.3 : learned.has(w.word) ? 1.1 : 0.4;
   // Mastered ones fill in round them, which is how they are checked.
   const usable = new Set([...targets, ...words.filter((w) => w.mastery === 'mastered' && slept(w, now)).map((w) => w.word)]);
   const had = cluesHad(usable, completions);
