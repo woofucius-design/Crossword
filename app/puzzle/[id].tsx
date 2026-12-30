@@ -17,6 +17,7 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { Grid, computeCellSize, type CellRenderState } from '@/components/crossword/Grid';
 import { Keyboard } from '@/components/crossword/Keyboard';
 import { ClueBar } from '@/components/crossword/ClueBar';
+import { VocabFirst } from '@/components/crossword/VocabFirst';
 import { WordsDone } from '@/components/crossword/WordsDone';
 import { LevelSheet } from '@/components/crossword/LevelSheet';
 import { HintSheet, type Hint } from '@/components/crossword/HintSheet';
@@ -596,10 +597,8 @@ function Board({
   const costs = (w: PuzzleWord) => expert && !solved && (!!w.expertClue || !!w.phrase);
 
   const setVocabFirst = (on: boolean) => {
-    updateSettings({ [puzzle.kind === 'built' ? 'vocabFirstBuilt' : 'vocabFirst']: on, vocabFirstTold: true });
+    updateSettings({ [puzzle.kind === 'built' ? 'vocabFirstBuilt' : 'vocabFirst']: on });
     dispatch({ type: 'vocabFirst', on });
-    // So that they see where it took them.
-    if (on) setShowHints(false);
   };
 
   const onHint = (hint: Hint) => {
@@ -612,7 +611,8 @@ function Board({
     else dispatch({ type: 'reveal', scope: hint });
   };
 
-  const sheetOpen = showHints || showSummary || showLevels || wordsDone === 'asking';
+  const [vocabSheet, setVocabSheet] = useState(false);
+  const sheetOpen = showHints || showSummary || showLevels || vocabSheet || wordsDone === 'asking';
   useEffect(() => {
     if (Platform.OS !== 'web' || sheetOpen) return;
     // Capture phase, and no lingering focus: a clicked square would otherwise
@@ -745,6 +745,17 @@ function Board({
     />
   );
 
+  const vocabFirst = !solved && puzzle.words.some((w) => w.isSATVocab) && (
+    <VocabFirst
+      on={game.vocabFirst}
+      built={built}
+      known={!!settings.vocabFirstShown}
+      onChange={setVocabFirst}
+      onKnown={() => updateSettings({ vocabFirstShown: true })}
+      onSheet={setVocabSheet}
+    />
+  );
+
   const grid = (
     <Grid
       rows={puzzle.size.rows}
@@ -765,7 +776,7 @@ function Board({
     : rival
     ? `Your friend solved this in ${fmtClock(rival)}. Can you beat it?`
     : built && !past && !completions.some((c) => isBuilt(c.puzzleId))
-    ? 'This one was made for you. You\'ll go to your own words first, marked ★, then to clues that help. Get them all without hints to move them up, and stop there if you like.'
+    ? 'This one was made for you, around your own words, marked ★. Get them all without hints to move them up, and stop there if you like.'
     : undefined;
   const howTo =
     completions.length > 0
@@ -814,34 +825,11 @@ function Board({
       </Pressable>
     </View>
   );
-  // Said once, to someone who has found their feet, and not on top of anything else.
-  const vocabTip =
-    !solved && untouched && !built && !settings.vocabFirstTold && !game.vocabFirst && completions.length >= 4 &&
-    !tip && !levelCard && puzzle.words.some((w) => w.isSATVocab) && (
-      <View style={[styles.stuck, styles.tip, styles.levelCard]}>
-        <View style={{ flex: 1, gap: 8 }}>
-          <Text style={[styles.statusText, { flex: 0 }]}>
-            Here for the ★ words? Vocab first takes you to them, then to clues that help. It's under the light bulb too.
-          </Text>
-          <Pressable onPress={() => setVocabFirst(true)} hitSlop={10} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
-            <Text style={styles.stuckCta}>Turn it on</Text>
-          </Pressable>
-        </View>
-        <Pressable
-          onPress={() => updateSettings({ vocabFirstTold: true })}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Close the tip about Vocab first"
-        >
-          <Ionicons name="close" size={20} color={colors.textMuted} />
-        </Pressable>
-      </View>
-    );
   // News about the letters. It can come while the grid is scrolled, so it stays
   // with the clue, which doesn't scroll.
   const notice = solved || untouched ? null : mineIn && wordsDone === 'later' ? (
     <Pressable style={[styles.stuck, styles.allClear]} onPress={finishEarly} accessibilityRole="button">
-      <Text style={styles.statusText}>All your words are in.</Text>
+      <Text style={styles.statusText}>{starred.length === 1 ? 'Your word is in.' : 'All your words are in.'}</Text>
       <Text style={styles.stuckCta}>Finish</Text>
     </Pressable>
   ) : stuck ? (
@@ -928,9 +916,9 @@ function Board({
               {grid}
             </View>
             <View style={{ flex: 1 }}>
+              {vocabFirst && <View style={{ marginBottom: 10 }}>{vocabFirst}</View>}
               {tip}
               {levelCard}
-                {vocabTip}
               {notice}
               <ScrollView
                 ref={list}
@@ -948,7 +936,10 @@ function Board({
           </View>
         ) : (
           <>
-            <View style={[column, styles.clueBarPinned]}>{clueBar}</View>
+            <View style={[column, styles.clueBarPinned]}>
+              {clueBar}
+              {vocabFirst && <View style={{ marginTop: 6 }}>{vocabFirst}</View>}
+            </View>
             {notice && <View style={[column, styles.noticePinned]}>{notice}</View>}
             <ScrollView
               ref={scroller}
@@ -972,7 +963,6 @@ function Board({
               >
                 {tip}
                 {levelCard}
-                {vocabTip}
               </View>
               {grid}
               <View style={{ paddingHorizontal: big ? 10 : 0 }}>{clueLists}</View>
@@ -1017,8 +1007,6 @@ function Board({
           canCheck={Object.keys(letters).length > 0}
           confirmWords={confirmWords}
           onConfirmWords={(on) => updateSettings({ confirmWords: on })}
-          vocabFirst={solved || !puzzle.words.some((w) => w.isSATVocab) ? undefined : game.vocabFirst}
-          onVocabFirst={setVocabFirst}
           onPick={onHint}
           onClose={() => setShowHints(false)}
         />

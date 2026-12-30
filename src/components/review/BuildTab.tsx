@@ -82,7 +82,9 @@ export function BuildTab({ onPlay }: { onPlay: () => void }) {
         <Card title={left ? 'Or start a new one' : 'A crossword made for you'} icon="construct-outline">
           <Text style={styles.body}>
             {job.state === 'ready'
-              ? `It has ${made.length} of your words, marked ★${last === 0 ? '' : last === made.length ? ', all of them Strong' : `, and ${last} ${last === 1 ? 'is' : 'are'} Strong`}.`
+              ? made.length === 1
+                ? `It's built around one long word of yours, marked ★.`
+                : `It has ${made.length} of your words, marked ★${last === 0 ? '' : last === made.length ? ', all of them Strong' : `, and ${last} ${last === 1 ? 'is' : 'are'} Strong`}.`
               : `It's built around your own words, marked ★${ready > 0 ? ', Strong ones first' : ''}.`}{' '}
             Get a Strong one mostly from its clue and it's mastered. The others move up a level.
           </Text>

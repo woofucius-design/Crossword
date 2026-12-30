@@ -49,12 +49,12 @@ export function WordsDone({
         <View style={styles.badge}>
           <Ionicons name="star" size={26} color={colors.yellow} />
         </View>
-        <Text style={styles.title} accessibilityRole="header">All {count} of your words are in!</Text>
+        <Text style={styles.title} accessibilityRole="header">{count === 1 ? 'Your word is in!' : `All ${count} of your words are in!`}</Text>
         <Text style={styles.body}>
           That's what this puzzle was for, so you can stop here.
           {streakWaits ? ' Or solve the rest, and it counts for your streak today.' : ' Or solve the rest, just for fun.'}
         </Text>
-        <Button label={up ? 'Level up my words' : 'See how they went'} hint="Enter" onPress={onFinish} style={{ marginTop: 18, alignSelf: 'stretch' }} />
+        <Button label={up ? `Level up my word${count === 1 ? '' : 's'}` : `See how ${count === 1 ? 'it' : 'they'} went`} hint="Enter" onPress={onFinish} style={{ marginTop: 18, alignSelf: 'stretch' }} />
         <Button label="Solve the rest" variant="ghost" onPress={go} style={{ marginTop: 6, alignSelf: 'stretch' }} />
       </View>
     </Modal>

@@ -134,8 +134,9 @@ export interface Plan { shape: Shape; tries: [need: number, patience: number][] 
 const TRIES = {
   square: [[6, 900], [5, 3500], [LEAST, 12000]],
   eight: [[5, 1500], [LEAST, 5000], [3, 5000]],
-  // Its short places take only their shortest words.
-  wide: [[4, 1200], [3, 2000], [2, 3000]],
+  // Its short places take only their shortest words. With few of those, one round the long
+  // word alone is still the only way to master it.
+  wide: [[4, 1200], [3, 2000], [2, 3000], [1, 4000]],
 } as const;
 
 /**

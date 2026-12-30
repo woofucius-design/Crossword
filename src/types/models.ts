@@ -303,8 +303,8 @@ export interface Settings {
    *  switched off there, and off in others unless switched on. */
   vocabFirst?: boolean;
   vocabFirstBuilt?: boolean;
-  /** Told that there is such a thing. */
-  vocabFirstTold?: boolean;
+  /** Told what it does. */
+  vocabFirstShown?: boolean;
   /** Told on Home that puzzles can be built for them, and went or closed it. */
   buildSeen?: boolean;
   /** Someone has logged in on this device, so whoever is here now may well have an account. */

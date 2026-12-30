@@ -58,9 +58,6 @@ interface HintSheetProps {
   canCheck: boolean;
   confirmWords: boolean;
   onConfirmWords: (on: boolean) => void;
-  /** Undefined where there is no vocabulary left to go to. */
-  vocabFirst?: boolean;
-  onVocabFirst: (on: boolean) => void;
   onPick: (hint: Hint) => void;
   onClose: () => void;
 }
@@ -75,8 +72,6 @@ export function HintSheet({
   canCheck,
   confirmWords,
   onConfirmWords,
-  vocabFirst,
-  onVocabFirst,
   onPick,
   onClose,
 }: HintSheetProps) {
@@ -120,22 +115,6 @@ export function HintSheet({
             </View>
           </Pressable>
         ))}
-        {vocabFirst !== undefined && (
-          <View style={styles.toggle}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Vocab first</Text>
-              <Text style={styles.rowBody}>
-                Takes you to the ★ words, then to clues that help with them.
-              </Text>
-            </View>
-            <Switch
-              value={vocabFirst}
-              onValueChange={onVocabFirst}
-              trackColor={{ true: colors.yellowDark, false: colors.track }}
-              accessibilityLabel="Vocab first"
-            />
-          </View>
-        )}
         <View style={styles.toggle}>
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>Confirm words as I go</Text>

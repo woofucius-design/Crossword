@@ -20,6 +20,8 @@ LAYOUTS, EIGHTS, WIDE = (HERE / f"data/layouts_{n}.txt" for n in ("9", "8", "wid
 # Only a word being learned can be a long one, across the middle of a wide puzzle.
 LONGEST, LONGEST_TAUGHT = 9, 15
 EASY, WEAK, TAUGHT = 0.62, 0.78, 0.3
+# Fine in a puzzle somebody has looked over. Nobody looks these over.
+NEVER = {"UTA", "SDI"}
 
 
 def main() -> None:
@@ -30,7 +32,7 @@ def main() -> None:
     names = {l for l in (HERE / "data/names.txt").read_text().split("\n") if l and l[0] != "#"}
     out, arcane = {}, set(load_arcane())
     for w, r in sorted(cur.items()):
-        if "phrase" in r or r["rating"] == "X" or w in arcane or w in forms:
+        if "phrase" in r or r["rating"] == "X" or w in arcane or w in forms or w in NEVER:
             continue
         taught = w in corpus["sat"]
         if not 3 <= len(w) <= (LONGEST_TAUGHT if taught else LONGEST):
