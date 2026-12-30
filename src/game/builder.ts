@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { builtId } from '@/data/built';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 import { build, type Filled, type Role } from './build';
-import { LEAST, MOST, orderFor } from './yours';
+import { orderFor, plansFor } from './yours';
 
 /**
  * Builds a player's puzzle a little at a time, so that one is ready by the time they ask.
@@ -25,40 +25,49 @@ const set = (next: Job) => {
 
 /** At a time, in milliseconds: short enough that a tap is still answered at once. */
 const SLICE = 10;
-/** Working time to give each number of words, before settling for one fewer. */
-const PATIENCE: Record<number, number> = { [MOST]: 900, 5: 3500, [LEAST]: 12000 };
-
 const now = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
 
 /** Starts one unless there is one already from these same words. */
 export function prepare(words: CollectedWord[], completions: PuzzleCompletion[]): void {
-  const order = orderFor(words, completions);
-  const from = [...order.targets].sort().join();
+  const from = [...orderFor(words, completions).targets, completions.length].sort().join();
   if (from === madeFrom && job.state !== 'idle' && job.state !== 'failed') return;
   madeFrom = from;
   const mine = ++run;
   set({ state: 'building' });
-  const roles = new Map<string, Role>(order.entries.map((e) => [e.word, e.role]));
-  let need = Math.min(MOST, order.targets.length);
-  let work = build({ ...order, need });
+  const plans = plansFor(words, completions);
+  let order: ReturnType<typeof orderFor>;
+  let work: ReturnType<typeof build>;
+  let tries: [need: number, patience: number][] = [];
   let spent = 0;
+  /** Fewer of their words, or else another kind of puzzle. False when there is nothing left. */
+  const another = (): boolean => {
+    while (tries.length === 0) {
+      const plan = plans.shift();
+      if (!plan) return false;
+      order = orderFor(words, completions, Date.now(), plan.shape);
+      tries = plan.tries.filter(([need]) => need <= order.targets.length);
+    }
+    work = build({ ...order, need: tries[0][0] });
+    spent = 0;
+    return true;
+  };
   const finish = ({ grid, clue }: Filled) => {
+    const roles = new Map<string, Role>(order.entries.map((e) => [e.word, e.role]));
     const id = builtId({ grid, clue }, roles, Date.now());
     set({ state: 'ready', id, words: order.targets.filter((w) => clue.has(w)) });
   };
   const step = () => {
     if (mine !== run) return;
-    const from_ = now();
-    while (now() - from_ < SLICE) {
+    if (!work && !another()) return set({ state: 'failed' });
+    const since = now();
+    while (now() - since < SLICE) {
       const got = work.next();
       if (got.done) return finish(got.value);
     }
-    spent += now() - from_;
-    if (spent > (PATIENCE[need] ?? 1500)) {
-      if (need <= LEAST) return set({ state: 'failed' });
-      need -= 1;
-      spent = 0;
-      work = build({ ...order, need });
+    spent += now() - since;
+    if (spent > tries[0][1]) {
+      tries.shift();
+      if (!another()) return set({ state: 'failed' });
     }
     setTimeout(step, 0);
   };

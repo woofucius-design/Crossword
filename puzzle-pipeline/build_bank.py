@@ -16,8 +16,9 @@ from curate import HERE, load_arcane, load_curated, load_forms, load_lively, sat
 
 OUT = HERE.parent / "src/data/bank.json"
 CORPUS = HERE.parent / "src/data/corpus.json"
-LAYOUTS = HERE / "data/layouts_9.txt"
-LONGEST = 9
+LAYOUTS, EIGHTS, WIDE = (HERE / f"data/layouts_{n}.txt" for n in ("9", "8", "wide"))
+# Only a word being learned can be a long one, across the middle of a wide puzzle.
+LONGEST, LONGEST_TAUGHT = 9, 15
 EASY, WEAK, TAUGHT = 0.62, 0.78, 0.3
 
 
@@ -29,9 +30,11 @@ def main() -> None:
     names = {l for l in (HERE / "data/names.txt").read_text().split("\n") if l and l[0] != "#"}
     out, arcane = {}, set(load_arcane())
     for w, r in sorted(cur.items()):
-        if "phrase" in r or r["rating"] == "X" or not 3 <= len(w) <= LONGEST or w in arcane or w in forms:
+        if "phrase" in r or r["rating"] == "X" or w in arcane or w in forms:
             continue
         taught = w in corpus["sat"]
+        if not 3 <= len(w) <= (LONGEST_TAUGHT if taught else LONGEST):
+            continue
         if w in sat and not taught:
             continue
         least = TAUGHT if taught else WEAK if r["rating"] == "W" else EASY
@@ -45,10 +48,13 @@ def main() -> None:
             clues.append((c, round(p * 100)))
         if clues:
             out[w] = [x for c in clues[:3 if taught else 2] for x in c]
-    layouts = LAYOUTS.read_text().split() if LAYOUTS.exists() else []
-    OUT.write_text(json.dumps({"words": out, "names": sorted(names & out.keys()), "layouts": layouts},
+    layouts, eights = LAYOUTS.read_text().split(), EIGHTS.read_text().split()
+    wide: dict[str, list[str]] = {}
+    for line in WIDE.read_text().splitlines():
+        wide.setdefault(line.split()[0], []).append(line.split()[1])
+    OUT.write_text(json.dumps({"words": out, "names": sorted(names & out.keys()), "layouts": layouts, "eights": eights, "wide": wide},
                               ensure_ascii=False, separators=(",", ":")))
-    print(f"bank: {len(out):,} words, {sum(w in corpus['sat'] for w in out):,} of them taught, {len(layouts)} layouts, "
+    print(f"bank: {len(out):,} words, {sum(w in corpus['sat'] for w in out):,} of them taught, {len(layouts) + len(eights) + sum(map(len, wide.values()))} layouts, "
           f"{OUT.stat().st_size / 1024:.0f} KB")
 
 

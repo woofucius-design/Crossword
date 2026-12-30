@@ -52,6 +52,11 @@ export interface PackedCorpus {
   /** Fill-in-the-blank questions: a sentence with _ for the word, then wrong words
    *  checked not to fit. */
   context?: Record<string, [sentence: string, ...wrong: string[]]>;
+  /** A sentence with _ for the word, that shows it in use and doesn't explain it, then
+   *  words whose meanings would make sense there and are wrong. */
+  use?: Record<string, [sentence: string, ...wrong: string[]]>;
+  /** Words no puzzle can be built round. */
+  typed?: string[];
   /** SAT words too close in meaning to tell apart in a quiz. */
   synonyms?: string[][];
 }
@@ -211,7 +216,7 @@ export function packOf(bought: Record<string, BoughtPuzzle>): ExtraPack {
 
 /** Puzzles kept outside the app, and the words they bring. */
 export type ExtraPack = Pick<PackedCorpus, 'clues' | 'sat'> &
-  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'fair' | 'also' | 'context' | 'clueWords'>> &
+  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'fair' | 'also' | 'context' | 'use' | 'typed' | 'clueWords'>> &
   Pick<PackedCorpus, 'extra' | 'pools' | 'bought'>;
 
 /** The corpus with such a pack added. What the app already has wins. */
@@ -232,6 +237,8 @@ export const addPack = (corpus: PackedCorpus, pack: ExtraPack): PackedCorpus => 
   fair: { ...pack.fair, ...corpus.fair },
   also: { ...pack.also, ...corpus.also },
   context: { ...pack.context, ...corpus.context },
+  use: { ...pack.use, ...corpus.use },
+  typed: [...(corpus.typed ?? []), ...(pack.typed ?? [])],
 });
 
 export const expertId = (index: number) => `expert-${index + 1}`;

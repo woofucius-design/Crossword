@@ -1,3 +1,4 @@
+import { useToMaster } from '@/components/QuizStatus';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -145,6 +146,8 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
   const left = goal - mastered;
   const ready = toMaster(collectedWords);
   const waiting = masterLater(collectedWords);
+  /** Where they get mastered: a puzzle, if one can be built. */
+  const build = useToMaster() > 0;
   return (
     <View style={styles.card} accessible={quiet}>
       <View style={styles.row}>
@@ -167,7 +170,7 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
               ? `You've earned ${owed > 1 ? 'them' : 'it'}. We're still making ${owed > 1 ? 'them' : 'it'}, and ${owed > 1 ? "they'll" : "it'll"} open here when ready. Until then, there's a new daily every day.`
               : `That earns Pack ${open + 1}. We're still making it, so it may open a little later.`}
             {ready > 0
-              ? ` You have ${ready} ready to try now.`
+              ? build ? ` ${ready === 1 ? 'One is' : `${ready} are`} ready now, in a puzzle built for you.` : ` You have ${ready} ready to try now.`
               : waiting > 0
               ? ` You have ${waiting} to try after a night's sleep.`
               : ''}
@@ -177,8 +180,8 @@ export function PackGoal({ quiet = false }: { quiet?: boolean }) {
           <Button
             small
             variant="secondary"
-            label="Quiz"
-            onPress={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })}
+            label={build ? 'Build' : 'Quiz'}
+            onPress={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: build ? 'build' : 'quiz' } })}
           />
         )}
       </View>

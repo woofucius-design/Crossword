@@ -165,7 +165,10 @@ export default function HomeScreen() {
 
         {!newcomer && (
           <>
-            <QuizCard onQuiz={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })} />
+            <QuizCard
+              onQuiz={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'quiz' } })}
+              onBuild={() => router.navigate({ pathname: '/(tabs)/review', params: { mode: 'build' } })}
+            />
             <StarterCard primary={goOn} />
             {/* The quiz has its own card above. */}
             <PackCard primary={goOn && !starter} hasQuiz={false} />
@@ -193,7 +196,7 @@ export default function HomeScreen() {
           <Offer
             icon="construct-outline"
             title="Crosswords from your own words"
-            body="You have enough words now. We'll build a puzzle around the ones you're learning."
+            body="Some of your words are Strong now. Get them in a puzzle built for you and they're mastered."
             action="Build"
             onPress={() => {
               updateSettings({ buildSeen: true });

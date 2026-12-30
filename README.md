@@ -114,11 +114,14 @@ design/                     Original design handoff + HTML references
   answers. The link opens on the first (`src/game/teasers.ts`).
 - **Collection and review.** Solved SAT words are kept and scheduled by a
   forgetting curve, and a quiz brings back what is fading.
-- **Each level has its own question.** Up to Learning, pick the word's meaning.
-  At Familiar, complete a sentence with it, the way the SAT asks. At Strong, type
-  it from its meaning, which masters it. A quiz always mixes all three,
-  with recall every other question (`src/data/quiz.ts`). Sentences are in `puzzle-pipeline/context.py`; every
-  wrong word was checked by a solver who couldn't see the answers. A word is asked
+- **Each level has its own step.** Up to Learning, pick what the word means in a sentence,
+  as the SAT asks. At Familiar, fill in the blank in another. At Strong, get it in a puzzle,
+  mostly from its clue, which masters it (`src/data/quiz.ts`, `src/data/retention.ts`). The
+  first sentence shows the word in use without explaining it, and its wrong meanings were
+  chosen to make sense there: with any old ones, little else fitted, and solvers who couldn't see
+  the word got 99 in 100. (With these it is still 96 for an expert, who can name the missing
+  word. How students do is for testers to show.) The second is written so that only one word fits, and every wrong word was
+  checked by a solver who couldn't see the answers (`puzzle-pipeline/context.py`). A word is asked
   once it has rested for 30 minutes and has something to gain, and mastered no
   sooner than the next morning and eight hours later (`sleptAt`). Cards hold only
   words the player has shown they don't know (`studyReason`): missed ones, then
@@ -128,8 +131,8 @@ design/                     Original design handoff + HTML references
   guessed this one", and a shared solve report includes it. New and fading words are the app's
   own doubts, so those go to the quiz. Cards are for studying and prove nothing:
   "Still learning" shows one once more at the end, and "I know it" takes it off the list
-  until a quiz says otherwise. A word ready to be recalled stays out of the cards,
-  which would give it away and cost a day (`recallFirst`).
+  until a quiz says otherwise. The few words no puzzle can hold are typed
+  from their meaning instead (`typedOnly`), and stay out of the cards when that is due (`recallFirst`).
   A Strong or Mastered word shows its example sentence, unless that is about to be
   asked again (`sentenceKnown`). With nothing to study, a refresher goes over older words of every level, the
   shakiest first (`pickRefresh`). From a week after
@@ -171,8 +174,8 @@ design/                     Original design handoff + HTML references
   to them, but promises nothing about words. None is offered unless it can be filled. The
   public app has no pool; a private preview hands one in through `__EXTRA_PACK`. Once packs
   are sold, the dealing has to move to a server.
-- **Mastering a word** always means recalling it: at Strong, from its meaning in
-  a quiz or cold in a puzzle after a night, or on sight in a puzzle.
+- **Mastering a word** always means coming up with it: at Strong, mostly from its clue in a
+  puzzle after a night, or on sight in any puzzle.
 - **Stuck on a recall question,** "I don't know" shows one more letter, then another for
   each tap. The first tap is a miss for the day, as the player has met the word before;
   the rest is for working it out.

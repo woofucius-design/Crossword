@@ -26,7 +26,7 @@ ORDER = ["Easy", "Medium", "Hard", "Expert"]
 CENTS = 299
 # What the app looks up by the answer, and by the word it teaches.
 BY_ANSWER = ["clues", "phrases", "forms", "fair", "levels"]
-BY_WORD = ["sat", "levels", "related", "hooks", "also", "context"]
+BY_WORD = ["sat", "levels", "related", "hooks", "also", "context", "use"]
 
 
 def answers(g: str) -> list[str]:
@@ -65,6 +65,7 @@ def rows(pack: dict) -> tuple[dict, list[dict]]:
         said = {c.upper() for c in p.get("k", {}).values()} | {words["clues"].get(w, "").upper() for w in here}
         words["clueWords"] = {w: m for w, m in pack.get("clueWords", {}).items() if w in said}
         words["arcane"] = sorted(taught & set(pack.get("arcane", [])))
+        words["typed"] = sorted(taught & set(pack.get("typed", [])))
         missing = [w for w in here if w not in words["clues"] and w not in p.get("k", {})]
         if missing and not p.get("c"):
             raise SystemExit(f"{key}-{i} has no clue for {missing}")

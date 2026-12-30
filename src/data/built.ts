@@ -8,7 +8,15 @@ import { runs, type Entry, type Filled, type Role } from '@/game/build';
  */
 
 /** Vocabulary by word: its clues, each followed by how many in a hundred get it. */
-interface Bank { words: Record<string, (string | number)[]>; names: string[]; layouts: string[] }
+interface Bank {
+  words: Record<string, (string | number)[]>;
+  names: string[];
+  layouts: string[];
+  /** 9 by 9 with places for words of eight letters. */
+  eights: string[];
+  /** Five rows with one word right across the middle, by its length. */
+  wide: Record<string, string[]>;
+}
 let bank: Bank | undefined;
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 export const wordBank = (): Bank => (bank ??= require('./bank.json') as Bank);
@@ -32,10 +40,15 @@ const KINDS = 3;
 /** The id is in the address bar, so the letters are moved along. It isn't a secret, only
  *  not something to read by accident. */
 const shift = (i: number) => (i * 7 + (i >> 3) * 5 + 11) % 26;
+/** Rows in a wide one. */
+const WIDE = 5;
+/** How wide a grid of this many squares is: the squares alone say which kind it is. */
+const widthOf = (squares: number): number | undefined =>
+  squares === 81 ? 9 : squares % WIDE === 0 && squares >= 9 * WIDE && squares <= 15 * WIDE ? squares / WIDE : undefined;
 const MIXED = 'QKZWJXVBPYGFMCULDRHSNIOATE';
 
 export function builtId(filled: Filled, roles: Map<string, Role>, stamp: number): string {
-  const n = Math.sqrt(filled.grid.length);
+  const n = widthOf(filled.grid.length)!;
   const letters = [...filled.grid]
     .map((ch, i) => (ch === '#' ? '0' : MIXED[(ch.charCodeAt(0) - 65 + shift(i)) % 26].toLowerCase()))
     .join('');
@@ -46,19 +59,21 @@ export function builtId(filled: Filled, roles: Map<string, Role>, stamp: number)
   return `${PREFIX}${stamp.toString(36)}-${letters}-${marks}`;
 }
 
-interface Read { grid: string; answers: { word: string; clue: number; role: Role }[] }
+interface Read { grid: string; width: number; answers: { word: string; clue: number; role: Role }[] }
 
 /** What an id says, or undefined if it isn't one. Ids come from the address bar too. */
 export function readBuilt(id: string): Read | undefined {
-  const m = /^built-[a-z0-9]{1,12}-([a-z0]{81})-([0-8]+)$/.exec(id);
-  if (!m) return undefined;
+  const m = /^built-[a-z0-9]{1,12}-([a-z0]{45,81})-([0-8]+)$/.exec(id);
+  const width = m ? widthOf(m[1].length) : undefined;
+  if (!m || !width) return undefined;
   const grid = [...m[1]]
     .map((ch, i) => (ch === '0' ? '#' : String.fromCharCode(65 + ((MIXED.indexOf(ch.toUpperCase()) - shift(i) + 78) % 26))))
     .join('');
-  const words = runs(grid, 9).map((cells) => cells.map((x) => grid[x]).join(''));
+  const words = runs(grid, width).map((cells) => cells.map((x) => grid[x]).join(''));
   if (words.length !== m[2].length) return undefined;
   return {
     grid,
+    width,
     answers: words.map((word, i) => ({ word, clue: Number(m[2][i]) % KINDS, role: ROLES[Math.floor(Number(m[2][i]) / KINDS)] })),
   };
 }
@@ -71,8 +86,8 @@ export interface About { clues: (string | undefined)[]; definition?: string; lev
 export function unpackBuilt(id: string, about: (word: string) => About): Puzzle | undefined {
   const read = readBuilt(id);
   if (!read) return undefined;
-  const { grid } = read;
-  const n = 9;
+  const { grid, width: n } = read;
+  const rows = grid.length / n;
   const marks = new Map(read.answers.map((a) => [a.word, a]));
   const words: PuzzleWord[] = [];
   const cells: Puzzle['cells'] = {};
@@ -112,8 +127,8 @@ export function unpackBuilt(id: string, about: (word: string) => About): Puzzle 
     kind: 'built',
     number: 1,
     name: BUILT_NAME,
-    size: { rows: n, cols: n },
-    solution: Array.from({ length: n }, (_, r) => [...grid.slice(r * n, (r + 1) * n)]),
+    size: { rows, cols: n },
+    solution: Array.from({ length: rows }, (_, r) => [...grid.slice(r * n, (r + 1) * n)]),
     cells,
     words,
     difficulty: mine.some((w) => w.level >= 4) ? 'Medium' : 'Easy',

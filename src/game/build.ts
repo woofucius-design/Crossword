@@ -22,13 +22,16 @@ export interface Entry {
 }
 
 export interface Order {
+  /** Columns. The layouts say how many rows. */
   size: number;
   /** Patterns of black squares: '#' and '.'. */
   layouts: string[];
   entries: Entry[];
   /** Words of theirs to build round, the ones that need it most first. */
   targets: string[];
-  /** How many of those it has to hold. */
+  /** Which of those go in before others, lowest first. */
+  turn?: Map<string, number>;
+  /** How many of them it has to hold. */
   need: number;
   /** Vocabulary they don't have that it may hold, at most. */
   others: number;
@@ -86,11 +89,13 @@ const PATIENCE = 70;
 const BRANCHES = 8;
 const MOST_DULL = 2;
 
-/** Runs of open squares, across and then down for each number: the order clues are in. */
+/** Runs of open squares in a grid `n` wide, across and then down for each number: the order
+ *  clues are in. */
 export function runs(layout: string, n: number): number[][] {
-  const black = (r: number, c: number) => r < 0 || c < 0 || r >= n || c >= n || layout[r * n + c] === '#';
+  const rows = layout.length / n;
+  const black = (r: number, c: number) => r < 0 || c < 0 || r >= rows || c >= n || layout[r * n + c] === '#';
   const out: number[][] = [];
-  for (let r = 0; r < n; r++) {
+  for (let r = 0; r < rows; r++) {
     for (let c = 0; c < n; c++) {
       if (black(r, c)) continue;
       for (const [dr, dc] of [[0, 1], [1, 0]]) {
@@ -120,7 +125,7 @@ export function* build(order: Order, random: () => number = Math.random): Genera
     const cells = runs(layout, n);
     if (cells.some((c) => !byLength.has(c.length))) continue;
     const slots: Slot[] = cells.map((c) => ({ cells: c, bank: byLength.get(c.length)! }));
-    const at: number[][] = Array.from({ length: n * n }, () => []);
+    const at: number[][] = Array.from({ length: layout.length }, () => []);
     slots.forEach((s, i) => s.cells.forEach((x) => at[x].push(i)));
 
     /** Follows a change through the grid. False when some word has nothing left. */
@@ -178,7 +183,7 @@ export function* build(order: Order, random: () => number = Math.random): Genera
           if (spare) full[bank.blocks - 1] = (1 << spare) - 1;
           return full;
         }),
-        open: new Int32Array(n * n).fill(ALL),
+        open: new Int32Array(layout.length).fill(ALL),
       };
       ready = settle(fresh, slots.map((_, i) => i)) ? fresh : null;
       starts.set(layout, ready);
@@ -202,7 +207,7 @@ export function* build(order: Order, random: () => number = Math.random): Genera
           if (done[slot] || s.cells.length !== e.word.length || !((state.left[slot][index >> 5] >>> (index & 31)) & 1)) return;
           hopeful.add(e.word);
           // The most needed are the likeliest to be tried.
-          spots.push({ slot, index, e, turn: random() * (1 + rank / targets.length) });
+          spots.push({ slot, index, e, turn: (order.turn?.get(e.word) ?? 0) + (random() * (1 + rank / targets.length)) / 2 });
         });
       });
       if (hopeful.size < need - placed) break;

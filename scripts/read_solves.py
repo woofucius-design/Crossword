@@ -18,9 +18,13 @@ CORPUS = json.loads((Path(__file__).parents[1] / "src/data/corpus.json").read_te
 
 def words_of(grid):
     n = round(len(grid) ** 0.5)
-    at = lambda r, c: "#" if not (0 <= r < n and 0 <= c < n) else grid[r * n + c]
+    # One built round a long word is five rows deep, and as wide as the word.
+    if n * n != len(grid):
+        n = len(grid) // 5
+    rows = len(grid) // n
+    at = lambda r, c: "#" if not (0 <= r < rows and 0 <= c < n) else grid[r * n + c]
     out, number = {}, 0
-    for r in range(n):
+    for r in range(rows):
         for c in range(n):
             if at(r, c) == "#":
                 continue

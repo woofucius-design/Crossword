@@ -4,17 +4,17 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, masteryColor, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtWait } from '@/data/dates';
-import { quizNext, quizReady, stage, type Stage } from '@/data/retention';
+import { masterReady, quizNext, quizReady, sleptAt, stage, type Stage } from '@/data/retention';
 import { useApp } from '@/stores/AppStore';
 
 const STEPS: { label: string; says: string; color: string }[] = [
-  { label: 'Meaning', says: 'pick the meaning', color: masteryColor.familiar },
-  { label: 'Sentence', says: 'complete a sentence', color: masteryColor.strong },
-  { label: 'Recall', says: 'recall the word to master it', color: colors.masteryMasteredLight },
+  { label: 'Meaning', says: 'pick what it means in a sentence', color: masteryColor.familiar },
+  { label: 'Blank', says: 'fill in a blank with it', color: masteryColor.strong },
+  { label: 'Puzzle', says: 'get it in a puzzle to master it', color: colors.masteryMasteredLight },
 ];
 
 /**
- * The way to master a word, always in view: the questions it goes through, how
+ * The way to master a word, always in view: the steps it goes through, how
  * many words are ready for each, or how long until one is, and the words that
  * have made it. The current question's step is lit. Nothing here is a choice:
  * a quiz is always a mix.
@@ -27,9 +27,11 @@ export function QuizPath({ current }: { current?: Stage }) {
   const now = Date.now();
   const steps = STEPS.map((step, i) => {
     const words = collectedWords.filter((w) => stage(w) === i);
-    const ready = words.filter((w) => quizReady(w, now)).length;
-    const next = ready > 0 ? undefined : quizNext(words, now);
-    return { ...step, ready, wait: next && next.at - now };
+    // The last step is no question here, so it has a clock of its own.
+    const last = i === 2;
+    const ready = words.filter((w) => (last ? masterReady(w, now) : quizReady(w, now))).length;
+    const at = ready > 0 || words.length === 0 ? undefined : last ? Math.min(...words.map(sleptAt)) : quizNext(words, now)?.at;
+    return { ...step, ready, wait: at && at - now };
   });
   const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
   // By the second only while a clock is showing them.

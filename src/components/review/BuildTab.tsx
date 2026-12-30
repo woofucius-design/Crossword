@@ -14,16 +14,19 @@ import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 
 /**
- * A crossword made on the spot from words the player is still learning. It asks the most
- * of all: a word has to come back from a clue they may not have seen, among others, with
- * nobody saying which word is meant.
+ * A crossword made on the spot from words the player is still learning, and the last step to
+ * mastering one. It asks the most of all: a word has to come back from a clue they may not
+ * have seen, with nothing to choose from.
  */
 export function BuildTab({ onPlay }: { onPlay: () => void }) {
   const { collectedWords, completions, hydrated } = useApp();
   const openPuzzle = useOpenPuzzle();
   const job = useBuilder();
   const [left] = useGamesUnderway().filter((g) => isBuilt(g.puzzle.id));
-  const { learning, rested, open, can } = standing(collectedWords, completions);
+  const { learning, strong, ready, open, can } = standing(collectedWords, completions);
+  const made = job.state === 'ready' ? job.words : [];
+  /** Of those in the puzzle, how many it could master. */
+  const last = made.filter((x) => collectedWords.some((w) => w.word === x && w.mastery === 'strong')).length;
   /** They have asked for it, and it opens as soon as it is done. */
   const [waiting, setWaiting] = useState(false);
 
@@ -55,12 +58,13 @@ export function BuildTab({ onPlay }: { onPlay: () => void }) {
     return (
       <Card title="Your own crosswords" icon="construct-outline">
         <Text style={styles.body}>
-          Once you have {TO_UNLOCK} words in progress, we'll build crosswords around the ones you're still learning.
+          This is where words get mastered. Once {TO_UNLOCK} of yours are Strong, we'll build a crossword around them.
+          Quizzes and puzzles get them there.
         </Text>
-        <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: TO_UNLOCK, now: learning }}>
-          <View style={[styles.bar, { width: `${Math.min(100, (learning / TO_UNLOCK) * 100)}%` }]} />
+        <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: TO_UNLOCK, now: strong }}>
+          <View style={[styles.bar, { width: `${Math.min(100, (strong / TO_UNLOCK) * 100)}%` }]} />
         </View>
-        <Text style={styles.count}>{learning} of {TO_UNLOCK} words</Text>
+        <Text style={styles.count}>{strong} of {TO_UNLOCK} words Strong</Text>
         <Button label="Play a puzzle" icon="play" onPress={onPlay} style={{ marginTop: 14 }} />
       </Card>
     );
@@ -78,9 +82,9 @@ export function BuildTab({ onPlay }: { onPlay: () => void }) {
         <Card title={left ? 'Or start a new one' : 'A crossword made for you'} icon="construct-outline">
           <Text style={styles.body}>
             {job.state === 'ready'
-              ? `It has ${job.words.length} of the words you're learning, marked ★.`
-              : `It's built around words you're still learning, marked ★.`}{' '}
-            Solve them without hints and they move up a level.
+              ? `It has ${made.length} of your words, marked ★${last === 0 ? '' : last === made.length ? ', all of them Strong' : `, and ${last} ${last === 1 ? 'is' : 'are'} Strong`}.`
+              : `It's built around your own words, marked ★${ready > 0 ? ', Strong ones first' : ''}.`}{' '}
+            Get a Strong one mostly from its clue and it's mastered. The others move up a level.
           </Text>
           {job.state === 'failed' ? (
             <>
@@ -107,7 +111,7 @@ export function BuildTab({ onPlay }: { onPlay: () => void }) {
           <Text style={styles.body}>
             {learning < LEAST
               ? `You're down to ${nWords(learning)} in progress. Meet a few more in a puzzle and we'll build you another.`
-              : `A word only counts once you've slept on it, and ${rested === 0 ? 'you saw all of yours' : 'you saw most of yours'} today. Come back tomorrow for a new puzzle.`}
+              : `A word only counts once you've slept on it, and you saw most of yours today. Come back tomorrow for a new puzzle.`}
           </Text>
           <Button label="Play something else" variant="secondary" icon="play" onPress={onPlay} style={{ marginTop: 14 }} />
         </Card>

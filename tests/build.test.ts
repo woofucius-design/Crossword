@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mergeProgress, type Progress } from '@/account/progress';
 import { builtId, isBuilt, readBuilt, wordBank } from '@/data/built';
-import { aboutWord, getPuzzle, openableId, satDefinitions, wordLevel } from '@/data/puzzles';
+import { aboutWord, dims, getPuzzle, openableId, satDefinitions, sizeLabel, typedOnly, wordLevel } from '@/data/puzzles';
 import { applyRecall, checksFor, lessSure, metLately, pickRefresh, saysKnew } from '@/data/retention';
 import { build, related, runs, type Filled } from '@/game/build';
 import { keyOf, vocabTag, wordCells } from '@/game/logic';
 import { gameReducer, initialGame } from '@/game/useGame';
 import { howSolved } from '@/game/evidence';
-import { LEAST, orderFor, standing, TO_UNLOCK } from '@/game/yours';
+import { LEAST, orderFor, plansFor, standing, TO_UNLOCK } from '@/game/yours';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 
 const DAY = 86_400_000;
@@ -85,17 +85,80 @@ test('the id is the whole puzzle, and not one to read answers from', () => {
   assert.equal(runs('.........', 3).length, 6);
 });
 
-test('it takes enough words, and ones they have slept on', () => {
-  const words = some(5, TO_UNLOCK).map((w) => word(w));
-  assert.deepEqual(standing(words, []), { learning: TO_UNLOCK, rested: TO_UNLOCK, open: true, can: true });
-  assert.equal(standing(words.slice(1), []).open, false);
+test('it takes enough Strong words, and ones they have slept on', () => {
+  const strong = (w: string, o: Partial<CollectedWord> = {}) => word(w, { mastery: 'strong', ...o });
+  const words = some(5, TO_UNLOCK).map((w) => strong(w));
+  assert.deepEqual(standing(words, []), { learning: 4, rested: 4, strong: 4, ready: 4, open: true, can: true });
+  const three = [word(words[0].word), ...words.slice(1)];
+  assert.equal(standing(three, []).open, false);
   const solved = [{ puzzleId: 'built-1-x-0' } as PuzzleCompletion];
-  assert.equal(standing(words.slice(8), solved).can, true, 'once open, getting better does not close it');
+  assert.equal(standing(three, solved).can, true, 'once open, mastering them does not close it');
   const today = words.map((w) => ({ ...w, seenAt: new Date().toISOString() }));
-  assert.deepEqual(standing(today, solved), { learning: TO_UNLOCK, rested: 0, open: true, can: false });
+  assert.deepEqual(standing(today, solved), { learning: 4, rested: 0, strong: 4, ready: 0, open: true, can: false });
   const order = orderFor([...words, word(some(6, 60).find((w) => !words.some((x) => x.word === w))!, { seenAt: new Date().toISOString() })], []);
-  assert.equal(order.targets.length, TO_UNLOCK);
+  assert.equal(order.targets.length, 4);
   assert.ok(!order.entries.some((e) => e.role === 'mine' && !order.targets.includes(e.word)), 'nor is one seen today used as fill');
+});
+
+test('Strong words go in before the rest, as this is where they are mastered', () => {
+  let strong = 0, others = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const mine = some(seed + 40, 24);
+    const { id } = make(mine.map((w, i) => word(w, { mastery: i < 12 ? 'strong' : 'learning' })), seed);
+    for (const w of getPuzzle(id).words) if (w.isSATVocab) mine.indexOf(w.answer) < 12 ? strong++ : others++;
+  }
+  assert.ok(strong > others * 2, `${strong} strong, ${others} others`);
+});
+
+test('a long word gets a puzzle of its own, wide and five rows deep', () => {
+  const longs = satDefinitions().map(([w]) => w).filter((w) => w.length >= 9 && w.length <= 15 && !typedOnly(w));
+  const r = seeded(8);
+  for (let seed = 1; seed <= 14; seed++) {
+    const long = longs[Math.floor(r() * longs.length)];
+    const words = [word(long, { mastery: 'strong' }), ...satDefinitions().map(([w]) => w).filter((w) => w.length <= 6 && w.length > 2 && wordBank().words[w]).sort(() => r() - 0.5).slice(0, 24).map((w) => word(w))];
+    const order = orderFor(words, [], Date.now(), { long });
+    const work = build({ ...order, need: 2 }, r);
+    let got = work.next();
+    for (let i = 0; !got.done && i < 60_000; i++) got = work.next();
+    assert.ok(got.done, long);
+    const id = builtId(got.value as Filled, new Map(order.entries.map((e) => [e.word, e.role])), seed);
+    const p = getPuzzle(id);
+    assert.equal(p.id, id, 'and its id brings it back');
+    assert.deepEqual(p.size, { rows: 5, cols: long.length });
+    assert.deepEqual([dims(p), sizeLabel(p)], [`${long.length}×5`, `Wide ${long.length}×5`]);
+    const across = p.words.find((w) => w.answer === long)!;
+    assert.deepEqual([across.row, across.col, across.isSATVocab], [2, 0, true]);
+    const flat = p.solution.flat();
+    assert.ok(flat.every((ch, i) => (ch === '#') === (flat[flat.length - 1 - i] === '#')), 'symmetrical');
+    assert.ok(p.words.filter((w) => w.isSATVocab).length >= 2 && p.words.every((w) => w.length >= 3));
+    assert.ok(p.words.filter((w) => w.length > 7).length === 1);
+  }
+});
+
+test('eight letters fit in a square one with places for them', () => {
+  const eight = satDefinitions().map(([w]) => w).filter((w) => w.length === 8 && wordBank().words[w]).slice(3, 7);
+  const words = [...eight.map((w) => word(w, { mastery: 'strong' })), ...some(21, 20).map((w) => word(w))];
+  const order = orderFor(words, [], Date.now(), 'eight');
+  const work = build({ ...order, need: 4 }, seeded(4));
+  let got = work.next();
+  for (let i = 0; !got.done && i < 60_000; i++) got = work.next();
+  const p = getPuzzle(builtId(got.value as Filled, new Map(order.entries.map((e) => [e.word, e.role])), 1));
+  assert.deepEqual(p.size, { rows: 9, cols: 9 });
+  assert.ok(p.words.some((w) => eight.includes(w.answer) && w.isSATVocab));
+});
+
+test('the kinds take turns, with something always to fall back on', () => {
+  const strong = (w: string) => word(w, { mastery: 'strong' });
+  const short = some(31, 10).map(strong);
+  const kind = (n: number, words: CollectedWord[]) =>
+    plansFor(words, Array.from({ length: n }, () => ({ puzzleId: 'built-1-x-0' }) as PuzzleCompletion)).map((p) => (typeof p.shape === 'object' ? 'wide' : p.shape));
+  assert.deepEqual(kind(0, short), ['square']);
+  const all = [...short, strong('BENEVOLENT'), strong('NOTWITHSTANDING'), strong(satDefinitions().find(([w]) => w.length === 8)![0])];
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => kind(n, all)[0]), ['wide', 'square', 'wide', 'eight', 'square', 'wide']);
+  assert.ok([0, 1, 2, 3].every((n) => new Set(kind(n, all)).size === 3));
+  assert.deepEqual(kind(0, [...short, word('BENEVOLENT')]), ['square'], 'a long word that is not Strong yet has the quiz first');
+  assert.deepEqual(kind(0, [...short, strong('RELINQUISH')]), ['square'], 'and one that will not go in is typed');
+  assert.deepEqual(kind(0, [strong('BENEVOLENT')]), [], 'nor is one word enough');
 });
 
 test('a word is asked with a clue they have not had, when there is one', () => {
@@ -109,12 +172,16 @@ test('a word is asked with a clue they have not had, when there is one', () => {
 });
 
 test('every clue in the bank is for a word that needs nothing said of it, or is taught', () => {
-  const { words, names, layouts } = wordBank();
+  const { words, names, layouts, eights, wide } = wordBank();
   assert.ok(Object.keys(words).length > 4000 && layouts.length > 30);
   for (const l of layouts) assert.ok(runs(l, 9).every((r) => r.length >= 3 && r.length <= 7));
+  for (const l of eights) assert.ok(l.length === 81 && runs(l, 9).filter((r) => r.length === 8).length >= 2);
+  for (const [n, list] of Object.entries(wide)) for (const l of list) assert.ok(l.length === 5 * Number(n) && runs(l, Number(n)).filter((r) => r.length > 6).length === 1);
+  assert.deepEqual(Object.keys(wide).map(Number), [9, 10, 11, 12, 13, 14, 15]);
   assert.ok(names.every((n) => words[n]));
   for (const [w, row] of Object.entries(words)) {
     assert.ok(row.length % 2 === 0 && row.length <= 6, w);
+    assert.ok(w.length <= (aboutWord(w).definition ? 15 : 9), w);
     assert.ok(!new RegExp(`\\b${w}\\b`, 'i').test(String(row[0])), `${w}: ${row[0]}`);
     if (aboutWord(w).definition === undefined) assert.ok(Number(row[1]) >= 60, `${w} is too vague for an everyday word`);
   }

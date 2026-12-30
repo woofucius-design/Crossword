@@ -18,7 +18,7 @@ import { RecallQuestion } from './RecallQuestion';
 import { buildQuestions } from '@/data/quiz';
 import { useApp } from '@/stores/AppStore';
 import { answerCorrect, answerWrong } from '@/theme/haptics';
-import { QuizWait, type QuizClock } from '@/components/QuizStatus';
+import { MasterCard, QuizWait, useToMaster, type QuizClock } from '@/components/QuizStatus';
 import type { CollectedWord } from '@/types/models';
 
 interface QuizTabProps {
@@ -32,6 +32,8 @@ interface QuizTabProps {
   onAgain: () => void;
   /** Goes to the cards, where what was missed comes first. */
   onStudy: () => void;
+  /** To have a puzzle built, for words that are ready to master. */
+  onBuild: () => void;
   /** Off to a puzzle, when there are no words to ask about. */
   onPlay: () => void;
   /** Into a pack that has just opened. */
@@ -55,7 +57,7 @@ function noteFor(w: CollectedWord, speed: Speed): { text: string; color: string 
 
 /** `words` must be a fixed list for the session: answering changes a word's
  *  retention, and a list that re-sorted would swap the question mid-answer. */
-export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, onPlay, onPlayPack, onNeedRoom }: QuizTabProps) {
+export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, onBuild, onPlay, onPlayPack, onNeedRoom }: QuizTabProps) {
   const questions = useMemo(() => buildQuestions(words), [words]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -66,6 +68,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
   /** A word opened from the results. */
   const [detail, setDetail] = useState<CollectedWord | null>(null);
   const { quizPace, collectedWords } = useApp();
+  const toMaster = useToMaster();
   /** What the last answer did for the word. */
   const [note, setNote] = useState<{ text: string; color: string }>();
   // When this question appeared, or null once something interrupted it.
@@ -102,7 +105,13 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
   const path = (current?: Stage) => <QuizPath current={current} />;
 
   const more =
-    clock.ready > 0 ? null : clock.wait ? (
+    clock.ready > 0 ? null : toMaster > 0 ? (
+      // The quiz has done all it can with these.
+      <View style={{ alignSelf: 'stretch', marginTop: 18 }}>
+        <MasterCard words={toMaster} onBuild={onBuild} />
+        {clock.wait && <QuizWait wait={clock.wait} />}
+      </View>
+    ) : clock.wait ? (
       <QuizWait wait={clock.wait} />
     ) : (
       <EmptyState
@@ -170,7 +179,7 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
       answerWrong();
       setMissed((m) => [...m, q.word]);
     }
-    const toRead = (q.sentence ?? q.word).length + q.options.join('').length;
+    const toRead = (q.sentence ?? q.use ?? q.word).length + q.options.join('').length;
     const pace =
       shownAt.current === null ? undefined : paceOf(Date.now() - shownAt.current, toRead);
     const speed = speedOf(pace, quizPace);
@@ -281,12 +290,20 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
       <View style={styles.wordCard}>
         {q.sentence ? (
           <Blank sentence={q.sentence} word={picked === null ? undefined : q.word} />
+        ) : q.use ? (
+          <Blank sentence={q.use} word={q.word} />
         ) : (
           <FitWord word={q.word} style={styles.word} />
         )}
       </View>
       <Text style={styles.prompt}>
-        {q.sentence ? 'Which word completes the sentence?' : 'Which definition fits?'}
+        {q.sentence ? (
+          'Which word completes the sentence?'
+        ) : q.use ? (
+          <>What does <Text style={styles.asked}>{q.word.toLowerCase()}</Text> most nearly mean here?</>
+        ) : (
+          'Which definition fits?'
+        )}
         {HAS_KEYBOARD && ' Click it or type its letter.'}
       </Text>
 
@@ -346,8 +363,8 @@ export function QuizTab({ words, clock, onReview, onRecall, onAgain, onStudy, on
 /** The sentence, with the word in place once it has been answered. */
 function Blank({ sentence, word }: { sentence: string; word?: string }) {
   const [before, after] = sentence.split('_');
-  // Sentences that open with the word need it capitalized.
-  const shown = word && (before.trim() === '' ? word[0] + word.slice(1).toLowerCase() : word.toLowerCase());
+  // Opening a sentence, or a quotation, it needs a capital.
+  const shown = word && (/(^|[.!?“"])\s*$/.test(before) ? word[0] + word.slice(1).toLowerCase() : word.toLowerCase());
   return (
     <Text style={styles.sentence} accessibilityLabel={`${before} ${word ? shown : 'blank'} ${after}`}>
       {before}
@@ -381,6 +398,7 @@ const styles = StyleSheet.create({
   },
   gap: { color: colors.yellow },
   filledIn: { fontFamily: fonts.bodyExtra, color: colors.yellow },
+  asked: { fontFamily: fonts.bodyExtra, color: colors.yellow },
   optionWord: { fontFamily: fonts.bodyExtra, letterSpacing: 0.4 },
   meaning: { fontFamily: fonts.serif, fontSize: 15, lineHeight: 21, color: colors.text, marginVertical: 6 },
   meaningWord: { fontFamily: fonts.bodyExtra, color: colors.mint },

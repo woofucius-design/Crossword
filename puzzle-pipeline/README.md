@@ -177,6 +177,9 @@ Players can have a puzzle built on their own device, round words they are still 
 (`src/game/build.ts`). `build_bank.py` writes what that draws on, `src/data/bank.json`: words
 whose clues blind solvers have tried, and the 9x9 patterns in `data/layouts_9.txt`, which are all
 the open ones whose words have three to seven letters and that fill quickly. Publishing runs it.
+`layouts_long.py` makes the patterns for longer words: square ones with places for eight letters,
+and wide ones, five rows deep with a word of nine to fifteen right across. After adding words,
+`scripts/unbuildable.ts` tries each long one; what it can't build goes in `data/typed.txt`.
 
 `data/not_sat.txt` lists everyday words from the source SAT list that don't
 count as SAT words.

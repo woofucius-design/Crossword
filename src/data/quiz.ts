@@ -1,5 +1,5 @@
 import type { CollectedWord } from '@/types/models';
-import { alsoFits, nearSynonyms, satDefinitions, wordInContext } from './puzzles';
+import { alsoFits, nearSynonyms, satDefinitions, wordInContext, wordInUse } from './puzzles';
 
 export interface Question {
   word: string;
@@ -7,6 +7,8 @@ export interface Question {
   /** A sentence with _ where the word goes, or none when the question is what the
    *  word means. */
   sentence?: string;
+  /** For that one, a sentence to read the word in, with _ for it. */
+  use?: string;
   /** Nothing to choose from: type the word from its meaning. */
   recall?: boolean;
   /** Other words the meaning fits, which get another try. */
@@ -62,11 +64,30 @@ export function wrongDefinitions(
 }
 
 /**
+ * Wrong meanings for a word in a sentence. Any old ones won't do: little else would make
+ * sense there, and a solver who never saw the word picked the right one 99 times in 100. So these
+ * were chosen for the sentence, and others only make up the number.
+ */
+function wrongHere(
+  tempting: string[], definition: string, asked: Set<string>, meant: Set<string>, others: () => string[],
+): string[] {
+  const meaning = new Map(satDefinitions());
+  // One that is another question's answer would help with that, so it is a last resort.
+  const chosen = shuffle(tempting)
+    .flatMap((w) => (meaning.has(w) ? [{ d: meaning.get(w)!, spoils: asked.has(w) || meant.has(meaning.get(w)!) }] : []))
+    .filter(({ d }) => d !== definition)
+    .sort((a, b) => Number(a.spoils) - Number(b.spoils))
+    .map(({ d }) => d);
+  return [...new Set([...chosen, ...others()])].slice(0, 3);
+}
+
+/**
  * One question a word, in the order given, by how far along it is:
- *   up to Learning   pick its meaning
- *   Familiar         complete a sentence with it, the way the SAT asks
- *   Strong           type it from its meaning, which masters it
- * A mastered word that has faded gets a sentence, as a light check.
+ *   up to Learning   pick what it means in a sentence, both the way the SAT asks
+ *   Familiar         fill in the blank in another
+ *   Strong           on to a puzzle, and nothing here, but for the few that no puzzle can
+ *                    hold: those are typed from their meaning, which masters them
+ * A mastered word that has faded gets a blank, as a light check.
  *
  * Never a meaning to match with one of four words: a player who knows three of
  * them can work out the fourth.
@@ -83,10 +104,11 @@ export function buildQuestions(
     if (mastery === 'strong') return { word, definition, recall: true, also: alsoFits(word), options: [], correctIndex: -1 };
     const context = mastery === 'new' || mastery === 'learning' ? undefined : wordInContext(word);
     const [sentence, ...others] = context ?? [];
+    const [use, ...tempting] = (!context && wordInUse(word)) || [];
     const answer = context ? word : definition;
     const wrong = context ? shuffle(others).sort((a, b) => Number(asked.has(a)) - Number(asked.has(b))).slice(0, 3)
-      : wrongDefinitions(word, definition, pool);
+      : wrongHere(tempting, definition, asked, meant, () => wrongDefinitions(word, definition, pool));
     const options = shuffle([answer, ...wrong]);
-    return { word, definition, sentence, options, correctIndex: options.indexOf(answer) };
+    return { word, definition, sentence, use, options, correctIndex: options.indexOf(answer) };
   });
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { alsoFits, nearSynonyms, satDefinitions, wordInContext } from '@/data/puzzles';
+import { alsoFits, nearSynonyms, satDefinitions, wordInContext, wordInUse } from '@/data/puzzles';
 import { buildQuestions, wrongDefinitions } from '@/data/quiz';
 
 const all = satDefinitions();
@@ -43,6 +43,7 @@ test('each level has its own question', () => {
     buildQuestions([{ word, definition: 'clearly expressed', mastery }])[0];
   for (const m of ['new', 'learning'] as const) {
     assert.deepEqual([ask(m).sentence, ask(m).recall, ask(m).options.length], [undefined, undefined, 4]);
+    assert.match(ask(m).use!, /_/, 'read in a sentence');
   }
   for (const m of ['familiar', 'mastered'] as const) {
     const q = ask(m);
@@ -53,6 +54,18 @@ test('each level has its own question', () => {
   assert.deepEqual([ask('strong').recall, ask('strong').options], [true, []], 'nothing to choose from');
   const none = ask('familiar', 'NOTAWORD');
   assert.deepEqual([none.sentence, none.options.length], [undefined, 4], 'no sentence for it: ask the meaning');
+});
+
+test('every word has a sentence to read it in, apart from the one with a blank', () => {
+  assert.deepEqual(all.filter(([w]) => !wordInUse(w)).map(([w]) => w), []);
+  for (const [w] of all) {
+    const [text] = wordInUse(w)!;
+    assert.equal(text.split('_').length, 2, `${w}: ${text}`);
+    assert.ok(!text.toUpperCase().includes(w), `${w}: ${text}`);
+    assert.notEqual(text, wordInContext(w)?.[0]);
+    const before = /\b(an?) _/i.exec(text)?.[1].toLowerCase();
+    if (before) assert.equal(before, /^([AIO]|E(?!U)|U(?!N[AI](?!N?T)|S|TI|TO))/.test(w) ? 'an' : 'a', `${w}: ${text}`);
+  }
 });
 
 test('every sentence has one blank and does not give its word away', () => {

@@ -69,7 +69,7 @@ test('checks on mastered words keep their place in a quiz, however many others t
   const checks = (words: CollectedWord[]) => asked(words).filter((w) => w.startsWith('R'));
   assert.deepEqual(checks([...old, ...fresh, ...strong]), ['R80', 'R85'], 'two of several, the most faded first');
   assert.deepEqual(checks([...old.slice(0, 2), ...fresh, ...strong]), ['R80'], 'or one of a few');
-  assert.equal(asked([...old, ...fresh, ...strong]).filter((w) => w.startsWith('S')).length, 3, 'recall keeps its half');
+  assert.equal(asked([...old, ...fresh, ...strong]).filter((w) => w.startsWith('S')).length, 0, 'strong words are for a puzzle');
   assert.deepEqual(checks([{ ...old[0], check: false }, ...fresh]), [], 'and never one whose turn it isn\'t');
 });
 

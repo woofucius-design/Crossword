@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '@/components/EmptyState';
-import { ExampleSentence } from '@/components/ExampleSentence';
+import { ExampleSentence, exampleOf } from '@/components/ExampleSentence';
 import { FitWord } from '@/components/FitWord';
 import { Relatives } from '@/components/Relatives';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
@@ -16,8 +16,8 @@ import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { durations, easing } from '@/theme/animations';
 import { HAS_KEYBOARD, NEEDS_BACKFACE_GUARD } from '@/theme/platform';
-import { getPuzzle, wordInContext } from '@/data/puzzles';
-import { daysSince, lastSeen, nWords, sentenceKnown, studyReason } from '@/data/retention';
+import { getPuzzle } from '@/data/puzzles';
+import { daysSince, lastSeen, nWords, studyReason } from '@/data/retention';
 import type { CollectedWord } from '@/types/models';
 
 interface FlashcardTabProps {
@@ -184,7 +184,7 @@ export function FlashcardTab({ words, empty, left, recallable, refreshing, refre
   }
 
   // One reminder is enough, and all the card has room for.
-  const example = sentenceKnown(card) && !!wordInContext(card.word);
+  const example = !!exampleOf(card);
   const met = example ? undefined : whereMet(card);
   const got = words.length - queue.length;
   return (

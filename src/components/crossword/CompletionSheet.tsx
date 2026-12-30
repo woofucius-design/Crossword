@@ -393,7 +393,7 @@ export function CompletionSheet({
                 {knewIt
                   ? back.today ? 'Mastered, then. Thanks for telling us.' : "Thanks for telling us. It won't count as learned here."
                   : back.today
-                  ? 'Take a quiz tomorrow to master it.'
+                  ? 'Know it again another day and it\'s mastered.'
                   : back.held
                   ? 'You mastered it in a quiz, and it held.'
                   : back.sight
@@ -598,7 +598,7 @@ export function CompletionSheet({
                             ? 'You mastered this one earlier, and it stays mastered.'
                             : 'You mastered this one earlier. A quiz will check it soon.'),
                         heldBack(w) && !past &&
-                          "You got this one on sight, but you'd seen it not long before. Take a quiz tomorrow to master it.",
+                          "You got this one on sight, but you'd seen it not long before. Know it again another day and it's mastered.",
                         w.relative && `You've mastered ${w.relative}, so this one starts at Strong.`,
                       ].filter(Boolean).join(' ')}
                     </Text>

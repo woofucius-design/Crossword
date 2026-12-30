@@ -1,42 +1,72 @@
 import { cluesFor, isBuilt, wordBank } from '@/data/built';
-import { localISODate } from '@/data/dates';
-import { aboutWord, getPuzzle, isTaught, satDefinitions } from '@/data/puzzles';
-import { lastSeen, reviewOrder, saysKnew, sleptAt } from '@/data/retention';
+import { aboutWord, getPuzzle, isTaught, satDefinitions, typedOnly } from '@/data/puzzles';
+import { reviewOrder, saysKnew, sleptAt } from '@/data/retention';
 import { learnedWords } from './remembered';
 import type { CollectedWord, PuzzleCompletion } from '@/types/models';
 import type { Entry, Order } from './build';
 
-/** Words in progress it takes to have a puzzle built. Fewer, and every one would be the same. */
-export const TO_UNLOCK = 15;
-/** The most of their words to ask for, and the least to accept. */
-export const MOST = 6;
+/** Strong words it takes to have puzzles built. It is where they get mastered. */
+export const TO_UNLOCK = 4;
+/** The least of their words that makes a puzzle theirs, in a square one. */
 export const LEAST = 4;
-const SIZE = 9;
+/** The longest word an ordinary 9 by 9 has room for. */
+const SHORT = 7;
 /** Everyday entries nobody enjoys. */
 const DULL = /Abbr|\bbriefly\b|for short|\b(pt|mo|co|dept|org)\./;
 
-/** Still being learned, and short enough to go in. */
+/** Still being learned, and a word some puzzle can hold. */
 const inProgress = (w: CollectedWord): boolean =>
-  w.mastery !== 'mastered' && w.word.length >= 3 && w.word.length <= SIZE && isTaught(w.word);
+  w.mastery !== 'mastered' && w.word.length >= 3 && !typedOnly(w.word) && isTaught(w.word);
 
-/** Not in front of them today, so that knowing it now says something. */
-const slept = (w: CollectedWord, now: number): boolean => now >= sleptAt(w) && localISODate(new Date(lastSeen(w))) !== localISODate(new Date(now));
+/** Not in front of them since last night, so that knowing it now says something. */
+const slept = (w: CollectedWord, now: number): boolean => now >= sleptAt(w);
+
+/**
+ * What to build. A 9 by 9 holds the most of their words, but none over seven letters. So
+ * there are others with places for eight, and wide ones round a single long word.
+ */
+export type Shape = 'square' | 'eight' | { long: string };
 
 export interface Standing {
-  /** Words in progress, and how many of them have had a night's rest. */
+  /** Words in progress, how many have had a night's rest, and how many are Strong. */
   learning: number;
   rested: number;
-  /** Once open it stays open: getting better shouldn't close it. */
+  strong: number;
+  /** Strong ones that a puzzle could master now. */
+  ready: number;
+  /** Once open it stays open: mastering them shouldn't close it. */
   open: boolean;
   /** Whether one can be built now. */
   can: boolean;
 }
 
+/** The kinds that have what they need, given words that have rested. */
+function shapesFor(rested: CollectedWord[]): { square: boolean; eights: CollectedWord[]; longs: CollectedWord[] } {
+  const strong = rested.filter((w) => w.mastery === 'strong');
+  const short = rested.filter((w) => w.word.length <= SHORT).length;
+  // Beside a long word there has to be something else of theirs.
+  const enough = short >= LEAST - 1;
+  return {
+    square: short >= LEAST,
+    eights: enough ? strong.filter((w) => w.word.length === SHORT + 1) : [],
+    longs: enough ? strong.filter((w) => w.word.length > SHORT + 1) : [],
+  };
+}
+
 export function standing(words: CollectedWord[], completions: PuzzleCompletion[], now: number = Date.now()): Standing {
   const learning = words.filter(inProgress);
-  const rested = learning.filter((w) => slept(w, now)).length;
-  const open = learning.length >= TO_UNLOCK || completions.some((c) => isBuilt(c.puzzleId));
-  return { learning: learning.length, rested, open, can: open && rested >= LEAST };
+  const rested = learning.filter((w) => slept(w, now));
+  const strong = learning.filter((w) => w.mastery === 'strong');
+  const open = strong.length >= TO_UNLOCK || completions.some((c) => isBuilt(c.puzzleId));
+  const { square, eights, longs } = shapesFor(rested);
+  return {
+    learning: learning.length,
+    rested: rested.length,
+    strong: strong.length,
+    ready: strong.filter((w) => slept(w, now)).length,
+    open,
+    can: open && (square || eights.length > 0 || longs.length > 0),
+  };
 }
 
 /** Clues they have had for these words already, as WORD|clue. */
@@ -52,16 +82,23 @@ function cluesHad(words: Set<string>, completions: PuzzleCompletion[]): Set<stri
 }
 
 /** What to build for this player, short of how many of their words it should hold. */
-export function orderFor(words: CollectedWord[], completions: PuzzleCompletion[], now: number = Date.now()): Omit<Order, 'need'> {
+export function orderFor(
+  words: CollectedWord[], completions: PuzzleCompletion[], now: number = Date.now(), shape: Shape = 'square',
+): Omit<Order, 'need'> {
   const bank = wordBank();
+  const long = typeof shape === 'object' ? shape.long : undefined;
+  const fits = (w: string) => w.length <= (shape === 'eight' ? SHORT + 1 : SHORT) || w === long;
   const theirs = new Map(words.map((w) => [w.word, w]));
   // One they say they had all along waits behind those they are really learning.
-  const targets = reviewOrder(words.filter((w) => inProgress(w) && slept(w, now)))
-    .sort((a, b) => Number(saysKnew(a)) - Number(saysKnew(b)))
-    .map((w) => w.word);
+  const wanted = reviewOrder(words.filter((w) => inProgress(w) && slept(w, now) && fits(w.word)))
+    .sort((a, b) => Number(saysKnew(a)) - Number(saysKnew(b)));
+  const targets = wanted.map((w) => w.word);
+  // The long word it is all for, then those it could master, then the rest.
+  const turn = new Map(wanted.map((w) => [w.word, w.mastery !== 'strong' ? 2 : w.word.length > SHORT ? 0 : 1]));
   const learned = new Set(learnedWords(words, completions).map((w) => w.word));
   /** Of mastered words, the ones learned here are the ones worth seeing again. */
-  const pull = (w: CollectedWord) => (w.mastery !== 'mastered' ? 1 : learned.has(w.word) ? 1.2 : saysKnew(w) ? 0 : 0.5);
+  const pull = (w: CollectedWord) =>
+    w.mastery === 'strong' ? 1.5 : w.mastery !== 'mastered' ? 1 : learned.has(w.word) ? 1.2 : saysKnew(w) ? 0 : 0.5;
   // A mastered one is welcome too: it is a check that it has stuck.
   const usable = new Set([...targets, ...words.filter((w) => w.mastery === 'mastered' && slept(w, now)).map((w) => w.word)]);
   const had = cluesHad(usable, completions);
@@ -69,7 +106,7 @@ export function orderFor(words: CollectedWord[], completions: PuzzleCompletion[]
   const entries: Entry[] = [];
   for (const word of new Set([...Object.keys(bank.words), ...usable])) {
     // One of theirs seen today would neither count nor be a surprise.
-    if (word.length > SIZE || (theirs.has(word) && !usable.has(word))) continue;
+    if (!fits(word) || (theirs.has(word) && !usable.has(word))) continue;
     const about = aboutWord(word);
     const role = usable.has(word) ? 'mine' : taught.has(word) ? 'other' : 'plain';
     // Rare words they don't have would be too much on top of their own hard ones.
@@ -83,5 +120,38 @@ export function orderFor(words: CollectedWord[], completions: PuzzleCompletion[]
       ...(role === 'mine' ? { pull: pull(theirs.get(word)!) } : {}),
     });
   }
-  return { size: SIZE, layouts: bank.layouts, entries, targets, others: 3, names: new Set(bank.names) };
+  return {
+    size: long ? long.length : 9,
+    layouts: long ? bank.wide[long.length] : shape === 'eight' ? bank.eights : bank.layouts,
+    entries, targets, turn, others: 3, names: new Set(bank.names),
+  };
+}
+
+/** Something to try building: how many of their words to ask for, and how long, in
+ *  milliseconds of work, before settling for fewer. */
+export interface Plan { shape: Shape; tries: [need: number, patience: number][] }
+
+const TRIES = {
+  square: [[6, 900], [5, 3500], [LEAST, 12000]],
+  eight: [[5, 1500], [LEAST, 5000], [3, 5000]],
+  // Its short places take only their shortest words.
+  wide: [[4, 1200], [3, 2000], [2, 3000]],
+} as const;
+
+/**
+ * What to build next, best first, so that there is always something to fall back on. The
+ * kinds take turns, wide ones most often: each can master only one long word, while a
+ * square one sees to several short ones at once.
+ */
+export function plansFor(
+  words: CollectedWord[], completions: PuzzleCompletion[], now: number = Date.now(), random: () => number = Math.random,
+): Plan[] {
+  const rested = words.filter((w) => inProgress(w) && slept(w, now));
+  const { square, eights, longs } = shapesFor(rested);
+  const plan = (shape: Shape): Plan => ({ shape, tries: TRIES[typeof shape === 'object' ? 'wide' : shape].map(([n, ms]) => [n, ms]) });
+  const some = [...longs].sort(() => random() - 0.5).slice(0, 2).map((w) => plan({ long: w.word }));
+  const kinds = [some, square ? [plan('square')] : [], some, eights.length > 0 ? [plan('eight')] : [], square ? [plan('square')] : []];
+  const first = completions.filter((c) => isBuilt(c.puzzleId)).length % kinds.length;
+  const order = [...kinds.slice(first), ...kinds.slice(0, first)].flat();
+  return order.filter((x, i) => order.findIndex((y) => JSON.stringify(y.shape) === JSON.stringify(x.shape)) === i);
 }

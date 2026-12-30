@@ -180,6 +180,7 @@ export default function ReviewScreen() {
               onRecall={recallWord}
               onAgain={deal}
               onStudy={() => setTab('cards')}
+              onBuild={() => setTab('build')}
               // On a small phone the button to go on starts below the screen.
               onNeedRoom={() => scroller.current?.scrollToEnd()}
             />

@@ -31,7 +31,7 @@ from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
-from context import questions
+from context import in_use, questions, typed
 from curate import clue_leaks, dropped, expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
 from evenness import level, open_up, slots, spread_of
@@ -665,6 +665,8 @@ def main() -> None:
         "expert": {w: expert[w] for w in used if w in ready},
         "also": {w: o for w, o in fair_answers(ALSO).items() if w in sat},
         "context": questions(taught),
+        "use": in_use(taught),
+        "typed": [w for w in typed() if w in taught],
         "fair": {w: a for w, a in fair_answers().items() if w in used},
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.

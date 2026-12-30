@@ -212,6 +212,16 @@ export const satDefinitions = (): [word: string, definition: string][] =>
 /** A sentence with a blank for this word, and words that don't fit it. */
 export const wordInContext = (word: string) => load().context?.[word];
 
+/** A sentence that uses the word without explaining it, with _ in its place, then words
+ *  whose meanings would make sense there and are wrong. */
+export const wordInUse = (word: string) => load().use?.[word];
+
+/** The longest word a puzzle built on the device can hold. */
+export const LONGEST_BUILT = 15;
+/** Whether a puzzle can't be built round this word: too long, or its letters are too awkward
+ *  to cross. A quiz has it typed instead. */
+export const typedOnly = (word: string): boolean => word.length > LONGEST_BUILT || !!load().typed?.includes(word);
+
 /** SAT words of the same family, ones the app teaches first. */
 export function relativesOf(word: string): string[] {
   const all = load().related?.[word] ?? [];
@@ -233,12 +243,13 @@ const SIZE_NAMES: Record<number, string> = { 7: 'Mini', 9: 'Quick', 11: 'Classic
 
 /** "Mini 7×7". */
 export function sizeLabel(p: Puzzle): string {
+  if (p.size.rows !== p.size.cols) return `Wide ${dims(p)}`;
   const n = p.size.cols;
   return `${SIZE_NAMES[n] ?? ''} ${n}×${n}`.trim();
 }
 
 /** "9×9". */
-export const dims = (p: Puzzle): string => `${p.size.cols}×${p.size.cols}`;
+export const dims = (p: Puzzle): string => `${p.size.cols}×${p.size.rows}`;
 
 /** What tells a puzzle apart once its difficulty and size have been said, as they are
  *  on the puzzle's own screen: "Starter 2", or just "#5". */

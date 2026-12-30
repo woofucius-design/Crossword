@@ -7,6 +7,7 @@ import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtWait } from '@/data/dates';
 import { nWords, QUIZ_WAIT, quizNext, quizReady } from '@/data/retention';
+import { standing } from '@/game/yours';
 import { useApp } from '@/stores/AppStore';
 
 export interface QuizClock {
@@ -34,8 +35,9 @@ export function useQuizClock(): QuizClock {
 }
 
 /** How many words are ready to quiz, or a clock until some are. */
-export function QuizCard({ onQuiz, earlier }: { onQuiz: () => void; earlier?: boolean }) {
+export function QuizCard({ onQuiz, onBuild, earlier }: { onQuiz: () => void; onBuild?: () => void; earlier?: boolean }) {
   const { ready, wait } = useQuizClock();
+  const master = useToMaster();
   if (ready > 0) {
     return (
       <CardPress onPress={onQuiz} style={styles.card}>
@@ -50,6 +52,7 @@ export function QuizCard({ onQuiz, earlier }: { onQuiz: () => void; earlier?: bo
       </CardPress>
     );
   }
+  if (master > 0 && onBuild) return <MasterCard words={master} onBuild={onBuild} />;
   if (!wait) return null;
   return (
     <View style={styles.card} accessible>
@@ -59,6 +62,27 @@ export function QuizCard({ onQuiz, earlier }: { onQuiz: () => void; earlier?: bo
         <Text style={styles.sub}>{nWords(wait.words)} resting, to see what really sticks</Text>
       </View>
     </View>
+  );
+}
+
+/** Strong words a puzzle could master now, if one can be built. */
+export function useToMaster(): number {
+  const { collectedWords, completions } = useApp();
+  const { can, ready } = standing(collectedWords, completions);
+  return can ? ready : 0;
+}
+
+/** The last step: a puzzle, for words the quiz has done all it can with. */
+export function MasterCard({ words, onBuild }: { words: number; onBuild: () => void }) {
+  return (
+    <CardPress onPress={onBuild} style={styles.card}>
+      <Ionicons name="grid" size={22} color={colors.masteryMasteredLight} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>{nWords(words)} ready to master</Text>
+        <Text style={styles.sub}>Get {words === 1 ? 'it' : 'them'} in a puzzle built for you.</Text>
+      </View>
+      <Button small variant="secondary" label="Build" onPress={onBuild} />
+    </CardPress>
   );
 }
 
@@ -74,7 +98,7 @@ export function QuizWait({ wait }: { wait: NonNullable<QuizClock['wait']> }) {
       <Text style={[styles.sub, { textAlign: 'center' }]}>
         {wait.soon
           ? `${nWords(wait.words)} resting. A break after a puzzle or a quiz means you're remembering a word, not repeating it.`
-          : `${nWords(wait.words)} already Strong. Recall them after a night's sleep and they're mastered.`}
+          : `${nWords(wait.words)} resting overnight, to see what really stuck.`}
       </Text>
     </View>
   );

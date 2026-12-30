@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
-import { checksFor, QUIZ_WAIT, quizNext, quizReady, sleptAt, applyRecall, applySolve, applyStudy, headStart, knownRelative, startsAt, studyReason, recallFirst, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
+import { checksFor, QUIZ_WAIT, quizNext, quizReady, masterReady, sleptAt, applyRecall, applySolve, applyStudy, headStart, knownRelative, startsAt, studyReason, recallFirst, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
 import { howSolved, lettersGiven, lookAt, noEvidence, noteTyped } from '@/game/evidence';
 import type { Letters } from '@/game/logic';
 import { bestWords } from '@/game/bestWord';
@@ -185,7 +185,7 @@ test('mastery takes recalling the word: no choice and no card can give it', () =
 });
 
 test('a missed recall costs nothing and waits for tomorrow', () => {
-  const w = applyRecall(collected('A', 'cold'), false, T0 + DAY);
+  const w = applyRecall(collected('RELINQUISH', 'cold'), false, T0 + DAY);
   assert.deepEqual([w.mastery, quizReady(w, T0 + DAY + 5 * 60 * 60_000), quizReady(w, T0 + 2 * DAY)], ['strong', false, true]);
   const words = [w, collected('B', 'cold'), collected('C', 'partly')];
   assert.deepEqual([toMaster(words, T0 + DAY + 60_000), masterLater(words, T0 + DAY + 60_000)], [1, 1]);
@@ -197,12 +197,22 @@ test('a card the player did not know comes up sooner, and rests like any other',
   assert.equal(quizReady(w, T0 + DAY + 10 * 60_000), false);
 });
 
-test('a quiz is always a mix, with recall every other question', () => {
+test('a strong word is for a puzzle, and only one that none can hold is typed', () => {
+  const [short, long, awkward] = ['TERSE', 'BENEVOLENT', 'RELINQUISH'].map((w) => collected(w, 'cold'));
+  assert.deepEqual([short, long, awkward].map((w) => quizReady(w, T0 + DAY)), [false, false, true]);
+  assert.deepEqual([short, long, awkward].map((w) => masterReady(w, T0 + DAY)), [true, true, true]);
+  assert.equal(quizNext([short, long], T0 + 60 * MIN), undefined, 'so there is no quiz to wait for');
+  assert.equal(applySolve(short, 'cold', T0 + DAY).mastery, 'mastered');
+  assert.match(nextStep(short, T0 + DAY), /^Next: get it in a puzzle.*Ready now\.$/);
+  assert.match(nextStep(awkward, T0 + DAY), /^Next in a quiz: type it/);
+});
+
+test('a quiz is always a mix, with a blank before a meaning', () => {
   const many = (h: Solve, n: number) => Array.from({ length: n }, (_, i) => collected(`${h}${i}`, h));
   const kinds = (words: CollectedWord[]) => pickQuiz(words).map((w) => 'MSR'[stage(w)]).join('');
   const lots = [...many('struggled', 40), ...many('partly', 9)];
-  assert.equal(kinds([...lots, ...many('cold', 9)]), 'RMRSRM');
-  assert.equal(kinds([...lots, ...many('cold', 1)]), 'RMSMMS', 'the others take the turns left over');
+  assert.equal(kinds([...lots, ...many('cold', 9)]), 'RSMSMS');
+  assert.equal(kinds(lots), 'SMSMSM', 'the others take the turns left over');
   assert.equal(kinds([...many('struggled', 40), ...many('cold', 1)]), 'RMMMMM');
   assert.equal(kinds(many('cold', 9)), 'RRRRRR');
   assert.equal(kinds([...many('partly', 1), ...many('cold', 1)]), 'RS');
@@ -484,8 +494,8 @@ test('every right answer to a ready word counts, up to strong on the day', () =>
   const levels = [1, 2, 3].map((n) => (w = applyReview(w, true, T0 + n * QUIZ_WAIT * MIN)).mastery);
   assert.deepEqual(levels, ['familiar', 'strong', 'strong']);
   assert.equal(quizReady(w, T0 + 5 * 60 * MIN), false, 'nothing left to gain today');
-  assert.equal(quizReady(w, T0 + DAY), true);
-  assert.equal(applyRecall(w, true, T0 + DAY).mastery, 'mastered');
+  assert.equal(masterReady(w, T0 + DAY), true);
+  assert.equal(applySolve(w, 'cold', T0 + DAY).mastery, 'mastered');
 });
 
 // ── Checking mastered words ────────────────────────────────────
@@ -555,7 +565,7 @@ test('a check passed makes a word less likely to be next, one failed starts it o
 
 test('the clock runs to the next words, or to the morning when all are strong', () => {
   const later = (m: number) => ({ ...collected('B', 'partly'), collectedAt: new Date(T0 + m * MIN).toISOString() });
-  const strong = collected('C', 'cold');
+  const strong = collected('RELINQUISH', 'cold');
   assert.deepEqual(quizNext([later(0), later(5), later(50), strong], T0 + 6 * MIN), { at: T0 + 30 * MIN, words: 2 });
   const morning = sleptAt(strong);
   assert.deepEqual(quizNext([strong], T0 + 60 * MIN), { at: morning, words: 1 });
@@ -581,9 +591,9 @@ test('changing a letter of a right answer and changing it back costs nothing', (
 
 test('a word says what its next step is, and when', () => {
   const at = (h: Solve, m: number) => nextStep(collected('A', h), T0 + m * MIN);
-  assert.equal(at('struggled', 10), 'Next in a quiz: pick its meaning. Ready in 20 min.');
-  assert.equal(at('partly', 40), 'Next in a quiz: complete a sentence with it. Ready now.');
-  assert.equal(at('cold', 40), "Next in a quiz: recall it from its meaning, and it's mastered. Ready tomorrow.");
+  assert.equal(at('struggled', 10), 'Next in a quiz: pick what it means in a sentence. Ready in 20 min.');
+  assert.equal(at('partly', 40), 'Next in a quiz: fill in a blank with it. Ready now.');
+  assert.equal(at('cold', 40), "Next: get it in a puzzle, mostly from its clue, and it's mastered. Ready tomorrow.");
   assert.match(at('sight', 40), /^Mastered\./);
 });
 
@@ -611,9 +621,9 @@ test('cards are words the player missed or struggled with, never just new or fad
   assert.equal(why(applyStudy(collected('RAPID', 'cold'), false, now)), 'missed', 'however easy, if they say so');
 });
 
-test('a word ready to be recalled stays out of the cards until it has been', () => {
+test('a word ready to be typed stays out of the cards until it has been', () => {
   const at = (d: number, h: number) => new Date(2026, 9, d, h).getTime();
-  const missed = applyRecall({ ...collected('TERSE', 'cold'), collectedAt: new Date(at(1, 9)).toISOString() }, false, at(5, 15));
+  const missed = applyRecall({ ...collected('RELINQUISH', 'cold'), collectedAt: new Date(at(1, 9)).toISOString() }, false, at(5, 15));
   const cards = (w: CollectedWord, now: number) => pickCards([w], 8, now).length;
   assert.equal(cards(missed, at(5, 22)), 1, 'to study the same day');
   assert.deepEqual([cards(missed, at(6, 8)), recallFirst(missed, at(6, 8))], [0, true], 'but in the morning, the quiz first');
@@ -671,7 +681,7 @@ test('a card proves nothing, and admitting a word is gone brings it back', () =>
 
 test('mastery waits for a night: the next day, and at least eight hours', () => {
   const at = (day: number, h: number, m = 0) => new Date(2026, 9, day, h, m).getTime();
-  const seen = (t: number) => ({ ...collected('A', 'cold'), collectedAt: new Date(t).toISOString() });
+  const seen = (t: number) => ({ ...collected('RELINQUISH', 'cold'), collectedAt: new Date(t).toISOString() });
   for (const [last, back, ready] of [
     [at(1, 23, 50), at(2, 0, 20), false], // midnight is not a night
     [at(1, 23, 50), at(2, 7, 49), false],
@@ -685,7 +695,7 @@ test('mastery waits for a night: the next day, and at least eight hours', () => 
   ] as const) {
     const w = seen(last);
     const says = `${new Date(last).toString().slice(8, 21)} to ${new Date(back).toString().slice(8, 21)}`;
-    assert.equal(quizReady(w, back), ready, says);
+    assert.deepEqual([quizReady(w, back), masterReady(w, back)], [ready, ready], says);
     // A puzzle goes by the same rule.
     assert.equal(applySolve(w, 'cold', back).mastery, ready ? 'mastered' : 'strong', says);
   }
@@ -826,12 +836,12 @@ test('a quiz waits half an hour after a word\'s card was open', () => {
   const later = T0 + 3 * DAY;
   const familiar = collected('A', 'partly');
   assert.ok(quizReady(familiar, later));
-  assert.equal(nextStep(familiar, later), 'Next in a quiz: complete a sentence with it. Ready now.');
+  assert.equal(nextStep(familiar, later), 'Next in a quiz: fill in a blank with it. Ready now.');
   assert.match(nextStep(familiar, later, true), /with it\. Ready in 30 min, since this card gives it away\.$/);
   const looked = { ...familiar, lookedAt: new Date(later).toISOString() };
   assert.ok(!quizReady(looked, later + 29 * MIN) && quizReady(looked, later + 30 * MIN));
-  // Not another night for one waiting to be recalled: browsing shouldn't cost a day.
-  const strong = { ...collected('A', 'cold'), lookedAt: new Date(later).toISOString() };
+  // Not another night for one waiting to be typed: browsing shouldn't cost a day.
+  const strong = { ...collected('RELINQUISH', 'cold'), lookedAt: new Date(later).toISOString() };
   assert.ok(!quizReady(strong, later + 29 * MIN) && quizReady(strong, later + 30 * MIN));
   assert.equal(quizNext([strong], later)?.at, later + 30 * MIN);
 });
