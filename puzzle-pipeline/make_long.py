@@ -67,7 +67,7 @@ def main() -> None:
     usable = []
     with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tf:
         for w, r in cur.items():
-            if r["rating"] != "X" and len(w) <= N:
+            if r["rating"] not in "XB" and len(w) <= N:
                 usable.append(w)
                 kind = 2 if r["rating"] == "W" else 0 if w in sat else 1
                 tf.write(f"{w}\t{kind}\t{roots.setdefault(_stem(w), len(roots))}\t0\n")

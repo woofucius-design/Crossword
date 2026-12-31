@@ -34,6 +34,7 @@ from pathlib import Path
 from context import in_use, questions
 from curate import clue_leaks, dropped, expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
+import fills
 from evenness import level, open_up, slots, spread_of
 from make_puzzles import alike, answers, family
 
@@ -57,6 +58,7 @@ LEVELS = load_levels()
 ARCANE = set(load_arcane())
 CLUES = {1: load_lively(), 2: load_expert()}      # playful, tricky
 CURATED = load_curated()
+OLDER = fills.older()
 
 # Day one. Players only ever get dailies from the day they first open the app,
 # so nothing before launch is reachable: move this to launch week before the
@@ -98,7 +100,7 @@ def validate(p: dict, cur: dict) -> list[str]:
             errs.append(f"short entry {w}")
         elif w not in cur:
             errs.append(f"{w} has no written clue")
-        elif cur[w]["rating"] == "X":
+        elif cur[w]["rating"] == "X" and fills.key(g) not in OLDER:
             errs.append(f"{w} is banned")
     # In a synonym Sunday the theme answers share a clue on purpose.
     clues = [cur[w]["clue"].lower() for w in ws if w in cur and not ("t" in p and w in p["f"])]
@@ -588,7 +590,7 @@ def main() -> None:
     for w in used:
         r = cur.get(w)
         if r and "phrase" not in r:
-            row = [w, r["rating"], r["clue"]] + ([r["definition"], r["alt"]] if "alt" in r else [])
+            row = [w, "W" if r["rating"] in "BX" else r["rating"], r["clue"]] + ([r["definition"], r["alt"]] if "alt" in r else [])
             bad += [f"{w}: {e}" for e in problems("\t".join(row), w in sat)]
     for w in lively:
         bad += [f"{w} (lively): {e}" for e in expert_problems(w, lively[w], cur[w]["clue"])]
@@ -666,7 +668,7 @@ def main() -> None:
         "fair": {w: a for w, a in fair_answers().items() if w in used},
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.
-        "levels": {**{w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] != "W"},
+        "levels": {**{w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] not in "WBX"},
                    **{t: LEVELS[t] for w in used if (t := cur[w].get("teaches") or forms.get(w)) and LEVELS[t] > 2},
                    **{t: LEVELS[t] for t in sorted(clueing | had) if LEVELS.get(t, 2) > 2}},
         "puzzles": [packed(p) for p in cal],
@@ -683,7 +685,7 @@ def main() -> None:
                 print(f"  wants clues: {day_of(i):%a %b %d}, areas from {low:.2f} to {high:.2f}")
     # Fine in an Expert puzzle, not in the others.
     hard = {w for w in used if (b := forms.get(w, w)) in sat and LEVELS[b] >= 3}
-    weak = {w for w in used if cur[w]["rating"] == "W"}
+    weak = {w for w in used if cur[w]["rating"] in "WBX"}
     for name, p in [(f"{day_of(i):%b %d}", p) for i, p in enumerate(cal)] \
             + [(f"pack {a}-{b}", p) for a, pack in enumerate(packs, 1) for b, p in enumerate(pack, 1)]:
         if rating(p) < 4 and (stuck := cold.dead_ends(slots(p["g"]), shown(p), MEASURED, hard, weak)):
@@ -695,7 +697,7 @@ def main() -> None:
     print("difficulty from " + f"{day_of(0):%b %d}: " + "".join(" EMHX"[rating(p)] + (" " if day_of(i).weekday() == 6 else "") for i, p in enumerate(cal)))
     entries = [w for p in cal for w in answers(p["g"], side(p))]
     n_sat = sum(w in sat for w in entries)
-    n_weak = sum(cur[w]["rating"] == "W" for w in entries)
+    n_weak = sum(cur[w]["rating"] in "WBX" for w in entries)
     print(f"{len(starters)} starters, {len(packs)} bonus packs, "
           f"{len(experts)} on the Expert shelf, {len(cal)} dailies, {day_of(0)} to {day_of(len(cal) - 1)}, "
           f"{OUT.stat().st_size / 1e6:.2f} MB")

@@ -18,11 +18,62 @@ everything made so far, or the same words and phrases win every time. One core
 makes about eight 11x11s a minute, or one 15x15 every three or four. Publishing
 then orders the days so that phrases and theme words stay far apart.
 
+## Making a pack
+
+The puzzles that are sold are never in this repository, which is public. They live in
+`private/`, which git ignores; `private.py` says how to get it back and where the copy is.
+
+```bash
+python3 make_puzzles.py --size 11 --count 45 --seed 1 --out private/new.jsonl    # many more than needed
+python3 make_puzzles.py --size 11 --count 45 --seed 2 --arcane --bad --phrases 1 --out private/x.jsonl   # for Expert
+python3 choose_set.py medium private/*.jsonl --out private/set.jsonl             # the best set of twelve
+python3 tune_clues.py medium private/set.jsonl --out private/tuned.jsonl         # clues that fit the level
+python3 refill.py medium private/tuned.jsonl 3 --remove "WORD" --out private/fixed.jsonl   # part of one again
+python3 check_all.py                  # everything wrong with every puzzle, free and sold
+python3 check_all.py --used           # count the answers again once new puzzles are in
+python3 pack_pools.py OUTSIDE_THE_REPO     # the files for the app and for Supabase
+```
+
+1. **Grids.** `make_puzzles.py` fills layouts from the word list, `plan_puzzles.py` round words
+   chosen beforehand. Each keeps the promises of only one level: `out_of_place`.
+2. **The set.** `choose_set.py` draws 500 sets at random and keeps the one with the lowest score.
+   What counts is listed at the top of the file.
+3. **Clues.** `tune_clues.py` changes only clues, until the puzzle takes as long as its level
+   should and every crossing is fair. New clues are measured first, with `cold.py`.
+4. **Repairs.** `refill.py` opens part of a grid again. A tight grid may have no other way to be
+   filled from measured words: then take another grid.
+
+## How an answer is picked
+
+`fill.cpp` always fills the slot with the fewest words left that fit. It scores each of those and
+tries the best 24, going back when stuck:
+
+- by tier, with the usual `--sat-bonus` of 3: phrases and words chosen beforehand +6, vocabulary
+  +3, good fill 0, worn -3, weak -6, bad -12
+- how many words could still cross it, letter by letter: the most important part in a tight spot
+- less for a word that is in many puzzles already
+- a little chance, so no two runs are alike
+
+The longest slots take only vocabulary. Caps are absolute: once a grid has its weak or its worn
+ones, no other can go in.
+
+| Tier | Where it is listed | Easy to Hard | Expert |
+|---|---|---|---|
+| Good | rated G | free | free |
+| Worn | in over 4% of puzzles, `data/used.tsv` | capped | capped |
+| Weak | rated W | capped | capped |
+| Bad | `data/fills.txt` | never | one, if it is good for two more vocabulary words |
+| Banned | rated X, `data/fills.txt` | never | never |
+
+`fills.py` has the caps and costs. `make_puzzles.py --bad` fills each layout with and without a bad
+one, and keeps it only when it pays. Puzzles made before these rules are in `data/older_grids.txt`,
+and stay until they are done again. Puzzles built on the device never have a bad one.
+
 ## The pieces
 
-**`data/curated/*.tsv`, the word list.** About 16,800 answers, each with a
-clue written for it and a rating: G (good), W (weak: names, abbreviations,
-crosswordese) or X (never use). SAT words also carry a plain-English
+**`data/curated/*.tsv`, the word list.** About 17,700 answers, phrases
+included, each with a clue written for it and a rating: G (good), W (weak: names,
+abbreviations, crosswordese) or X (never use). `data/fills.txt` sorts the weak ones further. SAT words also carry a plain-English
 definition and a second clue, which the app offers as a hint. Only these words
 can appear in a puzzle.
 
@@ -57,8 +108,7 @@ keeps one everyday answer with its plain clue (`open_up` in `evenness.py`).
 
 Publishing also refuses a clue that contains another answer of the same puzzle
 (ISLE as "___ of Man" beside MAN), and one answer made from another (EERIE,
-EERIER). `data/also.txt` lists other words that fit an SAT word's definition with
-the same first letter and length: in the quiz they get another try, not a miss.
+EERIER).
 
 **How hard a puzzle is.** Two measures, used together (`cold.pace`). `evenness.py`
 models it from the words and the kind of clue. `cold.py` measures it: solvers answer

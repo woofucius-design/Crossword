@@ -29,6 +29,8 @@ from pathlib import Path
 
 from morphology import clue_leaks
 
+from fills import load_fills
+
 HERE = Path(__file__).parent
 CURATED = HERE / "data" / "curated"
 MAX_CLUE = 60
@@ -46,6 +48,12 @@ def load_curated() -> dict[str, dict]:
             if len(f) > 4:
                 row["definition"], row["alt"] = f[3], f[4]
             out[f[0]] = row
+    # What is weak is either fair, bad or not to be used. See fills.py.
+    bad, banned = load_fills()
+    for w in bad & out.keys():
+        out[w]["rating"] = "B"
+    for w in banned & out.keys():
+        out[w]["rating"] = "X"
     vocab = load_extra()
     for w, (definition, alt) in vocab.items():
         if w in out:

@@ -25,6 +25,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
+import fills
 from curate import load_arcane, load_curated, load_forms, load_related, sat_set
 from morphology import _stem
 from nyt_grid import make_nyt_grid
@@ -164,6 +165,8 @@ def main() -> None:
                     "words worth having. Others are still used, as plain fill")
     ap.add_argument("--arcane", action="store_true",
                     help="allow words from beyond the SAT: for Hard and Expert puzzles only")
+    ap.add_argument("--bad", action="store_true",
+                    help="allow one bad fill (fills.py): for Expert puzzles only")
     ap.add_argument("--skip", help="file of answers not to use, though their relatives are fine")
     ap.add_argument("--weak", type=int, help="cap on weak entries, overriding the default")
     ap.add_argument("--max-rank", type=int, default=0,
@@ -176,7 +179,7 @@ def main() -> None:
     rng = random.Random(a.seed)
 
     # Spread vocabulary across runs, headline words most of all.
-    used: Counter[str] = Counter()
+    used: Counter[str] = Counter(fills.TIMES)
     for f in a.avoid:
         for line in Path(f).read_text().splitlines():
             x = json.loads(line)
@@ -196,19 +199,19 @@ def main() -> None:
         for w, r in cur.items():
             if "phrase" in r and not a.phrases:
                 continue
-            if r["rating"] == "X" or len(w) > a.size or alike(w, cur) & banned:
+            if r["rating"] == "X" or (r["rating"] == "B" and not a.bad) or len(w) > a.size or alike(w, cur) & banned:
                 continue
             if w in skip:
                 continue
             if a.max_rank and rank.get(w, 1 << 30) > a.max_rank:
                 continue
-            kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else (
+            kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else 5 if r["rating"] == "B" else 6 if fills.worn([w], cur) else (
                 0 if (w in want if want else w in sat and w not in known) else 1)
             tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{used[w]}\n")
     counts = [sum(k == i for k in kind.values()) for i in range(4)]
     print(f"pool: {counts[0]} SAT, {counts[1]} good, {counts[2]} weak, {counts[3]} phrases", flush=True)
 
-    p = subprocess.Popen([solver(), tf.name, str(a.seed), str(a.sat_bonus)], text=True,
+    p = subprocess.Popen([solver(), tf.name, str(a.seed), str(a.sat_bonus), str(fills.MOST_WORN[a.size])], text=True,
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     made = tries = 0
     t0 = time.time()
@@ -219,19 +222,28 @@ def main() -> None:
                 continue
             tries += 1
             flat = "".join("".join(r) for r in grid)
-            p.stdin.write(f"{a.size} {flat} {spec['weak']} {a.node_limit} "
-                          f"{spec['min_len']} {spec['theme'][0]} {spec['theme'][1]} {a.restarts} {a.phrases} {a.phrase_cap}\n")
-            p.stdin.flush()
-            g, *theme = p.stdout.readline().split()
+            def fill(bad: int) -> list[str]:
+                p.stdin.write(f"{a.size} {flat} {spec['weak']} {a.node_limit} "
+                              f"{spec['min_len']} {spec['theme'][0]} {spec['theme'][1]} {a.restarts} {a.phrases} {a.phrase_cap} 0 0 {bad}\n")
+                p.stdin.flush()
+                return p.stdout.readline().split()
+
+            g, *theme = fill(0)
             if g == "-":
                 continue
+            if a.bad:
+                # The same layout with a bad fill, if that is good for enough vocabulary.
+                other, *its = fill(1)
+                worth = lambda g: sum(w in sat for w in answers(g, a.size)) - fills.cost(answers(g, a.size), cur)  # noqa: E731
+                if other != "-" and worth(other) >= worth(g):
+                    g, theme = other, its
             ws = answers(g, a.size)
             if a.phrases and clash(ws, cur):
                 continue
             made += 1
             out.write(json.dumps({
                 "g": g, "f": theme, "sat": sum(w in sat and w not in known for w in ws),
-                "weak": sum(kind[w] == 2 for w in ws), "n": len(ws),
+                "weak": sum(kind[w] in (2, 5) for w in ws), "n": len(ws),
             }) + "\n")
             out.flush()
             if made % 20 == 0:

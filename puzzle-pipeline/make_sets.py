@@ -72,7 +72,7 @@ def keep(pack: list[dict], sizes: list[int], locked: list[int], outside: set[str
 def difficulty(p: dict) -> float:
     ws = words(p)
     rarity = sum(math.log10(rank.get(w, 60_000)) for w in ws) / len(ws)
-    return rarity + 0.3 * sum(cur[w]["rating"] == "W" for w in ws)
+    return rarity + 0.3 * sum(cur[w]["rating"] in "WB" for w in ws)
 
 
 def score(p: dict) -> float:

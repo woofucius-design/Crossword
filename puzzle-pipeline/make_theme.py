@@ -149,7 +149,7 @@ def main() -> None:
         for w, r in cur.items():
             if w in group:
                 tf.write(f"{w}\t0\t{roots.setdefault('theme:' + w, len(roots))}\t0\n")
-            elif r["rating"] != "X" and len(w) <= N and not alike(w, cur) & banned:
+            elif r["rating"] not in "XB" and len(w) <= N and not alike(w, cur) & banned:
                 usable.append(w)
                 kind = 2 if r["rating"] == "W" else 0 if w in sat else 1
                 tf.write(f"{w}\t{kind}\t{roots.setdefault(_stem(w), len(roots))}\t0\n")

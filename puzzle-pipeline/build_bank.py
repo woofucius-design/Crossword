@@ -32,7 +32,7 @@ def main() -> None:
     names = {l for l in (HERE / "data/names.txt").read_text().split("\n") if l and l[0] != "#"}
     out, arcane = {}, set(load_arcane())
     for w, r in sorted(cur.items()):
-        if "phrase" in r or r["rating"] == "X" or w in arcane or w in forms or w in NEVER:
+        if "phrase" in r or r["rating"] in "XB" or w in arcane or w in forms or w in NEVER:
             continue
         taught = w in corpus["sat"]
         if not 3 <= len(w) <= (LONGEST_TAUGHT if taught else LONGEST):

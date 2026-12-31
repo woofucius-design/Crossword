@@ -2,18 +2,21 @@
 // editorial rules as hard constraints instead of after-the-fact filters:
 //   - theme slots take SAT words only
 //   - a set number of slots take a phrase clued by an SAT word
-//   - at most `maxWeak` weak entries
+//   - at most `maxWeak` weak entries, one of them bad if any are given at all
+//   - at most MAXWORN worn ones
 //   - no two answers sharing a root
 //
 //   g++ -O3 -march=native -std=c++17 -o fill fill.cpp
-//   ./fill words.tsv SEED < jobs
+//   ./fill words.tsv SEED SATBONUS MAXWORN < jobs
 //
-// words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak, 3 phrase, 4 chosen beforehand) <tab> root id <tab> times used already
-// job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts phrases cap [plan tries]
+// words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak, 3 phrase, 4 chosen beforehand, 5 bad,
+//            6 good but worn: in too many puzzles already) <tab> root id <tab> times used already
+// job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts phrases cap [plan tries [bad]]
 //            (plan = how many slots must hold a chosen word or phrase, trying that many
 //            sets of slots; phrases of them are phrases, and none is used over cap times)
 //            (phrases = how many slots must hold one, each at most cap times a run)
 //            (grid is size*size chars of . and #, and letters already fixed)
+//            (bad = whether this one may have a bad entry, 1 if left out)
 // reply:     filled grid, or "-" when nothing was found, and whether it was
 //            plainly impossible or came close enough to try
 #include <algorithm>
@@ -36,6 +39,7 @@ struct Len {
   size_t blocks = 0;
   vector<array<Bits, 26>> at;  // [position][letter]
   Bits sat, strong, phrase;    // SAT or phrase; those or good; phrases
+  Bits fresh;                  // not worn
   Bits chosen;                 // chosen beforehand, phrases among them
 };
 map<int, Len> L;
@@ -43,6 +47,7 @@ struct Slot { vector<int> cells; int n; vector<pair<int, int>> cross; };  // cro
 
 mt19937_64 rng;
 double satBonus = 1.6;
+int maxWorn = 1000;
 int popc(const Bits& b) { int n = 0; for (auto x : b) n += __builtin_popcountll(x); return n; }
 
 struct Solver {
@@ -50,7 +55,7 @@ struct Solver {
   vector<Bits> dom;
   vector<int> cnt, pick;
   vector<double> pain;  // how often each slot ran out of words; kept across restarts
-  int maxWeak, weak = 0;
+  int maxWeak, weak = 0, bad = 0, worn = 0;
   long nodes = 0, limit;
 
   uint32_t letters(int i, int pos) {
@@ -119,19 +124,22 @@ struct Solver {
     uniform_real_distribution<double> U(0, 1);
     for (size_t k = 0; k < l.blocks; k++) for (uint64_t b = dom[i][k]; b; b &= b - 1) {
       int w = k * 64 + __builtin_ctzll(b);
-      double v = U(rng) * 2.5 - 2.0 * log2(1.0 + l.used[w]) + (l.kind[w] == 4 || l.kind[w] == 3 ? 2 * satBonus : l.kind[w] == 0 ? satBonus : l.kind[w] == 2 ? -6 : 0);
+      double v = U(rng) * 2.5 - 2.0 * log2(1.0 + l.used[w]) + (l.kind[w] == 4 || l.kind[w] == 3 ? 2 * satBonus : l.kind[w] == 0 ? satBonus : l.kind[w] == 2 ? -6 : l.kind[w] == 5 ? -12 : l.kind[w] == 6 ? -3 : 0);
       for (int p = 0; p < s[i].n; p++) v += room[p][l.w[w][p] - 'A'] * 0.6;
       cand.push_back({-v, w});
     }
     size_t take = min<size_t>(cand.size(), 24);
     partial_sort(cand.begin(), cand.begin() + take, cand.end());
-    auto dom0 = dom; auto cnt0 = cnt; int weak0 = weak;
+    auto dom0 = dom; auto cnt0 = cnt; int weak0 = weak, bad0 = bad, worn0 = worn;
     for (size_t x = 0; x < take; x++) {
       if (++nodes > limit) return false;
       int w = cand[x].second;
       pick[i] = w;
-      if (l.kind[w] == 2) weak++;
-      bool ok = weak <= maxWeak;
+      const bool poor = l.kind[w] == 2 || l.kind[w] == 5;
+      if (poor) weak++;
+      if (l.kind[w] == 5) bad++;
+      if (l.kind[w] == 6) worn++;
+      bool ok = weak <= maxWeak && bad <= 1 && worn <= maxWorn;
       if (ok) {
         fill(dom[i].begin(), dom[i].end(), 0);
         dom[i][w / 64] = 1ull << (w % 64); cnt[i] = 1;
@@ -143,9 +151,14 @@ struct Solver {
           auto it = roots[s[j].n].find(l.root[w]);
           if (it != roots[s[j].n].end()) for (int v : it->second)
             if (dom[j][v / 64] >> (v % 64) & 1) { dom[j][v / 64] &= ~(1ull << (v % 64)); ch = true; }
-          if (weak == maxWeak && l.kind[w] == 2)
+          if (weak == maxWeak && poor)
             for (size_t k = 0; k < m.blocks; k++) {
               uint64_t v = dom[j][k] & m.strong[k];
+              if (v != dom[j][k]) { dom[j][k] = v; ch = true; }
+            }
+          if (worn == maxWorn && l.kind[w] == 6)
+            for (size_t k = 0; k < m.blocks; k++) {
+              uint64_t v = dom[j][k] & m.fresh[k];
               if (v != dom[j][k]) { dom[j][k] = v; ch = true; }
             }
           if (ch) { cnt[j] = popc(dom[j]); if (!cnt[j]) ok = false; touched.push_back(j); }
@@ -153,7 +166,7 @@ struct Solver {
         if (ok && propagate(touched) && solve()) return true;
         if (nodes > limit) return false;
       }
-      dom = dom0; cnt = cnt0; weak = weak0; pick[i] = -1;
+      dom = dom0; cnt = cnt0; weak = weak0; bad = bad0; worn = worn0; pick[i] = -1;
     }
     return false;
   }
@@ -165,6 +178,7 @@ int main(int argc, char** argv) {
   ios::sync_with_stdio(false);
   rng.seed(stoull(argv[2]));
   if (argc > 3) satBonus = stod(argv[3]);
+  if (argc > 4) maxWorn = stoi(argv[4]);
   ifstream f(argv[1]);
   string w; int kind, root, used;
   while (f >> w >> kind >> root >> used) {
@@ -176,21 +190,23 @@ int main(int argc, char** argv) {
     l.blocks = (l.w.size() + 63) / 64;
     l.at.resize(n);
     for (auto& a : l.at) for (auto& b : a) b.assign(l.blocks, 0);
-    l.sat.assign(l.blocks, 0); l.strong.assign(l.blocks, 0); l.phrase.assign(l.blocks, 0); l.chosen.assign(l.blocks, 0);
+    l.sat.assign(l.blocks, 0); l.strong.assign(l.blocks, 0); l.fresh.assign(l.blocks, 0); l.phrase.assign(l.blocks, 0); l.chosen.assign(l.blocks, 0);
     for (size_t i = 0; i < l.w.size(); i++) {
       uint64_t bit = 1ull << (i % 64);
       for (int p = 0; p < n; p++) l.at[p][l.w[i][p] - 'A'][i / 64] |= bit;
       if (l.kind[i] == 3) l.phrase[i / 64] |= bit;
       if (l.kind[i] == 0 || l.kind[i] == 3) l.sat[i / 64] |= bit;
       if (l.kind[i] == 3 || l.kind[i] == 4) l.chosen[i / 64] |= bit;
-      if (l.kind[i] != 2) l.strong[i / 64] |= bit;
+      if (l.kind[i] != 6) l.fresh[i / 64] |= bit;
+      if (l.kind[i] != 2 && l.kind[i] != 5) l.strong[i / 64] |= bit;
     }
   }
   string line;
   while (getline(cin, line)) {
     istringstream in(line);
-    int N, maxWeak, minLen, tMin, tMax, restarts = 1, phrases = 0, cap = 1, plan = 0, tries = 0; long limit; string g;
+    int N, maxWeak, minLen, tMin, tMax, restarts = 1, phrases = 0, cap = 1, plan = 0, tries = 0, mayBad = 1; long limit; string g;
     in >> N >> g >> maxWeak >> limit >> minLen >> tMin >> tMax >> restarts >> phrases >> cap >> plan >> tries;
+    if (!(in >> mayBad)) mayBad = 1;
     Solver S; S.maxWeak = maxWeak; S.limit = limit;
     vector<array<pair<int, int>, 2>> own(N * N);
     bool ok = true;
@@ -213,6 +229,7 @@ int main(int argc, char** argv) {
         if (ch >= 'A' && ch <= 'Z') for (size_t k = 0; k < l.blocks; k++) b[k] &= l.at[p][ch - 'A'][k];
       }
       if (!popc(b)) ok = false;
+      if (!mayBad) for (size_t w = 0; w < l.w.size(); w++) if (l.kind[w] == 5) b[w / 64] &= ~(1ull << (w % 64));
       S.dom.push_back(b); S.cnt.push_back(popc(b)); S.pick.push_back(-1); S.pain.push_back(1);
     }
     vector<int> theme;
@@ -301,7 +318,7 @@ int main(int argc, char** argv) {
           tried = true;
           auto dom = S.dom; auto cnt = S.cnt; auto pick = S.pick;
           for (int r = 0; r < restarts && !done; r++) {
-            S.dom = dom; S.cnt = cnt; S.pick = pick; S.weak = 0; S.nodes = 0;
+            S.dom = dom; S.cnt = cnt; S.pick = pick; S.weak = S.bad = S.worn = 0; S.nodes = 0;
             done = S.solve();
             if (S.nodes <= limit && !done) break;
           }
@@ -313,7 +330,7 @@ int main(int argc, char** argv) {
       auto dom = S.dom; auto cnt = S.cnt; auto pick = S.pick;
       tried = true;
       for (int r = 0; r < restarts && !done; r++) {
-        S.dom = dom; S.cnt = cnt; S.pick = pick; S.weak = 0; S.nodes = 0;
+        S.dom = dom; S.cnt = cnt; S.pick = pick; S.weak = S.bad = S.worn = 0; S.nodes = 0;
         done = S.solve();
         if (S.nodes <= limit && !done) break;  // proved impossible
       }
