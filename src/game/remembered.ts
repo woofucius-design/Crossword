@@ -101,12 +101,21 @@ export function rememberedWords(
   );
 }
 
+/** Trouble the first time with a word that isn't common, and mastered on a later day. A few of
+ *  these were known and only slow in coming, which is what taking one off the list is for. */
+function troubleAtFirst(w: CollectedWord, solves: PuzzleCompletion[]): boolean {
+  const first = solveOf(w, solves)?.result?.how[w.word];
+  return !!first && NOT_KNOWN.includes(first) && w.word.length >= LONG_ENOUGH && wordLevel(w.word) >= 3
+    && !!w.lastReviewAt && localISODate(new Date(w.lastReviewAt)) > localISODate(new Date(w.collectedAt));
+}
+
 /**
- * Words they really struggled with, and have mastered since: what playing has taught this
- * player. They show this to people, so it takes proof, and what they say goes over ours.
+ * Words that gave them trouble at first, and that they have mastered since: what playing has
+ * taught this player. They are among the mastered ones, and what the player says goes over
+ * ours. The results of a puzzle ask for more before they praise one: see rememberedWords.
  */
 export const learnedWords = (words: CollectedWord[], solves: PuzzleCompletion[]): CollectedWord[] =>
-  words.filter((w) => w.mastery === 'mastered' && !w.knew?.yes && reallyStruggled(w, solves));
+  words.filter((w) => w.mastery === 'mastered' && !w.knew?.yes && (reallyStruggled(w, solves) || troubleAtFirst(w, solves)));
 export const learnedHere = (words: CollectedWord[], solves: PuzzleCompletion[]): number => learnedWords(words, solves).length;
 
 /** What to say of the first time. */

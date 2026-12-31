@@ -399,7 +399,9 @@ def told_wrong(p: dict) -> list[str]:
     marked = [m.split("|")[-1].upper() for m in text.split("*")[1::2]]
     out = [f"{w} isn't in the puzzle" for w in marked if w not in taught]
     long = [len(x.split()) for x in text.split("¶")]
-    if text.count("*") % 2 or not 6 <= len(set(marked)) <= 14 or sum(long) > 80 or max(long) > 40:
+    # One sentence will do for a small puzzle, with two of its words.
+    least, most = (2, 35) if side(p) <= 9 else (6, 80)
+    if text.count("*") % 2 or not least <= len(set(marked)) <= 14 or sum(long) > most or max(long) > 40:
         out.append(f"{len(set(marked))} words of vocabulary, in paragraphs of {long} words")
     if POP_CULTURE.search(text):
         out.append("pop culture")

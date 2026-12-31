@@ -1,16 +1,16 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { masteryColor } from '@/theme/tokens';
+import { colors, masteryColor } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { TIER_NAME } from '@/data/retention';
 import type { MasteryTier } from '@/types/models';
 
 /** How well a word is known, in the same words and colours everywhere. */
-export function TierBadge({ tier }: { tier: MasteryTier }) {
-  const tint = masteryColor[tier];
+export function TierBadge({ tier, learned }: { tier: MasteryTier; /** Mastered, and learned here. */ learned?: boolean }) {
+  const tint = learned ? colors.learnedHere : masteryColor[tier];
   return (
     <View style={[styles.badge, { backgroundColor: tint + '22' }]}>
-      <Text style={[styles.text, { color: tint }]}>{TIER_NAME[tier].toUpperCase()}</Text>
+      <Text style={[styles.text, { color: tint }]}>{learned ? 'LEARNED HERE' : TIER_NAME[tier].toUpperCase()}</Text>
     </View>
   );
 }

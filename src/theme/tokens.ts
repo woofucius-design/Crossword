@@ -43,6 +43,8 @@ export const colors = {
   masteryStrong: '#22C55E',
   masteryMastered: '#A855F7',
   masteryMasteredLight: '#D8B4FE',
+  // A mastered word that was learned here: near enough to purple to belong to it.
+  learnedHere: '#F0ABFC',
 
   cellBg: '#F8F5EE',
   cellSelected: '#FFD84C',

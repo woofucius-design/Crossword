@@ -12,6 +12,7 @@ import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
+import { useLearnedHere } from '@/hooks/useLearnedHere';
 import type { CollectedWord } from '@/types/models';
 import { daysSince, nextStep } from '@/data/retention';
 
@@ -28,6 +29,7 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
   const word = opened && (trail[trail.length - 1] ?? opened);
   // Seen from the moment it opens until it closes.
   const { lookedAt } = useApp();
+  const learned = useLearnedHere();
   const showing = word?.word;
   useEffect(() => {
     if (!showing) return;
@@ -82,7 +84,7 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
           </View>
 
           <View style={styles.level}>
-            <TierBadge tier={word.mastery} />
+            <TierBadge tier={word.mastery} learned={learned.has(word.word)} />
             <LevelMeter tier={word.mastery} thick={6} />
           </View>
 

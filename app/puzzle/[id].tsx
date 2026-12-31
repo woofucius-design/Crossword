@@ -1085,7 +1085,7 @@ function Board({
           }}
           onLearned={() => {
             setShowSummary(false);
-            closeTo(router, { pathname: '/(tabs)/progress', params: { show: 'learned' } });
+            closeTo(router, { pathname: '/(tabs)/collection', params: { show: 'learned' } });
           }}
           onQuiz={() => {
             setShowSummary(false);

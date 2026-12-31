@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,13 +7,16 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { ScreenTitle } from '@/components/ScreenTitle';
+import { useLearnedHere } from '@/hooks/useLearnedHere';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { Button } from '@/components/Button';
 import { WordCard } from '@/components/WordCard';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
+import { select } from '@/theme/haptics';
 import { colors, column, masteryColor, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
@@ -23,16 +26,30 @@ import { sortsBefore, sortWords } from '@/data/wordSort';
 import { SortMenu } from '@/components/SortMenu';
 import type { CollectedWord, MasteryTier } from '@/types/models';
 
-type Tab = 'all' | MasteryTier;
+/** Learned here is part of Mastered, not a level after it. */
+type Tab = 'all' | MasteryTier | 'learned';
 
 export default function CollectionScreen() {
   const openPuzzle = useOpenPuzzle();
   const wide = useWindowDimensions().width >= 700;
   const insets = useSafeAreaInsets();
-  const { collectedWords, solvedIds, settings, updateSettings } = useApp();
+  const { collectedWords, solvedIds, settings, updateSettings, sayKnew } = useApp();
+  const learned = useLearnedHere();
   const { wordSort: sort, wordSortBefore: before } = settings;
   const [tab, setTab] = useState<Tab>('all');
   const [detail, setDetail] = useState<CollectedWord | null>(null);
+  /** The word they last said they knew all along, to take back. */
+  const [knew, setKnew] = useState<string>();
+  // From a puzzle's results, to the words it spoke of.
+  const { show } = useLocalSearchParams<{ show?: string }>();
+  const navigation = useNavigation();
+  useEffect(() => {
+    if (show !== 'learned') return;
+    setTab('learned');
+    // Used up, or every later visit would land here too.
+    navigation.setParams({ show: '' } as never);
+  }, [show, navigation]);
+  useFocusEffect(useCallback(() => () => setKnew(undefined), []));
 
   // Every word is at one level, so these add up to the total.
   const levels = TIERS.map((tier) => ({
@@ -42,9 +59,9 @@ export default function CollectionScreen() {
   const mastered = levels.find((l) => l.tier === 'mastered')!.count;
 
   const filtered = useMemo(() => {
-    const base = tab === 'all' ? collectedWords : collectedWords.filter((w) => w.mastery === tab);
-    return sortWords(base, sort, before);
-  }, [tab, collectedWords, sort, before]);
+    const base = tab === 'all' ? collectedWords : collectedWords.filter((w) => (tab === 'learned' ? learned.has(w.word) : w.mastery === tab));
+    return sortWords(base, sort, before, learned);
+  }, [tab, collectedWords, sort, before, learned]);
 
   const rows: CollectedWord[][] = [];
   for (let i = 0; i < filtered.length; i += 2) {
@@ -68,12 +85,19 @@ export default function CollectionScreen() {
           <View style={styles.heroRow}>
             <View>
               <Text style={styles.heroNumber}>{collectedWords.length}</Text>
-              <Text style={styles.heroLabel}>Words collected</Text>
+              <Text style={styles.heroLabel}>Collected</Text>
             </View>
             <View>
               <Text style={[styles.heroNumber, { color: colors.masteryMasteredLight }]}>{mastered}</Text>
               <Text style={styles.heroLabel}>Mastered</Text>
             </View>
+            {/* Some of those. Nothing to show for the first days, and a nought would only discourage. */}
+            {learned.size > 0 && (
+              <View>
+                <Text style={[styles.heroNumber, { color: colors.learnedHere }]}>{learned.size}</Text>
+                <Text style={styles.heroLabel}>Learned here</Text>
+              </View>
+            )}
           </View>
           {collectedWords.length > 0 && (
             <View
@@ -81,15 +105,19 @@ export default function CollectionScreen() {
               accessible
               accessibilityLabel={levels
                 .filter((l) => l.count > 0)
-                .map((l) => `${l.count} ${TIER_NAME[l.tier]}`)
+                .map((l) => `${l.count} ${TIER_NAME[l.tier]}${l.tier === 'mastered' && learned.size > 0 ? `, ${learned.size} of them learned here` : ''}`)
                 .join(', ')}
             >
               {levels.map(
                 (l) =>
-                  l.count > 0 && (
-                    <View key={l.tier} style={[styles.barPart, { flex: l.count, backgroundColor: masteryColor[l.tier] }]} />
+                  l.count - (l.tier === 'mastered' ? learned.size : 0) > 0 && (
+                    <View
+                      key={l.tier}
+                      style={[styles.barPart, { flex: l.count - (l.tier === 'mastered' ? learned.size : 0), backgroundColor: masteryColor[l.tier] }]}
+                    />
                   ),
               )}
+              {learned.size > 0 && <View style={[styles.barPart, { flex: learned.size, backgroundColor: colors.learnedHere }]} />}
             </View>
           )}
         </View>
@@ -132,6 +160,15 @@ export default function CollectionScreen() {
                 />
               ),
           )}
+          {(learned.size > 0 || tab === 'learned') && (
+            <TabButton
+              label="Learned here"
+              dot={colors.learnedHere}
+              count={learned.size}
+              active={tab === 'learned'}
+              onPress={() => setTab('learned')}
+            />
+          )}
         </ScrollView>
 
         {filtered.length > 1 && (
@@ -149,14 +186,52 @@ export default function CollectionScreen() {
           </Text>
         )}
 
+        {tab === 'learned' && filtered.length > 0 && (
+          <Text style={styles.about}>
+            These gave you trouble at first, and now you've mastered them. If you already knew one, take it
+            off. It stays mastered.
+          </Text>
+        )}
+        {tab === 'learned' && knew && (
+          <View style={styles.off} accessibilityLiveRegion="polite">
+            <Text style={styles.offText}>{knew} is off this list. It's still mastered.</Text>
+            <Pressable
+              onPress={() => {
+                sayKnew(knew, null);
+                setKnew(undefined);
+              }}
+              hitSlop={12}
+              accessibilityRole="button"
+            >
+              <Text style={styles.undo}>Undo</Text>
+            </Pressable>
+          </View>
+        )}
+
         {/* Word grid */}
         {filtered.length === 0 ? (
-          <Text style={styles.empty}>No words at this level right now.</Text>
+          <Text style={styles.empty}>
+            {tab === 'learned' ? 'None right now. Words that give you trouble and that you then master show up here.' : 'No words at this level right now.'}
+          </Text>
         ) : (
           rows.map((row, i) => (
             <View key={i} style={styles.gridRow}>
               {row.map((w) => (
-                <WordCard key={w.id} word={w} onPress={setDetail} />
+                <WordCard
+                  key={w.id}
+                  word={w}
+                  onPress={setDetail}
+                  learned={learned.has(w.word)}
+                  onKnew={
+                    tab === 'learned'
+                      ? (x) => {
+                          select();
+                          sayKnew(x.word, true);
+                          setKnew(x.word);
+                        }
+                      : undefined
+                  }
+                />
               ))}
               {/* As much padding as a card, or the last one comes out wider. */}
               {row.length === 1 && <View style={{ flex: 1, paddingHorizontal: 14 }} />}
@@ -230,7 +305,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: spacing.sectionGap,
   },
-  heroRow: { flexDirection: 'row', gap: 32 },
+  heroRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 28, rowGap: 10 },
   heroNumber: {
     fontFamily: fonts.display,
     fontSize: 34,
@@ -245,6 +320,9 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 14 },
   barPart: { minWidth: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  off: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.surface },
+  offText: { flex: 1, fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.text },
+  undo: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow },
   about: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted, marginBottom: 12 },
   tabBar: { marginHorizontal: -spacing.screen, marginBottom: 12, flexGrow: 0 },
   tabWrap: { flexDirection: 'row', flexWrap: 'wrap' },

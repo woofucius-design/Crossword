@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FitWord } from '@/components/FitWord';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -11,9 +12,12 @@ import { TierBadge } from './TierBadge';
 interface WordCardProps {
   word: CollectedWord;
   onPress: (word: CollectedWord) => void;
+  learned?: boolean;
+  /** Says they knew it all along, so it isn't one learned here. */
+  onKnew?: (word: CollectedWord) => void;
 }
 
-export function WordCard({ word, onPress }: WordCardProps) {
+export function WordCard({ word, onPress, learned, onKnew }: WordCardProps) {
   return (
     <Pressable
       onPress={() => onPress(word)}
@@ -24,7 +28,7 @@ export function WordCard({ word, onPress }: WordCardProps) {
       ]}
     >
       <View style={styles.cardTop}>
-        <TierBadge tier={word.mastery} />
+        <TierBadge tier={word.mastery} learned={learned} />
         <RarityLabel word={word.word} />
       </View>
 
@@ -36,6 +40,17 @@ export function WordCard({ word, onPress }: WordCardProps) {
       <View style={{ marginTop: 10 }}>
         <LevelMeter tier={word.mastery} />
       </View>
+      {onKnew && (
+        <Pressable
+          onPress={() => onKnew(word)}
+          style={({ pressed }) => [styles.knew, pressed && { opacity: 0.5 }]}
+          accessibilityRole="button"
+          accessibilityLabel={`I already knew ${word.word}. Take it off this list`}
+        >
+          <Ionicons name="close" size={15} color={colors.textMuted} />
+          <Text style={styles.knewText}>I already knew it</Text>
+        </Pressable>
+      )}
     </Pressable>
   );
 }
@@ -59,6 +74,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  // As tall as a finger, though it looks small.
+  knew: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, marginTop: 4, marginBottom: -8 },
+  knewText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   word: {
     color: colors.text,
     fontFamily: fonts.display,

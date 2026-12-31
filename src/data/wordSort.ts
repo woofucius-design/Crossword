@@ -21,6 +21,7 @@ export const WORD_SORTS = {
 export type WordSort = keyof typeof WORD_SORTS;
 
 const level = (w: CollectedWord) => TIERS.indexOf(w.mastery);
+const NONE: ReadonlySet<string> = new Set();
 const byName = (a: CollectedWord, b: CollectedWord) => a.word.localeCompare(b.word);
 
 /** What it is called after another: "Rarest first, then newest". */
@@ -52,11 +53,20 @@ function byNewest(words: CollectedWord[]): Compare {
 /**
  * In the order asked for, and where words tie, in the order they were in before: rarest
  * first after newest first is the newest of the rarest at the top. `before` is the
- * sorts used until now, latest first. In the end it is alphabetical.
+ * sorts used until now, latest first. In the end it is alphabetical. `learned` are the mastered
+ * words that were learned here, which are the best known of all.
  */
-export function sortWords(words: CollectedWord[], by: WordSort, before: WordSort[] = []): CollectedWord[] {
+export function sortWords(
+  words: CollectedWord[], by: WordSort, before: WordSort[] = [], learned: ReadonlySet<string> = NONE,
+): CollectedWord[] {
+  const here = (w: CollectedWord) => Number(learned.has(w.word));
   const newest = byNewest(words);
-  const chain = [by, ...before].map((s): Compare => (s === 'newest' ? newest : COMPARE[s]));
+  const chain = [by, ...before].map((s): Compare => {
+    if (s === 'newest') return newest;
+    if (s === 'best') return (a, b) => COMPARE.best(a, b) || here(b) - here(a);
+    if (s === 'least') return (a, b) => COMPARE.least(a, b) || here(a) - here(b);
+    return COMPARE[s];
+  });
   return [...words].sort((a, b) => {
     for (const compare of chain) {
       const d = compare(a, b);
