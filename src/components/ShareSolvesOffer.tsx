@@ -1,20 +1,25 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
-import { reportsAvailable } from '@/reports/config';
-import { sendReports } from '@/reports/store';
+import { codeOf, reportsAvailable } from '@/reports/config';
+import { playerId, sendReports } from '@/reports/store';
 import { useApp } from '@/stores/AppStore';
 
 /**
- * Asks once, after a solve, whether the player will share how they solve.
- * Nothing is sent before a yes, and both answers are equally easy.
+ * Asks once whether the player will share how they solve: after a solve, or when they leave a
+ * puzzle unfinished, as whoever gives up never sees any results. Nothing is sent before a yes,
+ * and both answers are equally easy.
  */
-export function ShareSolvesOffer() {
+export function ShareSolvesOffer({ left }: { /** The puzzle they have just left. */ left?: string }) {
   const { settings, updateSettings } = useApp();
   const [said, setSaid] = useState<boolean>();
+  const [code, setCode] = useState('');
+  useEffect(() => {
+    if (said) void playerId().then((id) => setCode(codeOf(id)));
+  }, [said]);
   if (!reportsAvailable()) return null;
-  if (said) return <Text style={styles.done}>Thank you! Change this any time in Profile.</Text>;
+  if (said) return <Text style={styles.done}>Thank you!{code ? ` Your code is ${code}, if you want to tell us which solves are yours.` : ''} Change this any time in Profile.</Text>;
   if (settings.shareSolves !== null) return null;
 
   const answer = (yes: boolean) => {
@@ -24,9 +29,9 @@ export function ShareSolvesOffer() {
   };
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Help make the puzzles better?</Text>
+      <Text style={styles.title}>{left ? `Was ${left} too hard?` : 'Help make the puzzles better?'}</Text>
       <Text style={styles.body}>
-        Share how you solve: which squares you fill, in what order, how long it takes, the hints
+        {left ? 'Share it, finished or not, and help us make these better. We see' : 'Share how you solve:'} which squares you fill, in what order, how long it takes, the hints
         you use, and the words you tell us you knew or guessed. Never your name or who you are.
       </Text>
       <View style={styles.row}>

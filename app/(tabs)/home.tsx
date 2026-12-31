@@ -13,12 +13,16 @@ import { KeepGoing } from '@/components/KeepGoing';
 import { Offer } from '@/components/Offer';
 import { PackCard } from '@/components/PackCard';
 import { ProfileLink } from '@/components/ProfileLink';
+import { LeftOne } from '@/components/LeftOne';
 import { MasteryTiles } from '@/components/MasteryTiles';
+import { MiniGrid } from '@/components/MiniGrid';
 import { RescueCard } from '@/components/RescueCard';
 import { StarterCard } from '@/components/StarterCard';
 import { StatTiles } from '@/components/StatTiles';
 import { TomorrowCard } from '@/components/TomorrowCard';
 import { WeekCard } from '@/components/WeekCard';
+import { Welcome } from '@/components/Welcome';
+import { warmingUp } from '@/game/warmUp';
 import { colors, column, radius, shadows, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
@@ -44,7 +48,7 @@ const DATE_FMT = new Intl.DateTimeFormat('en-US', {
 const SHORT_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 /**
- * What to do now, most important first: today's puzzle, any left part way, words ready to
+ * What to do now, most important first: for a newcomer one small puzzle, then today's puzzle, any left part way, words ready to
  * quiz, the pack being played, then last week's recap while it is new. One gold button at a time.
  */
 export default function HomeScreen() {
@@ -70,7 +74,11 @@ export default function HomeScreen() {
   const started = underway.some((g) => g.puzzle.id === today);
   // Today's has its own card until it is solved, and a newcomer's first one does too.
   const starter = nextStarter(solvedIds);
-  const others = underway.filter(({ puzzle: { id } }) => (id !== today || todayDone) && !(newcomer && id === starter));
+  /** Few enough solves that a small starter leads, and not yet a full-size daily. */
+  const warming = warmingUp(completions) && !!starter;
+  const others = underway.filter(({ puzzle: { id } }) => (id !== today || todayDone) && !(warming && id === starter));
+  /** Nothing solved, and nothing begun but the first starter. */
+  const welcome = newcomer && !away && underway.every((g) => g.puzzle.id === starter);
   // Once today's is done, one thing takes over the gold button: what was left part way,
   // or else the next in a pack.
   const goOn = todayDone && others.length === 0;
@@ -91,31 +99,17 @@ export default function HomeScreen() {
           <ProfileLink />
         </View>
 
-        {/* A row of zeros is no welcome. Say what this is instead, and open
-            with something small enough to finish. */}
+        {/* A row of zeros is no welcome. Someone back on a new device is asked to log in first,
+            and one who went past the first puzzle has shown they can find their own way. */}
         {away && <WelcomeBack playing={!newcomer} onLogin={() => router.push('/account')} />}
-        {newcomer ? (
-          <>
-            {!away && (
-              <Text style={styles.pitch}>
-                Solve crosswords. Collect the SAT words. Come back for a new puzzle every day.
-              </Text>
-            )}
-            <StarterCard primary={!away} />
-            {/* On a new device an old player looks like a new one. */}
-            {guest && !away && (
-              <Text style={styles.already}>
-                Already playing?{' '}
-                <Text style={styles.alreadyLink} accessibilityRole="link" onPress={() => router.push('/account')}>
-                  Log in
-                </Text>{' '}
-                to get your words back.
-              </Text>
-            )}
-          </>
-        ) : (
-          <StatTiles />
+        {welcome && (
+          <Welcome started={underway.some((g) => g.puzzle.id === starter)} onLogin={guest ? () => router.push('/account') : undefined} />
         )}
+        {!newcomer && <StatTiles />}
+        {/* Most of all when it was the first one that beat them. */}
+        <LeftOne games={underway} quiet={saveAsk} />
+        {/* The next small one leads until they have done a few. */}
+        {!welcome && warming && <StarterCard primary={!away} />}
 
         {/* Good news first: what would have been a lost streak wasn't. */}
         {streak.saved.includes(addDays(localISODate(), -1)) && !streak.solvedToday && (
@@ -130,8 +124,16 @@ export default function HomeScreen() {
         <RescueCard />
 
         {/* Today's puzzle, or once it's solved, the day's sum and tomorrow. */}
-        {todayDone ? (
+        {welcome ? null : todayDone ? (
           <TomorrowCard />
+        ) : warming ? (
+          <Offer
+            icon="calendar-outline"
+            title="Today's puzzle"
+            body={`${puzzle.difficulty}, ${sizeLabel(puzzle)}. A bigger one, for when you've warmed up.`}
+            action={started ? 'Resume' : 'Play'}
+            onPress={() => openPuzzle(today)}
+          />
         ) : (
           <CardPress onPress={() => openPuzzle(today)} style={{ marginBottom: 12 }}>
             <LinearGradient
@@ -148,11 +150,10 @@ export default function HomeScreen() {
                     <Difficulty of={puzzle} /> · {sizeLabel(puzzle)} · {satCount(puzzle)} SAT words
                   </Text>
                 </View>
-                <MiniGrid solution={puzzle.solution} />
+                <MiniGrid solution={puzzle.solution} show={5} />
               </View>
               <Button
                 icon="play"
-                variant={newcomer ? 'secondary' : 'primary'}
                 label={started ? 'Keep going' : "Play today's puzzle"}
                 onPress={() => openPuzzle(today)}
               />
@@ -165,7 +166,7 @@ export default function HomeScreen() {
         {!newcomer && (
           <>
             <MasteryTiles />
-            <StarterCard primary={goOn} />
+            {!warming && <StarterCard primary={goOn} />}
             {/* The quiz has its own tile above. */}
             <PackCard primary={goOn && !starter} hasQuiz={false} />
             {/* Only while last week's is news. The Progress tab always has it. */}
@@ -226,31 +227,8 @@ export default function HomeScreen() {
   );
 }
 
-/** The corner of the real grid. */
-function MiniGrid({ solution }: { solution: string[][] }) {
-  const preview = solution.slice(0, 5).map((row) => row.slice(0, 5));
-  return (
-    <View style={styles.miniGrid}>
-      {preview.flatMap((row, r) =>
-        row.map((cell, c) => (
-          <View
-            key={`${r},${c}`}
-            style={[
-              styles.miniCell,
-              { backgroundColor: cell === '#' ? 'transparent' : colors.goldLine },
-            ]}
-          />
-        )),
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   logoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  already: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.textSoft, textAlign: 'center', marginTop: 2, marginBottom: 16 },
-  alreadyLink: { fontFamily: fonts.bodyExtra, color: colors.yellow, textDecorationLine: 'underline' },
-  pitch: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.textSoft, marginBottom: 14 },
   saved: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -268,6 +246,4 @@ const styles = StyleSheet.create({
   overline: { fontFamily: fonts.bodyExtra, fontSize: 11, letterSpacing: 0.9, color: colors.yellow },
   dailyTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginTop: 3 },
   dailyMeta: { fontFamily: fonts.body, fontSize: 14, color: colors.textSoft, marginTop: 3 },
-  miniGrid: { flexDirection: 'row', flexWrap: 'wrap', width: 54, height: 54, gap: 2 },
-  miniCell: { width: 9, height: 9, borderRadius: 1.5 },
 });

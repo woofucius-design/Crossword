@@ -802,7 +802,7 @@ function Board({
       : (HAS_KEYBOARD
           ? 'Just start typing. Arrow keys move, Space switches between across and down.'
           : 'Type the answer below. Tap a square twice to switch between across and down.') +
-        ' Clues marked ★ are SAT words you collect.';
+        ' Clues marked ★ are SAT words you collect. Stuck on one? Skip it, or tap the light bulb for a hint.';
   const tip = !solved && untouched && (greeting || rescue || howTo) && (
     <View style={[styles.stuck, styles.tip]}>
       <View style={{ flex: 1, gap: 4 }}>

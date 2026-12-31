@@ -472,6 +472,9 @@ export function CompletionSheet({
             <Stat value={`${streak}`} label="Day streak" tint={colors.orange} />
           </View>
 
+          {/* Right under the score, where it is seen. One request at a time, though. */}
+          {!past && !saving && <ShareSolvesOffer />}
+
           <View style={styles.pills}>
             <Button
               variant="secondary"
@@ -491,7 +494,6 @@ export function CompletionSheet({
           {offerReminder && !saving && <ReminderOffer />}
           {!past && (
             <>
-              {!saving && <ShareSolvesOffer />}
               <View style={{ marginTop: 14 }}>
                 <PackCard quiet />
               </View>
