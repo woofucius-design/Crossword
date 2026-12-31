@@ -370,15 +370,16 @@ test('a hard word that took work, was studied or missed, and now comes cold is s
   assert.deepEqual([list([says(true)]), list([says(null)])], ['', 'ODIUM'], 'what they say settles it, until they take it back');
 });
 
-test('trouble with an uncommon word, mastered on a later day, is one learned here', () => {
+test('trouble with a rare word, mastered on a later day, is one learned here', () => {
   const w = (name: string, o: Partial<CollectedWord> = {}): CollectedWord => ({
     ...collected(name, 'struggled'), mastery: 'mastered', missed: false, puzzleId: 'x',
     collectedAt: new Date(T0).toISOString(), lastReviewAt: new Date(T0 + 3 * DAY).toISOString(), ...o,
   });
-  const how = (h: Solve) => [{ puzzleId: 'x', completedAt: new Date(T0 + 1000).toISOString(), result: { how: { VENAL: h, ABRUPT: h }, fresh: [], waits: [], best: [], remembered: [] } }] as unknown as PuzzleCompletion[];
+  const how = (h: Solve) => [{ puzzleId: 'x', completedAt: new Date(T0 + 1000).toISOString(), result: { how: { VENAL: h, ABRUPT: h, LUCID: h }, fresh: [], waits: [], best: [], remembered: [] } }] as unknown as PuzzleCompletion[];
   const n = (x: CollectedWord, h: Solve = 'struggled') => learnedWords([x], how(h)).length;
   assert.equal(n(w('VENAL')), 1);
-  assert.equal(n(w('ABRUPT')), 0, 'a common one takes more proof');
+  assert.deepEqual([n(w('ABRUPT')), n(w('LUCID'))], [0, 0], 'any other takes more proof');
+  assert.equal(n(w('LUCID', { missed: true })), 1, 'such as a miss in a quiz');
   assert.equal(n(w('VENAL', { lastReviewAt: new Date(T0 + 2000).toISOString() })), 0, 'nor the same day');
   assert.equal(n(w('VENAL', { mastery: 'strong' })), 0, 'nor before it is mastered');
   assert.deepEqual((['sight', 'cold', 'partly', 'crossings'] as Solve[]).map((h) => n(w('VENAL'), h)), [0, 0, 0, 0]);

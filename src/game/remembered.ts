@@ -101,11 +101,12 @@ export function rememberedWords(
   );
 }
 
-/** Trouble the first time with a word that isn't common, and mastered on a later day. A few of
- *  these were known and only slow in coming, which is what taking one off the list is for. */
+/** Trouble the first time with a rare word, and mastered on a later day. With an uncommon one, trouble
+ *  once says more about the clue: of 15 words a tester took off this list all were uncommon, RECOIL
+ *  and MENACE, and both they put on it were rare. Those take the proof above. */
 function troubleAtFirst(w: CollectedWord, solves: PuzzleCompletion[]): boolean {
   const first = solveOf(w, solves)?.result?.how[w.word];
-  return !!first && NOT_KNOWN.includes(first) && w.word.length >= LONG_ENOUGH && wordLevel(w.word) >= 3
+  return !!first && NOT_KNOWN.includes(first) && w.word.length >= LONG_ENOUGH && wordLevel(w.word) >= 4
     && !!w.lastReviewAt && localISODate(new Date(w.lastReviewAt)) > localISODate(new Date(w.collectedAt));
 }
 
