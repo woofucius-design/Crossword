@@ -725,7 +725,7 @@ def main() -> None:
             bad.append(f"{n} is locked, as people are playing it, and this changes {[k for k in was if now.get(k) != was[k]]}. "
                        f'To change it all the same: --unlock "{n}"')
     if bad:
-        raise SystemExit("not published:\n  " + "\n  ".join(bad[:40]))
+        raise SystemExit("not published:\n  " + "\n  ".join(bad[:400]))
     # A daily locks on its day. Kept in the repository, so it holds for whoever publishes next.
     LOCKED.write_text(json.dumps({n: as_played(p) for n, p in out_now.items()}, indent=0, sort_keys=True) + "\n")
 

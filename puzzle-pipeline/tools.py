@@ -21,7 +21,7 @@ FORMS = load_forms()[0]
 PAIRS = load_pairs()
 INFLECTED = load_inflected()
 # How many answers of one puzzle may be clued by vocabulary, by its size. More would read like a quiz.
-MOST_PAIRS = {5: 0, 7: 1, 9: 1, 11: 2, 13: 3, 15: 4}
+MOST_PAIRS = {5: 0, 7: 1, 9: 2, 11: 4, 13: 5, 15: 7}
 NAMES = {l for l in (HERE / "data/names.txt").read_text().split("\n") if l and l[0] != "#"}
 # Seconds a square to aim for, how many get at least one of any two answers that cross, and how
 # many get a clue at the least.
