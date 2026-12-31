@@ -60,6 +60,10 @@ def load_curated() -> dict[str, dict]:
             out[w].update(definition=definition, alt=alt)
     for w, (clue, definition, alt, _) in load_arcane().items():
         out[w] = {"rating": "G", "clue": clue, "definition": definition, "alt": alt}
+    # No word that is taught is weak.
+    for w in sat_set() & out.keys():
+        if out[w]["rating"] in "WB" and "definition" in out[w]:
+            out[w]["rating"] = "G"
     # Phrases join the list as answers whose clue is the SAT word they mean.
     for display, word in load_phrases():
         definition = out[word]["definition"] if "definition" in out.get(word, {}) else vocab[word][0]

@@ -31,10 +31,10 @@ ANCHORS = 20
 KNOWN_BY_HEART = 0.85
 
 
-def load() -> dict[tuple[str, str], tuple[float, list[str]]]:
-    out = {}
-    if COLD.exists():
-        for line in COLD.read_text().splitlines():
+def load(path: Path | None = None) -> dict[tuple[str, str], tuple[float, list[str]]]:
+    out, path = {}, path or COLD
+    if path.exists():
+        for line in path.read_text().splitlines():
             if line and not line.startswith("#"):
                 word, clue, p, others = (line.split("\t") + [""])[:4]
                 out[word, clue] = (float(p), others.split())

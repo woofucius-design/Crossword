@@ -19,18 +19,8 @@ from pathlib import Path
 
 import fills
 from curate import load_arcane, load_curated, sat_set
-from make_puzzles import alike, answers, clash, family, solver
+from make_puzzles import alike, answers, clash, family, solver, turned
 from morphology import _stem
-
-
-def turned(g: str, n: int, rng: random.Random) -> str:
-    """The same layout, perhaps mirrored or on its side, so that it doesn't look it."""
-    rows = [g[i * n:i * n + n] for i in range(n)]
-    if rng.random() < 0.5:
-        rows = [r[::-1] for r in rows]
-    if rng.random() < 0.5:
-        rows = ["".join(c) for c in zip(*rows)]
-    return "".join(rows)
 
 
 def main() -> None:

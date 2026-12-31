@@ -6,8 +6,8 @@ Produces `src/data/corpus.json`, the puzzles bundled into the app.
 pip install -r requirements.txt        # plus g++ for the solver
 python3 make_puzzles.py --size 11 --count 45 --seed 1 --weak 1 --phrases 2 \
         --phrase-cap 2 --avoid output/pool/*.jsonl --out output/pool/new.jsonl
-python3 make_puzzles.py --size 15 --count 15 --seed 2 --weak 4 --phrases 3 \
-        --phrase-cap 3 --grids 12 --node-limit 400 --restarts 8 \
+python3 make_puzzles.py --size 15 --count 15 --seed 2 --weak 5 --phrases 1 \
+        --phrase-cap 2 --grids 12 --node-limit 1500 --restarts 8 \
         --avoid output/pool/*.jsonl --out output/pool/new15.jsonl
 python3 publish_puzzles.py --add output/pool/*.jsonl    # into the reserve
 python3 publish_puzzles.py --top-up                     # schedule a month ahead
@@ -15,7 +15,7 @@ python3 publish_puzzles.py --top-up                     # schedule a month ahead
 
 Use a new `--seed` for each run. Work in rounds of about 45, with `--avoid` on
 everything made so far, or the same words and phrases win every time. One core
-makes about eight 11x11s a minute, or one 15x15 every three or four. Publishing
+makes about fifty 11x11s a minute, or three or four 15x15s. Publishing
 then orders the days so that phrases and theme words stay far apart.
 
 ## Making a pack
@@ -36,6 +36,9 @@ python3 pack_pools.py OUTSIDE_THE_REPO     # the files for the app and for Supab
 
 1. **Grids.** `make_puzzles.py` fills layouts from the word list, `plan_puzzles.py` round words
    chosen beforehand. Each keeps the promises of only one level: `out_of_place`.
+   Only words whose clues were measured are used, unless `--untested` says otherwise. Few layouts
+   can be filled, least of all at 15x15, so `--like private/spare.jsonl` uses those of grids that
+   were: thirty of them a minute, each with a phrase, where new layouts give one.
 2. **The set.** `choose_set.py` draws 500 sets at random and keeps the one with the lowest score.
    What counts is listed at the top of the file.
 3. **Clues.** `tune_clues.py` changes only clues, until the puzzle takes as long as its level

@@ -25,12 +25,17 @@ import time
 from collections import Counter
 from pathlib import Path
 
+import cold
 import fills
+import private
 from curate import load_arcane, load_curated, load_forms, load_related, sat_set
 from morphology import _stem
 from nyt_grid import make_nyt_grid
 
 HERE = Path(__file__).parent
+
+# How many uses a word with no measured clue is taken to have had.
+UNTESTED = 7
 
 # Black-square targets; the grid builder may overshoot by one.
 SPEC = {
@@ -140,6 +145,16 @@ def pick_grid(size: int, blacks: tuple[int, int], rng: random.Random, of: int, m
     return min((g for g in grids if g), key=openness, default=None)
 
 
+def turned(g: str, n: int, rng: random.Random) -> str:
+    """The same layout, perhaps mirrored or on its side, so that it doesn't look it."""
+    rows = [g[i * n:i * n + n] for i in range(n)]
+    if rng.random() < 0.5:
+        rows = [r[::-1] for r in rows]
+    if rng.random() < 0.5:
+        rows = ["".join(c) for c in zip(*rows)]
+    return "".join(rows)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--size", type=int, choices=SPEC, default=11)
@@ -150,6 +165,9 @@ def main() -> None:
                     help="how strongly fill prefers SAT words")
     ap.add_argument("--restarts", type=int, default=6)
     ap.add_argument("--grids", type=int, default=6, help="layouts to choose each grid from")
+    ap.add_argument("--like", nargs="*", default=[],
+                    help="files of puzzles whose layouts to use, instead of new ones. Few layouts can be "
+                    "filled at 15x15, so those that were once are worth a hundred others. Each is used once")
     ap.add_argument("--minutes", type=float, default=30)
     ap.add_argument("--avoid", nargs="*", default=[],
                     help="earlier jsonl files whose words should be used less")
@@ -167,6 +185,9 @@ def main() -> None:
                     help="allow words from beyond the SAT: for Hard and Expert puzzles only")
     ap.add_argument("--bad", action="store_true",
                     help="allow one bad fill (fills.py): for Expert puzzles only")
+    ap.add_argument("--untested", choices=("fine", "less", "never"), default="never",
+                    help="words with no measured clue. One costs a puzzle as much as four vocabulary "
+                    "words are worth in choose_set.py, as its clue has to be measured first")
     ap.add_argument("--skip", help="file of answers not to use, though their relatives are fine")
     ap.add_argument("--weak", type=int, help="cap on weak entries, overriding the default")
     ap.add_argument("--max-rank", type=int, default=0,
@@ -193,6 +214,13 @@ def main() -> None:
     if not a.arcane:
         skip |= set(load_arcane())
     sat = sat_set()
+    if a.untested != "fine":
+        tested = {w for w, _ in cold.load(private.COLD if private.COLD.exists() else None)}
+        new = {w for w, r in cur.items() if w not in tested and "phrase" not in r}
+        if a.untested == "never":
+            skip |= new
+        else:
+            used.update({w: UNTESTED for w in new})
     kind: dict[str, int] = {}
     roots: dict[str, int] = {}
     with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tf:
@@ -213,15 +241,28 @@ def main() -> None:
 
     p = subprocess.Popen([solver(), tf.name, str(a.seed), str(a.sat_bonus), str(fills.MOST_WORN[a.size])], text=True,
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    layouts, missed = [], Counter()
+    for f in a.like:
+        for line in Path(f).read_text().splitlines():
+            g = "".join("#" if ch == "#" else "." for ch in json.loads(line)["g"])
+            if len(g) == a.size ** 2 and not {turned(g, a.size, random.Random(i)) for i in range(12)} & set(layouts):
+                layouts.append(g)
     made = tries = 0
     t0 = time.time()
     with open(a.out, "a") as out:
         while made < a.count and time.time() - t0 < a.minutes * 60:
-            grid = pick_grid(a.size, spec["blacks"], rng, a.grids, a.max_words)
-            if grid is None:
-                continue
+            if a.like:
+                if not layouts:
+                    break
+                # Lean on those that came close, or were not tried yet.
+                at = max(layouts, key=lambda g: rng.random() / (1 + missed[g] / 4))
+                flat = turned(at, a.size, rng)
+            else:
+                grid = pick_grid(a.size, spec["blacks"], rng, a.grids, a.max_words)
+                if grid is None:
+                    continue
+                flat = "".join("".join(r) for r in grid)
             tries += 1
-            flat = "".join("".join(r) for r in grid)
             def fill(bad: int) -> list[str]:
                 p.stdin.write(f"{a.size} {flat} {spec['weak']} {a.node_limit} "
                               f"{spec['min_len']} {spec['theme'][0]} {spec['theme'][1]} {a.restarts} {a.phrases} {a.phrase_cap} 0 0 {bad}\n")
@@ -230,6 +271,8 @@ def main() -> None:
 
             g, *theme = fill(0)
             if g == "-":
+                if a.like:
+                    missed[at] += 1
                 continue
             if a.bad:
                 # The same layout with a bad fill, if that is good for enough vocabulary.
@@ -241,6 +284,8 @@ def main() -> None:
             if a.phrases and clash(ws, cur):
                 continue
             made += 1
+            if a.like:
+                layouts.remove(at)
             out.write(json.dumps({
                 "g": g, "f": theme, "sat": sum(w in sat and w not in known for w in ws),
                 "weak": sum(kind[w] in (2, 5) for w in ws), "n": len(ws),
