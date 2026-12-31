@@ -1,5 +1,5 @@
 import type { CollectedWord } from '@/types/models';
-import { nearSynonyms, satDefinitions, wordInContext, wordInUse } from './puzzles';
+import { nearSynonyms, satDefinitions, shareLike, wordInContext, wordInUse } from './puzzles';
 
 export interface Question {
   word: string;
@@ -52,7 +52,7 @@ export function wrongDefinitions(
     ([w, d]) =>
       d !== definition &&
       w.slice(0, 5) !== word.slice(0, 5) &&
-      !nearSynonyms(w, word) &&
+      !nearSynonyms(w, word) && !shareLike(w, word) &&
       !gist(d).some((g) => about.has(g)),
   );
   const alike = fair.filter(([, d]) => form(d) === form(definition));

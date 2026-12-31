@@ -251,6 +251,10 @@ export function closeTo(word: string): Close[] {
 interface Close { word: string; note: string }
 let close: { from: unknown; of: Map<string, Close[]> } | undefined;
 
+/** Whether two are like the same everyday word: ABHOR and LOATHE, hate. Too loose to rule out a wrong
+ *  answer someone chose, but reason enough not to pick one by chance. */
+export const shareLike = (a: string, b: string): boolean => likeWords(a).some((w) => likeWords(b).includes(w));
+
 /** Whether two SAT words mean nearly the same, so a quiz can't ask which. */
 export function nearSynonyms(a: string, b: string): boolean {
   return relativesOf(a).includes(b) || closeTo(a).some((c) => c.word === b) || (load().synonyms ?? []).some((group) => group.includes(a) && group.includes(b));
