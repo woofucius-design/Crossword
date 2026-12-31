@@ -70,7 +70,7 @@ export function rememberedWords(
   const said = new Set(solves.flatMap((c) => c.result?.remembered.map((r) => r.word) ?? []));
   return words.flatMap((w) => {
     const had = w.vocab ? before.get(w.vocab) : undefined;
-    const how = howSolved(w, e);
+    const how = howSolved(w, e, false, had?.mastery);
     if (!had || said.has(had.word) || isFirstMeeting(had, puzzleId, solves) || (how !== 'sight' && how !== 'cold')) return [];
     const met = localISODate(new Date(had.collectedAt));
     const days = daysBetween(met, localISODate(new Date(now)));

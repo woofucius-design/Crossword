@@ -46,6 +46,7 @@ import { useClock } from '@/game/useClock';
 import { fmtClock, localISODate, untilTomorrow } from '@/data/dates';
 import { useSolveReport } from '@/reports/useSolveReport';
 import { useApp } from '@/stores/AppStore';
+import { useAnother } from '@/hooks/useOwnPuzzle';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { rippleLight } from '@/theme/platform';
 import { puzzleSolved, vocabCollected, wordSolved } from '@/theme/haptics';
@@ -464,7 +465,7 @@ function Board({
           const vocab = w.vocab!;
           const how = kept
             ? kept.how[vocab]
-            : solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords) : undefined;
+            : solved && firstSolve ? howSolved(w, evidence, assisted || confirmWords, before.get(vocab)?.mastery) : undefined;
           return {
             word: vocab,
             phrase: w.phrase,
@@ -537,7 +538,7 @@ function Board({
     // the app being killed on the summary.
     const solves = puzzle.words
       .filter((w) => w.isSATVocab)
-      .map((w) => [w.vocab!, howSolved(w, evidence, assisted || confirmWords)] as const);
+      .map((w) => [w.vocab!, howSolved(w, evidence, assisted || confirmWords, before.get(w.vocab!)?.mastery)] as const);
     recordCompletion({
       puzzleId: puzzle.id,
       grid: gridOf(puzzle),
@@ -573,6 +574,17 @@ function Board({
   const today = dailyId();
   const nextId = nextUp(solvedIds, packs, puzzle.kind, undefined, drawn.find((d) => d.ids.includes(puzzle.id))?.ids);
   const upNext = nextId && nextId !== puzzle.id ? getPuzzle(nextId) : undefined;
+  const another = useAnother(
+    built && showSummary,
+    (id) => {
+      setShowSummary(false);
+      router.replace(`/puzzle/${id}`);
+    },
+    () => {
+      setShowSummary(false);
+      closeTo(router, { pathname: '/(tabs)/review', params: { mode: 'steps' } });
+    },
+  );
 
   // ── Input ───────────────────────────────────────────────────
   const onCellPress = useCallback(
@@ -1002,7 +1014,7 @@ function Board({
           count={starred.length}
           up={starred.some((w) => {
             const had = before.get(w.vocab!);
-            const how = howSolved(w, evidence, assisted || confirmWords);
+            const how = howSolved(w, evidence, assisted || confirmWords, had?.mastery);
             return !!had && TIERS.indexOf(applySolve(had, how).mastery) > TIERS.indexOf(had.mastery);
           })}
           streakWaits={!streak.solvedToday}
@@ -1027,6 +1039,7 @@ function Board({
           puzzleId={puzzle.id}
           name={puzzle.name}
           theme={puzzle.theme}
+          story={puzzle.story}
           difficulty={puzzle.difficulty}
           best={best}
           past={past}
@@ -1047,13 +1060,7 @@ function Board({
           alsoMet={alsoMet}
           early={kept ? !!kept.early : early.current}
           next={
-            built && (!upNext || upNext.kind !== 'daily') ? {
-              label: 'Build another',
-              onPress: () => {
-                setShowSummary(false);
-                closeTo(router, { pathname: '/(tabs)/review', params: { mode: 'build' } });
-              },
-            } : upNext && {
+            another && (!upNext || upNext.kind !== 'daily') ? another : upNext && {
               label:
                 upNext.kind === 'daily' ? "Today's puzzle" : upNext.name,
               onPress: () => {

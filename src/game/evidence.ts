@@ -1,4 +1,4 @@
-import type { Evidence, Puzzle, PuzzleWord, Solve } from '@/types/models';
+import type { Evidence, MasteryTier, Puzzle, PuzzleWord, Solve } from '@/types/models';
 import { chanceSince, patternOf } from './vocabFirst';
 import { isWordCorrect, isWordFilled, keyOf, wordAt, wordCells, type Cursor, type Letters } from './logic';
 
@@ -240,9 +240,13 @@ const TROUBLE = 2;
 const LONG = 8;
 const NEARLY_ALL = 3 / 4;
 
+/** What a word already Strong takes to be mastered other than on sight: this much of it their
+ *  own. OBSTINATE, with O__TIN___ showing, was recognized more than it was recalled. */
+const RECALLED = 2 / 3;
+
 /** `aided` when the game was confirming words as they went in, which lets a
- *  player test guesses. */
-export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
+ *  player test guesses. `was` is the level of a word they had, which is what it has to prove. */
+export function howSolved(w: PuzzleWord, e: Evidence, aided = false, was?: MasteryTier): Solve {
   if (e.helped.includes(w.id)) return 'revealed';
   const { typed, looks: seen, began } = credit(w, e);
   // Given the first letter, they were given more of the word.
@@ -267,6 +271,7 @@ export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   // Confirming words as they go in allows guessing, and a good answer that wasn't
   // this one means the crossings had a say.
   if (aided || other || missed) step = Math.min(step, 2);
+  if (was === 'strong' && step === 2 && own < RECALLED) step = 1;
   const how = STEPS[Math.max(0, step - (missed ? 1 : 0))];
   // Not a struggle unless something shows it: a wrong answer, or coming back.
   return how === 'struggled' && !missed && back < TROUBLE ? 'helped' : how;

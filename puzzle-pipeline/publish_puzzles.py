@@ -380,6 +380,31 @@ def says_it(answer: str, vocab: str) -> bool:
     return answer[:5].lower() in meaning_of(vocab, CURATED).lower()
 
 
+def load_stories() -> dict[str, list[str]]:
+    """{puzzle: [scene, title, story]}, by fills.key of its grid. See data/stories.txt."""
+    lines = (l for l in (HERE / "data/stories.txt").read_text().splitlines() if l and l[0] != "#")
+    return {k: rest for k, *rest in (l.split(" | ", 3) for l in lines)}
+
+
+STORIES = load_stories()
+
+
+def told_wrong(p: dict) -> list[str]:
+    """What is wrong with a puzzle's story: a word in it that the puzzle doesn't have, above all."""
+    if fills.key(p["g"]) not in STORIES:
+        return []
+    _, title, text = STORIES[fills.key(p["g"])]
+    forms, ws = load_forms()[0], answers(p["g"], side(p))
+    taught = {CURATED[w].get("teaches") or forms.get(w, w) for w in ws} & SAT | set(p.get("v", {}).values())
+    marked = [m.split("|")[-1].upper() for m in text.split("*")[1::2]]
+    out = [f"{w} isn't in the puzzle" for w in marked if w not in taught]
+    if text.count("*") % 2 or not 6 <= len(set(marked)) <= 14 or len(text.split()) > 130:
+        out.append(f"{len(set(marked))} words of vocabulary in {len(text.split())}")
+    if POP_CULTURE.search(text):
+        out.append("pop culture")
+    return [f"the story {title!r}: {e}" for e in out]
+
+
 def packed(p: dict, shelf: bool = False) -> dict:
     """A puzzle as the app gets it: rated, and with a synonym Sunday's shared
     clue and notes."""
@@ -389,7 +414,8 @@ def packed(p: dict, shelf: bool = False) -> dict:
     # The hint to one clued by vocabulary is what that means. When that would say the answer, it is
     # the plain clue: "to predict" is no hint for PREDICT, clued "Foretell".
     better |= {w: CURATED[w]["clue"] for w, t in p.get("v", {}).items() if says_it(w, t)}
-    p = {**p, "d": rating(p)} | ({"h": dict(sorted(better.items()))} if better else {})
+    p = {**p, "d": rating(p)} | ({"h": dict(sorted(better.items()))} if better else {}) \
+        | ({"s": STORIES[k]} if (k := fills.key(p["g"])) in STORIES else {})
     # Clues of its own come on top of those picked from the lists.
     if "k" in p or "o" in p:
         own = p.pop("o", {})
@@ -601,6 +627,7 @@ def main() -> None:
             for w, c in shown(p).items():
                 if c and said.setdefault(c.lower(), w) != w:
                     bad.append(f"{name} says {c!r} for {said[c.lower()]} and {w}")
+    bad += [e for p in everything for e in told_wrong(p)]
     past = [p for i, p in enumerate(cal) if day_of(i) <= date.today()]
     for p in everything:
         if fills.key(p["g"]) not in OLDER:

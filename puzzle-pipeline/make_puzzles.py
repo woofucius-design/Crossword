@@ -28,7 +28,7 @@ from pathlib import Path
 import cold
 import fills
 import private
-from curate import load_arcane, load_curated, load_forms, load_pairs, load_related, sat_set
+from curate import load_arcane, load_curated, load_forms, load_pairs, load_related, load_scenes, sat_set
 from morphology import _stem
 from nyt_grid import make_nyt_grid
 
@@ -181,6 +181,7 @@ def main() -> None:
     ap.add_argument("--known", help="file of SAT words to use only as plain fill, so the rest are new ones")
     ap.add_argument("--want", help="file of answers to build around: they headline, and count as the only "
                     "words worth having. Others are still used, as plain fill")
+    ap.add_argument("--scene", help="build round words of one scene (data/scenes.txt): TRIAL, VOYAGE...")
     ap.add_argument("--arcane", action="store_true",
                     help="allow words from beyond the SAT: for Hard and Expert puzzles only")
     ap.add_argument("--bad", action="store_true",
@@ -211,6 +212,7 @@ def main() -> None:
     rank = frequency_rank() if a.max_rank else {}
     known, skip = (set(Path(f).read_text().split()) if f else set() for f in (a.known, a.skip))
     want = set(Path(a.want).read_text().split()) if a.want else set()
+    scene = load_scenes()[a.scene] if a.scene else set()
     if not a.arcane:
         skip |= set(load_arcane())
     sat = sat_set()
@@ -235,7 +237,7 @@ def main() -> None:
             if a.max_rank and rank.get(w, 1 << 30) > a.max_rank:
                 continue
             kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else 5 if r["rating"] == "B" else 7 if fills.worst([w], cur) else 6 if fills.worn([w], cur) else (
-                0 if (w in want if want else w in sat and w not in known) else 8 if w in can_teach else 1)
+                0 if (w in scene if scene else w in want if want else w in sat and w not in known) else 8 if w in can_teach or a.scene and w in sat else 1)
             tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{used[w]}\n")
     counts = [sum(k == i for k in kind.values()) for i in range(4)]
     print(f"pool: {counts[0]} SAT, {counts[1]} good, {counts[2]} weak, {counts[3]} phrases", flush=True)

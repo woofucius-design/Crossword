@@ -71,7 +71,14 @@ ones, no other can go in.
 
 `fills.py` has the caps and costs. `make_puzzles.py --bad` fills each layout with and without a bad
 one, and keeps it only when it pays. People and places are answers only if students meet them in class: `data/names.txt` has all that may be
-used, and a new one is added there first. **Vocabulary as the clue.** "Nimble" for AGILE teaches NIMBLE as well as putting it in the grid would, and
+used, and a new one is added there first. **Scenes and stories.** A puzzle can be built round words of one scene, a trial or a voyage:
+`data/scenes.txt`. They go together because one story could use them, not because they mean alike, since
+near synonyms learned together get mixed up. `plan_puzzles.py` with a scene's words does it best
+(`--plan 4`, and `--phrases 1` for Hard); `make_puzzles.py --scene TRIAL` is looser. The scene is told
+only after the solve, with a story that uses the puzzle's words: `data/stories.txt`. Publishing checks
+that each word marked in one is in its puzzle. Use every word in the sense we teach.
+
+**Vocabulary as the clue.** "Nimble" for AGILE teaches NIMBLE as well as putting it in the grid would, and
 is the only way in for words too long or awkward to be answers. `data/pairs.tsv` has the pairs that may
 be used: proposed for every word, checked by someone else, then solved cold. An 11x11 usually has five
 or six answers that could be clued so. `with_pairs` in `tune_clues.py` picks up to `MOST_PAIRS` of them,

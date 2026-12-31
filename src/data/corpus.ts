@@ -1,3 +1,4 @@
+import { readStory } from '@/game/story';
 import type { Puzzle, PuzzleWord } from '@/types/models';
 
 /**
@@ -100,6 +101,8 @@ export interface PackedPuzzle {
   c?: string;
   /** ...and what sets each of them apart, in the order of `f`. */
   n?: string[];
+  /** The story told once it is solved: its scene, its title, and the text. See readStory. */
+  s?: [scene: string, title: string, text: string];
 }
 
 const DAY = 86_400_000;
@@ -249,10 +252,10 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
 
 function unpackGrid(
   corpus: PackedCorpus,
-  { g, f, d = 1, k = {}, v = {}, h = {}, c: sharedClue, n: notes = [] }: PackedPuzzle,
+  { g, f, d = 1, k = {}, v = {}, h = {}, c: sharedClue, n: notes = [], s: story }: PackedPuzzle,
   /** A clue of the puzzle's own comes before the Expert one from the list. */
   ownFirst = false,
-): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty'> {
+): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty' | 'story'> {
   const n = Math.sqrt(g.length);
   const at = (r: number, c: number) =>
     r < 0 || c < 0 || r >= n || c >= n ? '#' : g[r * n + c];
@@ -337,5 +340,6 @@ function unpackGrid(
           words: f.map((w, i) => ({ word: corpus.phrases?.[w]?.[0] ?? w, note: notes[i] })),
         }
       : undefined,
+    ...(story ? { story: readStory(story) } : {}),
   };
 }

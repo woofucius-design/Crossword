@@ -1,5 +1,6 @@
 import type { BestWord } from '@/game/bestWord';
 import type { Remembered } from '@/game/remembered';
+import type { Story } from '@/game/story';
 
 export type MasteryTier = 'new' | 'learning' | 'familiar' | 'strong' | 'mastered';
 
@@ -70,6 +71,7 @@ export interface Puzzle {
   difficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert';
   /** A synonym Sunday: several answers share this clue. */
   theme?: { clue: string; words: { word: string; note: string }[] };
+  story?: Story;
 }
 
 export interface PuzzleWord {

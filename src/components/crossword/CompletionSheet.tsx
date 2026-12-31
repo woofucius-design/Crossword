@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { FitWord } from '@/components/FitWord';
+import { StoryCard } from './StoryCard';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -114,6 +115,9 @@ const THIS_TIME: Partial<Record<Solve, string>> = {
 /** A solve that might make someone wonder why a word is still mastered. */
 const KEPT_IN_SPITE: Solve[] = ['partly', 'helped', 'struggled', 'crossings'];
 
+/** Not theirs yet. */
+const TROUBLE: Solve[] = ['revealed', 'struggled', 'helped', 'crossings'];
+
 /** Got by themselves, however long it took. */
 const OWN: Solve[] = ['sight', 'cold', 'partly', 'struggled'];
 
@@ -154,6 +158,8 @@ interface CompletionSheetProps {
   learned: number;
   /** On a synonym Sunday, the answers that shared a clue. */
   theme?: Puzzle['theme'];
+  /** Told with this puzzle's words. */
+  story?: Puzzle['story'];
   streak: number;
   /** The missed day this solve won back. */
   rescued?: string;
@@ -219,6 +225,7 @@ export function CompletionSheet({
   remembered,
   learned,
   theme,
+  story,
   streak,
   rescued,
   result,
@@ -503,6 +510,15 @@ export function CompletionSheet({
                 </Text>
               ))}
             </View>
+          )}
+
+          {story && (
+            <StoryCard
+              story={story}
+              meanings={new Map(words.map((w) => [w.word, w.definition ?? '']))}
+              trouble={words.filter((w) => w.how && TROUBLE.includes(w.how)).map((w) => w.word)}
+              hidden={!!past}
+            />
           )}
 
           {words.length > 0 && (

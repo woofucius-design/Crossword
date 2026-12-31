@@ -134,6 +134,17 @@ def load_hooks() -> dict[str, list[str]]:
     return {w: rest for w, *rest in (r.split("|") for r in rows if r[0] != "#")}
 
 
+def load_scenes() -> dict[str, set[str]]:
+    """{TRIAL: {SLANDER, RECUSE, ...}}: words that go together because one story could use them,
+    not because they mean alike."""
+    path, out = HERE / "data/scenes.txt", {}
+    for line in path.read_text().splitlines() if path.exists() else ():
+        if line and line[0] != "#":
+            scene, words = line.split(":")
+            out[scene] = set(words.split())
+    return out
+
+
 def load_pairs() -> dict[str, list[str]]:
     """{ANSWER: the vocabulary that can be its whole clue, best first}. AGILE for "Nimble": see
     data/pairs.tsv."""

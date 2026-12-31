@@ -49,3 +49,42 @@ export function useOwnPuzzle() {
   };
   return { ...stand, left, waiting, failed: job.state === 'failed', build, goOn: () => left && openPuzzle(left.puzzle.id) };
 }
+
+/** Another of their own right after one, from its results. It is built while they read those, so
+ *  the button opens it at once, or as soon as it is done. Undefined when it can't be: too few
+ *  words, or they are resting. */
+export function useAnother(on: boolean, open: (id: string) => void, giveUp: () => void) {
+  const { collectedWords, completions } = useApp();
+  const job = useBuilder();
+  const { can } = standing(collectedWords, completions);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (on && can) prepare(collectedWords, completions);
+    // From the words as this solve left them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, can, completions.length]);
+  const go = (id: string) => {
+    setWaiting(false);
+    open(id);
+    setTimeout(taken, 600);
+  };
+  useEffect(() => {
+    if (!waiting) return;
+    if (job.state === 'ready') go(job.id);
+    if (job.state === 'failed') {
+      setWaiting(false);
+      giveUp();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting, job]);
+  if (!on || !can) return undefined;
+  return {
+    label: waiting ? 'Building…' : 'Build another',
+    onPress: () => {
+      if (waiting) return;
+      if (job.state === 'ready') return go(job.id);
+      prepare(collectedWords, completions);
+      setWaiting(true);
+    },
+  };
+}

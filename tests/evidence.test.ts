@@ -586,6 +586,17 @@ test('a long word they mostly put in themselves is theirs, though they came back
   assert.equal(howSolved({ ...w, answer: 'LENIENT', length: 7 }, { ...noEvidence(), looks: { '1A': 2 }, got: { '1A': [7, 2, true] } }), 'cold', 'a shorter one can be tried out');
 });
 
+test('a Strong word is mastered by recalling most of it, not by filling in the rest', () => {
+  const w = { id: '1A', answer: 'OBSTINATE', row: 0, col: 0, length: 9, direction: 'across' } as PuzzleWord;
+  // The last `mine` letters are theirs, and it took a second look.
+  const e = (mine: number): Evidence => ({ ...noEvidence(), looks: { '1A': 2 }, got: { '1A': [mine, 2, mine === 9] } });
+  const how = (mine: number, was?: CollectedWord['mastery']) => howSolved(w, e(mine), false, was);
+  assert.deepEqual([how(5), how(5, 'familiar'), how(5, 'strong')], ['cold', 'cold', 'partly']);
+  assert.equal(how(6, 'strong'), 'partly');
+  assert.equal(how(9, 'strong'), 'sight');
+  assert.equal(applySolve(collected('A', 'cold'), how(5, 'strong'), T0 + DAY).mastery, 'strong');
+});
+
 test('a word says what its next step is, and when', () => {
   const at = (h: Solve, m: number) => nextStep(collected('A', h), T0 + m * MIN);
   assert.equal(at('struggled', 10), 'Next in a quiz: pick what it means in a sentence. Ready in 20 min.');
