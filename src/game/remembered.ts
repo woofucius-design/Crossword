@@ -38,14 +38,17 @@ const LONG_ENOUGH = 4;
 const KNOWN_THEN: Solve[] = ['sight', 'cold'];
 /**
  * Whether we saw them really not know a word: they asked to see it, got it wrong in a quiz,
- * or struggled with it in more than one puzzle. Struggling once is nothing to go by. A
- * tester's list was 21 words they had only needed a moment for, MYTH and REBUILD, to one
- * they hadn't known.
+ * or had trouble with it in more than one puzzle, a real struggle in one of them: ACCEDE took
+ * a few tries, then beat them, then came. Struggling once is nothing to go by. A tester's
+ * list was 21 words they had only needed a moment for, MYTH and REBUILD, to one they hadn't
+ * known.
  */
 function reallyStruggled(w: CollectedWord, solves: PuzzleCompletion[]): boolean {
   const first = solveOf(w, solves)?.result?.how[w.word];
   if (!first || KNOWN_THEN.includes(first)) return false;
-  return first === 'revealed' || !!w.missed || solves.filter((c) => c.result?.how[w.word] === 'struggled').length > 1;
+  const went = solves.flatMap((c) => c.result?.how[w.word] ?? []);
+  return first === 'revealed' || !!w.missed ||
+    (went.includes('struggled') && went.filter((h) => h === 'struggled' || h === 'partly').length > 1);
 }
 
 const rank = (word: string) => wordLevel(word) + Number(isArcane(word));

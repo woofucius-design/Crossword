@@ -33,6 +33,7 @@ import { askBeside } from '@/components/askBeside';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
 import { ClueWord } from './ClueWord';
 import { TierBadge } from '@/components/TierBadge';
+import { useSayLearned } from '@/hooks/useLearnedHere';
 import { RarityLabel } from '@/components/RarityLabel';
 import { FeedbackLink } from '@/components/Feedback';
 import { SaveOffer, useSaveAsk } from '@/components/SaveOffer';
@@ -245,6 +246,7 @@ export function CompletionSheet({
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
   const { streak: { earnedToday }, markGuessed, markKnown, sayKnew, masterWord, amendResult, collectedWords, completions, settings } = useApp();
+  const { learned: learnedNow, flip, label: sayLabel } = useSayLearned();
   const levelOf = new Map(collectedWords.map((w) => [w.word, w.mastery]));
   /** Said to have come back, but known all along. */
   const [saidKnew, setKnewIt] = useState(!!past?.result?.knewIt);
@@ -309,8 +311,10 @@ export function CompletionSheet({
   }));
 
   const [back, ...alsoBack] = remembered.filter((r) => !guessed.includes(r.word));
-  // Said here, or since then on the Progress page.
-  const knewIt = saidKnew || !!(back && collectedWords.find((w) => w.word === back.word)?.knew?.yes);
+  // Said here or anywhere since, either way.
+  const says = back && collectedWords.find((w) => w.word === back.word)?.knew;
+  const knewIt = says ? !!says.yes : saidKnew;
+  const backLearned = !!back && (!!back.learned || learnedNow.has(back.word));
   // Not one they have just owned up to guessing, nor the one celebrated above.
   const top = best.find((b) => !b.vocab || (!guessed.includes(b.vocab) && b.vocab !== back?.word));
   const newCount = words.filter((w) => w.isNew).length;
@@ -338,7 +342,7 @@ export function CompletionSheet({
     select();
     const teasers = tease({ cold: top?.id, back: back?.word });
     const message = buildShareText({
-      name: isBuilt(puzzleId) ? 'puzzle made from my own words' : name, durationSeconds, hints, assisted, streak, difficulty, teasers,
+      name: isBuilt(puzzleId) ? 'puzzle made from my own words' : name, durationSeconds, hints, assisted, streak, difficulty: isBuilt(puzzleId) ? undefined : difficulty, teasers,
       // A friend can't open a puzzle that was paid for.
       link: isBought(puzzleId) || isBuilt(puzzleId) ? siteLink() : challengeLink(puzzleId, durationSeconds, teasers[0]?.id),
     });
@@ -380,7 +384,7 @@ export function CompletionSheet({
             <Text style={styles.subtitle}>
               {name}
               {/* "Expert 5" and "Medium 9×9 #5" have said it. */}
-              {name.startsWith(difficulty) ? '' : ` · ${difficulty}`}
+              {isBuilt(puzzleId) || name.startsWith(difficulty) ? '' : ` · ${difficulty}`}
               {hints === 0 && !assisted && !early ? ' · no hints' : ''}
               {past ? ` · ${solvedOn(past)}` : ''}
             </Text>
@@ -389,12 +393,12 @@ export function CompletionSheet({
           {back && (
             <View style={[styles.best, styles.back]} accessible>
               <Text style={[styles.bestLabel, { color: colors.mint }]}>
-                {back.learned && !back.today && !knewIt
+                {backLearned && !back.today && !knewIt
                   ? `YOU LEARNED THIS HERE${['Rare', 'Arcane'].includes(rarityOf(back.word) ?? '') ? ` · ${rarityOf(back.word)!.toUpperCase()}` : ''}`
                   : 'IT CAME BACK TO YOU'}
               </Text>
               <FitWord word={back.word} style={styles.bestWord} />
-              {back.learned && back.first && back.met && !back.today && !knewIt ? (
+              {backLearned && back.first && back.met && !back.today && !knewIt ? (
                 <View style={styles.path}>
                   <Step when={shortDay(back.met)} what={firstTime(back)} />
                   {!!back.practiced && (
@@ -417,13 +421,13 @@ export function CompletionSheet({
                   : 'It moved up to Strong.'}
               </Text>
               {/* Worth saying once it adds up to something. */}
-              {learned >= 5 && back.learned && !back.today && !knewIt && (
+              {learned >= 5 && backLearned && !back.today && !knewIt && (
                 <Pressable onPress={onLearned} hitSlop={8} style={styles.learned} accessibilityRole="link">
                   <Text style={styles.learnedText}>{learned} words learned here so far</Text>
                   <Ionicons name="chevron-forward" size={15} color={colors.mint} />
                 </Pressable>
               )}
-              {(back.today ? !past : !!back.learned) && !knewIt && (
+              {(back.today ? !past : backLearned) && !knewIt && (
                 <Pressable
                   onPress={() => {
                     setKnewIt(true);
@@ -440,7 +444,7 @@ export function CompletionSheet({
               )}
               {alsoBack.length > 0 && (
                 <Text style={styles.backNext}>
-                  {back.learned && !back.today ? 'Learned here too' : 'Also back'}: {alsoBack.slice(0, alsoBack.length === 4 ? 4 : 3).map((r) => r.word).join(', ')}
+                  {backLearned && !back.today ? 'Learned here too' : 'Also back'}: {alsoBack.slice(0, alsoBack.length === 4 ? 4 : 3).map((r) => r.word).join(', ')}
                   {alsoBack.length > 4 ? ` and ${alsoBack.length - 3} more` : ''}
                 </Text>
               )}
@@ -592,7 +596,7 @@ export function CompletionSheet({
                       means. The level has the colour, and what led to it follows in plain type. */}
                   <View style={[styles.levelRow, { marginTop: 6 }]}>
                     {levelOf.has(w.word) && (
-                      <Level now={levelOf.get(w.word)!} was={past || guessed.includes(w.word) || known.includes(w.word) ? undefined : w.was} />
+                      <Level now={levelOf.get(w.word)!} learned={learnedNow.has(w.word)} was={past || guessed.includes(w.word) || known.includes(w.word) ? undefined : w.was} />
                     )}
                     {/* Mastered, though not on sight: the level says all there is to say. */}
                     {w.how && !(w.how === 'cold' && justMastered(w) && !known.includes(w.word)) && (
@@ -633,6 +637,18 @@ export function CompletionSheet({
                     </Text>
                   )}
                   {w.clueVocab && <ClueWord {...w.clueVocab} />}
+                  {/* Not one got on sight the first time they ever saw it: nothing was learned yet. */}
+                  {levelOf.get(w.word) === 'mastered' && !(w.isNew && !past) && (
+                    <Pressable
+                      onPress={() => flip(w.word)}
+                      hitSlop={8}
+                      style={styles.guess}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${sayLabel(w.word)} ${w.word}`}
+                    >
+                      <Text style={styles.guessText}>{sayLabel(w.word)}</Text>
+                    </Pressable>
+                  )}
                   {/* Only on a first meeting, and only until they have said. */}
                   {w.isNew && !past && w.how && !guessed.includes(w.word) && !known.includes(w.word) && (
                     <View style={styles.correct}>
@@ -683,12 +699,12 @@ export function CompletionSheet({
 }
 
 /** How well a word is known, and in a built puzzle, which is for that, where it was before. */
-function Level({ was, now }: { was?: MasteryTier; now: MasteryTier }) {
-  if (!was || was === now) return <TierBadge tier={now} />;
+function Level({ was, now, learned }: { was?: MasteryTier; now: MasteryTier; learned?: boolean }) {
+  if (!was || was === now) return <TierBadge tier={now} learned={learned} />;
   return (
-    <View style={styles.levelRow} accessible accessibilityLabel={`From ${TIER_NAME[was]} to ${TIER_NAME[now]}`}>
+    <View style={styles.levelRow} accessible accessibilityLabel={`From ${TIER_NAME[was]} to ${learned ? 'Learned here' : TIER_NAME[now]}`}>
       <Text style={styles.from}>{TIER_NAME[was]} →</Text>
-      <TierBadge tier={now} />
+      <TierBadge tier={now} learned={learned} />
     </View>
   );
 }

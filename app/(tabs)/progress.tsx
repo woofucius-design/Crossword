@@ -126,7 +126,7 @@ export default function ProgressScreen() {
                         title={puzzle.name}
                         sub={
                           <>
-                            <Difficulty of={puzzle} /> · {dayOf(c.days?.at(-1) ?? c.completedAt.slice(0, 10))}
+                            {puzzle.kind !== 'built' && <><Difficulty of={puzzle} /> · </>}{dayOf(c.days?.at(-1) ?? c.completedAt.slice(0, 10))}
                           </>
                         }
                         end={fmtClock(c.durationSeconds)}

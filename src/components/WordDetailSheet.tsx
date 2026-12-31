@@ -13,7 +13,7 @@ import { select } from '@/theme/haptics';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
-import { useLearnedHere } from '@/hooks/useLearnedHere';
+import { useSayLearned } from '@/hooks/useLearnedHere';
 import type { CollectedWord } from '@/types/models';
 import { daysSince, nextStep } from '@/data/retention';
 
@@ -28,11 +28,11 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
   const [trail, setTrail] = useState<CollectedWord[]>([]);
   useEffect(() => {
     setTrail([]);
-    setWas({});
+    reset();
     setBefore(undefined);
   }, [opened]);
   const shown = opened && (trail[trail.length - 1] ?? opened);
-  const { lookedAt, sayKnew, markKnown, markUnsure, undoMark, collectedWords } = useApp();
+  const { lookedAt, markKnown, markUnsure, undoMark, collectedWords } = useApp();
   // As it is now: what they say here changes it.
   const word = shown && (collectedWords.find((w) => w.word === shown.word) ?? shown);
   /** The word as it was before the last thing they said of its level, to take that back. */
@@ -45,9 +45,7 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
     what(word.word);
   };
   // Seen from the moment it opens until it closes.
-  const learned = useLearnedHere();
-  /** How a word was when they first changed it here, so changing it back leaves no trace. */
-  const [was, setWas] = useState<Record<string, { learned: boolean; yes: boolean | null }>>({});
+  const { learned, flip, reset, label } = useSayLearned();
   const showing = word?.word;
   useEffect(() => {
     if (!showing) return;
@@ -55,14 +53,6 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
     return () => lookedAt(showing);
   }, [showing, lookedAt]);
   const isLearned = !!word && learned.has(word.word);
-  const setLearned = (to: boolean) => {
-    if (!word) return;
-    const yes = collectedWords.find((w) => w.word === word.word)?.knew?.yes ?? null;
-    const first = was[word.word] ?? { learned: isLearned, yes };
-    setWas({ ...was, [word.word]: first });
-    select();
-    sayKnew(word.word, to === first.learned ? first.yes : !to);
-  };
   const from = trail.length > 0 ? (trail[trail.length - 2] ?? opened) : null;
   return (
     <Modal
@@ -166,9 +156,9 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
             )}
             {word.mastery === 'mastered' && (
               <Button
-                label={isLearned ? 'I already knew it' : 'I learned it here'}
+                label={label(word.word)}
                 variant="secondary"
-                onPress={() => setLearned(!isLearned)}
+                onPress={() => flip(word.word)}
                 style={styles.wider}
               />
             )}

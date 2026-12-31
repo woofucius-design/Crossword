@@ -21,6 +21,8 @@ export function MasteryTiles() {
   const [left] = useGamesUnderway().filter((g) => isBuilt(g.puzzle.id));
   const { strong, ready, open, can } = standing(collectedWords, completions);
   if (collectedWords.length === 0) return null;
+  /** Their words in the one they have begun. How full its grid is says nothing of what it is for. */
+  const inIt = left ? left.puzzle.words.filter((w) => w.isSATVocab).length : 0;
   const review = (mode: string) => router.navigate({ pathname: '/(tabs)/review', params: { mode } });
   const isStrong = <Text style={[styles.level, { color: masteryColor.strong }]}>Strong</Text>;
   const isMastered = <Text style={[styles.level, { color: colors.masteryMasteredLight }]}>Mastered</Text>;
@@ -37,18 +39,18 @@ export function MasteryTiles() {
       <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
       <Tile
         title="Puzzle"
-        count={left ? `${Math.round(left.filled * 100)}%` : !open ? `${strong}/${TO_UNLOCK}` : can && ready > 0 ? String(ready) : undefined}
+        count={left ? String(inIt) : !open ? `${strong}/${TO_UNLOCK}` : can && ready > 0 ? String(ready) : undefined}
         color={colors.masteryMasteredLight}
         onPress={() => (left ? openPuzzle(left.puzzle.id) : review(can ? 'go' : 'steps'))}
       >
         {left ? (
-          'Keep going with your own puzzle'
+          <>on the way to {isMastered}. Keep going</>
         ) : !open ? (
-          <>{isStrong} words to open your own</>
+          <>{isStrong} words open a puzzle that gets them to {isMastered}</>
         ) : can ? (
-          <>{isStrong}, ready to be {isMastered}</>
+          <>on the way to {isMastered}</>
         ) : (
-          'Your words are resting until tomorrow'
+          <>Rest today, {isMastered} from tomorrow</>
         )}
       </Tile>
     </View>

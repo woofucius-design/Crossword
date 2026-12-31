@@ -380,6 +380,9 @@ test('trouble with a rare word, mastered on a later day, is one learned here', (
   assert.equal(n(w('VENAL')), 1);
   assert.deepEqual([n(w('ABRUPT')), n(w('LUCID'))], [0, 0], 'any other takes more proof');
   assert.equal(n(w('LUCID', { missed: true })), 1, 'such as a miss in a quiz');
+  // ACCEDE: a few tries, then a struggle in another puzzle, then mastered.
+  const twice = (x: Solve, y: Solve) => learnedWords([w('LUCID')], [...how(x), { ...how(y)[0], puzzleId: 'y', completedAt: new Date(T0 + DAY).toISOString() }]).length;
+  assert.deepEqual([twice('partly', 'struggled'), twice('struggled', 'partly'), twice('partly', 'partly'), twice('sight', 'struggled')], [1, 1, 0, 0]);
   assert.equal(n(w('VENAL', { lastReviewAt: new Date(T0 + 2000).toISOString() })), 0, 'nor the same day');
   assert.equal(n(w('VENAL', { mastery: 'strong' })), 0, 'nor before it is mastered');
   assert.deepEqual((['sight', 'cold', 'partly', 'crossings'] as Solve[]).map((h) => n(w('VENAL'), h)), [0, 0, 0, 0]);

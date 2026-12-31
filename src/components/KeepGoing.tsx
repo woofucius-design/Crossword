@@ -31,7 +31,7 @@ export function KeepGoing({ games, primary = false }: { games: Underway[]; prima
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>{puzzle.name}</Text>
               <Text style={styles.body}>
-                <Difficulty of={puzzle} /> · {sizeLabel(puzzle)} · {pct}% filled
+                {puzzle.kind !== 'built' && <><Difficulty of={puzzle} /> · </>}{sizeLabel(puzzle)} · {pct}% filled
               </Text>
               <View style={styles.track}>
                 <View style={[styles.fill, { width: `${pct}%` }]} />

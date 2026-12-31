@@ -892,26 +892,38 @@ function Board({
           >
             <Ionicons name="arrow-back" size={22} color={colors.text} />
           </Pressable>
-          <Pressable
-            style={styles.headerTap}
-            onPress={() => setShowLevels(true)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={`${puzzle.difficulty}. ${tagOf(puzzle)}. What each level adds`}
-          >
-            {/* Two short lines on a phone, so that the controls fit beside them. */}
-            <View style={[{ flexShrink: 1, minWidth: 0 }, wide && styles.titleLine]}>
-              <View style={styles.levelLine}>
-                <Text style={styles.headerTitle}><Difficulty of={puzzle} /></Text>
-                {!wide && <Ionicons name="information-circle-outline" size={14} color={colors.textMuted} />}
+          {built ? (
+            // No level: nobody has measured one of these. What it is made of says more.
+            <View style={styles.headerTap}>
+              <View style={[{ flexShrink: 1, minWidth: 0 }, wide && styles.titleLine]}>
+                <Text style={styles.headerTitle} numberOfLines={1}>{puzzle.name}</Text>
+                <Text style={wide ? styles.headerMeta : styles.headerSmall} numberOfLines={1}>
+                  {width < 375 ? `★ ${starred.length} words` : `${starred.length} of your words`}{wide ? ` · ${dims(puzzle)}` : ''}
+                </Text>
               </View>
-              {/* The grid shows its size, so it is the first thing to go. */}
-              <Text style={wide ? styles.headerMeta : styles.headerSmall} numberOfLines={1}>
-                {wide ? tag : tag.replace(/(Challenge|Puzzle) /, '')}{wide || (width >= 375 && tag.length <= 20) ? ` · ${dims(puzzle)}` : ''}
-              </Text>
-              {wide && <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />}
             </View>
-          </Pressable>
+          ) : (
+            <Pressable
+              style={styles.headerTap}
+              onPress={() => setShowLevels(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`${puzzle.difficulty}. ${tagOf(puzzle)}. What each level adds`}
+            >
+              {/* Two short lines on a phone, so that the controls fit beside them. */}
+              <View style={[{ flexShrink: 1, minWidth: 0 }, wide && styles.titleLine]}>
+                <View style={styles.levelLine}>
+                  <Text style={styles.headerTitle}><Difficulty of={puzzle} /></Text>
+                  {!wide && <Ionicons name="information-circle-outline" size={14} color={colors.textMuted} />}
+                </View>
+                {/* The grid shows its size, so it is the first thing to go. */}
+                <Text style={wide ? styles.headerMeta : styles.headerSmall} numberOfLines={1}>
+                  {wide ? tag : tag.replace(/(Challenge|Puzzle) /, '')}{wide || (width >= 375 && tag.length <= 20) ? ` · ${dims(puzzle)}` : ''}
+                </Text>
+                {wide && <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />}
+              </View>
+            </Pressable>
+          )}
           {solved ? (
             <Pressable
               style={styles.solvedChip}
