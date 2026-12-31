@@ -182,7 +182,8 @@ def main() -> None:
     ap.add_argument("--known", help="file of SAT words to use only as plain fill, so the rest are new ones")
     ap.add_argument("--want", help="file of answers to build around: they headline, and count as the only "
                     "words worth having. Others are still used, as plain fill")
-    ap.add_argument("--scene", help="build round words of one scene (data/scenes.txt): TRIAL, VOYAGE...")
+    ap.add_argument("--scene", help="build round words of this scene (data/scenes.txt): TRIAL, VOYAGE... "
+                    "Without it, or --want, the puzzles are shared out among all the scenes")
     ap.add_argument("--arcane", action="store_true",
                     help="allow words from beyond the SAT: for Hard and Expert puzzles only")
     ap.add_argument("--bad", action="store_true",
@@ -196,7 +197,21 @@ def main() -> None:
                     help="only words this common (frequency rank), for beginner puzzles")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    spec = SPEC[a.size]
+    if a.scene or a.want:
+        return run(a)
+    # Every puzzle gets a story, which is best when its words were chosen for one.
+    scenes = sorted(load_scenes())
+    random.Random(a.seed).shuffle(scenes)
+    scenes = scenes[:max(1, min(len(scenes), a.count // 3))]
+    for i, scene in enumerate(scenes):
+        share = {"scene": scene, "seed": a.seed * 100 + i, "minutes": a.minutes / len(scenes),
+                 "count": a.count // len(scenes) + (i < a.count % len(scenes))}
+        print(f"-- {scene}", flush=True)
+        run(argparse.Namespace(**{**vars(a), **share}))
+
+
+def run(a: argparse.Namespace) -> None:
+    spec = dict(SPEC[a.size])
     if a.weak is not None:
         spec["weak"] = a.weak
     rng = random.Random(a.seed)
@@ -296,7 +311,7 @@ def main() -> None:
                 layouts.remove(at)
             out.write(json.dumps({
                 "g": g, "f": theme, "sat": sum(w in sat and w not in known for w in ws),
-                "weak": sum(kind[w] in (2, 5) for w in ws), "n": len(ws),
+                "weak": sum(kind[w] in (2, 5) for w in ws), "n": len(ws), **({"scene": a.scene} if a.scene else {}),
             }) + "\n")
             out.flush()
             if made % 20 == 0:

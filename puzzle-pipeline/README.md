@@ -88,12 +88,16 @@ that has none. Everyday words only, and not one the meaning already has: two har
 get mixed up. `data/apart.tsv` has pairs of close vocabulary and what sets the two apart. The card links them
 once a player knows both, and the quiz never offers one against the other.
 
-**Scenes and stories.** A puzzle can be built round words of one scene, a trial or a voyage:
+**Scenes and stories.** Every puzzle is built round words of one scene, a trial or a voyage:
 `data/scenes.txt`. They go together because one story could use them, not because they mean alike, since
-near synonyms learned together get mixed up. `plan_puzzles.py` with a scene's words does it best
-(`--plan 4`, and `--phrases 1` for Hard); `make_puzzles.py --scene TRIAL` is looser. The scene is told
-only after the solve, with a story that uses the puzzle's words: `data/stories.txt`. Publishing checks
-that each word marked in one is in its puzzle. Use every word in the sense we teach.
+near synonyms learned together get mixed up. `make_puzzles.py` shares its puzzles out among all the
+scenes, or takes one with `--scene TRIAL`; `plan_puzzles.py` with a scene's words fits more of them in
+(`--plan 4`, and `--phrases 1` for Hard); and `choose_set.py` leans towards grids with many words of one.
+
+Every puzzle has a story, told after the solve: `data/stories.txt`, and `private/stories.txt` for packs, as a
+story gives answers away. It uses the words that belong together, in the sense we teach, and leaves the
+rest out: with fewer it is shorter, down to one sentence with two words. Publishing refuses a puzzle
+without one, a word that isn't in its puzzle, and a story too long for the words it has.
 
 **Vocabulary as the clue.** "Nimble" for AGILE teaches NIMBLE as well as putting it in the grid would, and
 is the only way in for words too long or awkward to be answers. `data/pairs.tsv` has the pairs that may

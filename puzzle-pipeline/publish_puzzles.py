@@ -35,6 +35,7 @@ from context import in_use, questions
 from curate import load_apart, load_like, clue_leaks, dropped, expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
 import fills
+import private
 from evenness import level, open_up, slots, spread_of
 from make_puzzles import alike, answers, family
 
@@ -386,9 +387,10 @@ def says_it(answer: str, vocab: str) -> bool:
 
 
 def load_stories() -> dict[str, list[str]]:
-    """{puzzle: [scene, title, story]}, by fills.key of its grid. See data/stories.txt."""
-    lines = (l for l in (HERE / "data/stories.txt").read_text().splitlines() if l and l[0] != "#")
-    return {k: rest for k, *rest in (l.split(" | ", 3) for l in lines)}
+    """{puzzle: [scene, title, story]}, by fills.key of its grid. See data/stories.txt. A pack's
+    are kept with its puzzles, as they give its answers away."""
+    lines = [l for l in (HERE / "data/stories.txt").read_text().splitlines() if l and l[0] != "#"]
+    return {k: rest for k, *rest in (l.split(" | ", 3) for l in lines + private.lines("stories.txt"))}
 
 
 STORIES = load_stories()
@@ -397,16 +399,17 @@ STORIES = load_stories()
 def told_wrong(p: dict) -> list[str]:
     """What is wrong with a puzzle's story: a word in it that the puzzle doesn't have, above all."""
     if fills.key(p["g"]) not in STORIES:
-        return []
+        return [f"no story yet for the {side(p)}x{side(p)} with {', '.join(p['f'][:2])}: {fills.key(p['g'])} in data/stories.txt"]
     _, title, text = STORIES[fills.key(p["g"])]
     forms, ws = load_forms()[0], answers(p["g"], side(p))
     taught = {CURATED[w].get("teaches") or forms.get(w, w) for w in ws} & SAT | set(p.get("v", {}).values())
     marked = [m.split("|")[-1].upper() for m in text.split("*")[1::2]]
     out = [f"{w} isn't in the puzzle" for w in marked if w not in taught]
     long = [len(x.split()) for x in text.split("¶")]
-    # One sentence will do for a small puzzle, with two of its words.
-    least, most = (2, 35) if side(p) <= 9 else (6, 80)
-    if text.count("*") % 2 or not least <= len(set(marked)) <= 14 or sum(long) > most or max(long) > 40:
+    # Two words that belong together beat six that don't: the fewer there are, the shorter it is.
+    n = len(set(marked))
+    most = 35 if side(p) <= 9 else min(80, 15 + 10 * n)
+    if text.count("*") % 2 or not 2 <= n <= 14 or sum(long) > most or max(long) > 40:
         out.append(f"{len(set(marked))} words of vocabulary, in paragraphs of {long} words")
     if POP_CULTURE.search(text):
         out.append("pop culture")

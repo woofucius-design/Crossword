@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { unpackBonus, type PackedCorpus } from '@/data/corpus';
+import { localISODate } from '@/data/dates';
+import type { PackedCorpus } from '@/data/corpus';
+import { expertIds, getPuzzle, starterIds } from '@/data/puzzles';
 import { blankFor, readStory } from '@/game/story';
 import corpusJson from '../src/data/corpus.json';
 
@@ -18,14 +20,19 @@ test('a story knows its words, in whatever form it needs them', () => {
   assert.deepEqual([blankFor('wan'), blankFor('blasé')], ['w__', 'b____']);
 });
 
-test('every word marked in a story is one its puzzle teaches, so a tap has something to say', () => {
-  let n = 0;
-  corpus.bonus.forEach((pack, a) => pack.forEach((packed, b) => {
-    if (!packed.s) return;
-    n += 1;
-    const p = unpackBonus(corpus, a, b);
+test('every puzzle has a story, and every word marked in it is one the puzzle teaches', () => {
+  const start = Date.parse(`${corpus.anchor}T12:00:00Z`);
+  // Those still to come can't be opened yet. Publishing has checked their words.
+  const dailies = corpus.puzzles.map((_, i) => new Date(start + i * 86_400_000).toISOString().slice(0, 10)).filter((d) => d <= localISODate());
+  corpus.puzzles.forEach((x, i) => assert.ok(x.s && x.s[2].split('*').length >= 5, `daily ${i + 1}`));
+  const bonus = corpus.bonus.flatMap((pack, a) => pack.map((_, b) => `pack-${a + 1}-${b + 1}`));
+  for (const id of [...starterIds(), ...bonus, ...expertIds(), ...dailies]) {
+    const p = getPuzzle(id);
+    assert.equal(p.id, id);
+    assert.ok(p.story, id);
     const taught = new Map(p.words.filter((w) => w.isSATVocab).map((w) => [w.vocab!, w.definition]));
-    for (const part of p.story!.paragraphs.flat()) if (part.word) assert.ok(taught.get(part.word), `${p.id}: ${part.word}`);
-  }));
-  assert.ok(n >= 5);
+    const words = p.story.paragraphs.flat().flatMap((x) => (x.word ? [x.word] : []));
+    assert.ok(words.length >= 2, id);
+    for (const w of words) assert.ok(taught.get(w), `${id}: ${w}`);
+  }
 });
