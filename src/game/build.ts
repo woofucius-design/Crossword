@@ -15,6 +15,8 @@ export interface Entry {
   role: Role;
   /** Its clues, and how many in a hundred people get it from each with no letters in. */
   clues: { text: string; odds: number; seen?: boolean }[];
+  /** What it is asked by instead, for vocabulary: its meaning. The clue is then the hint. */
+  meaning?: string;
   /** An abbreviation or the like: a couple are fine. */
   dull?: boolean;
   /** How much it is wanted beside the targets, for one of theirs. 1 unless given. */
@@ -306,16 +308,19 @@ function pickClues(
   const out = new Map<string, number>();
   const odds = new Map<string, number>();
   for (const a of answers) {
-    const { role, clues } = entry.get(a)!;
+    const { role, clues, meaning } = entry.get(a)!;
+    const gives = (text: string) => (text.toUpperCase().match(/[A-Z]+/g) ?? []).some((t) => t !== a && inGrid.has(t));
+    if (meaning && (gives(meaning) || said.has(meaning.toLowerCase()))) return undefined;
     const fair = clues
       .map((c, i) => ({ ...c, i }))
-      .filter((c) => !said.has(c.text.toLowerCase()) && !(c.text.toUpperCase().match(/[A-Z]+/g) ?? []).some((t) => t !== a && inGrid.has(t)));
+      .filter((c) => !said.has(c.text.toLowerCase()) && !gives(c.text));
     if (fair.length === 0) return undefined;
     // One of theirs is asked in a way it hasn't been, if there is one.
     fair.sort((x, y) => (role === 'mine' ? Number(!!x.seen) - Number(!!y.seen) : 0) || y.odds - x.odds);
     out.set(a, fair[0].i);
     odds.set(a, fair[0].odds);
     said.add(fair[0].text.toLowerCase());
+    if (meaning) said.add(meaning.toLowerCase());
   }
   const at = new Map<number, string>();
   for (let i = 0; i < cells.length; i++) {

@@ -62,6 +62,13 @@ test('a puzzle built for a player is a sound one, whoever they are', () => {
     const strangers = p.words.filter((w) => w.stranger);
     assert.ok(strangers.length <= 3);
     for (const w of strangers) assert.ok(!mine.includes(w.answer) && !w.isSATVocab && !w.vocab && wordLevel(w.answer) < 4 && w.definition, w.answer);
+    // Asked by the whole meaning, which says no other answer. The short clue is the hint.
+    for (const w of [...theirs, ...strangers]) {
+      assert.equal(w.clue.toLowerCase(), aboutWord(w.answer).definition!.toLowerCase());
+      assert.notEqual(w.altClue?.toLowerCase(), w.clue.toLowerCase(), w.answer);
+      const says: string[] = w.clue.toUpperCase().match(/[A-Z]{4,}/g) ?? [];
+      assert.ok(!answers.some((x) => says.includes(x)), `${w.answer}: ${w.clue}`);
+    }
     // Vocabulary passed off as an ordinary word would never be told of.
     const taught = new Set(satDefinitions().map(([w]) => w));
     for (const w of p.words) assert.ok(!taught.has(w.answer) || w.isSATVocab || w.stranger, w.answer);

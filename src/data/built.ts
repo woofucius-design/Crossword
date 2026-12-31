@@ -105,13 +105,17 @@ export function unpackBuilt(id: string, about: (word: string) => About): Puzzle 
     const { clue: index, role } = marks.get(answer)!;
     const at = Math.min(index, clues.length - 1);
     const vocabulary = role !== 'plain' && !!known.definition;
+    // Vocabulary is asked by its whole meaning, as this is where it is tested. A crossword's few
+    // words for it are the hint.
+    const meaning = vocabulary ? known.definition![0].toUpperCase() + known.definition!.slice(1) : undefined;
+    const hint = [clues[at], ...clues].find((c) => c.text.toLowerCase() !== meaning?.toLowerCase())?.text;
     words.push({
       id: `${cells[`${row},${col}`].number}${direction === 'across' ? 'A' : 'D'}`,
       number: cells[`${row},${col}`].number!,
       direction, row, col,
       length: answer.length,
       answer,
-      clue: clues[at].text,
+      clue: meaning ?? clues[at].text,
       level: known.level,
       // Only their own words count here. Another is a word like any other until the results.
       isSATVocab: vocabulary && role === 'mine',
@@ -119,7 +123,7 @@ export function unpackBuilt(id: string, about: (word: string) => About): Puzzle 
       vocab: vocabulary && role === 'mine' ? answer : undefined,
       stranger: vocabulary && role === 'other' ? true : undefined,
       definition: vocabulary ? known.definition : undefined,
-      altClue: clues.length > 1 ? clues[(at + 1) % clues.length].text : undefined,
+      altClue: meaning ? hint : clues.length > 1 ? clues[(at + 1) % clues.length].text : undefined,
     });
   }
   const mine = words.filter((w) => w.isSATVocab);

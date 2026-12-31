@@ -113,7 +113,8 @@ def load_drafts() -> dict[str, str]:
         if line and line[0] != "#":
             base, forms = line.split("\t")
             out |= {f: base for f in forms.split()}
-    return out
+    gone = set(dropped())
+    return {w: base for w, base in out.items() if base not in gone}
 
 
 def load_forms() -> tuple[dict[str, str], set[str]]:

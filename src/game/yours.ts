@@ -124,6 +124,7 @@ export function orderFor(
     entries.push({
       word, role,
       clues: role === 'mine' ? clues.map((c) => ({ ...c, seen: had.has(`${word}|${c.text}`) })) : clues,
+      meaning: role === 'plain' ? undefined : about.definition,
       dull: role === 'plain' && DULL.test(clues[0].text),
       ...(role === 'mine' ? { pull: pull(theirs.get(word)!) } : {}),
     });
