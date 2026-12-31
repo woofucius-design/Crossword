@@ -1,3 +1,4 @@
+import { mayShare } from '@/account/age';
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 import { AppState } from 'react-native';
 import { howSolved } from '@/game/evidence';
@@ -29,7 +30,7 @@ export function useSolveReport({
   /** Only looking back at a finished grid. */
   off: boolean;
 }) {
-  const share = useApp().settings.shareSolves === true;
+  const share = mayShare(useApp().settings.shareSolves);
   const recorder = useRef<Recorder>();
   recorder.current ??= new Recorder(saved?.trace ? [...saved.trace] : []);
   const attempt = useRef(saved?.attempt ?? newId());

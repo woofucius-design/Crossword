@@ -5,14 +5,32 @@ import { feedbackAvailable } from '@/reports/config';
 import { giveFeedback, KINDS, LONGEST, type Kind, type Place } from '@/reports/feedback';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
+import { recallAge, type Age } from '@/account/age';
+import { useAccount } from '@/account/AccountProvider';
+import { useApp } from '@/stores/AppStore';
+import { AskAge, YOUNG } from './AskAge';
 import { Button } from './Button';
 
 /** The form itself. After a crash it stands on its own, so it needs nothing from the app. */
-export function FeedbackForm({ place, onDone }: { place: Place; onDone: () => void }) {
+export function FeedbackForm({ place, onDone, grown }: { place: Place; onDone: () => void; /** Already known to be 13 or over. */ grown?: boolean }) {
   const crash = place.from === 'crash';
   const [kind, setKind] = useState<Kind>(crash ? 'broken' : place.clue ? 'clue' : 'other');
   const [text, setText] = useState('');
+  const [age, setAge] = useState<Age>(() => recallAge());
   const [state, setState] = useState<'writing' | 'sending' | 'sent' | 'later'>('writing');
+  if (age === 'young') {
+    return (
+      <View style={styles.form}>
+        <Text style={styles.title}>Ask a parent to tell us</Text>
+        <Text style={styles.body}>
+          Found something odd? A parent can send it from their own phone or computer, at the bottom of Profile. We'd love to know.
+        </Text>
+        <Text style={styles.body}>{YOUNG}</Text>
+        <Button label={crash ? 'Back to Dexword' : 'OK'} onPress={onDone} />
+      </View>
+    );
+  }
+  if (age === 'unknown' && !grown) return <AskAge onAnswer={setAge} onCancel={onDone} />;
   if (state === 'sent' || state === 'later') {
     return (
       <View style={styles.form}>
@@ -74,7 +92,7 @@ export function FeedbackForm({ place, onDone }: { place: Place; onDone: () => vo
 }
 
 /** The form in a sheet. Shown inside whatever sheet is open: iOS won't put two side by side. */
-export function FeedbackSheet({ place, onClose }: { place?: Place; onClose: () => void }) {
+export function FeedbackSheet({ place, onClose, grown }: { place?: Place; onClose: () => void; grown?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={!!place} transparent animationType="slide" onRequestClose={onClose}>
@@ -83,7 +101,7 @@ export function FeedbackSheet({ place, onClose }: { place?: Place; onClose: () =
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} accessibilityViewIsModal>
           <View style={styles.handle} />
           <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
-            {place && <FeedbackForm place={place} onDone={onClose} />}
+            {place && <FeedbackForm place={place} onDone={onClose} grown={grown} />}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -94,13 +112,15 @@ export function FeedbackSheet({ place, onClose }: { place?: Place; onClose: () =
 /** A quiet way to it, for the end of a list. Nothing where there is nowhere to send it. */
 export function FeedbackLink({ label, place }: { label: string; place: Place }) {
   const [open, setOpen] = useState(false);
+  const { settings } = useApp();
+  const { status } = useAccount();
   if (!feedbackAvailable()) return null;
   return (
     <>
       <Pressable onPress={() => setOpen(true)} hitSlop={8} style={styles.link} accessibilityRole="button">
         <Text style={styles.linkText}>{label}</Text>
       </Pressable>
-      <FeedbackSheet place={open ? place : undefined} onClose={() => setOpen(false)} />
+      <FeedbackSheet place={open ? place : undefined} onClose={() => setOpen(false)} grown={status === 'in' || settings.shareSolves === true} />
     </>
   );
 }

@@ -1,16 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { mayShare, recallAge } from '@/account/age';
 import { colors } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { codeOf, reportsAvailable } from '@/reports/config';
 import { sendWaiting } from '@/reports/feedback';
 import { deleteReports, playerId, sendReports } from '@/reports/store';
 import { useApp } from '@/stores/AppStore';
+import { AskAge } from './AskAge';
 
 /** Tries again to send whatever an earlier visit couldn't. */
 export function ReportSender() {
-  const { hydrated, settings } = useApp();
-  const on = hydrated && settings.shareSolves === true;
+  const { hydrated, settings, updateSettings } = useApp();
+  const on = hydrated && mayShare(settings.shareSolves);
+  // Shared before we knew they were under 13: we keep none of it.
+  const undo = hydrated && settings.shareSolves === true && !on;
+  useEffect(() => {
+    if (undo) void deleteReports().then((gone) => gone && updateSettings({ shareSolves: false }));
+  }, [undo, updateSettings]);
   useEffect(() => {
     if (on) void sendReports();
   }, [on]);
@@ -25,11 +32,12 @@ export function ShareSolvesSetting() {
   const { settings, updateSettings } = useApp();
   const [code, setCode] = useState('');
   const [deleted, setDeleted] = useState<'yes' | 'failed'>();
+  const [asking, setAsking] = useState(false);
   const on = settings.shareSolves === true;
   useEffect(() => {
     if (on) void playerId().then((id) => setCode(codeOf(id)));
   }, [on, deleted]);
-  if (!reportsAvailable()) return null;
+  if (!reportsAvailable() || recallAge() === 'young') return null;
 
   const remove = async () => {
     const ok = await deleteReports();
@@ -47,12 +55,22 @@ export function ShareSolvesSetting() {
           value={on}
           onValueChange={(yes) => {
             setDeleted(undefined);
-            updateSettings({ shareSolves: yes });
+            if (yes && recallAge() !== 'ok') setAsking(true);
+            else updateSettings({ shareSolves: yes });
           }}
           trackColor={{ true: colors.yellowDark, false: colors.track }}
           accessibilityLabel="Share how I solve"
         />
       </View>
+      {asking && (
+        <AskAge
+          onAnswer={(is) => {
+            setAsking(false);
+            updateSettings({ shareSolves: is === 'ok' });
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      )}
       {on && !!code && <Text style={styles.note}>Your code is {code}, if you want to tell us which solves are yours.</Text>}
       {deleted ? (
         <Text style={styles.note}>

@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
+import { recallAge, type Age } from '@/account/age';
 import { codeOf, reportsAvailable } from '@/reports/config';
 import { playerId, sendReports } from '@/reports/store';
 import { useApp } from '@/stores/AppStore';
+import { AskAge, YOUNG } from './AskAge';
 
 /**
  * Asks once whether the player will share how they solve: after a solve, or when they leave a
@@ -14,19 +16,36 @@ import { useApp } from '@/stores/AppStore';
 export function ShareSolvesOffer({ left }: { /** The puzzle they have just left. */ left?: string }) {
   const { settings, updateSettings } = useApp();
   const [said, setSaid] = useState<boolean>();
+  const [age, setAge] = useState<Age>(() => recallAge());
+  const [asking, setAsking] = useState(false);
   const [code, setCode] = useState('');
   useEffect(() => {
     if (said) void playerId().then((id) => setCode(codeOf(id)));
   }, [said]);
   if (!reportsAvailable()) return null;
   if (said) return <Text style={styles.done}>Thank you!{code ? ` Your code is ${code}, if you want to tell us which solves are yours.` : ''} Change this any time in Profile.</Text>;
-  if (settings.shareSolves !== null) return null;
+  if (asking && age === 'young') return <Text style={styles.done}>Thanks for wanting to help! Sharing isn't for you just yet. {YOUNG}</Text>;
+  if (settings.shareSolves !== null || age === 'young') return null;
 
   const answer = (yes: boolean) => {
     setSaid(yes);
     updateSettings({ shareSolves: yes });
     if (yes) void sendReports(true);
   };
+  if (asking) {
+    return (
+      <View style={styles.card}>
+        <AskAge
+          onAnswer={(is) => {
+            setAge(is);
+            if (is === 'ok') answer(true);
+            else updateSettings({ shareSolves: false });
+          }}
+          onCancel={() => answer(false)}
+        />
+      </View>
+    );
+  }
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{left ? `Was ${left} too hard?` : 'Help make the puzzles better?'}</Text>
@@ -38,7 +57,7 @@ export function ShareSolvesOffer({ left }: { /** The puzzle they have just left.
         {[true, false].map((yes) => (
           <Pressable
             key={String(yes)}
-            onPress={() => answer(yes)}
+            onPress={() => (yes && age !== 'ok' ? setAsking(true) : answer(yes))}
             style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}
             accessibilityRole="button"
           >

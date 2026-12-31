@@ -46,10 +46,6 @@ const WITH_ACCOUNTS: [string, string][] = [
     `${googleAvailable ? "With Google, we receive your email address and basic profile, which includes your name and a link to your photo. We don't use or show the name or photo, and we never see your password or contacts. " : ''}With an email code, we use your address only to send the codes you ask for. Accounts are run by Supabase, which stores this information for us, and Resend delivers the emails.`,
   ],
   [
-    'Age',
-    "Accounts are for people 13 and over. We ask for your month and year of birth to check that, and don't store them.",
-  ],
-  [
     'Deleting your account',
     'Open Profile, then Account, then Delete my account. This erases your email and saved progress from our database. Security logs at our provider can hold a record of logins for a short time after that.',
   ],
@@ -60,6 +56,11 @@ const ON_DEVICE =
 const WITH_REPORTS: [string, string] = [
   'Sharing how you solve',
   "Only if you say yes. We then receive, for each puzzle you play: which squares you filled in, in what order and how quickly, the clues you stopped on, the hints you used, how you got each SAT word, whether you finished, the date, and whether you used a touch screen. Reports carry a random code instead of your name, email or location, and we use them only to make the puzzles better. Turn this off, or delete everything you've shared, in Profile. If you're under 18, ask a parent first, and please don't share if you're under 13.",
+];
+/** Playing is for everyone. Anything that reaches us is not. */
+const age = (): [string, string] => [
+  'Age',
+  `Anyone can play, and we suggest that children play with a parent. ${accountsAvailable ? 'Accounts, sharing how you solve and feedback are' : 'Sharing how you solve and feedback are'} for people 13 and over, so we collect nothing from younger players. We ask for a month and year of birth to check, and don't store them. If someone is under 13, this browser remembers only that, for six months, and anything they had shared is deleted.`,
 ];
 /** What a player writes to us. */
 const FEEDBACK: [string, string] = [
@@ -97,6 +98,7 @@ function sections(): [string, string][] {
     accountsAvailable
       ? [first[0], first[1].replace('We have no ads and no analytics', 'If you agree to, we also receive how you solve puzzles (below). We have no ads or other tracking')]
       : ON_ITS_OWN,
+    age(),
     WITH_REPORTS,
     FEEDBACK,
     ...rest,

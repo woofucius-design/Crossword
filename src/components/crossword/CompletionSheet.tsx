@@ -32,6 +32,7 @@ import { ReminderOffer } from '@/components/ReminderOffer';
 import { askBeside } from '@/components/askBeside';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
 import { ClueWord } from './ClueWord';
+import { mayShare } from '@/account/age';
 import { TierBadge } from '@/components/TierBadge';
 import { useSayLearned } from '@/hooks/useLearnedHere';
 import { RarityLabel } from '@/components/RarityLabel';
@@ -265,7 +266,7 @@ export function CompletionSheet({
     setGuessed(said.guessed);
     amendResult(puzzleId, said);
     (knew ? markKnown : markGuessed)(word);
-    void noteSaid(puzzleId, said).then(() => (settings.shareSolves ? sendReports() : undefined));
+    void noteSaid(puzzleId, said).then(() => (mayShare(settings.shareSolves) ? sendReports() : undefined));
   };
   /** Strong on their word alone. */
   const toProve = (w: RecapWord) => !past && known.includes(w.word) && levelOf.get(w.word) === 'strong';

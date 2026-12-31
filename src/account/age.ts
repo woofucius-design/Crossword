@@ -42,6 +42,10 @@ export function rememberAge(age: Age): void {
   }
 }
 
+/** Whether how they solve may be sent: they said yes, and nobody has since said this player is
+ *  under 13. */
+export const mayShare = (yes: boolean | null): boolean => yes === true && recallAge() !== 'young';
+
 /** A birth year someone could plausibly have, or undefined. */
 export function parseYear(text: string, now: Date = new Date()): number | undefined {
   const y = /^\d{4}$/.test(text) ? Number(text) : NaN;

@@ -17,7 +17,8 @@ import { GoogleButton } from '@/components/GoogleButton';
 import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useAccount, type SyncState } from '@/account/AccountProvider';
-import { oldEnough, parseYear, recallAge, rememberAge, type Age } from '@/account/age';
+import { recallAge, type Age } from '@/account/age';
+import { AskAge, YOUNG } from '@/components/AskAge';
 import { accountsAvailable, googleAvailable } from '@/account/config';
 import { shopAvailable } from '@/shop/config';
 import { useApp } from '@/stores/AppStore';
@@ -88,10 +89,6 @@ function AccountScreen() {
 function LoggedOut() {
   const { streak, collectedWords, owner } = useApp();
   const [age, setAge] = useState<Age>(() => recallAge());
-  const answer = (next: Age) => {
-    setAge(next);
-    rememberAge(next);
-  };
 
   const have = [
     streak.count > 0 && `your ${streak.count}-day streak`,
@@ -104,7 +101,7 @@ function LoggedOut() {
       <>
         <Text style={styles.title}>You're all set as you are</Text>
         <Text style={styles.body}>
-          Accounts aren't available for you yet, but you don't need one to play. Everything you
+          Accounts aren't available for you yet, but you don't need one. {YOUNG} Everything you
           collect is saved in this browser.
         </Text>
       </>
@@ -123,54 +120,14 @@ function LoggedOut() {
         {have.length > 0 ? `Keep ${have.join(' and ')}, and play` : 'Play'} on any device. An
         account is free and optional.
       </Text>
-      {age === 'unknown' ? <AskAge onAnswer={answer} /> : <ChooseLogin />}
+      {age === 'unknown' ? (
+        <View style={styles.card}>
+          <AskAge onAnswer={setAge} />
+        </View>
+      ) : (
+        <ChooseLogin />
+      )}
     </>
-  );
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** Asked plainly, without hinting which answer opens the door. */
-function AskAge({ onAnswer }: { onAnswer: (age: Age) => void }) {
-  const [month, setMonth] = useState<number>();
-  const [text, setText] = useState('');
-  const year = parseYear(text);
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>When were you born?</Text>
-      <View style={styles.months}>
-        {MONTHS.map((label, i) => {
-          const on = month === i + 1;
-          return (
-            <Pressable
-              key={label}
-              onPress={() => setMonth(i + 1)}
-              style={[styles.month, on && styles.monthOn]}
-              accessibilityRole="radio"
-              aria-checked={on}
-            >
-              <Text style={[styles.monthText, on && { color: colors.yellow }]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <TextInput
-        style={styles.input}
-        value={text}
-        onChangeText={setText}
-        placeholder="Year"
-        placeholderTextColor={colors.textDim}
-        inputMode="numeric"
-        maxLength={4}
-        accessibilityLabel="Year of birth"
-      />
-      <Button
-        label="Continue"
-        disabled={!month || !year}
-        onPress={() => onAnswer(oldEnough(month!, year!) ? 'ok' : 'young')}
-      />
-      <Text style={styles.small}>We don't store your birthday.</Text>
-    </View>
   );
 }
 
@@ -423,19 +380,6 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.textSoft,
   },
-  months: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  month: {
-    flexBasis: '22%',
-    flexGrow: 1,
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.track,
-  },
-  monthOn: { borderColor: colors.yellow, backgroundColor: colors.goldFill },
-  monthText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   input: {
     minHeight: 50,
     paddingHorizontal: 14,
