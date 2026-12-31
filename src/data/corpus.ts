@@ -309,10 +309,11 @@ function unpackGrid(
           vocab,
           phrase,
           definition: sat?.[0],
-          // For a phrase the clue is the vocabulary, so its meaning is the hint.
+          // For a phrase the clue is the vocabulary, so its meaning is the hint, unless that
+          // would say the answer.
           // Behind a playful clue, the plain one. The word's own other clue is no
           // good for a different form of it.
-          altClue: phrase ? sat?.[0] : h[answer] ? h[answer] : playful ? corpus.clues[answer] : base ? undefined : sat?.[1],
+          altClue: phrase ? h[answer] ?? sat?.[0] : h[answer] ? h[answer] : playful ? corpus.clues[answer] : base ? undefined : sat?.[1],
           sly: playful ? true : undefined,
           fair: corpus.fair?.[answer],
           expertClue,

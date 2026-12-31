@@ -134,6 +134,19 @@ def load_hooks() -> dict[str, list[str]]:
     return {w: rest for w, *rest in (r.split("|") for r in rows if r[0] != "#")}
 
 
+def load_pairs() -> dict[str, list[str]]:
+    """{ANSWER: the vocabulary that can be its whole clue, best first}. AGILE for "Nimble": see
+    data/pairs.tsv."""
+    out: dict[str, list[str]] = {}
+    path = HERE / "data/pairs.tsv"
+    for line in path.read_text().splitlines() if path.exists() else ():
+        if line and line[0] != "#":
+            vocab, answers = line.split("\t")
+            for w in answers.split():
+                out.setdefault(w, []).append(vocab)
+    return out
+
+
 def load_phrases() -> list[tuple[str, str]]:
     """(phrase, SAT word that means it)."""
     return [tuple(x.strip() for x in line.split("|"))

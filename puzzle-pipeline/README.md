@@ -71,7 +71,14 @@ ones, no other can go in.
 
 `fills.py` has the caps and costs. `make_puzzles.py --bad` fills each layout with and without a bad
 one, and keeps it only when it pays. People and places are answers only if students meet them in class: `data/names.txt` has all that may be
-used, and a new one is added there first. A vocabulary word is never clued by a blank
+used, and a new one is added there first. **Vocabulary as the clue.** "Nimble" for AGILE teaches NIMBLE as well as putting it in the grid would, and
+is the only way in for words too long or awkward to be answers. `data/pairs.tsv` has the pairs that may
+be used: proposed for every word, checked by someone else, then solved cold. An 11x11 usually has five
+or six answers that could be clued so. `with_pairs` in `tune_clues.py` picks up to `MOST_PAIRS` of them,
+words no puzzle has yet first, once the grid is made; `fill.cpp` and `choose_set.py` lean a little
+towards such answers. Each word it brings needs its sentences in `data/use` and `data/context`.
+
+A vocabulary word is never clued by a blank
 (`proves_nothing`), though its hint may be one. `data/retired_clues.txt` has clues that were given up, word
 for word, and publishing refuses them.
 

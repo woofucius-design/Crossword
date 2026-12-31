@@ -14,9 +14,10 @@ import json
 import random
 import re
 import time
+from collections import Counter
 
 from tools import *  # noqa: F403
-from tools import BANK, CLUES, CROSS, CURATED, FLOOR, PACE, PLAIN, SAT, SLOW  # for the reader
+from tools import BANK, CLUES, CROSS, CURATED, FLOOR, LEVELS, MEASURED, MOST_PAIRS, PACE, PAIRS, PLAIN, SAT, SLOW  # for the reader
 
 
 def options(p: dict, level: int) -> dict[str, list[str]]:
@@ -33,6 +34,44 @@ def options(p: dict, level: int) -> dict[str, list[str]]:
                 and (kind_of(w, c) is not None or not expert_problems(w, c, ""))]
         out[w] = [c for c in good if BANK[w][c] >= FLOOR[level]] or sorted(good, key=lambda c: -BANK[w][c])[:1] or [CURATED[w]["clue"]]
     return out
+
+
+def with_pairs(p: dict, level: int, avoid: set[str] = frozenset(), most: int | None = None) -> dict:
+    """Has vocabulary clue a few everyday answers: "Nimble" for AGILE. Words no puzzle has yet
+    come first. `avoid` is what the other puzzles of the set teach."""
+    from check_all import free, sold
+    from curate import load_related
+    met = Counter(t for _, q, _ in free() + sold() for w in answers(q["g"], side(q)) for t in [CURATED[w].get("teaches") or base(w)]) \
+        + Counter(t for _, q, _ in free() + sold() for t in q.get("v", {}).values())
+    kin = {t: set(g) for g in load_related() for t in g}
+    ws = answers(p["g"], side(p))
+    here = {CURATED[w].get("teaches") or base(w) for w in ws} | set(p.get("v", {}).values())
+    cross: dict[str, list[str]] = {}
+    for a, b in crossings(p["g"]):
+        cross.setdefault(a, []).append(b)
+        cross.setdefault(b, []).append(a)
+    can = []
+    for w in ws:
+        for t in PAIRS.get(w, ()):
+            x = odds(w, t.capitalize())
+            if (t in here | avoid or (kin.get(t, {t}) & here) or t in ws or (w, t.capitalize()) not in MEASURED or x < FLOOR[level]
+                    or LEVELS.get(t, 2) > (3 if level == 1 else 5) or fills.worn([w], CURATED) and x < 0.5):
+                continue
+            # Whoever doesn't know the word has only the crossings.
+            if x < 0.6 and any(max(BANK.get(o, {"": 0}).values()) < 0.6 for o in cross.get(w, ()) if "phrase" not in CURATED[o]):
+                continue
+            can.append((met[t], -LEVELS.get(t, 2), abs(x - 0.5), w, t))
+    v = dict(p.get("v", {}))
+    for *_, w, t in sorted(can):
+        if len(v) >= (MOST_PAIRS[side(p)] if most is None else most):
+            break
+        # Nor may two of them cross.
+        if w in v or t in v.values() or kin.get(t, {t}) & set(v.values()) or set(cross.get(w, ())) & set(v):
+            continue
+        q = {**p, "v": {**v, w: t}}
+        if not out_of_place({"g": p["g"], "f": p["f"], "v": q["v"]}, level):
+            v[w] = t
+    return {**p, "v": v} if v else p
 
 
 def tune(p: dict, level: int, seconds: float = 14, seed: int = 1, aim: float | None = None, rounds: int = 4000) -> tuple[dict, float]:
@@ -87,9 +126,11 @@ def main() -> None:
     ap.add_argument("--seconds", type=float, default=14)
     a = ap.parse_args()
     level = private.LEVELS.index(a.level) + 1
+    taught: set[str] = set()
     with open(a.out, "w") as out:
         for i, line in enumerate(open(a.file), 1):
-            p, tries = json.loads(line), []
+            p, tries = with_pairs(json.loads(line), level, taught), []
+            taught |= {CURATED[w].get("teaches") or base(w) for w in answers(p["g"], side(p))} | set(p.get("v", {}).values())
             for seed in (1, 2, 3):
                 q, left = tune(p, level, a.seconds, seed)
                 tries.append((len(problems(q, level)), left, seed, q))

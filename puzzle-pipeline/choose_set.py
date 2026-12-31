@@ -13,6 +13,7 @@ set at random many times over and keeps the one with the lowest score:
     +0.4   a weak answer, or a worn one that is in too many puzzles already
     +1     a bad answer, which only Expert may have (fills.py)
     -0.5   a word it teaches
+    -0.25  an answer that vocabulary can clue, up to as many as a puzzle may have (tools.MOST_PAIRS)
     -1.2   a word from data/next_words.txt, which we meant to teach
 
 No word is taught twice in a set, no phrase or arcane word comes twice, and nothing is chosen
@@ -27,7 +28,7 @@ from collections import Counter
 from pathlib import Path
 
 from tools import *  # noqa: F403
-from tools import ARCANE, BANK, CURATED, LEVELS, SAT
+from tools import ARCANE, BANK, CURATED, LEVELS, MOST_PAIRS, PAIRS, SAT
 from make_puzzles import clash, family
 
 TAUGHT = 0.5
@@ -55,7 +56,8 @@ def look(g: str, plan: set[str]) -> dict | None:
         return None
     score = (2.2 * sum(w not in BANK for w in ws if "phrase" not in CURATED[w])
              + 1.5 * sum(LEVELS.get(w, 1) >= 4 and base(w) not in SAT and w not in ARCANE for w in ws)
-             + TAUGHT * fills.cost(ws, CURATED) - TAUGHT * len(taught) - 1.2 * len(plan & set(ws)))
+             + TAUGHT * fills.cost(ws, CURATED) - TAUGHT * len(taught) - 1.2 * len(plan & set(ws))
+             - TAUGHT / 2 * min(MOST_PAIRS[n], sum(any(t not in taught for t in PAIRS.get(w, ())) for w in ws)))
     return {"p": p, "n": n, "ws": ws, "taught": taught, "score": score,
             "once": {w for w in ws if "phrase" in CURATED[w] or w in ARCANE}}
 

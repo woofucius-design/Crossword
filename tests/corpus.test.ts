@@ -350,6 +350,10 @@ test('a vocabulary clue earns its word in whatever form it is written', () => {
   const one = { ...corpus, starters: [{ g: 'CATAPETAR', f: ['CAT'], k: { APE: 'Vessels' }, v: { APE: 'VESSEL' } }], phrases: {} } as PackedCorpus;
   const w = unpackStarter(one, 0).words.find((x) => x.answer === 'APE')!;
   assert.deepEqual([w.clue, w.vocab, w.isSATVocab], ['Vessels', 'VESSEL', true]);
+  // Its meaning is the hint, unless the puzzle brings another, since that would say the answer.
+  assert.equal(w.altClue, corpus.sat.VESSEL[0]);
+  const told = { ...one, starters: [{ ...one.starters[0], h: { APE: 'Jungle swinger' } }] } as PackedCorpus;
+  assert.equal(unpackStarter(told, 0).words.find((x) => x.answer === 'APE')!.altClue, 'Jungle swinger');
 });
 
 test('a clue that is a vocabulary word always earns one: itself, or the answer', () => {

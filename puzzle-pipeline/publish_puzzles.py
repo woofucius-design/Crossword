@@ -375,12 +375,20 @@ def repeats(clue: str, hint: str) -> bool:
     return bool(a and b) and (a <= b or b <= a or len(a & b) / len(a | b) >= 0.5)
 
 
+def says_it(answer: str, vocab: str) -> bool:
+    """Whether what a word means has the answer in it, or nearly."""
+    return answer[:5].lower() in meaning_of(vocab, CURATED).lower()
+
+
 def packed(p: dict, shelf: bool = False) -> dict:
     """A puzzle as the app gets it: rated, and with a synonym Sunday's shared
     clue and notes."""
     # On the Expert shelf the listed Expert clue is what shows, unless it has its own.
     says = {w: (CLUES[2].get(w) or c) if shelf and c and w not in p.get("o", {}) else c for w, c in shown(p).items()}
     better = {w: BETTER[w, c] for w, c in says.items() if (w, c) in BETTER and w not in p.get("v", {})}
+    # The hint to one clued by vocabulary is what that means. When that would say the answer, it is
+    # the plain clue: "to predict" is no hint for PREDICT, clued "Foretell".
+    better |= {w: CURATED[w]["clue"] for w, t in p.get("v", {}).items() if says_it(w, t)}
     p = {**p, "d": rating(p)} | ({"h": dict(sorted(better.items()))} if better else {})
     # Clues of its own come on top of those picked from the lists.
     if "k" in p or "o" in p:
@@ -597,7 +605,6 @@ def main() -> None:
     for p in everything:
         if fills.key(p["g"]) not in OLDER:
             bad += [f"names cross: {x}" for x in fact_meets_fact(p)]
-        bad += [f"what {t} means gives away {w}" for w, t in p.get("v", {}).items() if w[:5].lower() in meaning_of(t, cur).lower()]
         bad += [f"{t} is the clue for {w}, but isn't collected" for w, t in uncounted(p).items()]
         for w, c in shown(p).items():
             c = (expert.get(w) or c) if p in experts and w not in p.get("o", {}) else c

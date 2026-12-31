@@ -173,7 +173,7 @@ def read(src: Path) -> None:
                 continue
             word, clue, anchor = key[int(t[0].rstrip(".")) - 1]
             said = min(0.97, max(0.02, float(t[2].rstrip("%")) / 100))
-            fits = [] if len(t) < 4 or t[3] == "-" else [x for x in t[3].split(",") if len(x) == len(word)]
+            fits = [x for x in re.split(r"[,\s]+", " ".join(t[3:])) if len(x) == len(word)]
             # Right: as many as they say. Wrong: only some of the rest would.
             p = said if t[1] == word else (1 - said) * (0.35 if word in fits else 0.12)
             others = [x for x in dict.fromkeys([t[1], *fits]) if x != word and len(x) == len(word)]

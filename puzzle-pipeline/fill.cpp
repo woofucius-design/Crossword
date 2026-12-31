@@ -10,7 +10,8 @@
 //   ./fill words.tsv SEED SATBONUS MAXWORN < jobs
 //
 // words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak, 3 phrase, 4 chosen beforehand, 5 bad,
-//            6 good but worn: in too many puzzles already, 7 the worst of those) <tab> root id <tab> times used already
+//            6 good but worn: in too many puzzles already, 7 the worst of those,
+//            8 good, and can be clued by vocabulary) <tab> root id <tab> times used already
 // job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts phrases cap [plan tries [bad]]
 //            (plan = how many slots must hold a chosen word or phrase, trying that many
 //            sets of slots; phrases of them are phrases, and none is used over cap times)
@@ -124,7 +125,7 @@ struct Solver {
     uniform_real_distribution<double> U(0, 1);
     for (size_t k = 0; k < l.blocks; k++) for (uint64_t b = dom[i][k]; b; b &= b - 1) {
       int w = k * 64 + __builtin_ctzll(b);
-      double v = U(rng) * 2.5 - 2.0 * log2(1.0 + l.used[w]) + (l.kind[w] == 4 || l.kind[w] == 3 ? 2 * satBonus : l.kind[w] == 0 ? satBonus : l.kind[w] == 2 ? -6 : l.kind[w] == 5 ? -12 : l.kind[w] == 6 ? -3 : l.kind[w] == 7 ? -6 : 0);
+      double v = U(rng) * 2.5 - 2.0 * log2(1.0 + l.used[w]) + (l.kind[w] == 4 || l.kind[w] == 3 ? 2 * satBonus : l.kind[w] == 0 ? satBonus : l.kind[w] == 2 ? -6 : l.kind[w] == 5 ? -12 : l.kind[w] == 6 ? -3 : l.kind[w] == 7 ? -6 : l.kind[w] == 8 ? satBonus / 2 : 0);
       for (int p = 0; p < s[i].n; p++) v += room[p][l.w[w][p] - 'A'] * 0.6;
       cand.push_back({-v, w});
     }
@@ -156,7 +157,7 @@ struct Solver {
               uint64_t v = dom[j][k] & m.strong[k];
               if (v != dom[j][k]) { dom[j][k] = v; ch = true; }
             }
-          if (worn == maxWorn && l.kind[w] >= 6)
+          if (worn == maxWorn && (l.kind[w] == 6 || l.kind[w] == 7))
             for (size_t k = 0; k < m.blocks; k++) {
               uint64_t v = dom[j][k] & m.fresh[k];
               if (v != dom[j][k]) { dom[j][k] = v; ch = true; }
@@ -197,7 +198,7 @@ int main(int argc, char** argv) {
       if (l.kind[i] == 3) l.phrase[i / 64] |= bit;
       if (l.kind[i] == 0 || l.kind[i] == 3) l.sat[i / 64] |= bit;
       if (l.kind[i] == 3 || l.kind[i] == 4) l.chosen[i / 64] |= bit;
-      if (l.kind[i] < 6) l.fresh[i / 64] |= bit;
+      if (l.kind[i] != 6 && l.kind[i] != 7) l.fresh[i / 64] |= bit;
       if (l.kind[i] != 2 && l.kind[i] != 5) l.strong[i / 64] |= bit;
     }
   }

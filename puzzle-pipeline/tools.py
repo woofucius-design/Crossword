@@ -6,7 +6,7 @@ import re
 import cold
 import fills
 import private
-from curate import expert_problems, load_forms
+from curate import expert_problems, load_forms, load_pairs
 from evenness import slots, spread_of
 from make_puzzles import answers
 from publish_puzzles import (
@@ -18,6 +18,9 @@ if private.COLD.exists():
     MEASURED.update(cold.load())
 
 FORMS = load_forms()[0]
+PAIRS = load_pairs()
+# How many answers of one puzzle may be clued by vocabulary, by its size. More would read like a quiz.
+MOST_PAIRS = {5: 0, 7: 1, 9: 1, 11: 2, 13: 3, 15: 4}
 NAMES = {l for l in (HERE / "data/names.txt").read_text().split("\n") if l and l[0] != "#"}
 # Seconds a square to aim for, how many get at least one of any two answers that cross, and how
 # many get a clue at the least.
