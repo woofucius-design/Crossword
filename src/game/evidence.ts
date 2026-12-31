@@ -194,7 +194,8 @@ export function noteTyped(
   const w = wordAt(p, cur, next.via[key]);
   if (!w) return next;
   const now = written(w, letters);
-  if (isSlip(p, w, letters, next) || w.fair?.some((f) => f === now || misspells(now, f))) {
+  // Doubting a word once it was right takes nothing away: DEMONSTRATE, tried after REMONSTRATE.
+  if (!next.got?.[w.id] && (isSlip(p, w, letters, next) || w.fair?.some((f) => f === now || misspells(now, f)))) {
     next.fair = { ...next.fair, [w.id]: now };
   }
   // Only a finished word is an answer. Slips fixed on the way don't count, and nor
@@ -233,6 +234,12 @@ const STEPS: Solve[] = ['struggled', 'partly', 'cold', 'sight'];
  *  simply got there first; coming back and still not having it is a struggle. */
 const TROUBLE = 2;
 
+/** Nobody guesses a long word with this much of it still missing, so having come back to
+ *  its clue once takes nothing away: REMONSTRATE, with 2 of its 11 letters in. A short
+ *  one can be tried out. */
+const LONG = 8;
+const NEARLY_ALL = 3 / 4;
+
 /** `aided` when the game was confirming words as they went in, which lets a
  *  player test guesses. */
 export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
@@ -256,7 +263,7 @@ export function howSolved(w: PuzzleWord, e: Evidence, aided = false): Solve {
   // Known the first time they worked on it; then on coming back once, or with less
   // of it their own; then with more trouble than that.
   let step =
-    known && back <= 1 ? 3 : (known && back <= 2) || (own >= 1 / 3 && back <= 1) ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
+    known && back <= (w.length >= LONG && own >= NEARLY_ALL ? 2 : 1) ? 3 : (known && back <= 2) || (own >= 1 / 3 && back <= 1) ? 2 : own >= 1 / 3 && back <= 3 ? 1 : 0;
   // Confirming words as they go in allows guessing, and a good answer that wasn't
   // this one means the crossings had a say.
   if (aided || other || missed) step = Math.min(step, 2);

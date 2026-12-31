@@ -57,7 +57,7 @@ def main() -> None:
             if len(w) > size or r["rating"] == "X" or (r["rating"] == "B" and not a.bad) or w in skip or ("phrase" in r and w not in want) \
                     or (banned and alike(w, cur) & banned):
                 continue
-            kind = 3 if "phrase" in r or w in must else 4 if w in want else 2 if r["rating"] == "W" else 5 if r["rating"] == "B" else 6 if fills.worn([w], cur) else 0 if w in sat else 1
+            kind = 3 if "phrase" in r or w in must else 4 if w in want else 2 if r["rating"] == "W" else 5 if r["rating"] == "B" else 7 if fills.worst([w], cur) else 6 if fills.worn([w], cur) else 0 if w in sat else 1
             tf.write(f"{w}\t{kind}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{fills.TIMES.get(w, 0)}\n")
     p = subprocess.Popen([solver(), tf.name, str(a.seed), "1.5", str(fills.MOST_WORN[size])], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     used: Counter[str] = Counter()

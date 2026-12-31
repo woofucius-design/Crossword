@@ -64,6 +64,7 @@ OLDER = fills.older()
 # so nothing before launch is reachable: move this to launch week before the
 # first release, by whole weeks to keep the 15x15s on Sundays. Never after.
 ANCHOR = date(2026, 12, 17)
+TIRED_GAP = 14              # and before a worn or weak one is no nuisance
 THEME_GAP = 60              # days before a theme word may headline again
 
 
@@ -294,13 +295,15 @@ def extend(cal: list[dict], pool: list[dict], until: date, cur: dict) -> None:
         met = Counter(k for p in cal[-THEME_GAP:] for w in answers(p["g"], side(p))
                       if "phrase" in cur[w] for k in alike(w, cur))
         week = Counter(w for p in cal[-10:] for w in answers(p["g"], side(p)))
+        old = Counter(w for p in cal[-TIRED_GAP:] for w in fills.tired(answers(p["g"], side(p)), cur))
         best = min(
             (p for p in pool if side(p) == size),
             key=lambda p: 60 * abs(peak(p) - min(aim, 0.95)) - clues * tricky_share(p)
             + 3 * sum(themed[w] for w in p["f"])
             + 3 * sum(met[k] for w in answers(p["g"], size) if "phrase" in cur[w]
                       for k in alike(w, cur))
-            + 0.4 * sum(week[w] for w in answers(p["g"], size)) - 10 * share(p),
+            + 0.4 * sum(week[w] for w in answers(p["g"], size)) - 10 * share(p)
+            + 2 * sum(old[w] for w in answers(p["g"], size)),
             default=None,
         )
         if best is None:
@@ -336,6 +339,13 @@ def pop_culture() -> re.Pattern:
 
 
 POP_CULTURE = pop_culture()
+# Clues that turned out wrong, dull or of the wrong kind, word for word.
+RETIRED = {l for l in (HERE / "data/retired_clues.txt").read_text().split("\n") if l and l[0] != "#"}
+
+
+def unfit(clue: str) -> bool:
+    """Whether a clue is one that must not be shown."""
+    return clue in RETIRED or bool(POP_CULTURE.search(clue))
 
 
 def fact_meets_fact(p: dict) -> list[str]:
@@ -387,19 +397,21 @@ def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None
     a player would recognise are as far apart as they will go."""
     rng = random.Random(1)
     hard = [peak(p) for p in cal]
+    level = [rating(p) if "k" in p else 0 for p in cal]
     marks = []
     for p in cal:
         ws = answers(p["g"], side(p))
         big = {w for w in ws if "phrase" in cur[w]} | set(p["f"])
-        marks.append((big, set(ws) - big))
+        marks.append((big, set(ws) - big, fills.tired(ws, cur)))
 
     def near(i: int, j: int) -> float:
         """How much days i and j, holding these puzzles, get in each other's way."""
         gap = abs(i - j)
         if gap == 0 or gap > THEME_GAP:
             return 0
-        (big, small), (big2, small2) = marks[i], marks[j]
+        (big, small, old), (big2, small2, old2) = marks[i], marks[j]
         cost = len(big & big2) * (THEME_GAP - gap)
+        cost += len(old & old2) * 4 * (TIRED_GAP - gap) if gap < TIRED_GAP else 0
         return cost + (len(small & small2) * (7 - gap) if gap < 7 else 0)
 
     def around(i: int) -> float:
@@ -409,13 +421,15 @@ def spread(cal: list[dict], first: int, cur: dict, rounds: int = 60_000) -> None
     for _ in range(rounds):
         i, j = rng.randrange(first, len(cal)), rng.randrange(first, len(cal))
         # Only days of about the same difficulty may trade places.
-        if i == j or side(cal[i]) != side(cal[j]) or abs(hard[i] - hard[j]) > 0.03:
+        if i == j or side(cal[i]) != side(cal[j]) or level[i] != level[j] \
+                or not level[i] and abs(hard[i] - hard[j]) > 0.03:
             continue
         before = around(i) + around(j)
         marks[i], marks[j] = marks[j], marks[i]
         if around(i) + around(j) < before:
             cal[i], cal[j] = cal[j], cal[i]
             hard[i], hard[j] = hard[j], hard[i]
+            level[i], level[j] = level[j], level[i]
         else:
             marks[i], marks[j] = marks[j], marks[i]
 
@@ -574,13 +588,14 @@ def main() -> None:
                 if c and said.setdefault(c.lower(), w) != w:
                     bad.append(f"{name} says {c!r} for {said[c.lower()]} and {w}")
     for p in everything:
-        bad += [f"names cross: {x}" for x in fact_meets_fact(p)]
+        if fills.key(p["g"]) not in OLDER:
+            bad += [f"names cross: {x}" for x in fact_meets_fact(p)]
         bad += [f"what {t} means gives away {w}" for w, t in p.get("v", {}).items() if w[:5].lower() in meaning_of(t, cur).lower()]
         bad += [f"{t} is the clue for {w}, but isn't collected" for w, t in uncounted(p).items()]
         for w, c in shown(p).items():
             c = (expert.get(w) or c) if p in experts and w not in p.get("o", {}) else c
             h = BETTER.get((w, c)) or (usual_hint(p, w, expert if p in experts else None) if c else None)
-            bad += [f"{w} is clued by pop culture: {x}" for x in (c, h) if x and POP_CULTURE.search(x)]
+            bad += [f"{w} has a clue that was given up: {x}" for x in (c, h) if x and unfit(x)]
             if h and (w, c) not in BETTER and repeats(c, h):
                 bad.append(f"the hint for {w} only repeats its clue: {c} / {h}")
             if h and (w, c) in BETTER and (clue_leaks(w, h) or {t.upper() for t in re.findall(r"[A-Za-z]+", h)}

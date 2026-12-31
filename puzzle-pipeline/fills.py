@@ -5,6 +5,8 @@ data/fills.txt sorts the answers rated W in data/curated:
   fair     nobody's favorite, but most solvers have met it: ETC, ENG, SRI. Anything not listed.
   bad      true, and only the crossings give it: IST, LEHR, SPINAE. Rated B once loaded.
   banned   never: brands, pop culture, slurs, or not a real word. Rated X once loaded.
+  names    never either: people and places that aren't taught in school. The ones that are, and
+           nothing else that is only a name, are in data/names.txt.
 
 A bad one may be in an Expert puzzle, where people put up with an odd corner, if it pays for
 itself. It costs as much as BAD vocabulary words are worth, so it gets in only when the rest of
@@ -32,21 +34,23 @@ FAIR, BAD = 0.8, 2.0
 MOST = {5: 0, 7: 0, 9: 0, 11: 2, 13: 4, 15: 6}
 MOST_BAD = 1
 WORN_AT = 0.04
+# One in more than this many counts twice.
+WORST_AT = 0.07
 MOST_WORN = {5: 2, 7: 3, 9: 3, 11: 4, 13: 6, 15: 8}
 # How many in a hundred get an answer that crosses a bad one, with no letters in.
 SURE = 0.6
 
 
 def load_fills() -> tuple[set[str], set[str]]:
-    """The bad ones and the banned."""
-    out: dict[str, set[str]] = {"BAD": set(), "BANNED": set()}
+    """The bad ones, and those never to be used."""
+    out: dict[str, set[str]] = {"BAD": set(), "BANNED": set(), "NAMES": set()}
     now = None
     for line in FILE.read_text().splitlines() if FILE.exists() else ():
-        if line in ("BAD", "BANNED"):
+        if line in out:
             now = out[line]
         elif line and line[0] != "#" and now is not None:
             now.update(line.split())
-    return out["BAD"], out["BANNED"]
+    return out["BAD"], out["BANNED"] | out["NAMES"]
 
 
 def weak(words, cur: dict) -> tuple[list[str], list[str]]:
@@ -71,10 +75,21 @@ def worn(words, cur: dict) -> list[str]:
             and TIMES.get(w, 0) > WORN_AT * TOTAL > 0]
 
 
+def worst(words, cur: dict) -> list[str]:
+    return [w for w in worn(words, cur) if TIMES[w] > WORST_AT * TOTAL]
+
+
+def tired(words, cur: dict) -> set[str]:
+    """Those a regular is sick of seeing. A daily with a few more than new puzzles may have is
+    fine, if they were not in one of the last days: see spread() in publish_puzzles.py."""
+    fair, bad = weak(words, cur)
+    return {*fair, *bad, *worn(words, cur)}
+
+
 def cost(words, cur: dict) -> float:
     """What the weak and the worn take away, in vocabulary words."""
     fair, bad = weak(words, cur)
-    return FAIR * (len(fair) + len(worn(words, cur))) + BAD * len(bad)
+    return FAIR * (len(fair) + len(worn(words, cur)) + len(worst(words, cur))) + BAD * len(bad)
 
 
 def problems(words, size: int, level: int, cur: dict, crossed: dict[str, float] | None = None, new: bool = False) -> list[str]:
@@ -90,8 +105,8 @@ def problems(words, size: int, level: int, cur: dict, crossed: dict[str, float] 
     elif len(bad) > MOST_BAD:
         out.append(f"more than one bad fill: {', '.join(sorted(bad))}")
     out += [f"{w} is bad fill, and not everything that crosses it is easy" for w in bad if crossed and crossed.get(w, 1) < SURE]
-    if new and len(tired := worn(words, cur)) > MOST_WORN[size]:
-        out.append(f"{len(tired)} worn answers, at most {MOST_WORN[size]}")
+    if new and (n := len(worn(words, cur)) + len(worst(words, cur))) > MOST_WORN[size]:
+        out.append(f"{n} worn answers, the worst counted twice, at most {MOST_WORN[size]}")
     return out
 
 

@@ -10,7 +10,7 @@ from curate import expert_problems, load_forms
 from evenness import slots, spread_of
 from make_puzzles import answers
 from publish_puzzles import (
-    ARCANE, CLUES, CURATED, HERE, LEVELS, MEASURED, PLAIN, POP_CULTURE, SAT, out_of_place, rating, shown, side, told, uncounted, validate)
+    ARCANE, CLUES, CURATED, HERE, LEVELS, MEASURED, PLAIN, SAT, out_of_place, rating, shown, side, told, uncounted, unfit, validate)
 
 # Clues only packs use were measured too. The same dict, so everyone who has it sees them.
 if private.COLD.exists():
@@ -19,7 +19,6 @@ if private.COLD.exists():
 
 FORMS = load_forms()[0]
 NAMES = {l for l in (HERE / "data/names.txt").read_text().split("\n") if l and l[0] != "#"}
-RETIRED = {l for l in (HERE / "data/retired_clues.txt").read_text().split("\n") if l and l[0] != "#"}
 # Seconds a square to aim for, how many get at least one of any two answers that cross, and how
 # many get a clue at the least.
 PACE = {1: 4.35, 2: 5.65, 3: 7.7, 4: 10.0}
@@ -31,7 +30,7 @@ VOCAB = {5: 3, 7: 4, 9: 5, 11: 7, 13: 9, 15: 11}
 # Every clue that was measured, by answer: {ANSWER: {clue: how many get it cold}}
 BANK: dict[str, dict[str, float]] = {}
 for (_w, _c), (_p, _) in MEASURED.items():
-    if _c not in RETIRED and not POP_CULTURE.search(_c):
+    if not unfit(_c):
         BANK.setdefault(_w, {})[_c] = _p
 
 

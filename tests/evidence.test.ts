@@ -11,7 +11,7 @@ import { rarityOf } from '@/data/rarity';
 import { sortsBefore, sortWords, type WordSort } from '@/data/wordSort';
 import { firstTime, learnedWords, metWhen, rememberedWords } from '@/game/remembered';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
-import type { CollectedWord, Evidence, PuzzleCompletion, PuzzleWord, SavedGame, Solve } from '@/types/models';
+import type { CollectedWord, Evidence, Puzzle, PuzzleCompletion, PuzzleWord, SavedGame, Solve } from '@/types/models';
 
 // Fully crossed 3x3:  B A T / A R E / D E N
 const corpus: PackedCorpus = {
@@ -563,6 +563,27 @@ test('changing a letter of a right answer and changing it back costs nothing', (
   // Answered wrong first, it was not known, whatever happens after.
   const wrong = play(fresh(), go(A2), ...type('ARM'), go('3D'), ...type('TEN'));
   assert.notEqual(how(wrong)(A2), 'sight');
+});
+
+test('a long word they mostly put in themselves is theirs, though they came back or doubted it', () => {
+  const answer = 'REMONSTRATE';
+  const w = { id: '1A', answer, row: 0, col: 0, length: 11, direction: 'across' } as PuzzleWord;
+  const p = { size: { rows: 1, cols: 11 }, solution: [[...answer]], words: [w] } as unknown as Puzzle;
+  const given = { '0,1': 'E', '0,5': 'S' };
+  let letters: Record<string, string> = { ...given };
+  let e = lookAt(lookAt(noEvidence(), w, letters, null), w, letters, 'other');
+  const put = (col: number, ch: string) => {
+    const after = { ...letters, [`0,${col}`]: ch };
+    e = noteTyped(p, e, { row: 0, col, direction: 'across' }, letters, after);
+    letters = after;
+  };
+  [...answer].forEach((ch, i) => i === 1 || i === 5 || put(i, ch));
+  assert.equal(howSolved(w, e), 'sight', 'came back once, with 2 of 11 letters given');
+  put(0, 'D');
+  put(0, 'R');
+  assert.equal(howSolved(w, e), 'sight', 'DEMONSTRATE, tried once it was right, changes nothing');
+  assert.equal(howSolved(w, { ...e, looks: { '1A': 3 }, got: { '1A': [9, 3, true] } }), 'partly', 'coming back again and again does');
+  assert.equal(howSolved({ ...w, answer: 'LENIENT', length: 7 }, { ...noEvidence(), looks: { '1A': 2 }, got: { '1A': [7, 2, true] } }), 'cold', 'a shorter one can be tried out');
 });
 
 test('a word says what its next step is, and when', () => {

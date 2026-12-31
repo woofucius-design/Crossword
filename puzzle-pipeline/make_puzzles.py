@@ -233,7 +233,7 @@ def main() -> None:
                 continue
             if a.max_rank and rank.get(w, 1 << 30) > a.max_rank:
                 continue
-            kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else 5 if r["rating"] == "B" else 6 if fills.worn([w], cur) else (
+            kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else 5 if r["rating"] == "B" else 7 if fills.worst([w], cur) else 6 if fills.worn([w], cur) else (
                 0 if (w in want if want else w in sat and w not in known) else 1)
             tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{used[w]}\n")
     counts = [sum(k == i for k in kind.values()) for i in range(4)]

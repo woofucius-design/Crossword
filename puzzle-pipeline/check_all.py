@@ -12,7 +12,7 @@ import json
 import sys
 
 from tools import *  # noqa: F403
-from tools import CURATED, VOCAB
+from tools import CURATED, NAMES, VOCAB
 from publish_puzzles import BONUS, CALENDAR, EXPERTS, STARTERS, day_of
 
 
@@ -34,7 +34,8 @@ def main() -> None:
     everything = free() + sold()
     if "--older" in sys.argv:
         keep = [(fills.key(p["g"]), name) for name, p, level in free() if fill_problems(p, level or rating(p))
-                or any(CURATED[w]["rating"] == "X" for w in answers(p["g"], side(p)))]
+                or any(CURATED[w]["rating"] == "X" for w in answers(p["g"], side(p)))
+                or any(a in NAMES and b in NAMES for a, b in crossings(p["g"]))]
         fills.OLDER.write_text("# Made before the rules in fills.py. Take one out when it is done again.\n"
                                + "".join(f"{k}  {name}\n" for k, name in keep))
         print(f"{len(keep)} may stay as they are")

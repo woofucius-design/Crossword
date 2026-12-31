@@ -52,7 +52,7 @@ python3 pack_pools.py OUTSIDE_THE_REPO     # the files for the app and for Supab
 tries the best 24, going back when stuck:
 
 - by tier, with the usual `--sat-bonus` of 3: phrases and words chosen beforehand +6, vocabulary
-  +3, good fill 0, worn -3, weak -6, bad -12
+  +3, good fill 0, worn -3, the worst of those -6, weak -6, bad -12
 - how many words could still cross it, letter by letter: the most important part in a tight spot
 - less for a word that is in many puzzles already
 - a little chance, so no two runs are alike
@@ -63,13 +63,21 @@ ones, no other can go in.
 | Tier | Where it is listed | Easy to Hard | Expert |
 |---|---|---|---|
 | Good | rated G | free | free |
-| Worn | in over 4% of puzzles, `data/used.tsv` | capped | capped |
+| Worn | in over 4% of puzzles, `data/used.tsv` | capped; over 7% counts twice | the same |
 | Weak | rated W | capped | capped |
 | Bad | `data/fills.txt` | never | one, if it is good for two more vocabulary words |
 | Banned | rated X, `data/fills.txt` | never | never |
+| Names | `data/fills.txt`, those not taught in school | never | never |
 
 `fills.py` has the caps and costs. `make_puzzles.py --bad` fills each layout with and without a bad
-one, and keeps it only when it pays. Puzzles made before these rules are in `data/older_grids.txt`,
+one, and keeps it only when it pays. People and places are answers only if students meet them in class: `data/names.txt` has all that may be
+used, and a new one is added there first. `data/retired_clues.txt` has clues that were given up, word
+for word, and publishing refuses them.
+
+A good puzzle with a few more worn words than that goes to `data/reserve.jsonl`, for a daily. The
+calendar keeps those words two weeks apart where it can (`TIRED_GAP`).
+
+Puzzles made before these rules are in `data/older_grids.txt`,
 and stay until they are done again. Puzzles built on the device never have a bad one.
 
 ## The pieces

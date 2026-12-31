@@ -27,6 +27,7 @@ ABEYANCE	Temporary suspension	0.57
 ABHOR	Hate intensely	0.85	
 ABIDE	Put up with	0.19	STAND BROOK
 ABLE	Capable	0.92	
+ABLE	Fit	0.20	HALE WELL SUIT
 ABLE	Fit for the job	0.83	
 ABLE	Having what it takes	0.87	
 ABLE	Up to the job	0.82	
@@ -85,6 +86,7 @@ ACCUSE	Charge with wrongdoing	0.51	INDICT
 ACCUSE	Point the finger at	0.72	
 ACE	Card that can't decide if it's high or low	0.94	
 ACE	Do perfectly on	0.90	
+ACE	Expert	0.19	PRO
 ACE	High card or low one	0.90	
 ACE	Hole in one	0.97	
 ACE	Serve that no one can touch	0.97	
@@ -528,6 +530,7 @@ AMEN	Word before "Let's eat!"	0.86
 AMENABLE	Willing to go along	0.63	
 AMEND	Change for the better	0.61	EMEND
 AMEND	Change, as the Constitution	0.95	
+AMEND	Revise	0.39	EMEND ALTER
 AMID	In the middle of	0.83	
 AMIDST	Surrounded by	0.55	
 AMINO	Kind of acid	0.72	
@@ -747,6 +750,7 @@ ARDENT	Passionate	0.53	HEATED TORRID FERVID
 ARDOR	Fiery passion	0.74	
 ARDUOUS	Like a climb up Everest	0.69	EXTREME
 ARDUOUS	Very hard and tiring	0.71	ONEROUS
+ARE	"How ___ you?"	0.96	
 ARE	"We ___ the champions"	0.97	
 ARE	"You ___ here" (map words)	0.97	
 ARE	Exist	0.80	
@@ -811,6 +815,7 @@ ARMY	It marches on its stomach	0.88
 ARMY	Soldiers' group	0.12	UNIT
 ARNE	"Rule, Britannia!" composer Thomas	0.70	
 AROMA	Bakery lure	0.84	
+AROMA	Bouquet	0.48	SPRAY SCENT
 AROMA	Pleasant smell	0.81	SCENT
 AROMAS	Bakery's pleasant smells	0.88	
 AROSE	Came up	0.85	
@@ -919,9 +924,11 @@ ASSESS	Size up, as a house for taxes	0.92
 ASSET	Plus	0.50	EXTRA BONUS
 ASSET	Useful quality	0.64	SKILL MERIT
 ASSET	Valuable thing to own	0.89	JEWEL
+ASSETS	Strong points	0.14	FORTES
 ASSETS	Valuable things a company owns	0.94	
 ASSIGN	Give a job to	0.15	EMPLOY
 ASSIST	Pass that leads to a basket	0.89	
+ASSN	Group, briefly	0.70	
 ASSUAGE	Take the edge off, as guilt	0.80	
 ASSUMES	Takes on	0.38	ACCEPTS TACKLES ENGAGES
 ASSURE	Promise confidently	0.54	PLEDGE AVOUCH
@@ -943,6 +950,7 @@ ATLAS	Titan stuck holding up the sky	0.96
 ATLAS	Titan with a heavy load	0.97	
 ATOLL	Coral ring	0.94	
 ATOLL	Ring-shaped coral island	0.94	
+ATOLL	Tropical island	0.23	ARUBA SAMOA TONGA
 ATOM	Basic building block	0.50	LEGO CELL
 ATOM	It's mostly empty space	0.82	
 ATOM	Tiny bit of matter	0.88	MOTE IOTA
@@ -1077,11 +1085,13 @@ AXON	Part a neuron uses to send messages	0.93
 AYE	Sailor's "Will do!"	0.90	
 AYE	Sailor's answer	0.92	
 AYES	Winning side when a motion passes	0.64	YEAS
+AZALEA	Cousin of a rhododendron	0.86	
 AZALEA	Spring-blooming shrub	0.56	SPIREA
 AZURE	Sky blue	0.87	
 BAA	Farm sound	0.17	MOO
 BAA	Pasture remark	0.11	MOO
 BAA	Sound from a lamb	0.93	
+BABE	Infant	0.03	BABY
 BABEL	Biblical tower where languages were confused	0.96	
 BABEL	Confused noise	0.44	
 BABEL	Noisy confusion	0.42	MELEE CHAOS
@@ -1093,6 +1103,8 @@ BAD	Like spoiled milk	0.52	OFF
 BAD	Opposite of good	0.88	ILL
 BAD	Spoiled	0.76	
 BADGE	Scout's reward	0.78	MERIT
+BADGER	Nag again and again	0.11	HARASS PESTER
+BADGER	Pester	0.32	HARASS
 BADLY	In a poor way	0.67	
 BAFFLE	Completely confuse	0.50	BEMUSE PUZZLE
 BAG	Catch	0.19	NAB GET
@@ -1167,6 +1179,7 @@ BATHS	Soaks	0.27	HOSES DUNKS WINOS
 BATON	Conductor's need	0.72	SCORE
 BATON	Relay runner's handoff	0.95	
 BATS	Cave fliers	0.96	
+BATS	Night fliers	0.65	OWLS
 BATS	They hang out in caves	0.95	
 BAUBLE	Showy but cheap trinket	0.50	GEWGAW GEEGAW
 BAWL	Cry loudly	0.16	WAIL HOWL YELL
@@ -1188,6 +1201,7 @@ BEATEN	Like eggs in an omelet	0.81
 BEATEN	Off the ___ path	0.97	
 BEATEN	Whipped	0.38	LASHED ROUTED CREAMY FROTHY
 BEATS	Defeats	0.60	BESTS ROUTS
+BEATS	Wins against	0.72	BESTS
 BEAU	Belle's date to the ball	0.88	
 BEAU	Boyfriend, in old novels	0.91	
 BEAU	Sweetheart	0.39	DEAR BABE LOVE
@@ -1344,6 +1358,7 @@ BLOGS	Regularly updated online journals	0.94
 BLONDE	Goldilocks, for one	0.67	
 BLONDE	Like Goldilocks	0.86	
 BLUE	Color of a clear sky	0.85	CYAN
+BLUES	Music of hard times	0.89	
 BLUR	Out-of-focus image	0.92	
 BLUR	What a busy day may be, looking back	0.88	
 BLURT	Say without thinking, with "out"	0.94	
@@ -1418,6 +1433,8 @@ BOW	Response to applause	0.91
 BOWL	Cereal holder	0.92	
 BOWL	Stadium	0.49	DOME OVAL
 BOWL	Try for a strike	0.91	
+BOWLER	Cricket's counterpart of a pitcher	0.89	
+BOWLER	Round-topped hat	0.72	CLOCHE
 BOWS	Ribbon creations	0.94	
 BOWS	Takes a curtain call	0.94	
 BOX	Cardboard container	0.88	
@@ -1447,6 +1464,7 @@ BREECH	Back end of a cannon	0.58
 BREED	Poodle or beagle	0.54	DOGGY
 BREEDS	Poodle and beagle	0.73	
 BREVITY	The soul of wit, per Shakespeare	0.94	
+BREWER	Beer maker	0.89	
 BREWER	Milwaukee player	0.80	
 BRIDE	Bouquet thrower	0.95	
 BRIDE	One making vows	0.62	GROOM
@@ -1578,6 +1596,7 @@ CANE	Walking aid	0.93
 CANINE	It sounds like "K-9"	0.97	
 CANINE	Kind of tooth	0.20	WISDOM
 CANOE	It tips if you stand up	0.61	
+CANOE	Lake craft	0.78	
 CANOE	Narrow boat moved with a paddle	0.65	KAYAK
 CANOES	Boats moved with paddles	0.81	KAYAKS
 CANON	Body of officially accepted works	0.82	
@@ -1646,6 +1665,7 @@ CASES	Detectives' assignments	0.90
 CASH	Bills and coins	0.88	
 CASINO	Las Vegas business	0.94	
 CAST	Throw	0.19	TOSS HURL
+CASTE	Division of society	0.20	CLASS
 CASTE	Hereditary social class	0.89	
 CASTE	Rank you're born into	0.76	CLASS
 CASTLE	It may be made of sand	0.81	
@@ -1674,6 +1694,7 @@ CAVE	Bat's daytime home	0.95
 CAVES	Gives in	0.63	BENDS
 CAW	Crow's cry	0.97	
 CAW	Cry from a wire	0.54	
+CAWS	Bird sounds	0.20	COOS
 CAWS	Calls a scarecrow hates to hear	0.96	
 CAWS	Crow's cries	0.96	
 CCU	Hosp. section for heart patients	0.49	ICU
@@ -1954,8 +1975,13 @@ CONGO	Second-longest river in Africa	0.84	NIGER
 CONJECTURE	Educated guess	0.01	HYPOTHESIS ESTIMATION
 CONJUGATION	"Hablo, hablas, habla," for example	0.88	
 CONNOTE	Suggest beyond the literal	0.62	
+CONSCIENCE	Inner voice	0.89	
+CONSCIENCE	It bothers you when you do wrong	0.91	
 CONSECUTIVE	In a row	0.90	
+CONSERVATORY	Music school	0.87	
+CONSERVATORY	Where violinists train	0.81	
 CONSISTENCY	Always-the-same quality	0.53	
+CONSOLE	Cheer up after a loss	0.81	
 CONSOLE	Comfort someone sad	0.86	COMFORT
 CONSOLIDATE	Combine into one	0.54	INCORPORATE
 CONSPICUOUS	Hard to miss	0.80	
@@ -2383,6 +2409,7 @@ DENOMINATOR	Bottom number in a fraction	0.96
 DENOMINATOR	It's under the line	0.71	
 DENOTE	Mean	0.23	INTEND UNKIND
 DENOTE	Stand for	0.61	EMBODY
+DENS	Cub Scout groups	0.83	
 DENS	Homes for foxes	0.86	
 DENS	Rooms for cubs	0.79	
 DENSE	Packed closely together	0.84	TIGHT
@@ -2448,6 +2475,7 @@ DEVOID	Completely lacking (of)	0.90
 DEVOTED	Loyal and loving	0.79	STAUNCH
 DEW	Morning moisture	0.98	
 DEW	Morning moisture on grass	0.97	
+DEW	Reason for wet sneakers at dawn	0.96	
 DEW	What the lawn wears early in the morning	0.94	
 DHOW	Arab sailing ship	0.77	
 DIAGNOSE	Find the cause of	0.87	
@@ -2538,6 +2566,7 @@ DISENFRANCHISE	Keep from the polls	0.84
 DISH	Menu item	0.27	SOUP TACO SIDE
 DISH	Plate or bowl	0.94	
 DISH	Share some juicy gossip	0.65	BLAB TELL
+DISK	Flat, round object	0.20	DISC
 DISK	Frisbee's shape	0.19	DISC
 DISMAL	Cheerless	0.27	DREARY GLOOMY SOMBER
 DISMAL	Gloomy and depressing	0.11	DREARY SOMBER
@@ -2572,6 +2601,7 @@ DIVULGE	Reveal, as a secret	0.66	UNCOVER CONFESS
 DOCILE	Easy to handle, like a gentle pony	0.49	PLACID
 DOE	"A deer, a female deer," in song	0.97	
 DOE	Buck's mate	0.95	
+DOE	Fawn's mother	0.97	
 DOE	Female animal	0.20	EWE HEN COW SOW
 DOE	Female deer	0.97	
 DOE	John or Jane	0.93	
@@ -2791,6 +2821,7 @@ EASES	Goes slowly (into)	0.47	WADES SEEPS
 EASES	Makes less painful	0.75	NUMBS
 EAST	Right, on a map	0.96	
 EAST	Where the sun rises	0.97	
+EASTER	Movable feast	0.59	PICNIC BUFFET
 EASTER	Spring holiday with an egg hunt	0.96	
 EASTER	When candy is hidden in the yard	0.89	
 EASTERN	Time zone of New York City	0.94	
@@ -3162,6 +3193,7 @@ ENTREE	What comes between salad and dessert	0.90
 ENTRENCH	Establish so firmly it is hard to remove	0.54	
 ENTRY	Item in a diary or a contest	0.92	
 ENTRY	One day's worth of a diary	0.94	
+ENTRY	This word, for one	0.59	
 ENVY	Green feeling	0.92	
 ENVY	One of the seven deadly sins	0.12	LUST
 ENVY	Want what others have	0.89	
@@ -3231,6 +3263,7 @@ ERODED	Wore away, as a riverbank	0.93
 ERODES	Eats away	0.88	
 ERODES	Slowly washes away	0.92	
 ERODES	Wears away, as a riverbank	0.94	
+ERODES	Wears down	0.83	GRINDS
 EROSION	Force that carved the Grand Canyon	0.83	
 ERR	Be human, in a proverb	0.92	
 ERR	Do wrong	0.16	SIN
@@ -3463,6 +3496,7 @@ FARCE	Play with slamming doors and mix-ups	0.93
 FARE	Cost of a ride	0.95	
 FARE	Taxi or bus charge	0.96	
 FARES	Taxi charges	0.93	
+FARINA	Meal for hot cereal	0.70	
 FARM	Place with a barn and a silo	0.96	
 FARMER	Outstanding person in the field?	0.59	
 FASHION	Runway show focus	0.67	CLOTHES COUTURE
@@ -3666,6 +3700,7 @@ FOOT	End of a leg	0.81	KNEE
 FOOT	It's twelve inches long	0.87	
 FOOT	Twelve inches	0.97	
 FOP	Man who's too vain about his clothes	0.85	
+FOP	Peacock in a waistcoat	0.64	
 FOP	Vain, overdressed man	0.78	
 FOR	In favor of	0.13	PRO
 FORAGE	Look for dinner in the woods	0.84	
@@ -3755,10 +3790,12 @@ FURY	Extreme anger	0.15	RAGE
 FUSE	Join together	0.26	WELD KNIT YOKE
 FUSED	Joined by melting	0.88	
 FUTILE	Having no chance of success	0.05	DOOMED
+FUTILE	Like shoveling snow in a blizzard	0.74	
 GAEL	Celt of Scotland or Ireland	0.77	SCOT
 GAG	Class clown's bit	0.71	
 GAG	Comedian's joke	0.63	PUN
 GAG	It may be a running joke	0.73	
+GAGE	Pledge, in days of chivalry	0.20	OATH
 GAILY	How parade floats are decorated	0.43	GAUDY
 GAILY	In a merry way	0.84	
 GAIN	"No pain, no ___"	0.97	
@@ -3781,6 +3818,7 @@ GAMES	Chess and checkers	0.93
 GAMMA	Beta's follower	0.97	
 GAMUT	Whole range	0.70	
 GANDHI	Leader of India's nonviolent independence movement	0.96	
+GANGS	Street groups	0.83	
 GAP	"Mind the ___" (London subway warning)	0.97	
 GAP	Opening	0.65	
 GAP	Space between two front teeth	0.93	
@@ -3822,6 +3860,7 @@ GELS	Hair styling products	0.84	IRON
 GELS	They hold hair in place	0.23	PINS NETS
 GEM	Diamond, but not in baseball	0.65	ICE
 GEM	Ruby or emerald	0.95	
+GEM	Stone	0.58	PIT
 GEMS	Diamonds and sapphires	0.89	
 GEMS	Precious things	0.80	
 GENE	Trait carrier	0.93	
@@ -3860,6 +3899,7 @@ GIBE	Mocking remark	0.33	JEER JIBE BARB
 GIFTS	They're kept under wraps in December	0.81	
 GIG	Band's booking	0.95	
 GIG	Freelancer's job	0.92	
+GIG	Performance	0.63	ACT
 GIGANTIC	Enormous	0.43	COLOSSAL WHOPPING
 GIGANTIC	Enormous, like a blue whale	0.49	COLOSSAL
 GILT	Shiny finish on a fancy picture frame	0.77	
@@ -3990,6 +4030,7 @@ GREW	Needed new shoes, maybe	0.56
 GRID	Crossword layout	0.94	
 GRIDS	What crosswords are built on	0.52	CLUES WORDS
 GRIEF	Deep sorrow	0.69	AGONY DOLOR
+GRIEF	What mourners feel	0.74	
 GRILL	Backyard burger cooker	0.95	
 GRIMACE	Pained facial expression	0.89	
 GRINS	Smiles broadly	0.63	BEAMS
@@ -4082,6 +4123,7 @@ HANOI	Capital of Vietnam	0.96
 HANS	Storyteller ___ Christian Andersen	0.98	
 HAPPENS	Takes place	0.86	
 HAPTIC	Relating to touch	0.77	
+HARASS	Bully or bother again and again	0.62	PESTER HECTOR
 HARASS	Keep at it after "Leave me alone!"	0.09	PESTER BOTHER
 HARD	Difficult	0.87	
 HARD	Firm	0.47	
@@ -4136,6 +4178,7 @@ HEAP	Broken-down old car	0.82
 HEAP	Messy pile	0.81	MESS
 HEAPS	Large piles	0.58	LOADS
 HEAR	Pick up by ear	0.75	
+HEARSE	Long car	0.48	
 HEARSE	Vehicle for one's last ride	0.95	
 HEARSE	Vehicle in a funeral procession	0.96	
 HEARTBROKEN	Crushed by a breakup	0.84	
@@ -4205,6 +4248,7 @@ HID	Kept out of sight	0.90
 HID	Stayed out of sight	0.95	
 HID	Tucked away	0.75	PUT
 HID	Went under the bed, maybe	0.92	
+HIDE	Leather source	0.33	CALF DEER
 HIDE	___-and-seek	0.98	
 HIDES	Plays a children's game, partly	0.45	SEEKS
 HIKE	Long walk on a trail	0.94	
@@ -4464,15 +4508,19 @@ INCESSANT	Never stopping	0.41	CEASELESS PERPETUAL UNCEASING CONTINUAL
 INCH	One-twelfth of a foot	0.97	
 INCIPIENT	In the earliest stage	0.31	EMBRYONIC
 INCITE	Cause with a fiery speech, as a revolt	0.61	FOMENT
+INCITE	Provoke	0.43	PROMPT ENRAGE NEEDLE INDUCE AROUSE
 INCITE	Stir up, as a riot	0.71	FOMENT
 INCOHERENCE	Lack of clear, logical connection	0.65	
 INCOME	Money earned from a job	0.20	SALARY
 INCOMPETENT	Bad at one's job	0.79	INEFFECTIVE INEFFECTUAL
 INCOMPETENT	Like a chef who can't boil water	0.56	INEFFECTIVE UNQUALIFIED
+INCONCEIVABLE	Beyond belief	0.62	EXTRAORDINARY
+INCONCEIVABLE	Impossible to imagine	0.83	
 INCONGRUOUS	Out of place	0.71	
 INCUR	Bring upon oneself, as debt	0.94	
 INDELIBLE	Impossible to erase	0.93	PERMANENT
 INDESTRUCTIBLE	Impossible to break	0.78	
+INDESTRUCTIBLE	Like something no hammer can dent	0.83	
 INDEX	Alphabetical list at the back of a book	0.96	
 INDEX	Finger for pointing	0.94	
 INDIA	Country of the Taj Mahal	0.97	
@@ -4592,6 +4640,8 @@ INURE	Harden	0.26	STEEL ENURE
 INURE	Toughen (to)	0.74	STEEL
 INURE	Toughen by exposure	0.68	STEEL
 INVERSION	Turning upside down	0.03	INVERTING
+INVESTOR	Buyer of stocks	0.81	
+INVESTOR	One with money in the market	0.86	
 INVULNERABLE	Impossible to harm	0.76	
 IODINE	Element added to table salt	0.94	
 IODINE	Element in some antiseptics	0.89	
@@ -4685,6 +4735,7 @@ ITS	Pronoun	0.31	HER SHE HIM YOU HIS OUR
 ITSELF	"The only thing we have to fear is fear ___"	0.97	
 ITSELF	History repeats this	0.88	
 IVIED	Like the walls of old colleges	0.78	
+IVIES	Wall-climbing vines	0.86	
 IVY	Climbing plant on old walls	0.96	
 IVY	Wall climber	0.82	ANT
 JAIL	Where a sheriff locks people up	0.84	CELL
@@ -4850,6 +4901,7 @@ LAPS	Trips around the track	0.97
 LAPSE	Run out, as a membership	0.88	
 LAPSE	Temporary failure, as of memory	0.88	
 LAPSES	Expires, as a membership	0.88	
+LAPSES	Slips	0.25	ERRORS
 LAPTOPS	Portable computers	0.93	TABLETS
 LARD	Pig fat used in pie crusts	0.94	
 LARD	Shortening	0.49	OLEO ABBR
@@ -4943,6 +4995,7 @@ LEARNS	Gains knowledge	0.95
 LEARNS	Gets schooled	0.67	
 LEARNS	Picks up	0.33	SENSES GLEANS
 LEASE	Apartment renter's contract	0.96	
+LEASE	Rent	0.63	SPLIT TEARS
 LEASED	Rented	0.78	LETOUT
 LEASES	Lets go, for a year?	0.49	
 LEASES	Rents, as an apartment	0.85	
@@ -5044,6 +5097,7 @@ LIANAS	Jungle climbers	0.55
 LIANAS	Jungle vines	0.76	LIANES
 LIAR	One whose pants are on fire	0.96	
 LIARS	People who don't tell the truth	0.97	
+LIB	1970s women's movement, briefly	0.47	ERA
 LIBEL	Defamation in print	0.93	
 LIBYA	Egypt's western neighbor	0.97	
 LICIT	Allowed by law	0.08	LEGAL
@@ -5076,6 +5130,7 @@ LIES	Rests	0.40	SITS NAPS
 LIEU	In ___ of (instead of)	0.96	
 LIEU	Place	0.30	SPOT SITE AREA
 LIEU	Word between "in" and "of"	0.51	CASE VIEW FEAR
+LIFE	Biology's subject	0.93	
 LIFTS	Raises	0.28	REARS HIKES
 LIKE	Thumbs-up on social media	0.95	
 LIKELIHOOD	Chance	0.35	FORTUITOUS ACCIDENTAL
@@ -5328,6 +5383,7 @@ MALE	Bull or rooster	0.91
 MALEDICTION	Curse	0.57	IMPRECATION
 MALEDICTION	Evil wish	0.50	
 MALEFACTOR	Wrongdoer	0.66	
+MALEVOLENCE	Ill will	0.64	
 MALEVOLENCE	Wish to do evil	0.76	
 MALI	Timbuktu's country	0.94	
 MALICE	Desire to harm others	0.84	
@@ -5363,6 +5419,8 @@ MANORS	Big old houses	0.54	VILLAS
 MANORS	Lords' estates	0.87	
 MANTA	Giant ray	0.88	
 MANTEL	Shelf above a fireplace	0.92	
+MANUFACTURER	Factory owner	0.68	
+MANUFACTURER	Factory owner, perhaps	0.64	
 MANUMISSION	Release from slavery	0.35	
 MANUMIT	Free from slavery	0.42	RELEASE UNCHAIN
 MANY	A great number of	0.71	LOTS TONS
@@ -5379,6 +5437,7 @@ MAPS	Atlas contents	0.97
 MAPS	They fold but never the same way twice	0.49	
 MAR	Damage	0.52	ILL
 MAR	Scratch or scar	0.87	
+MAR	Scratch, maybe	0.41	DIG NIL
 MAR	Spoil the appearance of	0.94	
 MARCH	Number by Sousa	0.87	
 MARE	Mother horse	0.97	
@@ -5399,6 +5458,7 @@ MARS	The Red Planet	0.97
 MART	Mini-___ (small store)	0.96	
 MART	Shopping center	0.03	MALL
 MART	Store	0.16	SHOP KEEP SAVE
+MASKED	Like a surgeon at work	0.41	GLOVED
 MASON	Bricklayer	0.95	
 MASONRY	Bricklayer's work	0.64	
 MASS	Amount of matter in an object	0.90	
@@ -5467,6 +5527,7 @@ MEEK	Heirs to the earth	0.88
 MEEK	They "shall inherit the earth"	0.94	
 MEET	Bump into	0.77	
 MEET	Track team's competition	0.85	RACE
+MEETINGS	Office gatherings	0.79	
 MEETS	Gets introduced to	0.89	
 MEETS	Track team's big days	0.94	
 MELA	Hindu festival	0.07	HOLI
@@ -5492,6 +5553,8 @@ MEN	They went with all the king's horses	0.90
 MEN	X-___ (Marvel mutants)	0.85	
 MENACE	Dangerous person	0.62	THREAT KILLER
 MENACE	Dennis, in the comics	0.89	
+MENACE	Drunk driver, to others on the road	0.70	DANGER
+MENACE	Threat	0.75	DANGER
 MENTAL	Kind of block or note	0.51	
 MENTAL	Not physical	0.71	
 MENTAL	Of the mind	0.78	
@@ -5662,6 +5725,8 @@ MONEY	Wallet's contents	0.36	BILLS CARDS
 MONGREL	Dog of mixed breed	0.88	
 MONOLOGUE	Late-night host's opening	0.95	
 MONOPOLY	Game with a jail	0.98	
+MONOPOLY	Market with only one seller	0.94	
+MONOPOLY	Standard Oil had one	0.91	
 MONOPOLY	Total control of a market	0.96	
 MONSTROSITY	Huge, ugly thing	0.75	
 MOO	Barnyard sound	0.40	BAA
@@ -5683,6 +5748,8 @@ MORALE	Team spirit	0.59	ESPRIT
 MORE	Additional	0.71	ELSE PLUS
 MORE	Oliver Twist's request	0.94	
 MORE	What Oliver Twist asked for	0.89	FOOD
+MOROSE	Gloomy and sullen	0.74	
+MOROSE	In a dark mood	0.35	SULLEN
 MORPHS	Changes shape gradually	0.81	ADAPTS
 MORTAL	Unlike a god	0.85	
 MOSAIC	Picture made of small tiles	0.94	
@@ -5733,6 +5800,7 @@ MUSTER	Round up, as troops or enough votes	0.67	GATHER ENLIST CORRAL
 MUSTER	Summon up, as courage	0.82	
 MUSTHAVE	Indispensable	0.13	CRITICAL INTEGRAL REQUIRED
 MUTE	Remote control button	0.55	PLAY STOP
+MUTED	Softened, as colors	0.68	FADED
 MYOPIC	Nearsighted	0.93	
 MYOPIC	Thinking only of today, not the years ahead	0.82	
 MYRIAD	Countless	0.58	UNTOLD LEGION
@@ -5876,6 +5944,7 @@ NET	Take-home	0.60	PAY
 NET	Tennis court divider	0.97	
 NETS	Brooklyn's basketball team	0.91	
 NETS	Butterfly catchers	0.96	
+NETWORKS	Webs of connected computers	0.75	
 NEURAL	Kind of network	0.17	SOCIAL
 NEURAL	Relating to the brain and spinal cord	0.58	SPINAL
 NEUROLOGY	Branch of medicine for the brain	0.92	
@@ -5952,7 +6021,9 @@ NOMAD	Herder who follows the grass, say	0.84
 NOMAD	Wanderer with no fixed home	0.91	GYPSY
 NOMADIC	Moving from place to place	0.46	ROAMING MIGRANT TRANSIT
 NOMINAL	Existing in title only	0.23	TITULAR
+NOMINEE	Candidate	0.68	HOPEFUL
 NOMINEE	One in the running	0.27	ENTRANT
+NOMINEE	One waiting for the envelope to be opened	0.89	
 NOMINEE	Oscar hopeful	0.76	
 NON	Answer that disappoints in Paris	0.91	
 NON	French refusal	0.96	
@@ -6049,6 +6120,7 @@ OARS	Rowboat pair that's always getting wet	0.97
 OASIS	Desert watering spot	0.97	
 OASIS	Sight for sore, sandy eyes?	0.78	
 OAT	Kind of milk or bran	0.85	
+OAT	Milk source without a cow	0.30	SOY EWE NUT
 OAT	Milk source, nowadays	0.58	SOY NUT
 OATH	Curse, or a solemn promise	0.89	
 OATHS	Binding words	0.36	
@@ -6121,6 +6193,7 @@ ODER	European river	0.24	EBRO ELBE ARNO URAL
 ODER	River on the German-Polish border	0.84	
 ODES	Keats's urn and nightingale poems	0.96	
 ODES	Poems of praise	0.95	
+ODES	Tributes	0.70	
 ODES	Verses of tribute	0.86	POEM
 ODIOUS	Deserving hatred	0.82	
 ODIOUS	Like a truly vile villain	0.21	WICKED ROTTEN
@@ -6157,6 +6230,7 @@ OIL	Stop from squeaking	0.93
 OILCAN	Mechanic's need	0.05	WRENCH GARAGE GREASE
 OILCAN	Squeak ender	0.52	
 OILCAN	Tin Man's need in "The Wizard of Oz"	0.81	
+OILER	Machine maintenance worker	0.74	
 OILS	Artist's medium	0.40	CLAY INKS
 OILS	Olive and canola	0.96	
 OILS	Paints, or stops a squeak	0.89	
@@ -6534,6 +6608,8 @@ PARKS	Yellowstone and Yosemite	0.94
 PARLEY	Talk with the enemy	0.77	
 PARLEY	Talk with the enemy under a truce	0.69	
 PARLOR	Old-fashioned sitting room	0.89	
+PARODY	Comic imitation	0.68	SENDUP
+PARODY	Spoof	0.54	SENDUP
 PAROLE	Early release from prison	0.95	
 PAROLE	Way to leave the pen early?	0.78	ESCAPE
 PARRY	Block, as a fencer's thrust	0.94	
@@ -6556,6 +6632,7 @@ PASTA	Penne or rigatoni	0.95
 PASTA	Shells, for example	0.56	
 PASTEL	Soft, pale color	0.94	
 PAT	Bit of butter	0.87	DAB
+PAT	Dog's reward	0.61	PET
 PAT	Gentle tap	0.77	DAB
 PAT	Little tap	0.78	DAB
 PAT	Touch	0.19	TAP TAD
@@ -6582,6 +6659,7 @@ PAY	Settle a bill	0.92
 PAY	Shell out	0.79	
 PAYEE	Name on a check	0.82	PAYER
 PAYS	Is worth it	0.66	
+PCS	Office machines: Abbr.	0.68	
 PEA	One of two in a famously close pair	0.68	
 PEA	Pod occupant	0.83	
 PEA	Princess's problem	0.91	
@@ -6617,6 +6695,7 @@ PEERLESS	Without equal	0.56
 PEERS	A jury is made up of these	0.88	
 PEERS	Looks	0.24	SEEMS GAZES FACES
 PEG	Coat hanger	0.56	ROD
+PEG	Pin	0.36	FIX LEG
 PEG	Square ___ in a round hole	0.97	
 PEN	Enclosure	0.64	STY
 PEN	Enclosure for a writer?	0.75	
@@ -6653,6 +6732,7 @@ PERFECTIBLE	Capable of being made flawless	0.57
 PERFIDY	Treachery	0.48	TREASON
 PERHAPS	Maybe	0.86	
 PERIL	Jeopardy	0.80	
+PERIL	Risk	0.41	WAGER
 PERIL	Serious danger	0.89	
 PERIL	What someone clinging to a cliff is in	0.70	PANIC
 PERILS	Dangers	0.69	
@@ -6687,6 +6767,7 @@ PETS	Cats, dogs and goldfish	0.97
 PETS	Strokes, as a dog	0.90	PATS
 PETS	Vet's patients	0.83	CATS DOGS
 PETTY	Like a feud over a borrowed pencil	0.89	SILLY
+PETTY	Minor	0.30	CHILD YOUTH
 PETTY	Small-minded	0.81	
 PEW	Church bench	0.97	
 PEW	Seat that sounds smelly?	0.92	
@@ -6786,6 +6867,7 @@ PIXIE	Short haircut	0.72
 PLACATE	Calm by giving in a little	0.15	APPEASE MOLLIFY
 PLACES	"Oh, the ___ You'll Go!"	0.96	
 PLACES	First, second and third, in a race	0.57	
+PLACES	Spots	0.32	STAINS ESPIES
 PLACES	Stage manager's call before the curtain	0.85	
 PLAGUE	The Black Death, for one	0.83	
 PLAIN	With no toppings	0.88	
@@ -7002,6 +7084,8 @@ PRETENTIOUS	Putting on airs	0.71
 PRETENTIOUS	Trying too hard to impress	0.64	
 PREVALENT	Widespread	0.11	PERVASIVE EXTENSIVE UNIVERSAL
 PREVARICATE	Dodge the truth	0.60	
+PREVENTION	An ounce of it is worth a pound of cure	0.96	
+PREVENTION	Flossing's purpose	0.52	
 PREY	Hunter's target	0.63	DEER GAME
 PRIES	Snoops	0.51	SPIES NOSES
 PRIM	Formal	0.25	PROM BALL
@@ -7010,6 +7094,7 @@ PRIM	___ and proper	0.97
 PRIMAL	From deep in our past, as fears	0.85	
 PRIMAL	Like the most basic instincts	0.82	ANIMAL
 PRIMAL	Original	0.27	UNIQUE NATIVE MASTER
+PRIME	Top grade of beef	0.93	
 PRIMER	Beginner's textbook	0.84	
 PRIMITIVE	Like a caveman's tools	0.86	
 PRIMITIVE	Like stone tools	0.33	NEOLITHIC
@@ -7120,6 +7205,7 @@ PURPLE	Mix of red and blue	0.80	VIOLET
 PURPORT	Claim, perhaps falsely	0.37	PROFESS CONTEND
 PURSUE	Chase	0.80	FOLLOW
 PUT	Placed	0.61	SET
+PUT	Set	0.29	GEL LAY
 PUT	___ two and two together	0.96	
 PUTS	Places	0.37	SETS LOCI LAYS
 PUZZLING	Hard to figure out	0.23	BAFFLING ABSTRUSE ESOTERIC
@@ -7169,6 +7255,7 @@ RACES	Events at a track meet	0.52	HEATS JUMPS
 RACES	Runs	0.24	FLOWS TROTS
 RACIAL	Relating to ethnic background	0.74	TRIBAL
 RACIAL	Word before justice or equality	0.11	SOCIAL GENDER
+RACING	Sport of speed	0.77	
 RADAR	Speed trap need that reads the same both ways	0.96	
 RADAR	Storm tracker's tool	0.91	
 RADARS	Storm trackers	0.70	
@@ -7198,6 +7285,7 @@ RAGS	Cinderella's clothes before the ball	0.93
 RAGS	Cinderella's outfit, before and after the ball	0.86	GOWN
 RAH	Cheer	0.45	YAY OLE
 RAH	Cheerleader's shout	0.84	YAY
+RAH	Stadium sound	0.43	OLE BOO
 RAID	Late-night trip to the fridge	0.73	
 RAID	Surprise attack	0.81	
 RAIDED	Attacked by surprise	0.31	JUMPED
@@ -7455,6 +7543,9 @@ RELAY	Race where passing is required	0.95
 RELAY	Race with a baton	0.96	
 RELEASE	Let go	0.53	
 RELENT	Finally give in	0.55	ACCEDE GIVEUP SUBMIT
+RELENT	Finally say yes after many noes	0.68	ACCEDE
+RELENT	Give in at last	0.70	ACCEDE
+RELENT	Stop being so strict	0.47	EASEUP
 RELIANT	Dependent (on)	0.84	
 RELIC	Ancient object that has survived	0.94	
 RELIC	Treasure from a dig, say	0.79	
@@ -7492,6 +7583,7 @@ RENDS	Tears	0.36	RIVES DROPS RACES
 RENDS	Tears apart violently	0.78	
 RENEW	Extend, as a library loan	0.95	
 RENEW	Keep a subscription going	0.95	
+RENEW	Restore	0.53	
 RENEW	Start again, as a subscription	0.89	
 RENO	City of quick divorces	0.94	
 RENO	Nevada city near Lake Tahoe	0.96	
@@ -7557,6 +7649,7 @@ RESOLVED	Settled, as a dispute	0.81
 RESOLVED	Vowed on New Year's Eve	0.92	
 RESORT	Vacation spot	0.80	ISLAND
 RESPECT	Aretha Franklin hit	0.97	
+RESPECT	High regard	0.74	
 RESPECT	It's earned, they say	0.72	
 RESPLENDENT	Dazzling in appearance	0.54	SPECTACULAR
 RESPONSE	Answer	0.58	SOLUTION
@@ -7600,6 +7693,7 @@ REVEAL	Make known	0.58	IMPART INFORM
 REVERE	Admire deeply	0.65	ESTEEM
 REVERE	Respect deeply	0.60	ADMIRE ESTEEM
 REVIEW	It might have one star or five	0.56	RATING
+REVIEW	Look back on	0.31	RECALL REGRET
 REVIEW	Study before a test	0.83	
 REVOKE	Cancel, as a license	0.87	
 REVUE	Show with songs, skits and dances	0.88	
@@ -7717,6 +7811,7 @@ RNA	Genetic messenger molecule	0.93
 RNA	Single-stranded molecule	0.94	
 RNA	Vaccine molecule	0.68	DNA
 ROAD	Highway	0.49	PIKE
+ROAD	Rage site	0.94	
 ROAD	Traveler's way	0.51	PATH
 ROADIE	Crew member who hauls a band's gear	0.95	
 ROADIE	One traveling with the band	0.84	
@@ -7831,6 +7926,7 @@ RSV	Common lung virus, briefly	0.72
 RSVP	Reply to an invitation	0.85	
 RUB	Do this to a lamp to meet a genie	0.97	
 RUB	Massage	0.88	
+RUB	Polish	0.18	WAX
 RUDE	Likely to cut in line	0.74	
 RUE	Bitterly regret	0.90	
 RUE	Feel sorry about	0.94	
@@ -7857,6 +7953,7 @@ RUN	Baseball score	0.88
 RUN	Go faster than a jog	0.91	
 RUN	Go for office	0.92	
 RUN	Jog	0.78	
+RUN	Operate	0.60	USE
 RUN	Stocking problem	0.79	
 RUNG	Ladder step	0.97	STEP
 RUNIC	Like ancient Viking lettering	0.90	
@@ -7918,6 +8015,7 @@ SAID	Put into words	0.50
 SAIL	Breeze	0.09	SNAP WIND
 SAIL	Wind catcher on a boat	0.89	
 SAILED	Crossed the lake on wind power	0.95	
+SAILED	Moved smoothly	0.16	GLIDED FLOWED SKATED
 SAILED	Traveled like Columbus	0.93	
 SAILOR	Navy member	0.79	SEAMAN ENSIGN
 SAINT	Patrick or Nicholas, for example	0.96	
@@ -8174,6 +8272,7 @@ SEAR	Brown quickly	0.92
 SEAR	Brown quickly over high heat	0.95	
 SEAR	Burn	0.20	CHAR
 SEAR	Scorch	0.20	CHAR BURN
+SEARCH	Look all over	0.57	
 SEARS	Browns quickly in a hot pan	0.80	
 SEAS	Red and Black, for two	0.92	
 SEAS	They're seven, in old tales	0.55	SINS
@@ -8379,6 +8478,7 @@ SHARER	One who gives others a portion	0.64	SERVER
 SHARP	Like a fresh razor blade	0.95	
 SHARP	On the dot	0.62	EXACT
 SHARP	Right on time	0.23	ONCUE
+SHARPS	Black keys	0.44	
 SHARPS	Hashtag look-alikes on sheet music	0.95	
 SHARPS	Notes a half step higher	0.85	
 SHAVE	Close ___ (narrow escape)	0.85	
@@ -8430,6 +8530,7 @@ SHUT	Closed	0.96
 SHUT	Not even ajar	0.91	
 SHY	Hanging back at the party	0.88	
 SHY	Not at all outgoing	0.94	
+SHY	Short	0.42	
 SIAM	Thailand, once	0.96	
 SIDE	Any edge of a triangle	0.95	
 SIDE	Coleslaw, often	0.82	
@@ -8652,6 +8753,7 @@ SNAG	What sweaters do on nails	0.79	HANG TEAR
 SNAIL	Slow creature with a spiral shell	0.95	
 SNAKE	Cobra or python	0.95	
 SNAKE	Plumber's unclogging tool	0.90	
+SNAP	Lose it	0.41	RAGE FLIP
 SNAP	Make a sound with the fingers	0.91	
 SNAP	Sound of a twig breaking	0.91	
 SNARE	It's found in a trap set	0.71	
@@ -8688,6 +8790,7 @@ SOD	Instant lawn	0.95
 SOD	Lawn sold in rolls	0.97	
 SOD	Stadium rollout	0.35	MAT
 SODA	Fizzy drink	0.84	COLA
+SODA	Fountain order	0.33	MALT COLA
 SODA	Pop	0.46	COLA BANG SNAP
 SODA	Water, sugar and bubbles	0.86	
 SOFA	Couch	0.89	
@@ -8702,6 +8805,8 @@ SOLAR	___ system (the sun and its planets)	0.97
 SOLDER	Join wires with melted metal	0.87	
 SOLDER	Join with melted metal	0.85	
 SOLDER	Join with metal	0.72	
+SOLDIER	Army private, for example	0.52	RECRUIT
+SOLDIER	One in a platoon	0.81	TROOPER
 SOLE	Bottom of a shoe	0.97	
 SOLE	Shoe bottom, or a fish	0.97	
 SOLEMN	Grave and serious	0.73	SOMBER
@@ -8798,7 +8903,10 @@ SPEAR	Hunter's thrown weapon	0.88	LANCE ARROW
 SPEAR	Pickle shape	0.75	
 SPEAR	Poke	0.07	NUDGE PRICK
 SPEAR	Stab with a fork, say	0.57	STICK
+SPEARS	Asparagus servings	0.74	STALKS
 SPEARS	Britney of pop	0.96	
+SPEARS	Cave hunters' weapons	0.83	
+SPEARS	Weapons for throwing	0.70	LANCES
 SPECIES	Homo sapiens, for one	0.59	PRIMATE
 SPECTER	Haunting presence	0.25	PHANTOM
 SPECTRUM	Red-to-violet range	0.94	
@@ -8945,11 +9053,14 @@ STATIC	Not changing or moving	0.60	STABLE
 STATS	Sports page numbers	0.81	
 STATUE	One who's always up for a staring contest?	0.26	STARER GAWKER
 STATUESQUE	Tall, graceful and dignified	0.86	
+STATUETTE	Award small enough to hold in one hand	0.70	
 STATUETTE	Award winner's souvenir	0.62	
+STATUETTE	Small sculpture	0.83	
 STATURE	Height, or importance	0.88	
 STATUS	It's updated on social media	0.81	
 STATUTE	It started life as a bill	0.55	
 STATUTE	Law passed by a legislature	0.80	
+STATUTE	Official rule	0.47	PRECEPT
 STAY	Command to a dog	0.38	HEEL COME DOWN
 STAY	Hard thing for a puppy to do	0.51	HEEL
 STAYS	Doesn't leave	0.85	
@@ -9042,6 +9153,7 @@ STONE	What Medusa's gaze turned people into	0.95
 STONES	Sticks and ___	0.95	
 STONES	What skipping champions throw	0.87	
 STONY	Like a rocky path	0.50	ROUGH BUMPY
+STOOGE	One who does another's dirty work	0.08	MINION LACKEY
 STOOL	Backless seat	0.93	
 STOOL	Bar furniture	0.93	
 STOOL	Pub seat	0.89	
@@ -9201,6 +9313,7 @@ SURMISE	Guess	0.71	SUPPOSE
 SURMOUNT	Overcome, as an obstacle	0.80	
 SURPASS	Go beyond	0.61	OVERRUN OUTPACE
 SURREPTITIOUS	Done on the sly	0.67	
+SURREY	Horse-drawn carriage for four	0.23	LANDAU
 SUSPENSE	What a thriller builds	0.94	
 SUSURRUS	Whispering sound	0.57	SIBILANT
 SUTURE	Surgeon's stitch	0.89	
@@ -9258,6 +9371,7 @@ TAG	Clothing label	0.92
 TAG	Game where you're it	0.97	
 TAG	It may stick out of a collar	0.54	TIE
 TAG	Playground game with an "it"	0.97	
+TAGS	Gift attachments	0.66	BOWS CARD
 TAI	___ chi (slow martial art)	0.96	
 TAIGA	Evergreen forest south of the tundra	0.86	
 TAIGA	Northern forest	0.82	
@@ -9277,6 +9391,7 @@ TAKES	Some are hot, some are double	0.10	DATES
 TALC	Softest mineral on the Mohs scale	0.89	
 TALE	"Beauty and the Beast," for one	0.50	FILM PLAY
 TALE	"The ___ of Peter Rabbit"	0.97	
+TALE	Tall thing?	0.62	TREE
 TALE	Yarn	0.62	WOOL
 TALENT	Kind of show at school	0.81	
 TALENT	Natural ability	0.86	
@@ -9468,6 +9583,7 @@ TERM	President's four years	0.95
 TERMED	Called or named	0.20	DUBBED STYLED
 TERMINATION	Pink slip's message	0.19	YOUAREFIRED
 TERMINUS	End of the line, for a train	0.67	TERMINAL LASTSTOP
+TERMS	Conditions	0.44	
 TERMS	Parts of an algebraic expression	0.86	
 TERMS	Things you agree to without reading	0.91	
 TERRITORIAL	Like a dog with a mail carrier	0.45	
@@ -9492,6 +9608,7 @@ TESTIMONIAL	Happy customer's words	0.40
 TESTS	Midterms and finals	0.04	EXAMS
 TESTY	Easily annoyed	0.52	HUFFY CROSS
 TETRA	Aquarium fish	0.80	GUPPY
+TETRA	Pet fish	0.37	GUPPY BETTA
 TETRA	Small, colorful aquarium fish	0.63	GUPPY BETTA
 TEXAS	State with the Alamo	0.97	
 TEXT	Book	0.07	TOME ACTS RUTH
@@ -9502,6 +9619,7 @@ THAN	"Easier said ___ done"	0.97
 THAN	Word often mixed up with "then"	0.95	
 THAT	"This" counterpart	0.92	
 THAT	"___ was then ..."	0.73	
+THATS	"___ that!" ("All done!")	0.86	
 THE	Article you've read many times	0.81	
 THE	Common article	0.84	
 THE	Most common English word	0.95	
@@ -9590,6 +9708,7 @@ TIED	Drew	0.60
 TIED	Even on the scoreboard	0.95	
 TIED	Like shoelaces, hopefully	0.94	
 TIER	Level of a wedding cake	0.94	
+TIER	Row	0.36	LINE SPAT RANK FEUD
 TIER	Row of seats	0.60	
 TIER	Stadium level	0.88	
 TIER	Wedding cake layer	0.94	
@@ -9645,6 +9764,7 @@ TIRES	They get rotated but never dizzy	0.86	CROPS
 TIRES	Wears out	0.76	FRAYS
 TIRESOME	Boring and annoying	0.67	
 TIRESOME	Tedious	0.42	
+TISSUES	Good things to have with a cold	0.83	
 TITAN	One of great power	0.56	MOGUL
 TITAN	Saturn's largest moon	0.95	
 TITANIC	Huge	0.25	MASSIVE IMMENSE MAMMOTH
@@ -9732,6 +9852,7 @@ TORN	Like old, ripped jeans	0.12	WORN HOLY
 TORN	Unable to choose	0.72	
 TORRID	Scorching hot	0.50	REDHOT
 TORSO	Body minus the head and limbs	0.95	TRUNK
+TORSO	It has no arms or legs	0.56	SNAKE
 TORSO	Trunk	0.60	CHEST
 TORSO	What a T-shirt covers	0.67	CHEST
 TORTE	Rich cake from Vienna	0.79	
@@ -9795,7 +9916,10 @@ TRAIT	Inherited characteristic, like eye color	0.77
 TRAM	Melbourne streetcar	0.94	
 TRAM	Streetcar, in Europe	0.94	
 TRAMP	"Lady and the ___"	0.97	
+TRAMP	Hike a long way	0.47	MARCH
+TRAMP	Hobo	0.83	
 TRAMP	Walk with heavy steps	0.26	STOMP CLOMP TROMP
+TRAMP	Wanderer with no home	0.11	NOMAD
 TRAMS	City cars that stay on track?	0.88	
 TRAMS	City transport	0.31	TRAIN METRO BUSES
 TRAMS	Streetcars, in Europe	0.94	
@@ -10007,6 +10131,8 @@ ULNA	Arm bone	0.92
 ULNA	Forearm bone beside the radius	0.94	
 ULNA	It's up your sleeve	0.60	
 ULTERIOR	Hidden, as a motive	0.85	
+ULTIMATE	Final or greatest	0.85	
+ULTIMATE	Last in a series	0.47	FINALITY
 ULTRA	Extreme, or a prefix with violet	0.92	
 ULTRA	Extremely	0.36	SUPER
 UMAMI	Savory fifth taste	0.97	
@@ -10014,6 +10140,7 @@ UMBRA	Darkest part of a shadow in an eclipse	0.79
 UME	Sour Japanese plum	0.49	
 UMP	One calling balls and strikes, briefly	0.96	
 UNA	One, in Naples	0.01	UNO
+UNA	One, to an Italian girl	0.78	
 UNABLE	Lacking the power to do something	0.90	
 UNANIMITY	It takes everyone to reach it	0.13	CONSENSUS AGREEMENT
 UNANIMOUS	Agreed to by everyone	0.89	
@@ -10295,6 +10422,7 @@ WANED	Faded, as interest	0.86	EBBED
 WANED	Shrank, like the moon	0.95	
 WANTS	Wishes for	0.61	
 WAR	Card game that's all luck	0.97	
+WAR	Fight	0.27	BOX ROW
 WAR	Peace's opposite	0.97	
 WARD	Hospital section	0.86	WING
 WARDS	___ off (keeps away)	0.58	FENDS
@@ -10304,6 +10432,7 @@ WARNS	Tells of danger	0.87
 WARP	Bend out of shape	0.88	
 WARREN	Hoppy home?	0.49	
 WARREN	Rabbits' maze of tunnels	0.89	
+WARS	Peace treaties end them	0.95	
 WARSAW	Capital of Poland	0.97	
 WARY	On one's guard	0.73	
 WAS	"Once upon a time there ___ a king..."	0.97	
@@ -10550,32 +10679,3 @@ ZERO	Number that you can't divide by	0.96
 ZEUS	One with a bolt from the blue	0.61	THOR
 ZIP	Close, as a jacket	0.91	
 ZONES	The U.S. mainland has four for time	0.96	
-HEARSE	Long car	0.48	
-TIER	Row	0.36	LINE SPAT RANK FEUD
-ROAD	Rage site	0.94	
-BEATS	Wins against	0.72	BESTS
-ODES	Tributes	0.70	
-ERODES	Wears down	0.83	GRINDS
-GEM	Stone	0.58	PIT
-RENEW	Restore	0.53	
-EASTER	Movable feast	0.59	PICNIC BUFFET
-RAH	Stadium sound	0.43	OLE BOO
-STATUTE	Official rule	0.47	PRECEPT
-PRIME	Top grade of beef	0.93	
-SHY	Short	0.42	
-RUN	Operate	0.60	USE
-LEASE	Rent	0.63	SPLIT TEARS
-PETTY	Minor	0.30	CHILD YOUTH
-PLACES	Spots	0.32	STAINS ESPIES
-INCITE	Provoke	0.43	PROMPT ENRAGE NEEDLE INDUCE AROUSE
-SAILED	Moved smoothly	0.16	GLIDED FLOWED SKATED
-MAR	Scratch, maybe	0.41	DIG NIL
-CASTE	Division of society	0.20	CLASS
-AROMA	Bouquet	0.48	SPRAY SCENT
-SODA	Fountain order	0.33	MALT COLA
-SHARPS	Black keys	0.44	
-FOP	Peacock in a waistcoat	0.64	
-TERMS	Conditions	0.44	
-PEG	Pin	0.36	FIX LEG
-PERIL	Risk	0.41	WAGER
-HARASS	Bully or bother again and again	0.62	PESTER HECTOR
