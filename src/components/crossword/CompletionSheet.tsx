@@ -96,7 +96,8 @@ const HOW: Record<Solve, { label: string; color: string; order: number }> = {
   // Said of the solve. "Nearly there" read as a level, and beside a word already
   // mastered as a contradiction.
   partly: { label: 'Got there in the end', color: masteryColor.familiar, order: 2 },
-  cold: { label: 'Knew it', color: masteryColor.strong, order: 4 },
+  // One step short of the next. "Knew it" beside a level below Mastered begged the question.
+  cold: { label: 'Almost on sight', color: masteryColor.strong, order: 4 },
   sight: { label: 'Mastered on sight', color: colors.masteryMasteredLight, order: 5 },
 };
 
@@ -308,8 +309,12 @@ export function CompletionSheet({
   const place = (w: RecapWord) =>
     !w.how ? 0 : rarityOf(w.word) === 'Arcane' && OWN.includes(w.how) && !guessed.includes(w.word) ? -1 : HOW[w.how].order;
   const ordered = [...words].sort((a, b) => place(a) - place(b));
-  const sight = words.filter((w) => w.how === 'sight' && !w.waits && !w.already && !guessed.includes(w.word));
-  const knew = words.filter((w) => (w.how === 'cold' || heldBack(w)) && !w.already && !guessed.includes(w.word));
+  /** Mastered by this solve: on sight, or by getting one that was Strong nearly so. */
+  const justMastered = (w: RecapWord) =>
+    !w.already && !guessed.includes(w.word) &&
+    ((w.how === 'sight' && !w.waits) || (!past && w.how === 'cold' && levelOf.get(w.word) === 'mastered'));
+  const mastered = words.filter(justMastered);
+  const nearly = words.filter((w) => (w.how === 'cold' || heldBack(w)) && !w.already && !guessed.includes(w.word) && !justMastered(w));
   const work = ordered.filter(
     (w) =>
       !known.includes(w.word) &&
@@ -513,10 +518,12 @@ export function CompletionSheet({
 
               {words.some((w) => w.how) && (
                 <View style={styles.read}>
-                  {sight.length > 0 && (
+                  {mastered.length > 0 && (
                     <Text style={styles.readLine}>
-                      <Text style={{ color: colors.masteryMasteredLight }}>Mastered on sight: </Text>
-                      {names(sight)}
+                      <Text style={{ color: colors.masteryMasteredLight }}>
+                        {mastered.every((w) => w.how === 'sight') ? 'Mastered on sight: ' : 'Mastered: '}
+                      </Text>
+                      {names(mastered)}
                     </Text>
                   )}
                   {already.length > 0 && (
@@ -525,10 +532,10 @@ export function CompletionSheet({
                       {names(already)}
                     </Text>
                   )}
-                  {knew.length > 0 && (
+                  {nearly.length > 0 && (
                     <Text style={styles.readLine}>
-                      <Text style={{ color: masteryColor.strong }}>You knew these cold: </Text>
-                      {names(knew)}
+                      <Text style={{ color: masteryColor.strong }}>Nearly mastered: </Text>
+                      {names(nearly)}
                     </Text>
                   )}
                   {work.length > 0 && (
@@ -544,9 +551,7 @@ export function CompletionSheet({
                     </Text>
                   )}
                   <Text style={styles.readWhy}>
-                    Our best guess from how you filled each one in: the letters already there,
-                    how often you came back to the clue, wrong tries, and whether you had met the
-                    word in an earlier puzzle.
+                    Our best guess, from the letters you had and how often you came back to the clue.
                   </Text>
                 </View>
               )}
@@ -563,25 +568,25 @@ export function CompletionSheet({
                   </View>
                   {/* Laid out as a word's own card is: what it is, how well they know it, what it
                       means. The level has the colour, and what led to it follows in plain type. */}
-                  <View style={styles.levelRow}>
-                    {levelOf.has(w.word) && <TierBadge tier={levelOf.get(w.word)!} />}
-                    {w.how && (
+                  <View style={[styles.levelRow, { marginTop: 6 }]}>
+                    {levelOf.has(w.word) && (
+                      <Level now={levelOf.get(w.word)!} was={past || guessed.includes(w.word) || known.includes(w.word) ? undefined : w.was} />
+                    )}
+                    {/* Mastered, though not on sight: the level says all there is to say. */}
+                    {w.how && !(w.how === 'cold' && justMastered(w) && !known.includes(w.word)) && (
                       <Text style={styles.how}>
                         {guessed.includes(w.word)
                           ? "We'll practice it"
                           : known.includes(w.word)
                           ? 'You know it'
-                          : heldBack(w)
-                          ? HOW.cold.label
                           : w.already && (w.how === 'sight' || w.how === 'cold')
                           ? 'Still got it'
-                          : w.how === 'sight' && levelOf.get(w.word) === 'mastered'
+                          : heldBack(w) || (w.how === 'sight' && levelOf.get(w.word) === 'mastered')
                           ? 'On sight'
                           : (!w.isNew && THIS_TIME[w.how]) || HOW[w.how].label}
                       </Text>
                     )}
                   </View>
-                  {w.was && !guessed.includes(w.word) && !known.includes(w.word) && <Moved was={w.was} now={past ? undefined : levelOf.get(w.word)} />}
                   {/* For a phrase, their own answer is the first part of the meaning. */}
                   <Text style={styles.definition}>
                     {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
@@ -653,18 +658,14 @@ export function CompletionSheet({
   );
 }
 
-/** Where a word got to in a built puzzle, which is what it was for. */
-function Moved({ was, now }: { was: MasteryTier; now?: MasteryTier }) {
-  // The badge above has said it when nothing changed.
-  if (!now || now === was) return null;
-  const up = TIERS.indexOf(now) > TIERS.indexOf(was);
+/** How well a word is known, and in a built puzzle, which is for that, where it was before. */
+function Level({ was, now }: { was?: MasteryTier; now: MasteryTier }) {
+  if (!was || was === now) return <TierBadge tier={now} />;
   return (
-    <Text
-      style={[styles.moved, up && { color: now === 'mastered' ? colors.masteryMasteredLight : masteryColor[now] }]}
-      accessibilityLabel={`From ${TIER_NAME[was]} to ${TIER_NAME[now]}`}
-    >
-      {TIER_NAME[was]} → {TIER_NAME[now]}
-    </Text>
+    <View style={styles.levelRow} accessible accessibilityLabel={`From ${TIER_NAME[was]} to ${TIER_NAME[now]}`}>
+      <Text style={styles.from}>{TIER_NAME[was]} →</Text>
+      <TierBadge tier={now} />
+    </View>
   );
 }
 
@@ -792,7 +793,6 @@ const styles = StyleSheet.create({
   },
   learned: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 9 },
   learnedText: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.mint, textDecorationLine: 'underline' },
-  moved: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted, marginTop: 6 },
   tomorrow: {
     fontFamily: fonts.body,
     fontSize: 13,
@@ -843,7 +843,8 @@ const styles = StyleSheet.create({
     color: colors.yellow,
     letterSpacing: 0.4,
   },
-  levelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginTop: 6 },
+  levelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
+  from: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   how: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textSoft },
   guess: { alignSelf: 'flex-start', marginTop: 8 },
   link: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 6 },
