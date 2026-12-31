@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Difficulty } from '@/components/Difficulty';
 import { ScreenBackground } from '@/components/ScreenBackground';
@@ -630,8 +631,11 @@ function Board({
   const [vocabSheet, setVocabSheet] = useState(false);
   const tag = tagOf(puzzle);
   const sheetOpen = showHints || showSummary || showLevels || vocabSheet || wordsDone === 'asking';
+  // A page opened from here, such as the one for logging in, leaves this one mounted behind it.
+  // Listening on would take the focus from its boxes, and the letters typed in them.
+  const showing = useIsFocused();
   useEffect(() => {
-    if (Platform.OS !== 'web' || sheetOpen) return;
+    if (Platform.OS !== 'web' || sheetOpen || !showing) return;
     // Capture phase, and no lingering focus: a clicked square would otherwise
     // keep DOM focus and swallow Space and Enter as clicks on itself.
     const dropFocus = () =>
@@ -663,7 +667,7 @@ function Board({
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('mouseup', dropFocus);
     };
-  }, [dispatch, sheetOpen]);
+  }, [dispatch, sheetOpen, showing]);
 
   const leave = useCallback(() => {
     // Opened from a link there is nothing to go back to.
