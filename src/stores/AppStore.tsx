@@ -24,7 +24,7 @@ import { canonical, mergeProgress, parseProgress, type Progress } from '@/accoun
 import { clearAllGames, followGames } from '@/data/savedGames';
 import { guestProfile } from '@/data/profile';
 import { isBuilt } from '@/data/built';
-import { applyKnown, applyReview, applySolve, applyStudy, headStart, lessSure, metLately, retentionNow, STARTS_AT, startsAt } from '@/data/retention';
+import { applyClaim, applyKnown, applyReview, applySolve, applyStudy, applyUnsure, headStart, lessSure, metLately, retentionNow, STARTS_AT, startsAt, takeBack } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
 import { loadStock } from '@/shop/stock';
@@ -94,6 +94,10 @@ interface AppStore extends PersistedState {
   /** The player says they know a word well. It counts as strong, so all that is
    *  left is to recall it once another day. */
   markKnown: (word: string) => void;
+  /** They don't know a Strong word well. */
+  markUnsure: (word: string) => void;
+  /** Puts a word back as it was before one of those. */
+  undoMark: (was: CollectedWord) => void;
   /** They knew a word before the app, or didn't. Null takes back what they said. */
   sayKnew: (word: string, yes: boolean | null) => void;
   /** `answer` is how fast a quiz question was answered, when that is known. */
@@ -402,16 +406,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const markKnown = useCallback((word: string) => {
-    setState((s) => ({
-      ...s,
-      collectedWords: s.collectedWords.map((w) =>
-        w.word === word && w.mastery !== 'mastered'
-          ? { ...w, ...STARTS_AT.cold, missed: false, doubt: null }
-          : w,
-      ),
-    }));
+  /** Changes one word, and leaves the rest. */
+  const change = useCallback((word: string, to: (w: CollectedWord) => CollectedWord) => {
+    setState((s) => ({ ...s, collectedWords: s.collectedWords.map((w) => (w.word === word ? to(w) : w)) }));
   }, []);
+  const markKnown = useCallback(
+    (word: string) => change(word, (w) => (w.mastery === 'mastered' ? w : applyClaim(w))),
+    [change],
+  );
+  const markUnsure = useCallback((word: string) => change(word, (w) => applyUnsure(w)), [change]);
+  const undoMark = useCallback((was: CollectedWord) => change(was.word, () => takeBack(was)), [change]);
 
   const sayKnew = useCallback((word: string, yes: boolean | null) => {
     const at = new Date().toISOString();
@@ -531,6 +535,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       lookedAt,
       markGuessed,
       markKnown,
+      markUnsure,
+      undoMark,
       sayKnew,
       masterWord,
       studyWord,
@@ -551,7 +557,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       disown,
       startOver,
     };
-  }, [state, owned, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, lookedAt, markGuessed, markKnown, sayKnew, masterWord, studyWord, reviewWord,
+  }, [state, owned, counted, progress, mergeIn, adopt, disown, startOver, streak, hydrated, foregrounded, completeOnboarding, collectWord, lookedAt, markGuessed, markKnown, markUnsure, undoMark, sayKnew, masterWord, studyWord, reviewWord,
       addSubmission, recordCompletion, completionFor, amendResult, addToBank, getPack, updateSettings]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

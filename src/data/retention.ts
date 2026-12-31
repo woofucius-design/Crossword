@@ -132,6 +132,7 @@ export function applyReview(
     doubt: gotIt ? null : 'missed',
     shaky: false,
     kept: !gotIt ? 0 : w.mastery === 'mastered' && now - testedAt(w) >= WEEK ? (w.kept ?? 0) + 1 : w.kept,
+    ...(w.claimed ? { claimed: false } : {}),
     lastReviewAt: new Date(now).toISOString(),
   };
 }
@@ -139,6 +140,32 @@ export function applyReview(
 /** They knew it all along, and told us. */
 export const applyKnown = (w: CollectedWord, now: number = Date.now()): CollectedWord => ({
   ...w, ...STARTS_AT.sight, missed: false, shaky: false, doubt: null, reviewCount: w.reviewCount + 1, lastReviewAt: new Date(now).toISOString(),
+});
+
+/**
+ * They tell us they already knew a word. It skips the quizzes and waits, Strong, for a puzzle to
+ * bear it out, which can't be the same day, as its meaning is on the card they said it from. It
+ * won't pass for one learned here. What they have come to know since is for quizzes and puzzles
+ * to find out, not for them to say.
+ */
+export const applyClaim = (w: CollectedWord, now: number = Date.now()): CollectedWord => ({
+  ...w, ...STARTS_AT.cold, missed: false, doubt: null, shaky: false, claimed: true,
+  lastReviewAt: new Date(now).toISOString(), knew: { yes: true, at: new Date(now).toISOString() },
+});
+
+/**
+ * They tell us they don't know a Strong word well: back to Familiar, among the cards, and to
+ * the quiz with the blank once it has rested. If they master it after that, it was learned here.
+ */
+export const applyUnsure = (w: CollectedWord, now: number = Date.now()): CollectedWord => ({
+  ...w, mastery: 'familiar', retention: DUE_BELOW - 10, doubt: 'unsure', shaky: false, claimed: false,
+  knew: { yes: false, at: new Date(now).toISOString() }, lastReviewAt: new Date(now).toISOString(),
+});
+
+/** As it was before they said either. Dated now, so that a copy on another device or in their
+ *  account doesn't bring back what they took back. */
+export const takeBack = (was: CollectedWord, now: number = Date.now()): CollectedWord => ({
+  ...was, lastReviewAt: new Date(now).toISOString(), knew: { yes: was.knew?.yes ?? null, at: new Date(now).toISOString() },
 });
 
 /** Going over a word on a card. It is for learning, so it proves nothing and moves no level,
@@ -208,6 +235,8 @@ export function applySolve(
 ): CollectedWord {
   if (how === 'revealed') return applyReview(w, false, now);
   if (how === 'crossings') return w;
+  // They only said they knew it, and a struggle says otherwise. One is enough, with nothing else to go by.
+  if (w.claimed && how === 'struggled') return { ...applyReview(w, false, now), doubt: 'struggled' };
   // A mastered word that took work is slipping, or had a hard clue. The next puzzle to have
   // it tells which: a struggle there too, and it is one to master again.
   if (w.mastery === 'mastered' && how !== 'sight' && how !== 'cold') {
@@ -318,11 +347,11 @@ const HARD_ENOUGH = 4;
 export const maybeUnknown = (word: string): boolean => wordLevel(word) >= HARD_ENOUGH;
 
 /**
- * Why a word is worth studying, if it is: the player missed it, or struggled with
- * it in a puzzle. Only what they did counts. A word that is merely new, or not
+ * Why a word is worth studying, if it is: the player missed it, struggled with it in a
+ * puzzle, or says so. Only what they did or said counts. A word that is merely new, or not
  * seen for a while, is one the app isn't sure about: a quiz is for that.
  */
-export function studyReason(w: CollectedWord): 'missed' | 'struggled' | undefined {
+export function studyReason(w: CollectedWord): 'missed' | 'struggled' | 'unsure' | undefined {
   const doubt =
     w.doubt !== undefined
       ? w.doubt

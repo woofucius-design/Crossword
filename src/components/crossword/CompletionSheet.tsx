@@ -259,6 +259,8 @@ export function CompletionSheet({
     (knew ? markKnown : markGuessed)(word);
     void noteSaid(puzzleId, said).then(() => (settings.shareSolves ? sendReports() : undefined));
   };
+  /** Strong on their word alone. */
+  const toProve = (w: RecapWord) => !past && known.includes(w.word) && levelOf.get(w.word) === 'strong';
   const [copied, setCopied] = useState(false);
   const saveAsk = useSaveAsk();
   // Settled as the sheet opens: saying "not now" shouldn't bring up the next question.
@@ -598,7 +600,7 @@ export function CompletionSheet({
                         {guessed.includes(w.word)
                           ? "We'll practice it"
                           : known.includes(w.word)
-                          ? 'You know it'
+                          ? 'You knew it'
                           : w.already && (w.how === 'sight' || w.how === 'cold')
                           ? 'Still got it'
                           : heldBack(w) || (w.how === 'sight' && levelOf.get(w.word) === 'mastered')
@@ -613,9 +615,10 @@ export function CompletionSheet({
                     {w.definition}
                   </Text>
                   <LikeWords word={w.word} under={`${w.phrase ?? ''} ${w.definition ?? ''}`} style={styles.like} />
-                  {(w.form || w.relative || (heldBack(w) && !past) || (w.already && KEPT_IN_SPITE.includes(w.how!))) && (
+                  {(toProve(w) || w.form || w.relative || (heldBack(w) && !past) || (w.already && KEPT_IN_SPITE.includes(w.how!))) && (
                     <Text style={styles.link}>
                       {[
+                        toProve(w) && "From tomorrow, a puzzle can test you on it. Get it there and it's Mastered.",
                         w.form && `You solved ${w.form}.`,
                         w.already && KEPT_IN_SPITE.includes(w.how!) &&
                           (work.includes(w)
@@ -644,7 +647,7 @@ export function CompletionSheet({
                             accessibilityRole="button"
                             accessibilityLabel={knew ? `I know ${w.word} well` : `I guessed ${w.word}`}
                           >
-                            <Text style={styles.guessText}>{knew ? 'I know this one' : 'I guessed this one'}</Text>
+                            <Text style={styles.guessText}>{knew ? 'I already knew it' : 'I guessed this one'}</Text>
                           </Pressable>
                         ))}
                     </View>

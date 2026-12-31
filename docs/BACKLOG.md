@@ -2,14 +2,8 @@
 
 Agreed, but waiting behind other work.
 
-## A button on every word's card, to tell us about the word
+## Fewer common words for players who know them
 
-So that the word list can take in easier words for newer players, without puzzles and quizzes full of
-common ones for advanced players.
-
-- Below Strong: "I know this word".
-- Strong: "I don't know this well", or something like it.
-- Mastered: "I learned it here", and on those "I already knew it". Done.
-
-What it should change: a word they say they know is asked and built with less, and one they don't know well
-comes back sooner. Then what they say of common words can tell us how much of that level to give them.
+Every card now lets a player say "I already knew it", or that they don't know a Strong word well. When someone
+says so of common words again and again, or gets them all on sight, the rest of that level could start higher
+for them, so that the word list can take in easier words for newer players without slowing down the others.

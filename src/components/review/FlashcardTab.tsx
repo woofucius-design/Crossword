@@ -43,7 +43,7 @@ interface FlashcardTabProps {
 
 /** Why a word is in the deck. */
 const because = (w: CollectedWord): string =>
-  ({ missed: 'You missed this one', struggled: 'Gave you trouble in a puzzle' })[studyReason(w)!] ?? lastMet(w);
+  ({ missed: 'You missed this one', struggled: 'Gave you trouble in a puzzle', unsure: "You said you don't know it well" })[studyReason(w)!] ?? lastMet(w);
 
 const lastMet = (w: CollectedWord): string => {
   const days = daysSince(new Date(lastSeen(w)).toISOString());

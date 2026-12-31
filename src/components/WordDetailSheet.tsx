@@ -29,10 +29,22 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
   useEffect(() => {
     setTrail([]);
     setWas({});
+    setBefore(undefined);
   }, [opened]);
-  const word = opened && (trail[trail.length - 1] ?? opened);
+  const shown = opened && (trail[trail.length - 1] ?? opened);
+  const { lookedAt, sayKnew, markKnown, markUnsure, undoMark, collectedWords } = useApp();
+  // As it is now: what they say here changes it.
+  const word = shown && (collectedWords.find((w) => w.word === shown.word) ?? shown);
+  /** The word as it was before the last thing they said of its level, to take that back. */
+  const [before, setBefore] = useState<CollectedWord>();
+  const moved = before && word && before.word === word.word ? word.mastery : undefined;
+  const say = (what: (w: string) => void) => {
+    if (!word) return;
+    select();
+    setBefore(word);
+    what(word.word);
+  };
   // Seen from the moment it opens until it closes.
-  const { lookedAt, sayKnew, collectedWords } = useApp();
   const learned = useLearnedHere();
   /** How a word was when they first changed it here, so changing it back leaves no trace. */
   const [was, setWas] = useState<Record<string, { learned: boolean; yes: boolean | null }>>({});
@@ -121,9 +133,37 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
           <Text style={styles.history}>{history(word)}</Text>
           </ScrollView>
 
-          <Text style={styles.next}>{nextStep(word, Date.now(), true)}</Text>
+          {before && moved && (
+            <View style={styles.moved} accessibilityLiveRegion="polite">
+              <Text style={styles.movedText}>
+                {moved === 'strong'
+                  ? "Moved up to Strong. From tomorrow, a puzzle can test you on it. Get it there and it's Mastered."
+                  : "Moved to Familiar. It's back in your cards and quizzes."}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  undoMark(before);
+                  setBefore(undefined);
+                }}
+                hitSlop={12}
+                accessibilityRole="button"
+              >
+                <Text style={styles.undo}>Undo</Text>
+              </Pressable>
+            </View>
+          )}
+          {/* The line above has just said it. */}
+          {moved !== 'strong' && <Text style={styles.next}>{nextStep(word, Date.now(), true)}</Text>}
           <View style={styles.actions}>
             {/* Only they can say for sure, whatever it looked like to us. */}
+            {!moved && word.mastery !== 'mastered' && (
+              <Button
+                label={word.mastery === 'strong' ? "I don't know it well" : 'I already knew it'}
+                variant="secondary"
+                onPress={() => say(word.mastery === 'strong' ? markUnsure : markKnown)}
+                style={styles.wider}
+              />
+            )}
             {word.mastery === 'mastered' && (
               <Button
                 label={isLearned ? 'I already knew it' : 'I learned it here'}
@@ -150,6 +190,8 @@ const ago = (iso: string): string => {
 function history(w: CollectedWord): string {
   const got = `Collected ${ago(w.collectedAt)}`;
   if (w.reviewCount === 0 || !w.lastReviewAt) return got;
+  // Dated by what they said of it, which is no review.
+  if (w.knew?.at === w.lastReviewAt) return `${got} · ${w.reviewCount} ${w.reviewCount === 1 ? 'review' : 'reviews'}`;
   return w.reviewCount === 1
     ? `${got} · reviewed ${ago(w.lastReviewAt)}`
     : `${got} · ${w.reviewCount} reviews, the last ${ago(w.lastReviewAt)}`;
@@ -206,6 +248,9 @@ const styles = StyleSheet.create({
   example: { marginTop: 8 },
   family: { marginTop: 8 },
   like: { marginTop: 4 },
+  moved: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 12, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  movedText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 20, color: colors.text },
+  undo: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.yellow },
   next: {
     fontFamily: fonts.bodyBold,
     fontSize: 14,

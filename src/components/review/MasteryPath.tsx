@@ -120,7 +120,7 @@ export function MasteryPath({ words, clock, studying, auto, onAuto, onPlay, onQu
           <Ionicons name="albums-outline" size={22} color={colors.textMuted} />
           <View style={{ flex: 1 }}>
             <Text style={styles.cardsTitle}>Study cards</Text>
-            <Text style={styles.cardsSays}>{studying > 0 ? `${nWords(studying)} that gave you trouble` : 'Go over older words'}</Text>
+            <Text style={styles.cardsSays}>{studying > 0 ? `${nWords(studying)} to look at again` : 'Go over older words'}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>

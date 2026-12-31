@@ -33,7 +33,7 @@ export interface CollectedWord {
   missed?: boolean;
   /** The latest evidence that it isn't known, null once answered right. Absent on
    *  words saved before this was kept. */
-  doubt?: 'missed' | 'struggled' | null;
+  doubt?: 'missed' | 'struggled' | /** They say so. */ 'unsure' | null;
   /** Mastered, but it came slowly in a puzzle since. The next puzzle tells: a
    *  struggle there too takes it back to Strong, and knowing it clears this. */
   shaky?: boolean;
@@ -44,6 +44,8 @@ export interface CollectedWord {
    *  word learned here, whatever it looked like to us, and with false it is. Null once
    *  taken back. */
   knew?: { yes: boolean | null; at: string; /** Then missed it all the same. */ slipped?: true };
+  /** Strong only because they say they already knew it, and nothing has tested that yet. */
+  claimed?: boolean;
   /** Its card has been read, so knowing it soon after proves less. */
   carded?: boolean;
   puzzleId: string;
