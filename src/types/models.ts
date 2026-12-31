@@ -112,6 +112,8 @@ export interface PuzzleWord {
   fair?: string[];
   /** Its clue is a playful or tricky one, harder to answer than the plain one. */
   sly?: boolean;
+  /** Its clue, Expert or not, is one that nearly everyone gets: no feat to see through. */
+  plain?: boolean;
 }
 
 /** What the results of a first solve said, kept so they can be looked at again. */

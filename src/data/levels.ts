@@ -24,7 +24,7 @@ const NEW: Partial<Record<Difficulty, string>> = {
 
 /** The same in full, for the list of levels that a level's name opens. */
 export const ADDS: Record<Difficulty, string> = {
-  Easy: 'Common and uncommon words.',
+  Easy: 'Mostly common and uncommon words.',
   Medium: '✦ Rare words, the hardest on the SAT lists.',
   Hard:
     'Phrases. The vocab word is the clue, and the answer means it: “Clandestine” is HUSH HUSH. The clue says how many words.',

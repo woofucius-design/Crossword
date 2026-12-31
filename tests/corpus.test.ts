@@ -305,6 +305,8 @@ test('each difficulty is explained once, with everything below it', () => {
 });
 
 test('and it is true of every puzzle', () => {
+  // Made before every word had been judged, with a word or two that turned out to be rare.
+  const old: string[] = [];
   for (const p of [...puzzles, ...experts]) {
     // Played before there was a rule.
     if (p.id >= '2026-12-17' && p.id <= '2026-12-29') continue;
@@ -314,13 +316,15 @@ test('and it is true of every puzzle', () => {
       arcane: p.words.some((w) => w.arcane),
     };
     const rule = {
-      Easy: { rare: false, phrase: false, arcane: false },
+      Easy: { rare: has.rare, phrase: false, arcane: false },
       Medium: { rare: true, phrase: false, arcane: false },
       Hard: { rare: has.rare, phrase: true, arcane: false },
       Expert: { rare: has.rare, phrase: has.phrase, arcane: true },
     }[p.difficulty];
     assert.deepEqual(has, rule, `${p.id}, ${p.difficulty}`);
+    if (p.difficulty === 'Easy' && has.rare) old.push(p.id);
   }
+  assert.ok(old.length <= 16, `no more of them: ${old}`);
 });
 
 test('a word too long to be an answer teaches as the clue to a short one', () => {

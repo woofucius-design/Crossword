@@ -737,6 +737,15 @@ test('an everyday word can be the best one if its clue was sly and nothing was g
   assert.equal(bestWords(rare.words, rare.e, false)[0].word, 'PREHENSILE');
 });
 
+test('an Expert clue nearly everyone gets makes no feat of a word', () => {
+  const w = (answer: string, o: Partial<PuzzleWord> = {}) =>
+    ({ id: answer, answer, vocab: answer, row: 0, col: 0, length: answer.length, direction: 'across', level: 3, clue: 'c', expertClue: 'x', ...o }) as PuzzleWord;
+  const e: Evidence = { ...noEvidence(), got: { BALE: [4, 1, true], TENETS: [6, 1, true] }, looks: { BALE: 1, TENETS: 1 } };
+  const first = (...words: PuzzleWord[]) => bestWords(words, e, false, true)[0]?.word;
+  assert.equal(first(w('BALE', { plain: true }), w('TENETS', { expertClue: undefined })), 'TENETS');
+  assert.equal(first(w('BALE'), w('TENETS', { expertClue: undefined })), 'BALE', 'one that is sly still does');
+});
+
 test('a good answer that was not the one is not held against the word', () => {
   // As if ART fitted the clue for ARE just as well.
   const q = { ...p, words: p.words.map((w) => (w.id === A2 ? { ...w, fair: ['ART'] } : w)) };

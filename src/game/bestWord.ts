@@ -45,7 +45,7 @@ export function bestWords(
     .map((w) => {
       const how = howSolved(w, e);
       const given = lettersGiven(w, e);
-      const sly = expert ? !!w.expertClue || !!w.sly : !!w.sly;
+      const sly = !w.plain && ((expert && !!w.expertClue) || !!w.sly);
       return { w, how, given, sly, score: surprise(w, helpHad(w, e), how === 'sight' && given <= 1, sly) };
     })
     .filter(({ w, how, given, sly, score }) =>

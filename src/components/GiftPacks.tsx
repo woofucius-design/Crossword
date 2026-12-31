@@ -9,7 +9,7 @@ import { fonts } from '@/theme/typography';
 
 /** What each level is about, in a few words. In full behind a level's name in a puzzle. */
 const ABOUT: Record<Gift['level'], string> = {
-  Easy: 'Common and uncommon words',
+  Easy: 'Mostly common and uncommon words',
   Medium: 'Adds ✦ rare words',
   Hard: 'Adds answers that are phrases',
   Expert: 'Adds ❖ arcane words',

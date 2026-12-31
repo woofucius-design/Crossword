@@ -101,6 +101,8 @@ export interface PackedPuzzle {
   /** The other clue a hint gives, for answers whose usual one says the same thing over
    *  again, or is no easier. */
   h?: Record<string, string>;
+  /** Answers whose clue here is a plain one that nearly everyone gets, whatever list it is from. */
+  e?: string[];
   /** On a synonym Sunday, the one clue all of `f` share... */
   c?: string;
   /** ...and what sets each of them apart, in the order of `f`. */
@@ -258,7 +260,7 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
 
 function unpackGrid(
   corpus: PackedCorpus,
-  { g, f, d = 1, k = {}, v = {}, h = {}, c: sharedClue, n: notes = [], s: story }: PackedPuzzle,
+  { g, f, d = 1, k = {}, v = {}, h = {}, c: sharedClue, n: notes = [], s: story, e = [] }: PackedPuzzle,
   /** A clue of the puzzle's own comes before the Expert one from the list. */
   ownFirst = false,
 ): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty' | 'story'> {
@@ -269,6 +271,7 @@ function unpackGrid(
   const words: PuzzleWord[] = [];
   const cells: Puzzle['cells'] = {};
   const theme = new Set(f);
+  const plain = new Set(e);
   let number = 0;
 
   const read = (r: number, c: number, dr: number, dc: number) => {
@@ -323,7 +326,8 @@ function unpackGrid(
           // Behind a playful clue, the plain one. The word's own other clue is no
           // good for a different form of it.
           altClue: phrase ? h[answer] ?? sat?.[0] : h[answer] ? h[answer] : playful ? corpus.clues[answer] : base ? undefined : sat?.[1],
-          sly: playful ? true : undefined,
+          sly: playful && !plain.has(answer) ? true : undefined,
+          plain: plain.has(answer) ? true : undefined,
           fair: corpus.fair?.[answer],
           expertClue,
           clueVocab:

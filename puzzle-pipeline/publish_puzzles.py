@@ -254,6 +254,9 @@ def clue_words(puzzles: list[dict], shelf: list[dict], expert: dict[str, str]) -
     return dict(sorted(out.items()))
 
 
+EASY_RARE = set((HERE / "data/easy_rare.txt").read_text().split())
+
+
 def out_of_place(p: dict, level: int, cur: dict = CURATED) -> list[str]:
     """How a puzzle breaks what its level promises: Easy has no rare words, Medium has
     one and no phrases, Hard has a phrase, Expert has a word from beyond the SAT."""
@@ -264,7 +267,7 @@ def out_of_place(p: dict, level: int, cur: dict = CURATED) -> list[str]:
     beyond = [w for w in ws if w in arcane]
     name = ("Easy", "Medium", "Hard", "Expert")[level - 1]
     out = []
-    if level == 1 and rare:
+    if level == 1 and rare and fills.key(p["g"]) not in EASY_RARE:
         out.append(f"{name} with rare words {rare}")
     if level == 2 and not rare:
         out.append(f"{name} without a rare word")
@@ -408,6 +411,10 @@ def told_wrong(p: dict) -> list[str]:
     return [f"the story {title!r}: {e}" for e in out]
 
 
+# As many get a clue like that at once.
+PLAINLY = 0.75
+
+
 def packed(p: dict, shelf: bool = False) -> dict:
     """A puzzle as the app gets it: rated, and with a synonym Sunday's shared
     clue and notes."""
@@ -419,6 +426,9 @@ def packed(p: dict, shelf: bool = False) -> dict:
     better |= {w: CURATED[w]["clue"] for w, t in p.get("v", {}).items() if says_it(w, t)}
     p = {**p, "d": rating(p)} | ({"h": dict(sorted(better.items()))} if better else {}) \
         | ({"s": STORIES[k]} if (k := fills.key(p["g"])) in STORIES else {})
+    # Clues of a kind that is sly as a rule, though this one isn't: "Cotton unit", for BALE.
+    if easy := sorted(w for w, c in says.items() if c and c != CURATED[w]["clue"] and MEASURED.get((w, c), (0,))[0] >= PLAINLY):
+        p["e"] = easy
     # Clues of its own come on top of those picked from the lists.
     if "k" in p or "o" in p:
         own = p.pop("o", {})
