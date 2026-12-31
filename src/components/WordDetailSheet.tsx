@@ -6,6 +6,7 @@ import { Button } from './Button';
 import { ExampleSentence } from './ExampleSentence';
 import { LevelMeter } from './LevelMeter';
 import { RarityLabel } from './RarityLabel';
+import { CloseWords, LikeWords } from './Synonyms';
 import { Relatives } from './Relatives';
 import { TierBadge } from './TierBadge';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
@@ -86,12 +87,14 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
           </View>
 
           <Text style={styles.definition}>{word.definition}</Text>
+          <LikeWords word={word.word} under={word.definition} style={styles.like} />
           <ExampleSentence word={word} style={styles.example} />
           <Relatives
             word={word.word}
             style={styles.family}
             onOpen={(w) => setTrail((t) => [...t, w])}
           />
+          <CloseWords word={word.word} style={styles.family} onOpen={(w) => setTrail((t) => [...t, w])} />
 
           {word.mastery === 'new' && (
             <Text style={styles.beyond}>
@@ -176,6 +179,7 @@ const styles = StyleSheet.create({
   beyond: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 6 },
   example: { marginTop: 8 },
   family: { marginTop: 8 },
+  like: { marginTop: 4 },
   next: {
     fontFamily: fonts.bodyBold,
     fontSize: 14,

@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ExampleSentence, exampleOf } from '@/components/ExampleSentence';
 import { FitWord } from '@/components/FitWord';
 import { Relatives } from '@/components/Relatives';
+import { LikeWords } from '@/components/Synonyms';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
 import { useIsFocused } from '@react-navigation/native';
 import Animated, {
@@ -207,6 +208,7 @@ export function FlashcardTab({ words, empty, left, refreshing, refreshable, onRe
         <Animated.View style={[styles.card, styles.cardBack, backStyle]}>
           <Text style={styles.backWord}>{card.word}</Text>
           <Text style={styles.backDef}>{card.definition}</Text>
+          <LikeWords word={card.word} under={card.definition} style={styles.like} />
           <ExampleSentence word={card} style={styles.example} />
           <Relatives
             word={card.word}
@@ -278,6 +280,7 @@ const styles = StyleSheet.create({
   },
   example: { textAlign: 'center' },
   family: { textAlign: 'center' },
+  like: { textAlign: 'center', marginTop: 4 },
   met: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted, textAlign: 'center' },
   answerRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
   foot: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 10 },

@@ -26,7 +26,7 @@ ORDER = ["Easy", "Medium", "Hard", "Expert"]
 CENTS = 299
 # What the app looks up by the answer, and by the word it teaches.
 BY_ANSWER = ["clues", "phrases", "forms", "fair", "levels"]
-BY_WORD = ["sat", "levels", "related", "hooks", "context", "use"]
+BY_WORD = ["sat", "levels", "related", "hooks", "like", "context", "use"]
 
 
 def answers(g: str) -> list[str]:
@@ -59,11 +59,15 @@ def rows(pack: dict) -> tuple[dict, list[dict]]:
             word = (pack.get("phrases") or {}).get(w, [None, None])[1] or (pack.get("forms") or {}).get(w) or w
             if word in pack["sat"]:
                 taught.add(word)
+        if lost := [t for t in p.get("v", {}).values() if t not in pack["sat"]]:
+            raise SystemExit(f"{key}-{i} has no meaning for {lost}")
+        taught |= set(p.get("v", {}).values())
         words = {k: {w: pack[k][w] for w in here if w in pack.get(k, {})} for k in BY_ANSWER}
         for k in BY_WORD:
             words[k] = words.get(k, {}) | {w: pack[k][w] for w in taught if w in pack.get(k, {})}
         said = {c.upper() for c in p.get("k", {}).values()} | {words["clues"].get(w, "").upper() for w in here}
         words["clueWords"] = {w: m for w, m in pack.get("clueWords", {}).items() if w in said}
+        words["apart"] = {k: x for k, x in pack.get("apart", {}).items() if taught & set(k.split())}
         words["arcane"] = sorted(taught & set(pack.get("arcane", [])))
         missing = [w for w in here if w not in words["clues"] and w not in p.get("k", {})]
         if missing and not p.get("c"):

@@ -78,6 +78,11 @@ vocabulary. Most have no clue, so `choose_set.py` lists the ones to write, and n
 without. `data/pairs_inflected.tsv` does the same for vocabulary as the clue: "Chortled" for LAUGHED.
 `inflect.py` makes both lists; a person reads them.
 
+**Synonyms.** A card says what a word is like: "Like: mourn", from `data/pairs.tsv`, or `data/like.tsv` where
+that has none. Everyday words only, and not one the meaning already has: two hard words that are new together
+get mixed up. `data/apart.tsv` has pairs of close vocabulary and what sets the two apart. The card links them
+once a player knows both, and the quiz never offers one against the other.
+
 **Scenes and stories.** A puzzle can be built round words of one scene, a trial or a voyage:
 `data/scenes.txt`. They go together because one story could use them, not because they mean alike, since
 near synonyms learned together get mixed up. `plan_puzzles.py` with a scene's words does it best

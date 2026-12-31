@@ -168,7 +168,9 @@ test('a phrase is clued by the SAT word it means, and teaches that word', () => 
   assert.ok(phrases.length > 0);
   phrases.forEach((w) => {
     assert.equal(w.phrase!.replace(/ /g, ''), w.answer);
-    assert.equal(w.clue.toUpperCase(), w.vocab);
+    // Or in the form the answer needs: "Effaced", for ERASED.
+    if (w.phrase!.includes(' ')) assert.equal(w.clue.toUpperCase(), w.vocab);
+    else assert.ok(w.clue.toUpperCase().startsWith(w.vocab!.slice(0, -1)), w.clue);
     assert.ok(w.isSATVocab && w.definition);
   });
   // Never the word itself as an answer beside its own phrase.

@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { FitWord } from '@/components/FitWord';
+import { LikeWords } from '@/components/Synonyms';
 import { StoryCard } from './StoryCard';
 import Animated, {
   FadeInDown,
@@ -608,6 +609,7 @@ export function CompletionSheet({
                     {w.phrase ? `${w.phrase.toLowerCase()}; ` : ''}
                     {w.definition}
                   </Text>
+                  <LikeWords word={w.word} under={`${w.phrase ?? ''} ${w.definition ?? ''}`} style={styles.like} />
                   {(w.form || w.relative || (heldBack(w) && !past) || (w.already && KEPT_IN_SPITE.includes(w.how!))) && (
                     <Text style={styles.link}>
                       {[
@@ -901,6 +903,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: colors.textMuted,
   },
+  like: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   definition: {
     fontFamily: fonts.serif,
     fontSize: 14,

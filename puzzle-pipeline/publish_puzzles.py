@@ -32,7 +32,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from context import in_use, questions
-from curate import clue_leaks, dropped, expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
+from curate import load_apart, load_like, clue_leaks, dropped, expert_problems, load_arcane, load_curated, load_expert, load_extra, load_forms, load_hooks, load_levels, load_lively, load_related, problems, roots, sat_set
 import cold
 import fills
 from evenness import level, open_up, slots, spread_of
@@ -716,6 +716,8 @@ def main() -> None:
         "forms": {w: forms[w] for w in used if w in forms},
         "related": {w: [x for x in group if x != w] for group in load_related() for w in group if w in taught},
         "hooks": {w: h for w, h in load_hooks().items() if w in taught},
+        "like": {w: x for w, x in sorted(load_like().items()) if w in taught},
+        "apart": {f"{a} {b}": x for (a, b), x in sorted(load_apart().items()) if a in taught and b in taught},
         "clueWords": clue_words(everything, experts, expert),
         # Taught, but from beyond the SAT.
         "arcane": sorted(taught & ARCANE),

@@ -39,6 +39,10 @@ export interface PackedCorpus {
   related?: Record<string, string[]>;
   /** For taught words, an everyday one with the same origin, and how they connect. */
   hooks?: Record<string, [word: string, note: string]>;
+  /** For taught words, one or two everyday words that mean nearly the same: LAMENT, mourn. */
+  like?: Record<string, string[]>;
+  /** Pairs of taught words that are close, "LACONIC TERSE", and what sets the two apart. */
+  apart?: Record<string, string>;
   /** For SAT words, other answers that fit their clue just as well. */
   fair?: Record<string, string[]>;
   /** A pack that isn't part of the app: see addPack. */
@@ -214,7 +218,7 @@ export function packOf(bought: Record<string, BoughtPuzzle>): ExtraPack {
 
 /** Puzzles kept outside the app, and the words they bring. */
 export type ExtraPack = Pick<PackedCorpus, 'clues' | 'sat'> &
-  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'fair' | 'context' | 'use' | 'clueWords'>> &
+  Partial<Pick<PackedCorpus, 'levels' | 'arcane' | 'phrases' | 'forms' | 'related' | 'hooks' | 'like' | 'apart' | 'fair' | 'context' | 'use' | 'clueWords'>> &
   Pick<PackedCorpus, 'extra' | 'pools' | 'bought'>;
 
 /** The corpus with such a pack added. What the app already has wins. */
@@ -232,6 +236,8 @@ export const addPack = (corpus: PackedCorpus, pack: ExtraPack): PackedCorpus => 
   forms: { ...pack.forms, ...corpus.forms },
   related: { ...pack.related, ...corpus.related },
   hooks: { ...pack.hooks, ...corpus.hooks },
+  like: { ...pack.like, ...corpus.like },
+  apart: { ...pack.apart, ...corpus.apart },
   fair: { ...pack.fair, ...corpus.fair },
   context: { ...pack.context, ...corpus.context },
   use: { ...pack.use, ...corpus.use },

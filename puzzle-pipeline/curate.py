@@ -145,6 +145,27 @@ def load_related() -> list[list[str]]:
             if line and not line.startswith("#")]
 
 
+def load_like() -> dict[str, list[str]]:
+    """{LAMENT: [mourn, regret]}: everyday words for the vocabulary, two at most. Those it can
+    clue come first, as they have been checked and measured."""
+    out: dict[str, list[str]] = {}
+    sat, rows = sat_set(), [l.split("\t") for f in ("pairs.tsv", "like.tsv") if (HERE / "data" / f).exists()
+                            for l in (HERE / "data" / f).read_text().splitlines() if l and l[0] != "#"]
+    forms = load_forms()[0]
+    for vocab, words in rows:
+        # Another word we teach is no everyday one. See data/apart.tsv.
+        easy = [w.strip().lower() for w in (words.split(",") if words.islower() else words.split())]
+        out.setdefault(vocab, []).extend(w for w in easy if forms.get(w.upper(), w.upper()) not in sat)
+    return {v: w[:2] for v, w in out.items() if w and v in sat}
+
+
+def load_apart() -> dict[tuple[str, str], str]:
+    """{(LACONIC, TERSE): what sets two close words apart}"""
+    path, sat = HERE / "data/apart.tsv", sat_set()
+    rows = (l.split("\t") for l in path.read_text().splitlines() if l and l[0] != "#") if path.exists() else ()
+    return {(a, b): note for a, b, note in rows if a in sat and b in sat}
+
+
 def load_hooks() -> dict[str, list[str]]:
     """{ERODE: [rodent, how the two connect]}"""
     rows = (HERE / "data/hooks.txt").read_text().splitlines()

@@ -226,9 +226,34 @@ export function relativesOf(word: string): string[] {
 /** An everyday word to remember this one by, and how they connect. */
 export const hookFor = (word: string) => load().hooks?.[word];
 
+/** One or two everyday words that mean nearly the same. */
+export const likeWords = (word: string): string[] => load().like?.[word] ?? [];
+
+/** Those of them that a text doesn't have already. */
+export const freshLikes = (word: string, text: string): string[] => {
+  const said = ` ${text.toLowerCase().replace(/[^a-z-]+/g, ' ')} `;
+  return likeWords(word).filter((w) => !said.includes(` ${w} `));
+};
+
+/** Other SAT words that are close to this one, and what sets each apart from it. */
+export function closeTo(word: string): Close[] {
+  const apart = load().apart;
+  // Sorted out once, and again when a pack brings more: a quiz asks this of every word.
+  if (close?.from !== apart) {
+    close = { from: apart, of: new Map() };
+    for (const [pair, note] of Object.entries(apart ?? {})) {
+      const [a, b] = pair.split(' ');
+      for (const [x, y] of [[a, b], [b, a]]) close.of.set(x, [...(close.of.get(x) ?? []), { word: y, note }]);
+    }
+  }
+  return close!.of.get(word) ?? [];
+}
+interface Close { word: string; note: string }
+let close: { from: unknown; of: Map<string, Close[]> } | undefined;
+
 /** Whether two SAT words mean nearly the same, so a quiz can't ask which. */
 export function nearSynonyms(a: string, b: string): boolean {
-  return relativesOf(a).includes(b) || (load().synonyms ?? []).some((group) => group.includes(a) && group.includes(b));
+  return relativesOf(a).includes(b) || closeTo(a).some((c) => c.word === b) || (load().synonyms ?? []).some((group) => group.includes(a) && group.includes(b));
 }
 
 const SIZE_NAMES: Record<number, string> = { 7: 'Mini', 9: 'Quick', 11: 'Classic', 15: 'Big' };

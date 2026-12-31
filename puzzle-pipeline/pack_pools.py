@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 import context
-from curate import load_hooks, load_related
+from curate import load_apart, load_hooks, load_like, load_related
 from publish_puzzles import BETTER, alt_of, clue_words, fair_answers, meaning_of, packed, repeats, usual_hint
 from tools import *  # noqa: F403
 from tools import ARCANE, BANK, CURATED, FORMS, LEVELS, MEASURED, PLAIN, SAT
@@ -69,7 +69,8 @@ def pool(name: str, puzzles: list[dict]) -> dict:
             z["h"] = dict(sorted({**z.get("h", {}), **h}.items()))
         ready.append(z)
     words = sorted({w for p in puzzles for w in answers(p["g"], side(p))})
-    taught = {forms.get(w, cur[w].get("teaches") or w) for w in words} & SAT
+    # Some are only the clue to an everyday word: ARTFUL, for SLY.
+    taught = {forms.get(w, cur[w].get("teaches") or w) for w in words} & SAT | {t for p in puzzles for t in p.get("v", {}).values()}
     if none := [w for w in sorted(taught) if w not in sentence or w not in use]:
         print(f"{name}: no sentence for {none}")
     return {
@@ -83,6 +84,9 @@ def pool(name: str, puzzles: list[dict]) -> dict:
         "arcane": sorted(taught & set(ARCANE)),
         "fair": {w: fair[w] for w in words if w in fair and w in SAT},
         "hooks": {w: hooks[w] for w in sorted(taught) if w in hooks},
+        "like": {w: x for w, x in sorted(load_like().items()) if w in taught},
+        # One of the two may be a word of the app, or of another pack.
+        "apart": {f"{a} {b}": x for (a, b), x in sorted(load_apart().items()) if a in taught or b in taught},
         "clueWords": clue_words(puzzles, [], {}),
         "use": {w: use[w] for w in sorted(taught) if w in use},
         "context": {w: [sentence[w], *wrong[w]] for w in sorted(taught) if w in sentence and len(wrong.get(w, [])) >= context.FEWEST},
