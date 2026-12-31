@@ -216,6 +216,14 @@ books) to 5 (obscure). How common a word is in print turned out to be a poor
 guide: it rates SLEET as hard. The app also uses the levels to pick a player's
 best word (`src/game/bestWord.ts`). Judge new words when you add them.
 
+**`casual.py`, for people new to this.** The other measures time a strong solver, who is
+slowed by a word they don't know but never stopped. This one plays each puzzle a few hundred
+times as someone who does few crosswords, and says how often they finish without help and
+where they get stuck. A tester spent 35 of 52 minutes on two corners of an Easy daily; it gave
+that puzzle 59%, and named the three answers they could not get. How many taught words cross
+each other hardly matters: what does is whether plain answers lead into them. An Easy daily
+should let nine in ten finish (`ENOUGH`), and `ease()` finds the few clues to change.
+
 **`evenness.py`, hard all over.** A few rare words in one corner of an easy grid
 make a bad Hard puzzle. So this plays each puzzle, always taking the easiest
 answer next given the letters already in, and sees which area is hardest. Then
