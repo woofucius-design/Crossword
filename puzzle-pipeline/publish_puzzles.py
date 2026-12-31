@@ -28,7 +28,7 @@ import json
 import random
 import re
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from context import in_use, questions
@@ -51,6 +51,8 @@ EXPERTS = HERE / "data" / "experts.json"
 RESERVE = HERE / "data" / "reserve.jsonl"
 THEMES = HERE / "data" / "themes.json"
 SYNONYMS = HERE / "data" / "synonyms.txt"
+# Puzzles that are out, as they are played: the starters, and each daily from its day on.
+LOCKED = HERE / "data" / "locked.json"
 OUT = HERE.parent / "src" / "data" / "corpus.json"
 
 SAT = sat_set()
@@ -440,6 +442,13 @@ def packed(p: dict, shelf: bool = False) -> dict:
     return {**rest, "c": t["clue"], "n": [t["notes"][w] for w in p["f"]]}
 
 
+def as_played(p: dict) -> dict:
+    """What someone solving a puzzle has in front of them. Which of its words count isn't part of it."""
+    z = packed(p)
+    return {"grid": z["g"], "difficulty": z["d"], "hints": z.get("h", {}),
+            "clues": {w: c or (CURATED[w].get("teaches") if "phrase" in CURATED[w] else z.get("c")) for w, c in shown(p).items()}}
+
+
 def synonyms(sat: set[str]) -> list[list[str]]:
     rows = [l.split() for l in SYNONYMS.read_text().splitlines() if l and l[0] != "#"]
     return [g for g in ([w for w in row if w in sat] for row in rows) if len(g) > 1]
@@ -559,6 +568,7 @@ def main() -> None:
                     help="drop the schedule from this day on first. Before release only")
     ap.add_argument("--until", type=date.fromisoformat, 
                     default=date.today() + timedelta(days=31))
+    ap.add_argument("--unlock", default="", help="locked puzzles to change all the same, by name, with commas between")
     a = ap.parse_args()
 
     cur, sat = load_curated(), sat_set()
@@ -703,8 +713,21 @@ def main() -> None:
     # And those of puzzles since replaced, which someone may have collected.
     had = {w for w in ONCE.read_text().split("\n") if w and w[0] != "#"} & sat - taught
     taught |= had
+    locked = json.loads(LOCKED.read_text()) if LOCKED.exists() else {}
+    today = datetime.now(timezone.utc).date()
+    out_now = {**{f"starter {i}": p for i, p in enumerate(starters, 1)},
+               **{day_of(i).isoformat(): p for i, p in enumerate(cal) if day_of(i) <= today}}
+    unlock = {n.strip() for n in a.unlock.split(",") if n.strip()}
+    bad += [f"--unlock {n}: no such puzzle" for n in unlock - set(locked)]
+    for n, was in locked.items():
+        if n not in unlock and (n not in out_now or as_played(out_now[n]) != was):
+            now = as_played(out_now[n]) if n in out_now else {}
+            bad.append(f"{n} is locked, as people are playing it, and this changes {[k for k in was if now.get(k) != was[k]]}. "
+                       f'To change it all the same: --unlock "{n}"')
     if bad:
         raise SystemExit("not published:\n  " + "\n  ".join(bad[:40]))
+    # A daily locks on its day. Kept in the repository, so it holds for whoever publishes next.
+    LOCKED.write_text(json.dumps({n: as_played(p) for n, p in out_now.items()}, indent=0, sort_keys=True) + "\n")
 
     notes = [l for l in ONCE.read_text().split("\n") if l[:1] == "#"]
     ONCE.write_text("\n".join(notes + sorted(taught)) + "\n")

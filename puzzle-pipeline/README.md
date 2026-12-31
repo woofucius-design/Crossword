@@ -78,6 +78,10 @@ vocabulary. Most have no clue, so `choose_set.py` lists the ones to write, and n
 without. `data/pairs_inflected.tsv` does the same for vocabulary as the clue: "Chortled" for LAUGHED.
 `inflect.py` makes both lists; a person reads them.
 
+**Locked puzzles.** People are playing the starters, and each daily from its day on, so publishing refuses
+to change the grid, clues, hints or difficulty of one: `data/locked.json`. A daily locks by itself. For a
+real mistake there is `publish_puzzles.py --unlock "starter 3"`, which then locks it as it has become.
+
 **Synonyms.** A card says what a word is like: "Like: mourn", from `data/pairs.tsv`, or `data/like.tsv` where
 that has none. Everyday words only, and not one the meaning already has: two hard words that are new together
 get mixed up. `data/apart.tsv` has pairs of close vocabulary and what sets the two apart. The card links them
