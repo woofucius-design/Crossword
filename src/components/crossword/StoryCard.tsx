@@ -25,7 +25,8 @@ export function StoryCard({
   /** By place in the story, as a word may come twice. */
   const [shown, setShown] = useState<number[]>([]);
   const [open, setOpen] = useState<string>();
-  const total = story.parts.filter((p) => p.word).length;
+  const words = story.paragraphs.flat().filter((p) => p.word);
+  const total = words.length;
   const all = shown.length === total;
   const hard = (w: string) => trouble.includes(w);
 
@@ -42,23 +43,25 @@ export function StoryCard({
     <View style={styles.card}>
       <Text style={styles.scene}>THIS PUZZLE'S SCENE: {story.scene.toUpperCase()}</Text>
       <Text style={styles.title}>{story.title}</Text>
-      <Text style={styles.text}>
-        {story.parts.map((p, i) =>
-          p.word ? (
-            <Text
-              key={i}
-              onPress={() => press(i, p.word!)}
-              accessibilityRole="button"
-              accessibilityLabel={hidden && !shown.includes(i) ? `Hidden word, starts with ${p.text[0]}. Show it` : `${p.text}, show its meaning`}
-              style={[styles.word, hard(p.word) && !hidden && styles.hard, open === p.word && (!hidden || shown.includes(i)) && styles.open]}
-            >
-              {hidden && !shown.includes(i) ? blankFor(p.text) : p.text}
-            </Text>
-          ) : (
-            p.text
-          ),
-        )}
-      </Text>
+      {story.paragraphs.map((paragraph, n) => (
+        <Text key={n} style={styles.text}>
+          {paragraph.map(({ at: i, ...p }) =>
+            p.word ? (
+              <Text
+                key={i}
+                onPress={() => press(i, p.word!)}
+                accessibilityRole="button"
+                accessibilityLabel={hidden && !shown.includes(i) ? `Hidden word, starts with ${p.text[0]}. Show it` : `${p.text}, show its meaning`}
+                style={[styles.word, hard(p.word) && !hidden && styles.hard, open === p.word && (!hidden || shown.includes(i)) && styles.open]}
+              >
+                {hidden && !shown.includes(i) ? blankFor(p.text) : p.text}
+              </Text>
+            ) : (
+              p.text
+            ),
+          )}
+        </Text>
+      ))}
       {open && meanings.has(open) && (
         <Text style={styles.meaning} accessibilityLiveRegion="polite">
           <Text style={styles.meaningWord}>{open}</Text>  {meanings.get(open)}
@@ -69,7 +72,7 @@ export function StoryCard({
           ? all
             ? 'That was all of them.'
             : 'Think of each word, then tap it to check.'
-          : trouble.some((w) => story.parts.some((p) => p.word === w))
+          : trouble.some((w) => words.some((p) => p.word === w))
           ? 'Tap a word for its meaning. The orange ones gave you trouble.'
           : 'Tap a word for its meaning.'}
       </Text>

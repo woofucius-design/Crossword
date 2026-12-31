@@ -71,7 +71,14 @@ ones, no other can go in.
 
 `fills.py` has the caps and costs. `make_puzzles.py --bad` fills each layout with and without a bad
 one, and keeps it only when it pays. People and places are answers only if students meet them in class: `data/names.txt` has all that may be
-used, and a new one is added there first. **Scenes and stories.** A puzzle can be built round words of one scene, a trial or a voyage:
+used, and a new one is added there first. **Other endings.** ERODES teaches ERODE, and collects it. `data/inflections.tsv` has 3,200 endings a grid
+of 11x11 or more may use, for half what the word itself is worth to the filler: at the full price they
+only push out the words themselves, and in a 9x9 they gain nothing. They bring a 15x15 two more words of
+vocabulary. Most have no clue, so `choose_set.py` lists the ones to write, and nothing is published
+without. `data/pairs_inflected.tsv` does the same for vocabulary as the clue: "Chortled" for LAUGHED.
+`inflect.py` makes both lists; a person reads them.
+
+**Scenes and stories.** A puzzle can be built round words of one scene, a trial or a voyage:
 `data/scenes.txt`. They go together because one story could use them, not because they mean alike, since
 near synonyms learned together get mixed up. `plan_puzzles.py` with a scene's words does it best
 (`--plan 4`, and `--phrases 1` for Hard); `make_puzzles.py --scene TRIAL` is looser. The scene is told

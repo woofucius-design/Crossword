@@ -6,7 +6,7 @@ import re
 import cold
 import fills
 import private
-from curate import expert_problems, load_forms, load_pairs
+from curate import expert_problems, load_forms, load_inflected, load_pairs
 from evenness import slots, spread_of
 from make_puzzles import answers
 from publish_puzzles import (
@@ -19,6 +19,7 @@ if private.COLD.exists():
 
 FORMS = load_forms()[0]
 PAIRS = load_pairs()
+INFLECTED = load_inflected()
 # How many answers of one puzzle may be clued by vocabulary, by its size. More would read like a quiz.
 MOST_PAIRS = {5: 0, 7: 1, 9: 1, 11: 2, 13: 3, 15: 4}
 NAMES = {l for l in (HERE / "data/names.txt").read_text().split("\n") if l and l[0] != "#"}
@@ -56,8 +57,13 @@ def kind_of(w: str, clue: str) -> int | None:
     return next((k for k, c in ((0, CURATED[w]["clue"]), (1, CLUES[1].get(w)), (2, CLUES[2].get(w))) if c == clue), None)
 
 
+def by_vocab(answer: str, vocab: str) -> str:
+    """The clue it is when vocabulary clues an answer, in the form the answer needs."""
+    return INFLECTED.get((answer, vocab)) or vocab.capitalize()
+
+
 def with_clues(p: dict, clues: dict[str, str]) -> dict:
-    k, own = {}, {}
+    k, own = {}, {w: INFLECTED[w, t] for w, t in p.get("v", {}).items() if (w, t) in INFLECTED}
     for w, c in clues.items():
         kind = kind_of(w, c)
         if kind is None:

@@ -73,7 +73,8 @@ def alike(w: str, cur: dict) -> set[str]:
         return {k for x in parts for k in (_stem(x), "one:" + x)}
     # The stemmer leaves short words alone, so PROS needs help to match PRO.
     single = w[:-1] if len(w) > 3 and w[-1] == "S" and w[-2] != "S" else w
-    return {_stem(w), "one:" + single, "clue:" + cur[w]["clue"].lower()}
+    # Two that have no clue yet don't share one.
+    return {_stem(w), "one:" + single} | ({"clue:" + c.lower()} if (c := cur[w]["clue"]) else set())
 
 
 # Endings that make a new word of one the stemmer sees as different.
@@ -218,14 +219,18 @@ def main() -> None:
     sat = sat_set()
     if a.untested != "fine":
         tested = {w for w, _ in cold.load(private.COLD if private.COLD.exists() else None)}
-        new = {w for w, r in cur.items() if w not in tested and "phrase" not in r}
+        # Endings of vocabulary have no clue yet at all: one is written if the grid is used.
+        new = {w for w, r in cur.items() if w not in tested and "phrase" not in r and "draft" not in r}
         if a.untested == "never":
             skip |= new
         else:
             used.update({w: UNTESTED for w in new})
     kind: dict[str, int] = {}
     roots: dict[str, int] = {}
-    can_teach = set(load_pairs())
+    # In a small grid endings only crowd out other words.
+    can_teach = set(load_pairs()) | (set(FORMS) if a.size >= 11 else set())
+    if a.size < 11:
+        skip |= {w for w, r in cur.items() if "draft" in r}
     with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tf:
         for w, r in cur.items():
             if "phrase" in r and not a.phrases:

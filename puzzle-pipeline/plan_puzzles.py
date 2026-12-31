@@ -19,7 +19,7 @@ from pathlib import Path
 
 import fills
 from curate import load_arcane, load_curated, load_pairs, sat_set
-from make_puzzles import alike, answers, clash, family, solver, turned
+from make_puzzles import alike, answers, clash, family, solver, turned, FORMS
 from morphology import _stem
 
 
@@ -52,7 +52,9 @@ def main() -> None:
     skip = set(load_arcane()) - must | (set(Path(a.skip).read_text().split()) if a.skip else set())
     banned = {k for w in Path(a.ban).read_text().split() for k in alike(w, cur)} if a.ban else set()
     roots: dict[str, int] = {}
-    can_teach = set(load_pairs())
+    can_teach = set(load_pairs()) | (set(FORMS) if size >= 11 else set())
+    if size < 11:
+        skip |= {w for w, r in cur.items() if "draft" in r}
     with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tf:
         for w, r in cur.items():
             if len(w) > size or r["rating"] == "X" or (r["rating"] == "B" and not a.bad) or w in skip or ("phrase" in r and w not in want) \

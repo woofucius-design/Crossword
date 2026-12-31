@@ -17,7 +17,7 @@ import time
 from collections import Counter
 
 from tools import *  # noqa: F403
-from tools import BANK, CLUES, CROSS, CURATED, FLOOR, LEVELS, MEASURED, MOST_PAIRS, PACE, PAIRS, PLAIN, SAT, SLOW  # for the reader
+from tools import BANK, CLUES, CROSS, CURATED, FLOOR, LEVELS, MEASURED, MOST_PAIRS, PACE, PAIRS, PLAIN, SAT, SLOW, by_vocab  # for the reader
 
 
 def options(p: dict, level: int) -> dict[str, list[str]]:
@@ -53,8 +53,8 @@ def with_pairs(p: dict, level: int, avoid: set[str] = frozenset(), most: int | N
     can = []
     for w in ws:
         for t in PAIRS.get(w, ()):
-            x = odds(w, t.capitalize())
-            if (t in here | avoid or (kin.get(t, {t}) & here) or t in ws or (w, t.capitalize()) not in MEASURED or x < FLOOR[level]
+            x = odds(w, by_vocab(w, t))
+            if (t in here | avoid or (kin.get(t, {t}) & here) or t in ws or (w, by_vocab(w, t)) not in MEASURED or x < FLOOR[level]
                     or LEVELS.get(t, 2) > (3 if level == 1 else 5) or fills.worn([w], CURATED) and x < 0.5):
                 continue
             # Whoever doesn't know the word has only the crossings.
@@ -71,7 +71,7 @@ def with_pairs(p: dict, level: int, avoid: set[str] = frozenset(), most: int | N
         q = {**p, "v": {**v, w: t}}
         if not out_of_place({"g": p["g"], "f": p["f"], "v": q["v"]}, level):
             v[w] = t
-    return {**p, "v": v} if v else p
+    return with_clues({**p, "v": v}, {w: c for w, c in shown(p).items() if c and w not in v}) if v else p
 
 
 def tune(p: dict, level: int, seconds: float = 14, seed: int = 1, aim: float | None = None, rounds: int = 4000) -> tuple[dict, float]:

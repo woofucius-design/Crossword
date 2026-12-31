@@ -99,12 +99,12 @@ def validate(p: dict, cur: dict) -> list[str]:
     for w in ws:
         if len(w) < 3:
             errs.append(f"short entry {w}")
-        elif w not in cur:
+        elif w not in cur or not cur[w]["clue"]:
             errs.append(f"{w} has no written clue")
         elif cur[w]["rating"] == "X" and fills.key(g) not in OLDER:
             errs.append(f"{w} is banned")
     # In a synonym Sunday the theme answers share a clue on purpose.
-    clues = [cur[w]["clue"].lower() for w in ws if w in cur and not ("t" in p and w in p["f"])]
+    clues = [cur[w]["clue"].lower() for w in ws if w in cur and cur[w]["clue"] and not ("t" in p and w in p["f"])]
     if len(set(clues)) != len(clues):
         errs.append("two answers share a clue")
     if not p["f"] or any(w not in ws for w in p["f"]):
@@ -398,8 +398,9 @@ def told_wrong(p: dict) -> list[str]:
     taught = {CURATED[w].get("teaches") or forms.get(w, w) for w in ws} & SAT | set(p.get("v", {}).values())
     marked = [m.split("|")[-1].upper() for m in text.split("*")[1::2]]
     out = [f"{w} isn't in the puzzle" for w in marked if w not in taught]
-    if text.count("*") % 2 or not 6 <= len(set(marked)) <= 14 or len(text.split()) > 130:
-        out.append(f"{len(set(marked))} words of vocabulary in {len(text.split())}")
+    long = [len(x.split()) for x in text.split("¶")]
+    if text.count("*") % 2 or not 6 <= len(set(marked)) <= 14 or sum(long) > 80 or max(long) > 40:
+        out.append(f"{len(set(marked))} words of vocabulary, in paragraphs of {long} words")
     if POP_CULTURE.search(text):
         out.append("pop culture")
     return [f"the story {title!r}: {e}" for e in out]

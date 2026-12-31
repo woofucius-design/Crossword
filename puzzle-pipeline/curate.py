@@ -54,6 +54,8 @@ def load_curated() -> dict[str, dict]:
         out[w]["rating"] = "B"
     for w in banned & out.keys():
         out[w]["rating"] = "X"
+    for w in load_drafts():
+        out.setdefault(w, {"rating": "G", "clue": "", "draft": True})
     vocab = load_extra()
     for w, (definition, alt) in vocab.items():
         if w in out:
@@ -103,6 +105,17 @@ def roots(w: str) -> set[str]:
     return out - {w}
 
 
+def load_drafts() -> dict[str, str]:
+    """{ERODING: ERODE}: endings of vocabulary that a grid may use before they have a clue. The
+    clue is written, in data/curated, once one is in a puzzle we want."""
+    path, out = HERE / "data/inflections.tsv", {}
+    for line in path.read_text().splitlines() if path.exists() else ():
+        if line and line[0] != "#":
+            base, forms = line.split("\t")
+            out |= {f: base for f in forms.split()}
+    return out
+
+
 def load_forms() -> tuple[dict[str, str], set[str]]:
     """{ABATED: ABATE}, and answers that only look like a form of an SAT word."""
     forms: dict[str, str] = {}
@@ -117,6 +130,9 @@ def load_forms() -> tuple[dict[str, str], set[str]]:
                 unrelated |= {first, *more}
             else:
                 forms |= {f: first for f in more}
+    for w, base in load_drafts().items():
+        if w not in unrelated:
+            forms.setdefault(w, base)
     # DEPTHS taught DEPTH only while DEPTH was taught.
     gone = set(dropped())
     return {w: base for w, base in forms.items() if base not in gone}, unrelated | {w for w, base in forms.items() if base in gone}
@@ -145,6 +161,13 @@ def load_scenes() -> dict[str, set[str]]:
     return out
 
 
+def load_inflected() -> dict[tuple[str, str], str]:
+    """{(LAUGHED, CHORTLE): "Chortled"}: pairs whose clue isn't the word as it is taught."""
+    path = HERE / "data/pairs_inflected.tsv"
+    rows = (l.split("\t") for l in path.read_text().splitlines() if l and l[0] != "#") if path.exists() else ()
+    return {(answer, vocab): clue for answer, vocab, clue in rows}
+
+
 def load_pairs() -> dict[str, list[str]]:
     """{ANSWER: the vocabulary that can be its whole clue, best first}. AGILE for "Nimble": see
     data/pairs.tsv."""
@@ -155,6 +178,8 @@ def load_pairs() -> dict[str, list[str]]:
             vocab, answers = line.split("\t")
             for w in answers.split():
                 out.setdefault(w, []).append(vocab)
+    for answer, vocab in load_inflected():
+        out.setdefault(answer, []).append(vocab)
     return out
 
 

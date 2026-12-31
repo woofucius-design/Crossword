@@ -73,10 +73,13 @@ ABUSE	Invective	0.50
 ABUSE	Maltreat	0.86	
 ABUSE	Misuse, as power	0.94	
 ABUSE	Take unfair advantage of, as a privilege	0.91	
+ABUSED	Maltreated	0.90	HARMED
+ABUSES	Maltreats	0.80	
 ABUSIVE	Scurrilous	0.21	OBSCENE
 ABUT	Share a border with	0.82	
 ABUT	Touch	0.22	FEEL
 ABYSS	Bottomless pit	0.94	
+ABYSS	Chasm	0.68	GORGE GULCH
 ABYSS	Seemingly bottomless pit	0.87	CHASM
 ACAD	Learning ctr.	0.29	UNIV INST SCHL
 ACAD	Mil. school, e.g.	0.67	INST ROTC
@@ -97,7 +100,10 @@ ACCEPT	Condone	0.13	EXCUSE PARDON
 ACCEPT	Say yes to	0.60	
 ACCEPT	Take, as an offer	0.95	
 ACCEPT	Tolerate	0.31	ENDURE PERMIT
+ACCEPTED	Acknowledged	0.06	ADMITTED
+ACCEPTED	Condoned	0.22	PARDONED APPROVED
 ACCEPTED	Let into a college	0.03	ADMITTED
+ACCEPTED	Tolerated	0.30	STOODFOR SUFFERED
 ACCESSORY	Scarf or belt, for example	0.92	
 ACCIDENT	Misadventure	0.39	CALAMITY
 ACCIDENT	Mishap	0.78	
@@ -114,6 +120,7 @@ ACCURACY	Veracity	0.21
 ACCUSE	Charge with wrongdoing	0.51	INDICT
 ACCUSE	Indict	0.08	CHARGE
 ACCUSE	Point the finger at	0.72	
+ACCUSED	Indicted	0.15	CHARGED
 ACE	Card that can't decide if it's high or low	0.94	
 ACE	Do perfectly on	0.90	
 ACE	Expert	0.19	PRO
@@ -133,6 +140,7 @@ ACETIC	Like the acid in vinegar	0.80	ACIDIC
 ACHE	Dull, steady pain	0.96	
 ACHE	Yearn	0.29	PINE LONG ITCH
 ACHIEVE	Attain	0.54	
+ACHIEVED	Attained	0.50	ACQUIRED
 ACHY	Sore all over	0.90	
 ACID	Burning liquid	0.50	LAVA
 ACID	Kind of rain	0.87	
@@ -205,9 +213,12 @@ ADD	Do some simple math	0.96	SUM
 ADD	Find the sum	0.95	
 ADD	Put in	0.49	SET
 ADD	Sum up	0.63	TOT
+ADDED	Appended	0.90	
 ADDED	Put in	0.14	ENTER INSET PLACE ELECT
 ADDER	Summer, of a sort?	0.76	
 ADDER	Venomous snake, or summing machine?	0.90	
+ADDING	Appending	0.93	
+ADDS	Appends	0.90	
 ADDS	Does some simple math	0.94	
 ADDS	Puts in	0.69	PAYS
 ADDS	Totals up	0.64	SUMS
@@ -228,6 +239,8 @@ ADIOS	Parting word	0.20	ADIEU
 ADIT	Mine entrance	0.49	
 ADJUST	Alter	0.29	CHANGE MODIFY REVISE
 ADJUST	Modulate	0.41	CHANGE
+ADJUSTED	Altered	0.19	MODIFIED
+ADJUSTED	Modulated	0.40	
 ADMIRE	Revere	0.40	ESTEEM HALLOW
 ADMIRE	Think highly of	0.55	ESTEEM REVERE
 ADMIT	Acknowledge	0.29	
@@ -235,6 +248,14 @@ ADMIT	Avow	0.11	SWEAR
 ADMIT	Concede	0.28	YIELD
 ADMIT	Confess	0.65	OWNUP
 ADMIT	Induct	0.18	
+ADMITS	Acknowledges	0.45	
+ADMITS	Avows	0.19	SWEARS STATES CLAIMS
+ADMITS	Concedes	0.34	YIELDS GRANTS ALLOWS
+ADMITS	Inducts	0.27	DRAFTS
+ADMITTED	Acknowledged	0.55	ACCEPTED
+ADMITTED	Avowed	0.22	DECLARED AFFIRMED
+ADMITTED	Conceded	0.47	
+ADMITTED	Inducted	0.26	ENLISTED ENROLLED
 ADO	Fuss	0.82	
 ADO	Fuss or commotion	0.83	
 ADO	Stir	0.55	MIX
@@ -243,10 +264,12 @@ ADONAI	Hebrew name for God	0.15	ELOHIM YAHWEH
 ADOPT	Choose as one's own	0.89	
 ADOPT	Espouse	0.45	MARRY
 ADOPT	Take home from the shelter	0.95	
+ADOPTED	Espoused	0.19	MARRIED
 ADOPTION	Acceptance	0.14	APPROVAL
 ADOPTION	Shelter puppy's hope	0.94	
 ADOPTION	Way to grow a family	0.84	
 ADOPTS	Brings home from the shelter	0.96	
+ADOPTS	Espouses	0.34	
 ADOPTS	Takes in	0.40	
 ADOPTS	Takes up, as a new habit	0.67	STARTS
 ADORATION	Deep love or worship	0.59	REVERENCE
@@ -275,6 +298,7 @@ ADULT	One paying full price at the movies	0.93
 ADVANCE	Inroad	0.37	
 ADVANCE	Move forward	0.54	PROCEED
 ADVANCED	Precocious	0.56	
+ADVANCES	Inroads	0.50	PROGRESS
 ADVERSE	Working against you	0.34	HOSTILE OPPOSED
 AEON	Immensely long time	0.68	EONS AGES
 AERATE	Add bubbles to, as a fish tank	0.94	
@@ -290,6 +314,7 @@ AFAR	At a great distance	0.92
 AFAR	Not close by	0.76	AWAY
 AFB	Where jets are based: Abbr.	0.79	NAS USN
 AFFAIR	Amour	0.49	
+AFFAIRS	Amours	0.57	
 AFFECT	Have an influence on	0.89	
 AFFECT	Impact	0.13	EFFECT STRIKE
 AFFECT	Make a difference to	0.67	IMPACT
@@ -335,6 +360,7 @@ AGED	Like fancy cheese	0.83
 AGED	Like fine cheese	0.90	
 AGED	Old	0.74	
 AGEISM	Bias against older people	0.91	
+AGENCIES	Bureaus	0.20	DRESSERS
 AGENCY	Bureau	0.43	OFFICE
 AGENCY	The "A" of EPA	0.94	
 AGENDA	Hidden ___ (secret motive)	0.97	
@@ -346,6 +372,7 @@ AGENT	Operative	0.70
 AGENT	Proxy	0.51	
 AGENT	Spy, or an actor's representative	0.95	
 AGENTS	People showing houses	0.64	OWNERS
+AGENTS	Proxies	0.47	
 AGENTS	Representatives	0.64	ENVOYS
 AGENTS	Spies, or actors' dealmakers	0.96	
 AGES	A very long time	0.22	EONS AEON
@@ -380,6 +407,10 @@ AGREE	Go along (with)	0.66
 AGREE	Nod along	0.79	
 AGREE	See eye to eye	0.96	
 AGREED	"You're right!"	0.08	INDEED YESYES SOITIS ITISSO
+AGREED	Acceded	0.60	
+AGREED	Acquiesced	0.40	GAVEIN
+AGREED	Assented	0.88	
+AGREED	Concurred	0.94	
 AGREEMENT	Accord	0.52	
 AGREEMENT	Assent	0.29	
 AGREEMENT	Concord	0.58	
@@ -390,6 +421,10 @@ AGREEMENT	Consonance	0.29
 AGREEMENT	Covenant	0.57	
 AGREEMENT	Pact	0.66	
 AGREEMENT	Unanimity	0.37	CONSENSUS
+AGREES	Accedes	0.71	YIELDS
+AGREES	Acquiesces	0.40	YIELDS
+AGREES	Assents	0.85	
+AGREES	Concurs	0.92	
 AGT	FBI worker: Abbr.	0.87	
 AGUE	Fever with chills, as from malaria	0.77	
 AGUE	Fit of shivering, in old novels	0.89	
@@ -427,7 +462,10 @@ AIM	Aspire	0.67
 AIM	Line up a shot	0.94	
 AIM	Point at a target	0.93	
 AIM	Take a good look before shooting	0.82	
+AIMED	Aspired	0.15	HOPED
 AIMED	Pointed at a target	0.89	
+AIMING	Aspiring	0.02	HOPING
+AIMS	Aspires	0.64	
 AIMS	Goals	0.22	ENDS
 AIMS	Points	0.41	TIPS
 AIR	Aura	0.61	
@@ -517,6 +555,7 @@ ALLEYS	Bowling spots	0.84
 ALLEYS	Narrow lanes behind buildings	0.92	
 ALLIANCE	Bloc	0.32	
 ALLIANCE	Coalition	0.76	
+ALLIES	Confederates	0.60	REBELS
 ALLIES	Friends in wartime	0.96	
 ALLIUM	Garden flower	0.13	DAHLIA VIOLET ZINNIA AZALEA ORCHID CROCUS
 ALLIUM	Garlic or onion genus	0.80	
@@ -647,6 +686,8 @@ AMPS	Rock band's equipment	0.81	GEAR
 AMPS	Units of electric current	0.95	
 AMUSE	Make smile	0.77	CHEER
 AMUSE	Regale	0.40	FEAST TREAT
+AMUSED	Regaled	0.41	
+AMUSES	Regales	0.37	TREATS FEASTS
 AMY	Youngest of the "Little Women"	0.94	
 ANAGRAM	LISTEN, to SILENT	0.95	
 ANALOG	Like a clock with hands	0.92	
@@ -656,6 +697,9 @@ ANALOGY	"Life is like a journey," for one	0.72
 ANALYZE	Assay	0.38	ATTEMPT EXAMINE
 ANALYZE	Dissect	0.40	
 ANALYZE	Parse	0.59	DISSECT
+ANALYZED	Assayed	0.39	EXAMINED ASSESSED
+ANALYZED	Dissected	0.50	
+ANALYZED	Parsed	0.71	
 ANARCHY	State without a state	0.34	
 ANATHEMA	Something detested	0.61	
 ANATOMY	Study of the body's structure	0.95	
@@ -760,6 +804,7 @@ ANXIETY	Perturbation	0.24	TURMOIL
 ANXIOUS	Fretful	0.40	PEEVISH WORRIED
 ANY	"Pick a card, ___ card"	0.97	
 ANY	No matter which	0.90	
+ANY	Some	0.71	FEW
 ANYONE	Whoever	0.67	
 AORTA	Body's largest artery	0.96	
 AORTA	Main line from a pump?	0.75	
@@ -805,14 +850,23 @@ APPEAL	Charisma	0.49	ALLURE
 APPEAL	Entreaty	0.24	
 APPEAL	Plea	0.34	
 APPEAL	Request to a higher court	0.95	
+APPEALS	Entreaties	0.34	PRAYERS
+APPEALS	Pleas	0.59	PRAYERS
 APPEAR	Come into view	0.09	EMERGE
 APPEAR	Emerge	0.39	COMEUP
 APPEAR	Materialize	0.87	EMERGE
+APPEARED	Emerged	0.35	SURFACED
+APPEARED	Materialized	0.65	
+APPEARS	Emerges	0.57	
+APPEARS	Materializes	0.78	
 APPEASE	Calm by giving in to demands	0.68	PLACATE MOLLIFY
 APPEASE	Give in to, for peace	0.61	PLACATE
 APPELLATE	Like a court that reviews decisions	0.88	
 APPLE	Fruit linked to Newton's gravity	0.96	
+APPLIED	Exerted	0.39	WIELDED
+APPLIES	Exerts	0.39	STRAINS
 APPLY	Exert	0.44	WIELD
+APPLYING	Exerting	0.41	WIELDING
 APPRECIABLE	Big enough to matter	0.04	SIGNIFICANT SUBSTANTIAL
 APPROACH	Overture	0.42	PROPOSAL
 APPROACH	Tack	0.45	
@@ -891,6 +945,16 @@ ARGUE	Spar	0.10	FIGHT
 ARGUE	Squabble	0.29	FIGHT SCRAP BRAWL
 ARGUE	Wrangle	0.60	FIGHT
 ARGUED	Exchanged angry words	0.59	FOUGHT
+ARGUED	Quibbled	0.35	CARPED
+ARGUED	Squabbled	0.51	FOUGHT
+ARGUED	Wrangled	0.37	HERDED FOUGHT
+ARGUES	Quibbles	0.39	CAVILS
+ARGUES	Spars	0.14	FIGHTS
+ARGUES	Squabbles	0.24	FIGHTS
+ARGUES	Wrangles	0.37	FIGHTS
+ARGUING	Quibbling	0.44	CARPING
+ARGUING	Squabbling	0.73	
+ARGUING	Wrangling	0.44	HERDING
 ARGUMENT	Disputation	0.54	
 ARIA	Air	0.10	TUNE AURA MIEN SONG VENT LOOK
 ARIA	Diva's solo	0.97	
@@ -920,6 +984,7 @@ ARM	Supply with weapons	0.96
 ARMADA	Fleet of warships	0.94	
 ARMADA	Navy	0.27	
 ARMED	Carrying a weapon	0.94	
+ARMED	Packing	0.67	
 ARMOR	Knight wear?	0.78	
 ARMOR	Knight's outfit	0.95	
 ARMOR	Knight's suit	0.90	
@@ -950,9 +1015,11 @@ ARRANGEMENT	Vase of flowers, for one	0.05	CENTERPIECE
 ARRAS	Tapestry that hid Polonius in "Hamlet"	0.68	
 ARRAY	Impressive display	0.17	ECLAT SIGHT
 ARRAY	Panoply	0.58	
+ARRAYS	Panoplies	0.65	
 ARREST	Apprehend	0.61	DETAIN COLLAR
 ARREST	Stop, or take downtown	0.83	
 ARREST	Take into custody	0.67	DETAIN
+ARRESTED	Apprehended	0.49	CAPTURED DETAINED
 ARRIVAL	Advent	0.70	
 ARRIVAL	Emergence	0.34	
 ARRIVE	Get there	0.90	
@@ -1021,11 +1088,17 @@ ASK	Pose, as a question	0.89	PUT
 ASK	Put to, as a question	0.72	
 ASK	Query	0.90	
 ASKANCE	With suspicion	0.47	
+ASKED	Inquired	0.95	
 ASKED	Popped the question	0.77	
 ASKED	Posed a question	0.94	
+ASKED	Queried	0.93	
 ASKEW	Crooked, like a picture frame	0.68	ATILT
+ASKING	Inquiring	0.88	
+ASKING	Querying	0.92	
+ASKS	Inquires	0.94	
 ASKS	Pops the question	0.67	
 ASKS	Poses a question	0.95	
+ASKS	Queries	0.88	
 ASLEEP	Counting sheep no longer	0.87	
 ASLEEP	Dreaming, perhaps	0.92	
 ASLEEP	Out	0.43	ABSENT
@@ -1033,6 +1106,7 @@ ASP	Nile biter?	0.88
 ASP	Reptile	0.59	BOA
 ASP	Snake of Cleopatra's legend	0.97	
 ASPECT	Facet	0.82	
+ASPECTS	Facets	0.78	
 ASPIC	Meat in jelly	0.81	
 ASPIC	Savory jelly	0.90	
 ASPIRE	Aim high	0.91	
@@ -1055,6 +1129,7 @@ ASSERT	State firmly	0.69	AFFIRM INSIST
 ASSESS	Appraise	0.58	SIZEUP SURVEY
 ASSESS	Judge the value of	0.74	
 ASSESS	Size up, as a house for taxes	0.92	
+ASSESSED	Appraised	0.55	
 ASSET	Plus	0.50	EXTRA BONUS
 ASSET	Useful quality	0.64	SKILL MERIT
 ASSET	Valuable thing to own	0.89	JEWEL
@@ -1064,12 +1139,18 @@ ASSIGN	Allot	0.51	RATION
 ASSIGN	Delegate	0.45	DEPUTY
 ASSIGN	Give a job to	0.15	EMPLOY
 ASSIGN	Impute	0.39	ACCUSE CHARGE
+ASSIGNED	Allotted	0.45	METEDOUT RATIONED
+ASSIGNED	Delegated	0.55	
+ASSIGNED	Imputed	0.06	ASCRIBED CREDITED
 ASSIST	Abet	0.64	
 ASSIST	Pass that leads to a basket	0.89	
 ASSN	Group, briefly	0.70	
 ASSUAGE	Take the edge off, as guilt	0.80	
 ASSUME	Posit	0.15	
+ASSUMED	Posited	0.35	
+ASSUMES	Posits	0.34	ASSERTS
 ASSUMES	Takes on	0.38	ACCEPTS TACKLES ENGAGES
+ASSUMING	Positing	0.35	
 ASSURE	Promise confidently	0.54	PLEDGE AVOUCH
 ASTERS	Daisy-like fall flowers	0.80	
 ASTIR	Up and about	0.46	AWAKE RISEN
@@ -1118,9 +1199,15 @@ ATT	Lawyer: Abbr.	0.74	ESQ
 ATTACH	Affix	0.65	FASTEN APPEND
 ATTACH	Append	0.34	TACKON
 ATTACHE	Kind of case	0.36	
+ATTACHED	Affixed	0.66	FASTENED
+ATTACHED	Appended	0.59	TACKEDON
 ATTACK	Assail	0.79	
 ATTACK	Onslaught	0.54	CHARGE
 ATTACK	Paroxysm	0.29	FRENZY
+ATTACKED	Assailed	0.88	
+ATTACKS	Assails	0.78	
+ATTACKS	Onslaughts	0.74	
+ATTACKS	Paroxysms	0.34	
 ATTAIN	Reach, as a goal	0.76	
 ATTEST	Declare to be true	0.19	AFFIRM ASSERT
 ATTIC	House part	0.29	PORCH EAVES GABLE STAIR
@@ -1197,6 +1284,16 @@ AVOID	Eschew	0.54	SPURN FORGO
 AVOID	Evade	0.27	DODGE ELUDE
 AVOID	Obviate	0.11	AVERT
 AVOID	Steer clear of	0.71	EVADE
+AVOIDED	Averted	0.54	STOPPED
+AVOIDED	Eluded	0.18	ESCAPED
+AVOIDED	Eschewed	0.51	SHUNNED
+AVOIDED	Evaded	0.40	ESCAPED SKIRTED SLIPPED
+AVOIDED	Obviated	0.23	AVERTED REMOVED
+AVOIDS	Averts	0.42	
+AVOIDS	Eludes	0.14	EVADES DODGES
+AVOIDS	Eschews	0.55	
+AVOIDS	Evades	0.21	ELUDES DODGES
+AVOIDS	Obviates	0.13	AVERTS
 AVOW	Declare openly	0.48	AVER
 AVOW	Swear to	0.49	AVER
 AVOWS	Declares openly	0.72	
@@ -1258,8 +1355,11 @@ BABEL	Biblical tower where languages were confused	0.96
 BABEL	Confused noise	0.44	
 BABEL	Noisy confusion	0.42	MELEE CHAOS
 BABY	Coddle	0.70	
+BABYING	Coddling	0.49	NURSING
 BACK	Endorse	0.42	SIGN
 BACK	Posterior	0.16	REAR
+BACKED	Endorsed	0.40	SIGNED
+BACKS	Endorses	0.40	SIGNS
 BACKS	Gets behind	0.35	TAILS
 BACKUP	Auxiliary	0.41	HELPER SECOND
 BACKUP	Copy of a file, just in case	0.94	
@@ -1292,6 +1392,7 @@ BALANCE	Equilibrium	0.94
 BALANCE	Poise	0.45	
 BALE	Bundle of hay	0.95	
 BALE	Large bundle of hay	0.95	
+BALES	Barn stacks	0.78	
 BALES	Bundles of hay	0.97	
 BALL	Cinderella's big night	0.98	
 BALL	Fancy dance	0.82	GALA
@@ -1319,6 +1420,10 @@ BANISH	Ostracize	0.42
 BANKER	Financier	0.77	
 BANNED	Not allowed	0.71	BARRED
 BANNED	Taboo	0.55	
+BANS	Interdicts	0.80	
+BANS	Prohibitions	0.75	TABU
+BANS	Proscribes	0.90	
+BANS	Proscriptions	0.66	
 BAOBAB	Thick-trunked African "upside-down tree"	0.89	
 BAOBAB	Tree that worries the Little Prince	0.95	
 BAR	Block	0.23	DAM
@@ -1338,6 +1443,7 @@ BARON	Cattle or oil bigwig	0.92
 BARON	Noble ranking below a viscount	0.90	
 BARREN	Desolate	0.37	
 BARRIER	Hindrance	0.29	BAGGAGE
+BARRIERS	Hindrances	0.39	SETBACKS
 BARRING	Except for	0.11	BESIDES WITHOUT
 BARROW	Wheeled garden cart, to a Brit	0.83	
 BASALT	Dark volcanic rock	0.92	
@@ -1348,6 +1454,7 @@ BASE	Pedestal	0.79	DAIS
 BASED	Founded	0.24	BEGAN SETUP BEGUN BUILT
 BASED	Headquartered	0.89	
 BASED	___ on a true story	0.97	
+BASES	Pedestals	0.58	
 BASIC	Fundamental	0.69	
 BASIC	Having a pH above 7	0.81	
 BASIC	Intrinsic	0.30	INNER
@@ -1391,6 +1498,11 @@ BEAR	Abide	0.34	LIVE OBEY STAY
 BEAR	Endure	0.27	LAST
 BEAR	Tolerate	0.54	HACK BIDE
 BEARDS	Chin covers	0.72	GOATEE
+BEARING	Abiding	0.07	LASTING STAYING WAITING
+BEARING	Enduring	0.01	LASTING
+BEARING	Tolerating	0.34	ABIDING
+BEARS	Abides	0.30	LASTS STAYS LIVES
+BEARS	Tolerates	0.41	
 BEASTS	Creatures	0.60	
 BEAT	Bludgeon	0.04	CLUB
 BEAT	Cadence	0.44	LILT
@@ -1398,6 +1510,8 @@ BEAT	Outdo	0.27	BEST
 BEATEN	Like eggs in an omelet	0.81	
 BEATEN	Off the ___ path	0.97	
 BEATEN	Whipped	0.38	LASHED ROUTED CREAMY FROTHY
+BEATS	Bludgeons	0.10	CLUBS
+BEATS	Cadences	0.34	TEMPI LILTS
 BEATS	Defeats	0.60	BESTS ROUTS
 BEATS	Wins against	0.72	BESTS
 BEAU	Belle's date to the ball	0.88	
@@ -1432,8 +1546,14 @@ BEG	Sit up for a treat	0.88
 BEG	Supplicate	0.74	ASK
 BEGET	Give rise to	0.24	SPAWN CAUSE BREED
 BEGGAR	Mendicant	0.94	
+BEGGED	Beseeched	0.55	PRAYED
+BEGGED	Groveled	0.32	FAWNED
+BEGGED	Importuned	0.45	
+BEGGED	Supplicated	0.49	PRAYED
 BEGIN	Initiate	0.31	START ENTER ADMIT FOUND
 BEGIN	Originate	0.37	START ARISE HATCH
+BEGINS	Initiates	0.14	STARTS
+BEGINS	Originates	0.17	STARTS ARISES
 BEHALF	On ___ of (representing)	0.97	
 BEHAVE	Comport	0.61	ACCORD SQUARE
 BEHAVIOR	Demeanor	0.45	
@@ -1447,6 +1567,9 @@ BELIEF	Credence	0.39
 BELIEF	Creed	0.29	
 BELIEF	Something held to be true	0.67	
 BELIEF	Tenet	0.34	
+BELIEFS	Convictions	0.88	
+BELIEFS	Creeds	0.64	
+BELIEFS	Tenets	0.67	
 BELIEVE	Have faith	0.85	
 BELL	End-of-class signal	0.96	
 BELLE	Beautiful woman at a dance	0.94	
@@ -1464,9 +1587,12 @@ BEND	Refract	0.89
 BEND	What a yoga teacher asks you to do	0.29	POSE HOLD
 BENDS	Curves	0.55	
 BENDS	Diver's danger, with "the"	0.90	
+BENDS	Refracts	0.90	
 BENEFICIAL	Salutary	0.80	
 BENEFIT	Avail	0.49	
 BENEFIT	Perquisite	0.51	
+BENEFITS	Avails	0.35	
+BENEFITS	Perquisites	0.55	
 BENEVOLENCE	Good Samaritan's quality	0.38	HELPFULNESS BENEFICENCE HOSPITALITY
 BENEVOLENCE	Kindness and generosity	0.79	
 BENEVOLENT	Charitable	0.54	BENEFICENT ALTRUISTIC
@@ -1500,6 +1626,7 @@ BETA	Not-quite-finished software version	0.92
 BETA	Test version	0.92	
 BETRAY	Be disloyal to	0.92	
 BETRAY	Reveal by accident, as nerves	0.83	
+BETS	Antes	0.44	PAYS
 BETS	Risks money on	0.84	
 BETTER	Meliorate	0.40	SOFTEN REFORM
 BETTER	New and improved	0.60	
@@ -1545,6 +1672,7 @@ BIPED	Two-legged animal	0.85
 BIRTH	Big arrival	0.12	COMET
 BISECT	Cut into two equal parts	0.78	HALVED
 BISHOP	Prelate	0.66	
+BISHOPS	Prelates	0.70	
 BIT	0 or 1, to a computer	0.93	
 BIT	Iota	0.23	JOT
 BITE	Mosquito's itchy mark	0.61	WELT
@@ -1569,6 +1697,7 @@ BLADE	Piece of grass	0.94
 BLAH	Dull and uninteresting	0.17	DRAB FLAT GRAY
 BLAME	Reproach	0.30	CHIDE SCOLD
 BLAME	Responsibility for a mistake	0.63	FAULT
+BLAMED	Reproached	0.19	CHIDED
 BLANK	Impassive	0.09	STOIC
 BLARE	Sound loudly, as a trumpet	0.89	BLAST
 BLARE	Sound off at 2 a.m., as a car alarm	0.74	
@@ -1588,10 +1717,16 @@ BLEND	Commingle	0.41	MERGE
 BLEND	Medley	0.34	COMBO
 BLEND	Meld	0.48	MERGE UNITE
 BLEND	Synthesis	0.41	UNION
+BLENDS	Amalgamates	0.22	MERGES UNITES
+BLENDS	Amalgams	0.20	ALLOYS
+BLENDS	Commingles	0.42	
+BLENDS	Medleys	0.34	
+BLENDS	Melds	0.22	MERGES UNITES
 BLESS	Answer a sneeze, in a way	0.83	
 BLESS	Consecrate	0.75	
 BLESS	Say "Gesundheit!" to, in a way	0.95	
 BLESS	Say grace over	0.79	
+BLESSED	Consecrated	0.61	SAINTED
 BLEW	Gusted, as the wind	0.92	
 BLIGHT	Plant disease	0.79	
 BLISS	Beatitude	0.82	
@@ -1611,6 +1746,12 @@ BLOCK	Occlude	0.59	CLOSE
 BLOCK	Parry	0.34	DODGE EVADE AVERT
 BLOCK	Stymie	0.41	
 BLOCK	Thwart	0.24	CROSS SPOIL AVERT
+BLOCKS	Impedes	0.31	DETERS DELAYS LIMITS
+BLOCKS	Obstructs	0.68	DETERS
+BLOCKS	Occludes	0.67	CLOSES
+BLOCKS	Parries	0.31	DODGES AVERTS EVADES REPELS
+BLOCKS	Stymies	0.24	STUMPS
+BLOCKS	Thwarts	0.30	
 BLOGS	Regularly updated online journals	0.94	
 BLONDE	Goldilocks, for one	0.67	
 BLONDE	Like Goldilocks	0.86	
@@ -1626,10 +1767,13 @@ BOAR	Wild pig with tusks	0.94
 BOAST	Brag	0.76	VAUNT
 BOAT	Vessel	0.30	SHIP
 BOATS	Marina sights	0.68	SLIPS DOCKS MASTS PIERS
+BOATS	Vessels	0.21	SHIPS VASES VEINS
 BOB	Hairstyle	0.38	BUN
 BOB	Move up and down in the water	0.94	
 BOB	Short haircut	0.88	
 BODICE	Upper part of a dress	0.89	
+BODIES	Carcasses	0.59	
+BODIES	Physiques	0.10	BUILDS FRAMES
 BODILY	Corporal	0.53	
 BODILY	Corporeal	0.59	
 BODILY	Sensual	0.28	CARNAL EROTIC
@@ -1644,6 +1788,7 @@ BOIL	A watched pot never will	0.96
 BOIL	Get steamed?	0.25	FUME RAGE COOK
 BOIL	Reach 212 degrees Fahrenheit, as water	0.97	
 BOIL	Seethe	0.54	FUME STEW RAGE
+BOILED	Seethed	0.30	STEWED
 BOILER	Furnace room tank	0.62	
 BOLD	Audacious	0.90	
 BOLD	Brazen	0.68	
@@ -1672,6 +1817,7 @@ BOO	Jeer	0.63
 BOO	Shout from the bleachers	0.18	RAH
 BOO	Show of disapproval	0.76	TUT TSK
 BOO	Word from a ghost or a bad crowd	0.93	
+BOOED	Jeered	0.60	
 BOOED	Jeered from the stands	0.92	
 BOOED	Showed disapproval	0.57	TSKED
 BOOM	Sound of thunder	0.47	CLAP PEAL ROLL
@@ -1687,6 +1833,7 @@ BOOTS	Starts up, as a computer	0.91
 BOP	Hit	0.21	RAP BAT RAM
 BOP	Light tap on the head	0.03	PAT TAP RAP
 BORDER	Abut	0.23	ADJOIN
+BORDERS	Abuts	0.47	ADJOINS TOUCHES
 BORE	Make a whole class watch the clock	0.85	
 BORE	Put to sleep, as a dull speaker might	0.86	
 BORED	Blase	0.24	JADED WEARY
@@ -1705,6 +1852,7 @@ BORON	Chemical element	0.26	ARGON XENON RADON
 BORON	Element 5	0.78	
 BOSS	One who can fire at will?	0.76	
 BOSS	Overseer	0.70	HEAD EXEC
+BOSSES	Overseers	0.70	
 BOT	Fake social media account, perhaps	0.73	
 BOTANICAL	Kind of garden full of labeled plants	0.80	
 BOTH	Answer from someone who can't choose	0.37	PASS
@@ -1747,6 +1895,8 @@ BRAN	High-fiber muffin ingredient	0.94
 BRANCH	Limb of a tree	0.92	
 BRANCH	Offshoot	0.71	
 BRANCH	Ramify	0.54	DIVIDE
+BRANCHES	Offshoots	0.37	SPINOFFS
+BRANCHES	Ramifies	0.73	
 BRANDS	Names on product labels	0.80	MAKERS
 BRASH	Rudely overconfident	0.23	COCKY
 BRAVADO	Showy display of courage	0.88	HEROICS
@@ -1767,7 +1917,17 @@ BREAK	Interlude	0.47
 BREAK	Respite	0.42	PAUSE LETUP
 BREAK	Rift	0.42	SPLIT CLEFT CHASM CRACK
 BREAK	Rupture	0.18	BURST SPLIT
+BREAKING	Contravening	0.27	OPPOSING FLOUTING
+BREAKING	Infringing	0.26	INVADING POACHING
 BREAKING	Like news that's just coming in	0.92	
+BREAKING	Rupturing	0.16	BURSTING
+BREAKS	Contravenes	0.32	DEFIES FLOUTS
+BREAKS	Hiatuses	0.47	PAUSES
+BREAKS	Infringes	0.27	
+BREAKS	Interludes	0.41	PAUSES
+BREAKS	Respites	0.40	PAUSES
+BREAKS	Rifts	0.24	SPLITS CRACKS CLEFTS
+BREAKS	Ruptures	0.14	BURSTS SPLITS
 BREAST	White-meat piece of chicken	0.94	
 BRED	Brought up	0.48	REAR
 BRED	Raised, as horses	0.86	
@@ -1802,6 +1962,7 @@ BROADCAST	Transmit	0.51
 BROCADE	Rich fabric with raised designs	0.76	
 BROKE	Impecunious	0.43	NEEDY
 BROOK	Rivulet	0.45	CREEK
+BROOKS	Rivulets	0.39	CREEKS
 BROOM	Olympic curler's tool	0.90	
 BROOM	Witch's ride	0.96	
 BROS	Buddies, slangily	0.43	PALS BUDS
@@ -1851,16 +2012,21 @@ BURDEN	Onus	0.82
 BUREAU	Chest of drawers	0.71	
 BURGER	Fries go-with	0.83	CATSUP
 BURGER	It's flipped before it's eaten	0.06	OMELET
+BURIED	Interred	0.88	
 BURN	Incinerate	0.70	CHAR
 BURN	Injury from a hot stove	0.97	
+BURNED	Incinerated	0.71	
 BURNING	Afire	0.34	BLAZING FLAMING
+BURNS	Incinerates	0.82	CHARS
 BURNT	Overdone	0.76	
 BURST	Rupture	0.49	BREAK SPLIT
 BURST	Salvo	0.38	ROUND
+BURSTS	Ruptures	0.39	BREAKS SPLITS
 BURY	Hide underground, as a bone	0.95	
 BURY	Inhume	0.68	
 BURY	Inter	0.84	
 BUS	City transport	0.79	CAB
+BUS	Ride	0.26	CAR CAB
 BUS	School transport	0.97	
 BUS	Where Rosa Parks kept her seat	0.96	
 BUS	Yellow vehicle outside a school	0.97	
@@ -1882,6 +2048,7 @@ BYE	Adieu	0.49
 BYE	First-round pass	0.94	
 BYE	Free pass to the next round	0.92	
 BYE	Last word on the phone	0.90	
+BYES	Adieus	0.37	
 BYES	Easy ways past round one	0.80	
 BYES	Free passes to the next round	0.93	
 BYES	Partings	0.51	
@@ -1967,6 +2134,7 @@ CANCEL	Revoke	0.32	REPEAL RECALL RENEGE
 CANDID	Frank and honest	0.80	HONEST
 CANDID	Like a photo taken when no one is posing	0.96	
 CANDID	Straightforward	0.20	DIRECT SIMPLE HONEST
+CANE	Stick	0.27	GLUE TWIG POKE CLUB WAND
 CANE	Sugar's tall, grassy source	0.94	
 CANE	Walking aid	0.93	
 CANINE	It sounds like "K-9"	0.97	
@@ -1992,6 +2160,8 @@ CAPE	Point on the coast	0.60	NESS
 CAPE	Promontory	0.45	NESS
 CAPE	Superhero's garment	0.94	
 CAPED	Like many superheroes	0.70	BRAVE SUPER
+CAPES	Mantles	0.37	ROBES COATS
+CAPES	Promontories	0.51	
 CAPES	Superheroes' accessories	0.91	MASKS
 CAPILLARY	Tiny vessel	0.69	
 CAPITAL	Letter at the start of a sentence	0.92	
@@ -2001,6 +2171,8 @@ CAPRICIOUS	Like weather that changes by the hour	0.19	CHANGEABLE INCONSTANT
 CAPTOR	Prisoner's keeper	0.03	JAILER WARDEN JAILOR GAOLER
 CAPTURE	Apprehend	0.49	
 CAPTURE	Seize	0.40	
+CAPTURED	Apprehended	0.17	ARRESTED DETAINED
+CAPTURED	Seized	0.44	SNATCHED ARRESTED
 CAR	Garage occupant	0.90	
 CAR	Learner's permit holder's dream	0.76	
 CAR	Train unit	0.92	
@@ -2045,13 +2217,16 @@ CAROL	December song	0.88
 CAROL	Sing door to door	0.95	
 CAROL	Song	0.27	DITTY LYRIC CHANT PAEAN
 CAROLS	Songs sung door to door in December	0.96	
+CARRIED	Conveyed	0.40	
 CARRIED	Lugged	0.43	DRAGGED
 CARRIER	Mail ___ (letter deliverer)	0.93	
+CARRIES	Conveys	0.31	IMPARTS
 CARRIES	Totes	0.72	
 CARRION	Crow's meal	0.78	
 CARRION	Vulture's lunch	0.89	
 CARROT	Snowman's nose	0.96	
 CARRY	Convey	0.30	
+CARRYING	Conveying	0.35	
 CARS	Highway vehicles	0.72	
 CART	One always has a squeaky wheel, at the store	0.92	
 CART	Supermarket shopper's vehicle	0.97	
@@ -2095,11 +2270,26 @@ CAUSE	Engender	0.40	BEGET SPAWN BREED
 CAUSE	Induce	0.32	IMPEL EVOKE
 CAUSE	Precipitate	0.13	HASTY
 CAUSE	Wreak	0.48	EXACT
+CAUSED	Engendered	0.30	
+CAUSED	Induced	0.35	COAXED
+CAUSED	Precipitated	0.30	RAINED SNOWED HAILED
+CAUSED	Wreaked	0.44	
+CAUSES	Begets	0.24	SPAWNS BREEDS
+CAUSES	Engenders	0.27	BREEDS SPAWNS
+CAUSES	Induces	0.44	
+CAUSES	Precipitates	0.34	SPARKS
+CAUSES	Wreaks	0.54	
+CAUSING	Begetting	0.27	BEARING
+CAUSING	Engendering	0.30	
+CAUSING	Inducing	0.47	LEADING
+CAUSING	Precipitating	0.21	RAINING SNOWING
+CAUSING	Wreaking	0.47	
 CAUSTIC	Bitingly sarcastic	0.33	ACERBIC MORDANT CUTTING
 CAUTION	Prudence	0.49	
 CAVE	Bat's daytime home	0.95	
 CAVE	Grotto	0.93	
 CAVES	Gives in	0.63	BENDS
+CAVES	Grottos	0.90	
 CAW	Crow's cry	0.97	
 CAW	Cry from a wire	0.54	
 CAWS	Bird sounds	0.20	COOS
@@ -2108,7 +2298,9 @@ CAWS	Crow's cries	0.96
 CCU	Hosp. section for heart patients	0.49	ICU
 CEASE	Desist	0.60	
 CEASE	___ and desist	0.97	
+CEASED	Desisted	0.59	
 CEASELESS	Never stopping	0.34	INCESSANT UNCEASING PERPETUAL
+CEASES	Desists	0.51	
 CEASES	Quits	0.27	LEAVES
 CEASES	Stops	0.53	
 CEDAR	Fragrant wood for closets and chests	0.93	
@@ -2119,6 +2311,7 @@ CEDE	Yield	0.68	CROP BEND OBEY
 CELEB	One hiding behind big sunglasses	0.58	
 CELL	Basic unit of life	0.95	
 CELL	Corpuscle	0.87	
+CELLS	Corpuscles	0.88	
 CELLS	Tiny things seen through a microscope	0.38	GERMS ATOMS
 CEMENT	Make solid	0.20	HARDEN FREEZE
 CENSOR	Cut objectionable parts from	0.47	REDACT EXCISE
@@ -2142,6 +2335,7 @@ CERT	Proof of course completion: Abbr.	0.48	DIPL
 CERTAIN	Inevitable	0.54	
 CHAD	African country with a lake of the same name	0.89	MALI
 CHAIN	Fetter	0.53	LEASH
+CHAINS	Fetters	0.55	
 CHANCE	Possibility	0.17	OPTION MAYBES
 CHANCES	Likelihood, informally	0.31	
 CHANGE	Alter	0.61	MODIFY ADJUST REVISE
@@ -2149,8 +2343,20 @@ CHANGE	Alteration	0.87
 CHANGE	Amend	0.33	REVISE MODIFY REFORM
 CHANGE	Flux	0.39	SOLDER MOTION
 CHANGE	Transmute	0.37	MUTATE
+CHANGED	Altered	0.85	AMENDED REVISED ADAPTED
+CHANGED	Amended	0.20	REVISED ALTERED
+CHANGED	Transmuted	0.50	ALTERED
+CHANGES	Alterations	0.80	
+CHANGES	Alters	0.64	ADJUSTS REVISES
+CHANGES	Amends	0.21	REVISES REPAIRS
+CHANGES	Transmutes	0.45	
+CHANGING	Altering	0.85	REVISING ADAPTING
+CHANGING	Amending	0.24	REVISING ALTERING
+CHANGING	Transmuting	0.40	ALTERING
 CHANNEL	Conduit	0.51	PASSAGE
 CHANNEL	Strait	0.54	NARROWS
+CHANNELS	Conduits	0.44	PASSAGES
+CHANNELS	Straits	0.66	
 CHANT	Repeat over and over	0.23	DRILL
 CHAOS	Anarchy	0.76	
 CHAOS	Bedlam	0.45	
@@ -2163,6 +2369,8 @@ CHAR	Blacken on the grill	0.82	SEAR
 CHAR	Overdo, as a burger	0.77	BURN
 CHARA	Genus of freshwater green algae	0.08	
 CHARGE	Indict	0.45	ACCUSE
+CHARGED	Indicted	0.51	ACCUSED
+CHARGES	Indicts	0.57	ACCUSES
 CHARITABLE	Generous to those in need	0.73	BENEVOLENT ALTRUISTIC
 CHARITABLE	Humanitarian	0.12	ALTRUISTIC BENEVOLENT
 CHARITABLE	Philanthropic	0.49	BENEVOLENT
@@ -2172,7 +2380,10 @@ CHARM	Allure	0.45	TEMPT
 CHARM	Captivate	0.64	
 CHARM	Charisma	0.72	
 CHARM	Enamor	0.58	
+CHARMS	Allures	0.18	TEMPTS
+CHARMS	Captivates	0.44	RIVETS
 CHARMS	Delights	0.12	ELATES TREATS
+CHARMS	Enamors	0.71	
 CHART	Graph or table	0.93	
 CHARTS	Maps out	0.59	
 CHASE	Cut to it	0.82	
@@ -2188,6 +2399,7 @@ CHEAP	Parsimonious	0.51	TIGHT
 CHEAT	Copy test answers, for instance	0.93	
 CHEAT	Defraud	0.55	COZEN STING SCREW
 CHEAT	Play solitaire dishonestly	0.94	
+CHEATS	Defrauds	0.67	
 CHECK	Hold back	0.29	DETER STINT DELAY
 CHEEK	Impudence	0.47	NERVE SAUCE
 CHEEK	Place for a dimple	0.87	
@@ -2213,9 +2425,11 @@ CHILI	Spicy stew with beans	0.94
 CHINA	Great Wall country	0.96	
 CHOICE	Alternative	0.24	OPTION BACKUP
 CHOICE	Volition	0.37	OPTION DESIRE
+CHOICES	Alternatives	0.09	OPTIONS
 CHOICES	Menu offerings	0.05	ENTREES OPTIONS
 CHOICES	Options	0.84	
 CHOOSE	Designate	0.11	ASSIGN SELECT
+CHOOSING	Designating	0.24	LABELING ELECTING
 CHOP	Cut up	0.07	DICE HEWN
 CHOP	Karate move	0.77	KICK
 CHORES	Dishes and laundry, say	0.94	
@@ -2245,6 +2459,7 @@ CITED	Gave credit to	0.71
 CITED	Listed as a source	0.95	
 CITED	Ticketed	0.70	FINED
 CITES	Quotes as a source	0.84	
+CITIES	Metropolises	0.90	
 CITRUS	Like oranges and lemons	0.60	ACIDIC
 CITY	Chicago or Boston	0.76	BAND
 CITY	Metropolis	0.93	
@@ -2257,6 +2472,13 @@ CLAIM	Baggage ___ (airport area)	0.95
 CLAIM	Lien	0.68	
 CLAIM	Purport	0.74	DRIFT TENOR
 CLAIM	State as fact	0.11	POSIT ARGUE
+CLAIMED	Alleged	0.45	
+CLAIMED	Asserted	0.40	AVERRED
+CLAIMED	Purported	0.09	ALLEGED
+CLAIMS	Alleges	0.66	STATES
+CLAIMS	Asserts	0.41	STATES
+CLAIMS	Liens	0.71	
+CLAIMS	Purports	0.80	
 CLAN	Big family with its own tartan	0.97	
 CLAN	Scottish family group	0.97	
 CLAN	Tribe	0.51	UTES CREE
@@ -2271,6 +2493,7 @@ CLASH	Skirmish	0.30	FIGHT
 CLASP	Necklace fastener	0.94	
 CLASS	Caste	0.84	
 CLASSES	Algebra and biology, for example	0.38	COURSES
+CLASSES	Castes	0.58	
 CLATTER	Racket in the kitchen	0.76	
 CLATTER	Sound of dropped pans	0.59	
 CLAUSE	Contract part	0.80	
@@ -2292,8 +2515,14 @@ CLEAR	Lucid	0.80
 CLEAR	Pellucid	0.87	LUCID
 CLEAR	Perspicuous	0.68	LUCID
 CLEAR	Vindicate	0.64	
+CLEARED	Acquitted	0.61	EXCUSED
+CLEARED	Exonerated	0.67	
+CLEARED	Vindicated	0.55	AVENGED
+CLEARS	Acquits	0.51	
+CLEARS	Exonerates	0.64	
 CLEARS	Makes it over, as a hurdle	0.83	
 CLEARS	Removes dishes from, as a table	0.86	
+CLEARS	Vindicates	0.61	PROVES
 CLEAVE	Split apart, or cling to	0.92	
 CLEF	Staff leader?	0.65	
 CLEF	Treble or bass symbol	0.95	
@@ -2314,13 +2543,19 @@ CLI	151, to Caesar	0.97
 CLI	Typed-command interface: Abbr.	0.43	DOS
 CLIFF	Crag	0.34	
 CLIFF	Precipice	0.64	BLUFF
+CLIFFS	Crags	0.69	BLUFFS
+CLIFFS	Precipices	0.90	
 CLIMAX	Culminate	0.40	
 CLIMB	Ascend	0.69	
 CLIMB	Ascent	0.78	
 CLIMB	Do as ivy does on a brick wall	0.47	CLING CREEP
 CLIMB	Go up, as a ladder	0.73	SCALE
 CLIMB	Rise	0.19	ARISE GETUP STAND
+CLIMBED	Ascended	0.71	MOUNTED
+CLIMBS	Ascends	0.50	SCALES MOUNTS
+CLIMBS	Ascents	0.66	
 CLING	Adhere	0.10	STICK
+CLINGS	Adheres	0.14	STICKS
 CLINIC	Place to get a flu shot	0.86	
 CLIP	Paper holder	0.41	TRAY
 CLOAK	Mantle	0.54	
@@ -2339,12 +2574,15 @@ CLOT	Embolism	0.93
 CLOTHES	Garb	0.42	APPAREL COSTUME
 CLOTHING	Garb	0.39	
 CLOUD	Obfuscate	0.47	
+CLOUDS	Obfuscates	0.41	
 CLOUDY	Murky	0.43	
 CLOWN	Buffoon	0.85	JOKER IDIOT
 CLR	Calculator key	0.12	SIN COS TAN LOG
 CLUB	Bludgeon	0.77	BEAT
 CLUB	Cudgel	0.68	
 CLUBS	Black suit in cards	0.82	
+CLUBS	Bludgeons	0.51	
+CLUBS	Cudgels	0.62	
 CLUE	Inkling	0.25	HINT IDEA
 CLUE	This, for one	0.88	
 CLUMSY	All thumbs	0.80	
@@ -2386,6 +2624,7 @@ CODE	Cipher	0.49	ZERO
 CODE	Secret message system	0.93	
 CODED	Like a spy's messages	0.82	
 CODED	Wrote software	0.93	
+CODES	Ciphers	0.67	ZEROS
 CODES	Systems of secret writing	0.78	
 CODICIL	Addition to a will	0.85	
 COERCE	Force by threats	0.81	
@@ -2447,6 +2686,9 @@ COMA	Medical condition	0.31	GOUT ACNE
 COMBINE	Amalgamate	0.49	
 COMBINE	Consolidate	0.49	COMPACT
 COMBINE	Meld	0.57	
+COMBINED	Amalgamated	0.64	
+COMBINED	Consolidated	0.45	
+COMBINED	Melded	0.70	
 COMEDY	"Twelfth Night" or "Much Ado About Nothing"	0.91	
 COMEDY	Farce	0.18	PARODY
 COMEDY	Tragedy's opposite	0.95	
@@ -2462,6 +2704,10 @@ COMMAND	Decree	0.36	MANDATE STATUTE DICTATE
 COMMAND	Edict	0.41	MANDATE STATUTE
 COMMAND	Enjoin	0.24	REQUIRE
 COMMAND	Fiat	0.29	MANDATE
+COMMANDS	Decrees	0.07	MANDATES DICTATES DECLARES
+COMMANDS	Edicts	0.21	MANDATES
+COMMANDS	Enjoins	0.30	
+COMMANDS	Fiats	0.22	MANDATES
 COMMEMORATE	Put up a plaque for	0.75	
 COMMIT	Pledge oneself	0.71	
 COMMON	Plebeian	0.47	COARSE
@@ -2486,6 +2732,7 @@ COMPLEX	Intricate	0.61
 COMPLIMENT	Plaudit	0.34	
 COMPLY	Conform	0.40	ADJUST FOLLOW
 COMPRESS	Condense	0.24	BOILDOWN
+CON	Fool	0.27	ASS SAP KID
 CON	Pro's opposite	0.94	
 CON	Swindle	0.70	GYP
 CON	Trick out of money	0.70	
@@ -2556,6 +2803,7 @@ CONSTITUENT	Component	0.67
 CONSULT	Confer	0.37	
 CONTAGIOUS	Transmissible	0.64	INFECTIOUS
 CONTAIN	Comprise	0.37	INCLUDE
+CONTAINS	Comprises	0.15	INCLUDES
 CONTAMINATE	Taint	0.71	
 CONTINGENCY	Possible event to plan for	0.69	EVENTUALITY
 CONTINUE	Perpetuate	0.32	MAINTAIN PRESERVE
@@ -2569,6 +2817,7 @@ CONTRIVE	Bring about by clever planning	0.11	ENGINEER
 CONTROL	Dominance	0.41	MASTERY
 CONTROL	Hegemony	0.29	MASTERY
 CONTROL	Repress	0.37	INHIBIT SMOTHER
+CONTROLS	Represses	0.09	INHIBITS SMOTHERS
 CONUNDRUM	Puzzling problem	0.89	
 CONVENIENCE	Expediency	0.45	
 CONVERT	Proselyte	0.89	
@@ -2591,6 +2840,16 @@ COOLED	Lowered the temperature of	0.80
 COP	Good ___, bad ___	0.91	
 COP	One with a beat	0.70	
 COP	Police officer, informally	0.96	
+COPIED	Emulated	0.50	
+COPIED	Plagiarized	0.64	STOLEN LIFTED
+COPIED	Replicated	0.55	CLONED
+COPIED	Simulated	0.24	UNREAL ERSATZ
+COPIES	Emulates	0.40	MIMICS
+COPIES	Facsimiles	0.73	
+COPIES	Plagiarizes	0.49	STEALS
+COPIES	Replicas	0.71	CLONES MODELS
+COPIES	Replicates	0.42	CLONES
+COPIES	Simulates	0.07	MIMICS FEIGNS
 COPIOUS	Plentiful, as notes	0.86	
 COPPER	Metal that coats a penny	0.96	
 COPPER	What turned the Statue of Liberty green	0.02	PATINA OXYGEN
@@ -2609,6 +2868,7 @@ CORE	Essence	0.29	GIST SOUL PITH
 CORE	Kernel	0.29	SEED CORN GERM PITH
 CORE	Part of an apple you don't eat	0.82	STEM SEED PIPS
 CORE	What's left of an apple a day	0.94	
+CORES	Kernels	0.19	SEEDS
 CORGI	Queen Elizabeth's short royal attendant	0.94	
 CORGI	Short-legged Welsh dog	0.97	
 CORGI	Short-legged dog favored by Elizabeth II	0.97	
@@ -2639,9 +2899,11 @@ COT	Camp bed	0.97
 COT	Campground rental	0.37	LOT VAN
 COT	Simple bed at summer camp	0.92	
 COUNT	Enumerate	0.64	TALLY
+COUNTED	Enumerated	0.49	
 COUNTERPART	One with the same role elsewhere	0.75	
 COUNTRY	Rustic	0.37	BUCOLIC PEASANT
 COUNTS	Dracula and other nobles	0.87	
+COUNTS	Enumerates	0.44	
 COUP	Brilliant success, or a palace takeover	0.93	
 COUP	Sudden overthrow of a government	0.95	
 COUPE	Sporty two-door car	0.92	
@@ -2655,6 +2917,7 @@ COURAGEOUS	Like the Cowardly Lion, it turns out	0.79
 COURAGEOUS	Valorous	0.64	
 COURSE	Trajectory	0.23	FLIGHT
 COURSER	Swift horse, in old poetry	0.45	PALFREY
+COURSES	Trajectories	0.35	FLIGHTS
 COURTESY	Decency	0.44	CIVILITY MORALITY GOODNESS
 COURTESY	Good manners	0.46	CIVILITY
 COVE	Small sheltered bay	0.90	
@@ -2662,6 +2925,12 @@ COVE	Smugglers' landing place	0.71
 COVER	Defray	0.35	
 COVER	Shroud	0.41	CLOAK
 COVERAGE	What an insurance policy provides	0.81	SECURITY
+COVERED	Defrayed	0.31	PAIDFOR
+COVERED	Shrouded	0.24	CLOAKED WRAPPED
+COVERING	Defraying	0.40	
+COVERING	Shrouding	0.34	CLOAKING
+COVERS	Defrays	0.58	
+COVERS	Shrouds	0.19	CLOAKS
 COVERT	Like a spy's operations	0.61	SECRET
 COW	Dairy farm animal	0.97	
 COW	One chewing in a field	0.85	EWE
@@ -2679,6 +2948,9 @@ CRABBY	In a bad mood	0.13	GRUMPY CRANKY SULLEN MOROSE
 CRACK	Crevice	0.41	CLEFT
 CRACK	Fissure	0.54	CLEFT
 CRACK	Rift	0.33	SPLIT CLEFT BREAK CHASM
+CRACKS	Crevices	0.64	CLEFTS
+CRACKS	Fissures	0.60	CLEFTS SPLITS
+CRACKS	Rifts	0.24	SPLITS BREAKS CLEFTS
 CRACKS	Sidewalk lines that some won't step on	0.94	
 CRACKS	Solves, as a code	0.66	BREAKS
 CRAFTY	Artful	0.39	CLEVER SHREWD
@@ -2698,8 +2970,14 @@ CRAZY	Demented	0.49	MANIC LOONY NUTTY
 CRAZY	Madcap	0.34	WACKY
 CREATE	Devise	0.25	INVENT
 CREATE	Engender	0.24	
+CREATED	Devised	0.15	PLANNED
+CREATED	Engendered	0.30	SPAWNED
+CREATES	Devises	0.32	INVENTS
+CREATES	Engenders	0.35	
 CREATES	Makes from scratch	0.60	
 CREATES	Thinks up	0.29	IDEATES INVENTS DEVISES
+CREATING	Devising	0.22	PLANNING PLOTTING SCHEMING
+CREATING	Engendering	0.34	BREEDING SPAWNING
 CREDENCE	Belief that something is true	0.57	
 CREDIT	Ascribe	0.31	ASSIGN IMPUTE
 CREDO	"Be kind to everyone," for one	0.04	MOTTO MAXIM CREED TENET ADAGE
@@ -2725,11 +3003,13 @@ CREWS	Road repair groups, say	0.82
 CREWS	Teams on ships or film sets	0.94	
 CRIBS	Beds in a nursery	0.90	
 CRIBS	Nursery needs	0.49	
+CRIED	Bawled	0.85	
 CRIED	Shed tears	0.88	
 CRIED	___ wolf (gave a false alarm)	0.96	
 CRIER	Baby, often	0.44	
 CRIER	One who needs tissues	0.80	
 CRIER	Town announcer of old	0.96	
+CRIES	Bawls	0.44	WEEPS WAILS HOWLS
 CRIES	Uses up the tissues, say	0.51	WEEPS
 CRIES	Weeps	0.90	BAWLS
 CRIME	It doesn't pay, they say	0.96	
@@ -2769,6 +3049,8 @@ CROWD	Horde	0.35	SWARM
 CROWD	Rabble	0.41	
 CROWDED	Packed with people	0.68	CRAMMED TEEMING STUFFED
 CROWDED	Populous	0.67	
+CROWDS	Hordes	0.37	SWARMS MASSES
+CROWDS	Rabbles	0.44	HORDES
 CROWN	Enthrone	0.84	EXALT
 CROWS	Birds in a "murder"	0.95	
 CRU	French vineyard classification	0.74	
@@ -2793,6 +3075,7 @@ CRY	Bawl	0.70	SOB
 CRY	Call	0.24	DUB BID
 CRY	Don't do this over spilled milk	0.97	
 CRY	Shed tears	0.60	SOB
+CRYING	Bawling	0.82	
 CRYPTIC	Hard to decode, as a note	0.70	OBSCURE
 CRYPTIC	Having a hidden meaning	0.82	
 CSC	Reciprocal of sin	0.73	
@@ -2809,6 +3092,7 @@ CUE	Signal for an actor to speak	0.96
 CUFFS	Rolled-up bottoms of jeans	0.95	
 CUFFS	Shirt sleeve ends	0.96	
 CULTURE	Ethos	0.35	BELIEFS
+CUP	Drink holder	0.53	MUG KEG CAN BAR
 CUP	Eight fluid ounces	0.96	
 CUP	Where a good putt ends up	0.74	PIN
 CUP	World ___ (soccer prize)	0.97	
@@ -2831,10 +3115,12 @@ CURLY	Like a poodle's coat	0.86	KINKY
 CURLY	Like some fries	0.48	SALTY CRISP
 CURRENT	Contemporary	0.49	PRESENT
 CURS	Mean mutts	0.81	
+CURS	Scoundrels	0.05	CADS RATS
 CURSE	Bane	0.47	VENOM
 CURSE	Blaspheme	0.52	SWEAR
 CURSE	Execration	0.66	ODIUM ABUSE
 CURSE	Malediction	0.91	
+CURSED	Blasphemed	0.66	
 CURSORY	Hasty and not thorough	0.87	
 CURT	Brusque	0.74	
 CURT	Like a one-word reply	0.63	
@@ -2851,6 +3137,7 @@ CUTE	"Don't get ___ with me!"	0.79
 CUTE	Like puppies and kittens	0.81	
 CUTEST	Most adorable	0.94	
 CUTS	Bad news after team tryouts	0.63	
+CUTS	Lacerates	0.59	RIPS
 CUTS	Trims	0.24	MOWS LOPS HEWS
 CUTS	Uses scissors	0.92	
 CUTTER	Cookie shaper	0.86	
@@ -2892,6 +3179,10 @@ DAM	River blocker	0.97
 DAMAGE	Detriment	0.35	
 DAMAGE	Impair	0.18	WEAKEN
 DAMAGE	Mar	0.27	DEFACE
+DAMAGED	Impaired	0.41	INJURED
+DAMAGED	Marred	0.23	SCARRED SPOILED DEFACED STAINED
+DAMAGES	Impairs	0.37	HINDERS WEAKENS
+DAMAGES	Mars	0.22	DEFACES IMPAIRS
 DAMAGES	Money awarded in a lawsuit	0.89	
 DAME	Female equivalent of "Sir"	0.03	MAAM LADY
 DAME	Knighted woman	0.94	
@@ -2904,6 +3195,7 @@ DANCER	Ballerina, for one	0.93
 DANGER	Jeopardy	0.63	
 DANGER	Menace	0.16	THREAT
 DANGER	Peril	0.87	HAZARD MENACE
+DANGERS	Menaces	0.21	THREATS
 DAPPER	Neatly dressed	0.59	SPRUCE
 DAR	Patriotic org. for women	0.82	
 DARE	Have the nerve	0.92	
@@ -2960,6 +3252,7 @@ DEALER	Merchant	0.21	TRADER SELLER VENDOR
 DEALER	One handing out playing cards	0.97	
 DEALER	Seller of cars or antiques	0.94	
 DEALS	Bargains	0.70	SALES STEAL
+DEALS	Pacts	0.51	
 DEALS	Trades	0.21	SWAPS
 DEAN	Campus figure	0.59	COED PROF
 DEAN	College official	0.95	
@@ -2976,13 +3269,16 @@ DEARTH	Too little of a good thing	0.58
 DEATH	Demise	0.91	
 DEATH	Macbeth's fate in Act V	0.82	
 DEATH	Quietus	0.57	
+DEATHS	Demises	0.88	
 DEB	Young woman at a society ball, briefly	0.87	
 DEBATE	Disputation	0.62	
 DEBATE	Formal argument between candidates	0.97	
 DEBATE	School team whose members love to argue	0.91	
+DEBATES	Disputations	0.55	
 DEBRIS	Scattered wreckage	0.77	
 DEBTOR	One in the red	0.85	
 DEBTOR	One who owes money	0.93	
+DEBTS	Obligations	0.54	
 DEBTS	Student loans, for example	0.73	
 DEBTS	What IOUs stand for?	0.83	
 DEBUG	Fix a program that's acting up	0.94	
@@ -3001,6 +3297,7 @@ DECEIVE	Trick into believing a lie	0.52	MISLEAD
 DECENT	Good enough	0.66	PLENTY
 DECIDE	Resolve	0.28	SETTLE ANSWER FIGURE
 DECIDED	Made a choice	0.65	
+DECIDED	Resolved	0.35	SETTLED
 DECK	Set of 52 cards	0.95	PACK
 DECLAMATORY	Loud and dramatic, as a speech	0.32	
 DECLARE	Affirm	0.09	CONFIRM
@@ -3008,8 +3305,13 @@ DECLARE	Assert	0.41	CONTEND
 DECLARE	Aver	0.43	PROFESS CONTEND
 DECLARE	Avow	0.29	CONFESS
 DECLARE	State officially	0.76	
+DECLARED	Affirmed	0.22	ASSERTED ATTESTED RATIFIED
+DECLARED	Asserted	0.37	AFFIRMED INSISTED
+DECLARED	Averred	0.31	ASSERTED AFFIRMED
+DECLARED	Avowed	0.35	ADMITTED AFFIRMED
 DECLAW	Disarm, as a cat	0.94	
 DECLINE	Deteriorate	0.33	CRUMBLE
+DECLINED	Deteriorated	0.18	WORSENED
 DECOR	Style of a room's furnishings	0.89	
 DECORATE	Adorn	0.68	ORNAMENT BEAUTIFY
 DECORATE	Bedeck	0.44	ORNAMENT
@@ -3036,6 +3338,7 @@ DEEP	Profound	0.93
 DEEP	Sonorous	0.47	LOUD RICH
 DEEPER	Farther below the surface	0.92	
 DEEPER	Like a boy's voice after it changes	0.88	
+DEEPER	Lower	0.13	DEMEAN REDUCE NETHER DEBASE LESSEN DEMOTE
 DEEPLY	With strong feeling	0.28	ARDENT WARMLY FIERCE
 DEER	Bambi or his mother	0.87	
 DEER	One caught in the headlights	0.93	
@@ -3045,6 +3348,7 @@ DEFACE	Spray graffiti on, for example	0.71
 DEFAME	Harm the reputation of	0.60	MALIGN
 DEFEAT	Rout	0.41	
 DEFECT	Blemish	0.24	SMUDGE BLOTCH PIMPLE STIGMA
+DEFECTS	Blemishes	0.23	PIMPLES
 DEFEND	Uphold	0.49	
 DEFENSE	Bulwark	0.30	RAMPART BASTION
 DEFER	Postpone	0.52	DELAY TABLE
@@ -3053,8 +3357,11 @@ DEFERENCE	Respectful yielding	0.89
 DEFIANT	Boldly refusing to obey	0.88	
 DEFINE	Delineate	0.35	DEPICT SKETCH
 DEFINED	Clear-cut	0.08	OBVIOUS EVIDENT PRECISE
+DEFINED	Delineated	0.30	
 DEFINED	Explained, as a word	0.91	
 DEFINED	Like toned abs	0.34	RIPPLED
+DEFINES	Delineates	0.37	DEPICTS
+DEFINING	Delineating	0.24	
 DEFINITE	Conclusive	0.26	DECISIVE
 DEFINITE	Determinate	0.51	SPECIFIC
 DEFLECT	Make bounce off, as a shield does	0.88	
@@ -3077,6 +3384,12 @@ DELAY	Procrastinate	0.44	STALL
 DELAY	Procrastination	0.57	
 DELAY	Temporize	0.26	STALL
 DELAYED	Behind schedule, as a flight	0.90	
+DELAYED	Deferred	0.42	YIELDED
+DELAYED	Procrastinated	0.40	STALLED
+DELAYED	Temporized	0.17	STALLED
+DELAYS	Defers	0.37	YIELDS
+DELAYS	Procrastinates	0.37	STALLS
+DELAYS	Temporizes	0.08	STALLS
 DELETE	Computer key that erases	0.91	
 DELETE	Excise	0.28	REMOVE CUTOUT
 DELETE	Expunge	0.42	REMOVE EFFACE CANCEL
@@ -3102,6 +3415,8 @@ DELUGE	Overwhelming flood	0.80
 DELUGE	Torrent	0.60	STREAM
 DEMAGOGUE	Leader who stirs up people's prejudices	0.86	
 DEMAND	Necessitate	0.28	ENTAIL COMPEL OBLIGE
+DEMANDED	Necessitated	0.02	REQUIRED
+DEMANDS	Necessitates	0.19	ENTAILS COMPELS
 DEMEANOR	Outward behavior	0.71	
 DEMERIT	Bad mark	0.64	
 DEMOLISH	Raze	0.55	
@@ -3115,7 +3430,11 @@ DEN	Lion's living room	0.92
 DEN	Place for a cub or a couch	0.93	
 DEN	Study	0.49	CON EYE
 DENIAL	Disavowal	0.73	
+DENIED	Disavowed	0.71	
+DENIED	Disclaimed	0.78	
 DENIED	Said was not true	0.84	BELIED
+DENIES	Disavows	0.61	
+DENIES	Disclaims	0.70	
 DENIES	Says it isn't so	0.90	
 DENIM	Fabric that's often ripped on purpose	0.92	
 DENIM	Jacket material	0.23	TWEED SUEDE
@@ -3147,6 +3466,7 @@ DEPOSE	Kick off the throne	0.74	UNSEAT
 DEPOSE	Remove from the throne	0.67	UNSEAT
 DEPOSIT	Lode	0.45	
 DEPOSITION	Sworn statement given before trial	0.88	
+DEPOSITS	Lodes	0.69	
 DEPOT	Station	0.70	
 DEPOT	Storage place	0.24	ATTIC
 DEPOT	Train or bus station	0.89	
@@ -3177,6 +3497,8 @@ DESERT	Sahara or Gobi	0.96
 DESI	Of South Asian heritage	0.83	
 DESIRE	Covet	0.52	
 DESIRE	Want badly	0.41	HUNGER
+DESIRED	Coveted	0.40	
+DESIRES	Covets	0.61	
 DESIST	"Cease and ___" (lawyer's demand)	0.98	
 DESIST	Knock it off	0.40	STOPIT
 DESIST	Quit it	0.42	STOPIT
@@ -3215,6 +3537,7 @@ DETOUR	Diversion	0.55
 DETRACT	Take away (from)	0.63	
 DETRIMENT	Harm	0.40	
 DEVICE	Contrivance	0.51	GADGET
+DEVICES	Contrivances	0.47	GADGETS
 DEVIL	Halloween costume with horns and a tail	0.88	DEMON SATAN
 DEVILS	They're on one shoulder in cartoons	0.14	ANGELS
 DEVOID	Completely lacking (of)	0.90	
@@ -3243,9 +3566,11 @@ DIE	Half a pair in Vegas	0.79
 DIE	One may be cast	0.40	NET ROD
 DIE	Perish	0.96	
 DIED	Passed away	0.85	GONE
+DIED	Perished	0.95	
 DIED	Stopped working	0.68	QUIT
 DIES	Goes out, as a flame	0.75	
 DIES	Loses power	0.50	EBBS
+DIES	Perishes	0.94	
 DIES	Runs out of battery	0.87	
 DIESEL	Kind of engine	0.47	SEARCH ROTARY
 DIET	A panda's is mostly bamboo	0.93	
@@ -3301,6 +3626,7 @@ DIRE	Like a warning you'd better not ignore	0.74
 DIRECT	Forthright	0.26	CANDID HONEST
 DIRECT	Superintend	0.23	MANAGE GOVERN
 DIRECT	Without any stops, as a flight	0.86	
+DIRECTED	Superintended	0.41	
 DIRT	Gossip's stock in trade	0.38	NEWS TALE DISH
 DIRT	Soil	0.57	LAND LOAM CLAY
 DIRTY	In need of a wash	0.69	GRIMY
@@ -3332,6 +3658,7 @@ DISEASE	Malady	0.26	ILLNESS AILMENT
 DISEASE	Measles or malaria	0.78	ILLNESS
 DISEASE	What a vaccine guards against	0.70	ILLNESS
 DISEASES	Doctors treat them	0.14	PATIENTS AILMENTS
+DISEASES	Maladies	0.40	AILMENTS
 DISEASES	Mumps and measles	0.82	
 DISEASES	Things handwashing helps prevent	0.53	SICKNESS EPIDEMIC
 DISENFRANCHISE	Keep from the polls	0.84	
@@ -3362,6 +3689,9 @@ DISPEL	Drive away, as doubts	0.78	ALLAYS
 DISPLAY	Blazon	0.25	DECLARE
 DISPLAY	Evince	0.31	EXHIBIT
 DISPLAY	Manifest	0.14	EVIDENT OBVIOUS
+DISPLAYS	Blazons	0.29	
+DISPLAYS	Evinces	0.35	EXHIBITS
+DISPLAYS	Manifests	0.41	EXHIBITS
 DISPOSAL	Garbage ___ (kitchen sink gadget)	0.92	
 DISPUTATION	Formal academic debate	0.51	
 DISQUALIFY	Recuse	0.44	
@@ -3440,6 +3770,8 @@ DONKEY	Party animal?	0.04	PINATA
 DONOR	Benefactor	0.60	ANGEL GIVER
 DONOR	One giving blood or money	0.95	
 DONOR	Philanthropist	0.63	GIVER
+DONORS	Benefactors	0.55	ANGELS
+DONORS	Philanthropists	0.54	GIVERS
 DOOM	Terrible fate	0.88	
 DOOMED	Accursed	0.23	DAMNED CURSED
 DOOR	It may be slammed in anger	0.96	
@@ -3469,6 +3801,7 @@ DOTTED	"Sign on the ___ line"	0.96
 DOUBLET	Fitted jacket for a Shakespearean actor	0.73	
 DOUBT	Qualm	0.54	WORRY
 DOUBT	Skepticism	0.87	
+DOUBTS	Qualms	0.71	
 DOUGH	Cash, in slang	0.35	MOOLA BREAD BUCKS LUCRE
 DOUGH	It rises before you bake it	0.92	
 DOVE	Bird of peace	0.97	
@@ -3478,6 +3811,7 @@ DOZEN	Number of eggs in a carton	0.92
 DPI	Printer resolution letters	0.92	
 DRAFT	Conscript	0.84	
 DRAFT	Rough version of an essay	0.96	
+DRAFTS	Conscripts	0.65	
 DRAG	It slows a plane down	0.59	FLAP
 DRAGON	Fire-breathing beast	0.96	
 DRAIN	Bathtub outlet	0.92	
@@ -3485,6 +3819,8 @@ DRAIN	Deplete	0.34
 DRAIN	Enervate	0.43	
 DRAIN	Run down, as a battery	0.51	SPENT EMPTY
 DRAINAGE	Gutter's job	0.72	
+DRAINS	Depletes	0.40	USESUP
+DRAINS	Enervates	0.44	
 DRAMA	"Romeo and Juliet," for one	0.86	
 DRAMA	Gossip usually stirs it up	0.78	RUMOR
 DRAMATIST	Shakespeare or Arthur Miller, for one	0.80	
@@ -3496,11 +3832,15 @@ DRASTIC	Extreme	0.26	RADICAL INTENSE
 DRAT	"Foiled again!"	0.54	RATS DARN
 DRAW	Elicit	0.30	
 DRAWER	Artist at work	0.35	ETCHER POTTER
+DRAWING	Eliciting	0.11	EVOKING EDUCING
+DRAWS	Elicits	0.44	
 DRAWS	Uses a sketchpad	0.90	
 DREAD	Trepidation	0.29	ALARM PANIC
 DREAM	"I have a ___"	0.90	
 DREAM	Aspiration	0.40	
 DREAM	Aspire	0.16	YEARN
+DREAMS	Aspirations	0.50	
+DREAMS	Aspires	0.35	YEARNS
 DREARY	Dull and gloomy, as a rainy day	0.61	LEADEN
 DREDGE	Coat with flour before frying	0.77	
 DREDGE	Dig up	0.15	EXHUME
@@ -3514,20 +3854,27 @@ DRIES	Does an after-dinner chore	0.45	WIPES
 DRIES	Uses a towel on	0.84	WIPES
 DRIFT	Float along with the current	0.92	
 DRILL	Bore	0.49	WEARY
+DRILLS	Bores	0.64	
 DRILLS	Fire ___ (school safety exercises)	0.96	
 DRILLS	Practices	0.21	HABITS TRAINS
 DRILLS	They're heard at the dentist's	0.82	RINSES
 DRINK	Imbibe	0.89	
+DRINKING	Imbibing	0.92	
+DRINKS	Imbibes	0.88	
 DRIP	Leaky faucet's sound	0.90	PLOP
 DRIVE	Impel	0.40	FORCE
 DRIVES	Gives everyone a lift	0.11	ELATES CHEERS
+DRIVES	Impels	0.49	FORCES
+DRIVING	Impelling	0.40	FORCING
 DROOP	What thirsty tulips do	0.75	
 DROP	"Stop, ___ and roll"	0.96	
 DROP	Let fall	0.79	SHED
 DROP	Let go of	0.20	FREE AXED CEDE SHED
 DROP	Plummet	0.49	FALL DIVE
+DROPPED	Plummeted	0.39	PLUNGED TUMBLED CRASHED
 DROPS	Lets fall	0.90	
 DROPS	Medicine for the eyes	0.90	
+DROPS	Plummets	0.37	FALLS DIVES SINKS
 DROUGHT	Rainmaker's big chance	0.58	
 DROWN	Die underwater	0.92	
 DROWSY	Somnolent	0.23	SLEEPY
@@ -3648,8 +3995,10 @@ EARN	Garner	0.30	REAP GAIN
 EARN	Get paid	0.92	
 EARN	Make	0.40	FORM
 EARNED	"A penny saved is a penny ___"	0.97	
+EARNED	Garnered	0.30	GAINED REAPED
 EARNED	Like a good grade, not a lucky one	0.78	
 EARNEST	Sincere	0.58	GENUINE
+EARNS	Garners	0.34	REAPS GAINS
 EARNS	Makes	0.32	FORMS
 EARNS	Makes money	0.71	MINTS
 EARS	Corn units	0.94	
@@ -3669,12 +4018,36 @@ EASE	Palliate	0.58
 EASE	Relaxed state	0.50	CALM REST
 EASE	Slip (into)	0.47	
 EASE	Subside	0.37	FALL WANE SINK
+EASED	Abated	0.45	WANED LETUP
+EASED	Allayed	0.85	
+EASED	Alleviated	0.90	
+EASED	Assuaged	0.81	
+EASED	Facilitated	0.44	AIDED
 EASED	Let up	0.17	ABATE
 EASED	Made less painful	0.88	
+EASED	Mitigated	0.71	
+EASED	Palliated	0.80	
 EASED	Slid slowly, as into a hot bath	0.85	
+EASED	Subsided	0.17	EBBED WANED
 EASEL	Painter's stand	0.96	
+EASES	Abates	0.34	WANES SLOWS
+EASES	Allays	0.50	CALMS
+EASES	Alleviates	0.86	
+EASES	Assuages	0.77	CALMS
+EASES	Facilitates	0.42	HELPS
 EASES	Goes slowly (into)	0.47	WADES SEEPS
 EASES	Makes less painful	0.75	NUMBS
+EASES	Mitigates	0.78	
+EASES	Palliates	0.81	
+EASES	Subsides	0.23	WANES SINKS
+EASING	Abating	0.31	EBBING WANING
+EASING	Allaying	0.69	
+EASING	Alleviating	0.78	
+EASING	Assuaging	0.66	
+EASING	Facilitating	0.42	AIDING
+EASING	Mitigating	0.72	
+EASING	Palliating	0.85	
+EASING	Subsiding	0.20	EBBING WANING
 EAST	Right, on a map	0.96	
 EAST	Where the sun rises	0.97	
 EASTER	Movable feast	0.59	PICNIC BUFFET
@@ -3695,8 +4068,10 @@ EATER	Picky one won't touch vegetables	0.87
 EATERS	Diners	0.79	
 EATERY	Diner or café	0.92	BISTRO
 EATERY	Restaurant	0.49	BISTRO
+EATING	Ingesting	0.78	
 EATS	Grub	0.21	FOOD CHOW
 EATS	Has a meal	0.86	DINE
+EATS	Ingests	0.91	
 EAU	Water, in Paris	0.97	
 EAVE	Icicle's hangout	0.85	ROOF
 EAVE	Roof overhang	0.90	
@@ -3715,6 +4090,7 @@ ECHO	It always gets the last word	0.47	AMEN
 ECHO	Parrot	0.39	COPY LORY KAKA
 ECHO	Repeated sound in a canyon	0.97	
 ECHO	Resonate	0.30	RING
+ECHOED	Resonated	0.66	
 ECHOS	Heart ultrasounds, briefly	0.61	
 ECLAT	Brilliant success	0.42	SMASH
 ECLAT	Dazzling success or brilliance	0.59	
@@ -3877,6 +4253,7 @@ ELF	Santa's helper	0.97
 ELF	Santa's workshop helper	0.97	
 ELF	Small helper	0.70	
 ELF	Tolkien character	0.20	ENT ORC
+ELICIT	Bring out	0.43	EVOKES
 ELICIT	Bring out, as a laugh	0.68	
 ELICIT	Draw out, as a response	0.88	
 ELIDE	Leave out, as a sound in speech	0.81	
@@ -3919,6 +4296,7 @@ EMANATE	Flow out from a source	0.79
 EMBARGO	Official ban on trade	0.92	
 EMBARK	Climb aboard	0.52	
 EMBARRASS	Discomfit	0.50	
+EMBARRASSES	Discomfits	0.44	DISCONCERTS
 EMBLEM	Bald eagle, for the United States	0.15	SYMBOL
 EMBLEM	Maple leaf, for Canada	0.14	SYMBOL
 EMBODY	Be a perfect example of	0.52	TYPIFY
@@ -4004,6 +4382,7 @@ ENDEAR	Bring into favor	0.72
 ENDEAR	Make beloved	0.95	
 ENDEAR	Make lovable, as a goofy grin might	0.88	
 ENDED	Came to a stop	0.56	
+ENDED	Culminated	0.71	
 ENDED	Over	0.23	ABOVE AGAIN
 ENDEMIC	Found only in one region	0.81	
 ENDEMIC	Native to one place	0.81	
@@ -4016,13 +4395,18 @@ ENDLESS	Interminable	0.75	ETERNAL
 ENDORSE	Support publicly	0.80	
 ENDORSEMENT	Testimonial	0.29	
 ENDOW	Provide with a permanent fund, as a college	0.89	
+ENDS	Culminates	0.65	
 ENDS	Goals	0.16	AIMS
 ENDS	Loose ___ (unfinished business)	0.97	
+ENDS	Terminuses	0.85	
 ENDURANCE	Stoicism	0.29	FORTITUDE
+ENDURE	Bear	0.62	ANIMAL
 ENDURE	Last through hardship	0.80	
 ENDURE	Put up with, as three hours of traffic	0.78	SUFFER
 ENE	Compass pt. opposite WSW	0.97	
 ENE	Vane reading	0.34	NNE SSE SSW
+ENEMIES	Adversaries	0.65	
+ENEMIES	Antagonists	0.45	
 ENEMY	Adversary	0.49	RIVAL
 ENEMY	Antagonist	0.29	RIVAL
 ENEMY	Foe	0.89	RIVAL
@@ -4045,7 +4429,11 @@ ENHANCE	Touch up	0.32	REPAINT RETOUCH IMPROVE
 ENIGMA	Puzzling person or thing	0.85	RIDDLE
 ENJOY	Relish	0.42	SAVOR GUSTO
 ENJOY	Savor	0.37	TASTE
+ENJOYED	Relished	0.61	SAVORED
+ENJOYED	Savored	0.64	
 ENJOYS	Has fun with	0.82	TEASES
+ENJOYS	Relishes	0.49	SAVORS
+ENJOYS	Savors	0.54	TASTES
 ENL	Photo blowup: Abbr.	0.70	
 ENLIST	Join the army	0.86	
 ENLIST	Join up	0.61	ENROLL
@@ -4080,9 +4468,12 @@ ENTER	Keyboard key that starts a new line	0.91
 ENTER	Large key on the right	0.85	
 ENTER	Penetrate	0.37	
 ENTERED	Came in	0.92	
+ENTERED	Penetrated	0.10	PIERCED
+ENTERING	Penetrating	0.08	PIERCING
 ENTERS	Comes in	0.90	
 ENTERS	Comes on, in a script	0.83	
 ENTERS	Joins	0.20	UNITES MERGES
+ENTERS	Penetrates	0.54	
 ENTERS	Types in	0.82	
 ENTERS	Walks onstage	0.88	
 ENTHUSE	Gush	0.24	CASCADE OUTPOUR
@@ -4157,11 +4548,17 @@ ERASE	Rub out	0.92
 ERASE	Undo what the pencil did	0.96	
 ERASE	Wipe out	0.64	
 ERASED	Cleared	0.24	NETTED EARNED VOIDED
+ERASED	Effaced	0.88	
+ERASED	Expunged	0.82	
+ERASED	Obliterated	0.40	
 ERASED	Wiped clean, as a whiteboard	0.91	
 ERASED	Wiped out	0.49	
 ERASER	Mistake remover	0.95	
 ERASER	Pencil topper	0.96	
 ERASER	Whiteboard need	0.04	MARKER
+ERASES	Effaces	0.72	
+ERASES	Expunges	0.58	
+ERASES	Obliterates	0.70	WRECKS
 ERASES	Removes pencil marks	0.96	
 ERASES	Wipes off the whiteboard	0.92	
 ERASURE	Rubbed-out spot on a test paper	0.77	
@@ -4199,7 +4596,9 @@ ERROR	Slip	0.38	LAPSE SLIDE
 ERROR	Solecism	0.35	GAFFE
 ERRORS	Bugs	0.10	ANNOYS
 ERRORS	E's on a baseball scoreboard	0.94	
+ERRORS	Fallacies	0.44	
 ERRORS	Slip-ups on a test	0.83	
+ERRORS	Solecisms	0.53	
 ERRS	Does wrong	0.22	SINS
 ERRS	Makes a mistake	0.90	
 ERRS	Proves to be human	0.90	
@@ -4211,6 +4610,9 @@ ESAU	Jacob's twin, in the Bible	0.95
 ESCAPE	Abscond	0.47	
 ESCAPE	Elude	0.66	
 ESCAPE	Evade	0.57	
+ESCAPED	Absconded	0.31	RANAWAY SKIPPED
+ESCAPED	Eluded	0.44	AVOIDED
+ESCAPED	Evaded	0.19	AVOIDED SKIRTED
 ESCHEW	Deliberately avoid	0.79	
 ESCHEW	Keep away from	0.46	
 ESCORT	Accompany for protection	0.95	
@@ -4238,6 +4640,7 @@ ESTATE	Mansion and its grounds	0.93
 ESTATE	Property	0.65	ASSETS REALTY
 ESTATE	Will's subject	0.77	LEGACY
 ESTATES	Large country properties	0.90	
+ESTATES	Manors	0.71	
 ESTATES	They have extensive grounds	0.68	
 ESTEEM	High regard	0.86	
 ESTEEM	Think highly of	0.20	ADMIRE REVERE
@@ -4258,6 +4661,7 @@ ETCH	Cut into	0.23	GASH SLIT HACK HEWN SAWN BITE
 ETCH	Engrave	0.94	
 ETCH	Engrave with acid	0.96	
 ETCH	Mark permanently, as glass	0.94	
+ETCHED	Engraved	0.78	CARVED
 ETCHER	Artist who works with acid and metal plates	0.87	
 ETCHER	Printmaker who draws with a needle	0.92	
 ETERNAL	Lasting forever	0.78	ABIDING ENDLESS
@@ -4358,7 +4762,11 @@ EXAM	What the eye doctor gives you	0.67	TEST
 EXAMINE	Peruse	0.41	
 EXAMINE	Probe	0.34	EXPLORE
 EXAMINE	Scrutinize	0.49	INSPECT
+EXAMINED	Perused	0.25	READOVER LOOKEDAT
+EXAMINED	Probed	0.13	EXPLORED SEARCHED
+EXAMINED	Scrutinized	0.64	ANALYZED
 EXAMPLE	Paradigm	0.44	PATTERN
+EXAMPLES	Paradigms	0.34	PATTERNS
 EXAMS	Finals and midterms	0.77	TESTS
 EXCEED	Outstrip	0.41	OUTRUN
 EXCEED	Surpass	0.42	BETTER
@@ -4376,6 +4784,7 @@ EXCITE	Stimulate	0.37	AROUSE
 EXCITED	Agog	0.43	
 EXCITED	Enthusiastic	0.24	ZEALOUS FERVENT
 EXCLUDE	Ostracize	0.29	SHUTOUT BOYCOTT
+EXCLUDED	Ostracized	0.22	BANISHED
 EXCLUSION	Omission	0.34	OVERSIGHT
 EXCLUSION	Ostracism	0.51	
 EXCUSABLE	Venial	0.29	ALLOWABLE
@@ -4396,18 +4805,24 @@ EXISTING	Extant	0.74
 EXIT	Egress	0.93	
 EXIT	Leave	0.48	
 EXIT	Sign over a theater door	0.92	
+EXITS	Egresses	0.92	
 EXITS	Highway ramps with numbers	0.92	
 EXOTIC	Strikingly unusual or from far away	0.85	
 EXPAND	Dilate	0.44	EXTEND
 EXPAND	Grow larger	0.82	DILATE
+EXPANDED	Dilated	0.55	ENLARGED
 EXPECT	Think likely to happen	0.69	ASSUME RECKON
 EXPECTANCY	Hopeful state of waiting	0.44	
 EXPENSE	Rent or groceries, in a budget	0.84	
 EXPERT	Adept	0.54	
 EXPERT	Connoisseur	0.59	
 EXPERT	Virtuoso	0.25	MASTER GENIUS
+EXPERTS	Connoisseurs	0.65	
+EXPERTS	Virtuosos	0.22	MASTERS ARTISTS
 EXPLAIN	Elucidate	0.53	CLARIFY
 EXPLAIN	Explicate	0.58	
+EXPLAINS	Elucidates	0.71	CLEARSUP
+EXPLAINS	Explicates	0.60	EXPOUNDS
 EXPLORE	Plumb	0.23	MEASURE UPRIGHT
 EXPLORE	Reconnoiter	0.37	
 EXPLOSIVE	Volatile	0.39	
@@ -4419,6 +4834,10 @@ EXPRESSIVE	Demonstrative	0.24
 EXPRESSIVE	Eloquent	0.15	ARTICULATE PERSUASIVE
 EXTEND	Prolong	0.88	
 EXTEND	Protract	0.54	
+EXTENDED	Prolonged	0.70	
+EXTENDED	Protracted	0.42	DRAWNOUT
+EXTENDS	Prolongs	0.82	
+EXTENDS	Protracts	0.71	
 EXTENT	Scope	0.29	LEEWAY
 EXTERIOR	Outside surface	0.89	
 EXTRA	Actor in a crowd scene	0.95	
@@ -4456,6 +4875,8 @@ FACE	Physiognomy	0.78
 FACE	Stand up to	0.15	DEFY DARE
 FACE	Visage	0.92	LOOK
 FACED	Confronted	0.80	
+FACES	Physiognomies	0.88	
+FACES	Visages	0.90	
 FACET	One side of a complicated issue	0.49	ANGLE
 FACET	Side of a cut diamond	0.91	
 FACIAL	Kind of hair in a beard	0.49	COARSE
@@ -4469,6 +4890,8 @@ FADE	Evanesce	0.67	MELT
 FADE	Wane	0.39	SINK DROP
 FADED	Like jeans after a hundred washes	0.89	
 FADED	Like old blue jeans	0.81	
+FADED	Waned	0.01	EBBED
+FADING	Waning	0.19	EBBING
 FAILURE	Fiasco	0.26	DEBACLE
 FAINT	Pass out	0.82	SWOON ALLOT
 FAIR	Equitable	0.82	JUST EVEN
@@ -4487,9 +4910,11 @@ FALL	Plummet	0.29	DROP DIVE
 FALLACY	Flaw in logic	0.90	
 FALLEN	Dropped to the ground	0.18	FELLED LANDED
 FALLEN	Like leaves in November	0.61	SEARED RAKING
+FALLING	Plummeting	0.41	SINKING
 FALLS	Back-to-school seasons	0.74	
 FALLS	Drops	0.23	OMITS SHEDS LOSES TEARS BEADS
 FALLS	Niagara ___	0.97	
+FALLS	Plummets	0.15	DROPS DIVES
 FALSE	Fallacious	0.39	WRONG
 FALSE	Illusory	0.44	
 FALSE	Not true	0.88	
@@ -4509,10 +4934,12 @@ FAN	One cheering in the stands	0.92
 FAN	Wave maker at a stadium	0.88	
 FANATIC	Overly devoted enthusiast	0.88	
 FANCY	Florid	0.37	RUDDY
+FANCY	Not plain	0.71	
 FANCY	Ornate	0.56	SHOWY FUSSY
 FANS	Cool things to have in summer?	0.25	ICES ADES POPS
 FANS	People cheering in the stands	0.94	
 FANTASY	Delusion	0.39	FALLACY
+FANTASY	Genre with dragons and wizards	0.94	
 FAQ	Page of common questions: Abbr.	0.95	
 FAQ	Website help page, briefly	0.95	
 FAQS	Common web queries, for short	0.85	URLS
@@ -4560,6 +4987,8 @@ FEAT	Impressive accomplishment	0.94
 FEAT	Walking a tightrope, for one	0.58	RISK
 FEATURE	Attribute	0.14	QUALITY ASCRIBE
 FEATURE	Characteristic	0.21	TYPICAL QUALITY
+FEATURES	Attributes	0.22	ASCRIBES
+FEATURES	Characteristics	0.51	
 FED	Gave dinner to	0.97	
 FED	Government agent	0.72	SPY
 FEDERATE	Unite under a central government	0.54	
@@ -4582,6 +5011,7 @@ FEELS	Has an emotion	0.93
 FEELS	Has emotions	0.82	
 FEES	Charges for late library books, say	0.79	
 FEES	Fine print surprises	0.66	
+FEES	Honorariums	0.66	
 FEES	Payments	0.43	DUES
 FEET	There are three in every yard	0.97	
 FEET	Twelve-inch units	0.96	
@@ -4640,6 +5070,9 @@ FIGHT	Melee	0.28	BRAWL
 FIGHT	Skirmish	0.32	CLASH BRUSH
 FIGHT	Tussle	0.34	SCRAP BRAWL
 FIGHTING	Strife	0.08	CONFLICT
+FIGHTS	Frays	0.21	MELEES SCRAPS
+FIGHTS	Skirmishes	0.34	BRAWLS SCRAPS MELEES
+FIGHTS	Tussles	0.37	SCRAPS BRAWLS
 FIJI	Island nation in the South Pacific	0.76	NIUE
 FILE	Computer folder item	0.93	
 FILE	It smooths things over at a manicure	0.84	
@@ -4653,6 +5086,20 @@ FILL	Sate	0.49	CLOY GLUT
 FILL	Satiate	0.33	SATE CLOY GLUT
 FILL	Suffuse	0.32	
 FILLED	Replete	0.40	LOADED
+FILLING	Imbuing	0.25	
+FILLING	Infusing	0.04	IMBUING BREWING
+FILLING	Permeating	0.24	SOAKING
+FILLING	Pervading	0.39	
+FILLING	Satiating	0.73	SLAKING
+FILLING	Sating	0.51	
+FILLING	Suffusing	0.35	BATHING IMBUING
+FILLS	Imbues	0.35	
+FILLS	Infuses	0.29	BREWS
+FILLS	Permeates	0.29	SOAKS SEEPS
+FILLS	Pervades	0.60	
+FILLS	Sates	0.57	GLUTS
+FILLS	Satiates	0.44	SATES
+FILLS	Suffuses	0.45	
 FILTER	Percolate	0.26	BUBBLE
 FILTH	Disgusting dirt	0.74	GRIME
 FILTHY	Sordid	0.37	SLEAZY SLEAZE
@@ -4680,6 +5127,7 @@ FIRE	Conflagration	0.88
 FIRE	Prometheus' gift to humans	0.97	
 FIRED	Canned	0.61	
 FIRED	Lost one's job	0.30	IDLED
+FIRES	Conflagrations	0.78	
 FIRES	Lets go from a job	0.72	SACKS
 FIRM	Adamant	0.54	
 FIRM	Emphatic	0.24	LOUD
@@ -4691,7 +5139,9 @@ FIT	Hale	0.87
 FIT	In good shape	0.92	
 FIT	Paroxysm	0.65	
 FIT	Throw one of these when angry	0.76	
+FITS	Accommodates	0.35	AIDS
 FITS	Is the right size	0.94	
+FITS	Paroxysms	0.76	
 FITTING	Apposite	0.30	APROPOS GERMANE
 FITTING	Apt	0.39	
 FIVE	Fingers on a hand	0.76	FOUR
@@ -4702,6 +5152,8 @@ FIX	Rectify	0.82
 FIX	Repair	0.93	
 FIX	Tough spot to be in	0.06	JAM
 FIXED	Determinate	0.57	EXACT FINAL
+FIXES	Rectifies	0.60	MENDS CURES
+FIXING	Rectifying	0.70	
 FLAGRANT	Bad and not even hiding it	0.70	
 FLAGRANT	Glaring	0.33	BLINDING DAZZLING
 FLAGRANT	Shockingly obvious, as a foul	0.73	
@@ -4721,6 +5173,7 @@ FLAT	Level	0.16	EVEN RAZE TIER
 FLAT	Like a tire with a puncture	0.95	
 FLAT	Prostrate	0.34	
 FLAW	Blemish	0.33	SPOT SCAR MARK
+FLAWS	Blemishes	0.39	SPOTS SCARS MARKS
 FLAX	Linen source	0.91	
 FLEA	Circus performer, once	0.11	BEAR LION SEAL
 FLEA	Tiny pest on a dog	0.90	TICK
@@ -4758,13 +5211,21 @@ FLOOD	Influx	0.35	SURGE
 FLOOD	Inundate	0.68	SWAMP
 FLOOD	Inundation	0.94	
 FLOOD	Spate	0.54	
+FLOODS	Deluges	0.92	SWAMPS
+FLOODS	Influxes	0.04	SURGES
+FLOODS	Inundates	0.58	SWAMPS
+FLOODS	Inundations	0.85	
+FLOODS	Spates	0.34	SERIES RASHES BURSTS RUSHES
 FLOOR	Where a teen's clothes hang out	0.55	
 FLOP	Fiasco	0.29	MESS BUST
 FLORA	Plant life of a region	0.95	
 FLORAL	Like a bouquet or a rose-print dress	0.89	FLOWER
 FLOUR	Main ingredient in bread	0.94	
 FLOW	Emanate	0.37	EMIT STEM
+FLOWED	Emanated	0.22	ISSUED
+FLOWING	Emanating	0.20	ISSUING ARISING
 FLOWN	Traveled by plane	0.64	
+FLOWS	Emanates	0.12	EMITS STEMS
 FLU	Bug	0.26	ANT VEX BEE TAP IRK NAG
 FLU	Reason for a winter shot	0.81	
 FLU	Reason to stay home	0.60	ILL
@@ -4777,6 +5238,7 @@ FOCI	Two fixed points that define an ellipse	0.76
 FOE	Adversary	0.96	
 FOE	Enemy	0.95	
 FOE	One you're against	0.67	CON
+FOES	Adversaries	0.88	
 FOES	Enemies	0.93	
 FOES	They're on opposite sides	0.70	ANTI
 FOG	Low-lying cloud	0.88	
@@ -4790,6 +5252,7 @@ FOLD	Bend, as paper for origami	0.95
 FOLD	Convolution	0.12	COIL
 FOLD	Do laundry work	0.06	IRON WASH
 FOLDS	Closes, as a chair	0.87	
+FOLDS	Convolutions	0.25	COILS LOOPS TURNS
 FOLDS	Does laundry	0.32	IRONS DRIES
 FOLDS	Gives up, at poker	0.94	
 FOLDS	Makes origami	0.90	
@@ -4798,14 +5261,23 @@ FOLIO	Large early book, as of Shakespeare	0.86
 FOLIO	Page number, to a printer	0.84	
 FOLLOW	Ensue	0.78	RESULT
 FOLLOW	Heed	0.30	LISTEN NOTICE REGARD ATTEND
+FOLLOWED	Ensued	0.82	
+FOLLOWED	Heeded	0.22	LISTENED
+FOLLOWS	Ensues	0.85	RESULTS
+FOLLOWS	Heeds	0.22	LISTENS
 FOOD	Comestible	0.60	
 FOOD	Pizza and tacos, for example	0.68	EATS
 FOOD	Reason most people come to the party	0.38	HOST CAKE
 FOOD	Sustenance	0.82	
+FOODS	Comestibles	0.74	
 FOOL	Buffoon	0.37	BOZO DOLT CLOD GOON BOOR
 FOOL	Delude	0.56	DUPE
 FOOL	Dupe	0.41	GULL
 FOOL	Hoodwink	0.26	DUPE
+FOOLS	Buffoons	0.42	CLODS GOOFS
+FOOLS	Deludes	0.57	
+FOOLS	Dupes	0.51	
+FOOLS	Hoodwinks	0.41	DUPES
 FOOT	Bottom of a page	0.78	
 FOOT	End of a leg	0.81	KNEE
 FOOT	It's twelve inches long	0.87	
@@ -4826,6 +5298,16 @@ FORCE	Impel	0.30	DRIVE
 FORCE	Mass times acceleration	0.93	
 FORCE	Obligate	0.37	
 FORCE	Try to make fit, as a puzzle piece	0.66	
+FORCED	Coerced	0.85	
+FORCED	Compelled	0.60	DRIVEN
+FORCED	Foisted	0.50	PUSHED PALMED
+FORCED	Impelled	0.22	DRIVEN PUSHED
+FORCED	Obligated	0.44	
+FORCES	Coerces	0.88	
+FORCES	Compels	0.80	DRIVES IMPELS
+FORCES	Foists	0.32	
+FORCES	Impels	0.19	DRIVES PUSHES
+FORCES	Obligates	0.40	
 FORE	Golfer's warning cry	0.97	
 FOREGO	Do without: Var.	0.76	
 FOREGO	Pass up, as dessert: Var.	0.57	
@@ -4851,6 +5333,7 @@ FORT	Alamo or Sumter	0.92
 FORT	Castle made of couch cushions	0.94	
 FORT	Citadel	0.74	KEEP
 FORT	Knox or Sumter	0.97	
+FORTS	Citadels	0.88	KEEPS
 FORTUITOUS	Happening by lucky chance	0.84	
 FORTUITOUS	Like finding $20 in an old coat	0.17	UNEXPECTED SURPRISING
 FOSSIL	Digger's find	0.50	
@@ -4878,6 +5361,8 @@ FRANTIC	Distraught	0.24	WORRIED ANXIOUS
 FRATERNAL	Brotherly	0.94	
 FRAUD	Charlatan	0.28	QUACK FAKER
 FRAUD	Sham	0.35	BOGUS FALSE FAKED
+FRAUDS	Charlatans	0.12	QUACKS FAKERS
+FRAUDS	Shams	0.39	HOAXES FARCES
 FRAY	Come apart at the edges	0.94	
 FRAY	Skirmish	0.40	SPAT
 FREE	Best price there is	0.68	DEAL
@@ -4888,6 +5373,10 @@ FREE	Extricate	0.69
 FREE	Let go	0.36	AXED SACK FIRE DROP
 FREE	Liberate	0.82	
 FREE	Manumit	0.86	
+FREED	Emancipated	0.95	
+FREED	Extricated	0.78	
+FREED	Liberated	0.94	
+FREED	Manumitted	0.92	
 FREEDOM	Autonomy	0.42	LIBERTY
 FREER	Having fewer strings attached	0.83	
 FREER	Less restricted	0.82	
@@ -4916,12 +5405,14 @@ FROND	Leaf of a palm or fern	0.95
 FROND	Something waving from a palm?	0.90	
 FRONT	Anterior	0.61	PRIOR
 FRONT	Facade	0.77	
+FRONTS	Facades	0.71	
 FRUGAL	Careful about spending money	0.90	
 FRUGAL	Economical	0.44	SAVING
 FRUGAL	Likely to wash and reuse foil	0.72	
 FRY	Cook in hot oil	0.96	
 FUEL	Propellant	0.76	
 FUELS	Coal and natural gas	0.83	
+FUELS	Propellants	0.73	
 FULL	Plenary	0.80	
 FULL	Replete	0.91	
 FUMES	Car exhaust, for example	0.49	SMOKE GASES
@@ -4929,6 +5420,11 @@ FUMIGATE	Rid of bugs using smoke or gas	0.96
 FUN	Amusement park offering	0.41	
 FUND	Endow	0.22	GIVE
 FUND	Underwrite	0.51	BACK
+FUNDED	Endowed	0.18	GIFTED VESTED
+FUNDING	Endowing	0.39	GIFTING
+FUNDING	Underwriting	0.37	BACKING
+FUNDS	Endows	0.37	GIFTS GIVES
+FUNDS	Underwrites	0.41	BACKS
 FUNERAL	Ceremony before a burial	0.90	SERVICE
 FUNGAL	Like athlete's foot	0.79	
 FUNGI	Mushrooms and molds	0.95	
@@ -4952,6 +5448,7 @@ GAG	Class clown's bit	0.71
 GAG	Comedian's joke	0.63	PUN
 GAG	It may be a running joke	0.73	
 GAG	Retch	0.69	
+GAG	Silence	0.43	
 GAGE	Pledge, in days of chivalry	0.20	OATH
 GAILY	How parade floats are decorated	0.43	GAUDY
 GAILY	In a merry way	0.84	
@@ -4959,8 +5456,14 @@ GAIN	"No pain, no ___"	0.97
 GAIN	Acquire	0.34	EARN
 GAIN	Attain	0.30	EARN
 GAINED	"Nothing ventured, nothing ___"	0.97	
+GAINED	Acquired	0.34	BOUGHT EARNED GOTTEN
+GAINED	Attained	0.35	EARNED
 GAINED	Got	0.26	EARNED LANDED BECAME
 GAINED	Picked up, as speed or weight	0.86	
+GAINING	Acquiring	0.22	GETTING EARNING
+GAINING	Attaining	0.34	GETTING EARNING WINNING
+GAINS	Acquires	0.44	EARNS
+GAINS	Attains	0.39	EARNS
 GAIT	It may be a walk or a swagger	0.80	STEP
 GAIT	Manner of walking	0.93	
 GALA	Big party	0.43	BASH FETE
@@ -4986,6 +5489,11 @@ GAP	Disparity	0.87
 GAP	Hiatus	0.74	
 GAP	Opening	0.65	
 GAP	Space between two front teeth	0.93	
+GAPS	Breaches	0.66	
+GAPS	Chasms	0.45	PITS
+GAPS	Differentials	0.49	
+GAPS	Disparities	0.85	
+GAPS	Hiatuses	0.71	
 GAPS	Openings	0.42	JOBS
 GARB	Clothing	0.47	DUDS GEAR WEAR TOGS
 GARB	Get-up	0.38	SUIT RISE
@@ -5010,6 +5518,12 @@ GATHER	Congregate	0.70
 GATHER	Convene	0.44	SUMMON MUSTER
 GATHER	Garner	0.63	
 GATHER	Muster	0.45	SUMMON
+GATHERED	Accumulated	0.34	
+GATHERED	Amassed	0.49	COMPILED
+GATHERED	Congregated	0.74	
+GATHERED	Convened	0.32	SUMMONED
+GATHERED	Garnered	0.55	ACQUIRED OBTAINED
+GATHERED	Mustered	0.47	SUMMONED
 GAUGE	Dashboard dial	0.49	METER RADIO
 GAUNT	Bony	0.66	
 GAUNT	Looking half-starved	0.84	
@@ -5070,17 +5584,27 @@ GET	Receive	0.87
 GET	Understand	0.60	SEE DIG
 GET	Understand, as a joke	0.94	
 GETS	Acquires	0.77	BUYS
+GETS	Derives	0.37	
+GETS	Procures	0.78	BUYS
 GETS	Receives	0.89	
 GETS	Understands, as a joke	0.94	
+GETTING	Acquiring	0.42	GAINING
+GETTING	Deriving	0.31	DRAWING
+GETTING	Procuring	0.47	GAINING
 GHANA	Accra's country	0.97	
 GHOST	Apparition	0.84	SPOOK
 GHOST	Haunted house resident	0.92	SPOOK
 GHOST	Specter	0.63	SPOOK
+GHOSTS	Apparitions	0.79	SPOOKS SHADES
+GHOSTS	Specters	0.65	SHADES SPOOKS
 GIANT	Colossus	0.49	TITAN
 GIANT	Leviathan	0.27	WHALE
+GIANTS	Colossuses	0.51	TITANS
+GIANTS	Leviathans	0.44	WHALES TITANS
 GIBE	Dig that hurts	0.03	BARB
 GIBE	Mocking remark	0.33	JEER JIBE BARB
 GIFT	Contribution	0.49	ALMS
+GIFTS	Contributions	0.59	
 GIFTS	They're kept under wraps in December	0.81	
 GIG	Band's booking	0.95	
 GIG	Freelancer's job	0.92	
@@ -5107,7 +5631,15 @@ GIVE	Render	0.24	MAKE DRAW MELT
 GIVE	Stretch in a waistband	0.79	
 GIVER	Charity donor, for one	0.65	
 GIVER	Santa, for one	0.18	CLAUS SAINT
+GIVES	Allots	0.20	METES DOLES
 GIVES	Bends a little	0.28	WARPS LEANS
+GIVES	Bestows	0.74	
+GIVES	Imparts	0.39	TELLS LENDS
+GIVES	Renders	0.14	MAKES MELTS
+GIVING	Allotting	0.31	DOLING METING
+GIVING	Bestowing	0.88	
+GIVING	Imparting	0.45	
+GIVING	Rendering	0.15	MAKING
 GLANCE	Driver's check of the mirror	0.91	
 GLANCE	Quick look	0.86	
 GLARE	Angry stare	0.89	SCOWL
@@ -5172,6 +5704,7 @@ GNUS	Migrating Serengeti grazers	0.79
 GOAD	Provoke into action	0.44	SPUR PROD STIR
 GOAL	Aspiration	0.34	HOPE
 GOAL	Soccer score	0.73	NILS
+GOALS	Aspirations	0.54	HOPES
 GOAT	Bearded farm animal	0.96	
 GOAT	Greatest of all time, in slang	0.93	
 GOATEE	Chin growth	0.82	
@@ -5181,6 +5714,8 @@ GOD	Deity	0.96
 GOD	Divinity	0.87	
 GOD	Mars or Mercury	0.65	ORB
 GOD	Zeus or Thor	0.97	
+GODS	Deities	0.97	
+GODS	Divinities	0.88	
 GODS	Mount Olympus residents	0.90	ZEUS
 GODS	Myth figures	0.74	
 GOES	Departs	0.71	QUIT
@@ -5220,13 +5755,16 @@ GRADUAL	Piecemeal	0.35
 GRAFT	Join onto, as a branch	0.78	
 GRAFT	Skin or branch transplant	0.92	
 GRAIN	Kernel	0.37	
+GRAINS	Kernels	0.37	
 GRAM	Bit of weight	0.42	DRAM IOTA
 GRAM	Metric unit for a paper clip's mass	0.95	
 GRAMMAR	Rules about nouns and verbs	0.90	
 GRAND	Palatial	0.30	REGAL ROYAL
 GRANT	Bestow	0.47	
 GRANT	Money for college	0.41	LOANS FUNDS
+GRANTED	Bestowed	0.37	AWARDED
 GRANTEE	One awarded research money, perhaps	0.84	
+GRANTS	Bestows	0.35	AWARDS ENDOWS
 GRANTS	What a genie does with wishes	0.91	
 GRANULAR	Like sugar or sand	0.78	
 GRAPE	Kind of jelly	0.62	ROYAL
@@ -5240,6 +5778,7 @@ GRAVE	Solemn	0.34	SOBER
 GRAVEL	Small stones on a driveway	0.87	
 GRAVES	Cemetery sites	0.55	
 GRAVES	Resting places	0.39	ABODES CRYPTS
+GRAVES	Sepulchers	0.19	CRYPTS VAULTS
 GRAY	Ashen	0.16	PALE
 GRAY	Mix of black and white	0.87	GREY
 GREAT	Alexander the ___	0.96	
@@ -5264,6 +5803,7 @@ GREW	Needed new shoes, maybe	0.56
 GRID	Crossword layout	0.94	
 GRID	Lattice	0.34	
 GRID	Matrix	0.33	MOLD
+GRIDS	Lattices	0.55	
 GRIDS	What crosswords are built on	0.52	CLUES WORDS
 GRIEF	Deep sorrow	0.69	AGONY DOLOR
 GRIEF	What mourners feel	0.74	
@@ -5295,14 +5835,18 @@ GROSS	Vulgar	0.23	CRUDE
 GROVE	Copse	0.45	WOODS TREES
 GROVE	Olive orchard	0.90	
 GROVE	Orange setting	0.78	
+GROVES	Copses	0.62	
 GROW	Burgeon	0.58	BOOM
 GROW	Get taller	0.96	
 GROW	Need bigger shoes every year, say	0.92	
 GROW	Raise	0.26	REAR LIFT HIKE JACK
+GROWING	Burgeoning	0.51	BUDDING BOOMING
+GROWS	Burgeons	0.54	BOOMS
 GROWTH	Excrescence	0.51	
 GUANO	Bat droppings used as fertilizer	0.95	
 GUANO	Cave floor covering	0.72	
 GUARD	Sentinel	0.58	WATCH
+GUARDS	Sentinels	0.77	
 GUESS	Conjecture	0.67	
 GUESS	It might be wild or educated	0.97	
 GUESS	Shot in the dark	0.88	
@@ -5345,6 +5889,7 @@ HABIT	Mannerism	0.18	QUIRK TRAIT
 HABIT	Nail-biting, for one	0.79	TENSE
 HABITABLE	Fit to live in	0.86	
 HABITABLE	Like Earth, but not Venus	0.52	INHABITED
+HABITS	Mannerisms	0.34	QUIRKS TRAITS
 HABITS	Nail-biting and daily flossing	0.89	
 HAD	"You've been ___!" (tricked)	0.90	
 HAD	Held	0.67	
@@ -5382,12 +5927,16 @@ HAM	Overactor	0.95
 HAM	Sandwich filler	0.36	BLT PBJ
 HAMLET	Tiny village, or Shakespeare's Danish prince	0.97	
 HANDLE	Wield	0.49	EMPLOY
+HANDLED	Wielded	0.35	EXERTED
+HANDLING	Wielding	0.16	SWINGING EXERTING CARRYING
 HANG	Suspend from a hook	0.94	
 HANGING	Pendulous	0.55	SAGGING
 HANOI	Capital of Vietnam	0.96	
 HANS	Storyteller ___ Christian Andersen	0.98	
 HAPPEN	Transpire	0.84	
+HAPPENED	Transpired	0.55	OCCURRED
 HAPPENS	Takes place	0.86	
+HAPPENS	Transpires	0.82	
 HAPTIC	Relating to touch	0.77	
 HARASS	Bully or bother again and again	0.62	PESTER HECTOR
 HARASS	Keep at it after "Leave me alone!"	0.09	PESTER BOTHER
@@ -5442,8 +5991,20 @@ HATE	Abominate	0.72
 HATE	Detest	0.93	
 HATE	Intense dislike	0.80	
 HATE	Loathe	0.89	
+HATED	Abhorred	0.92	
+HATED	Abominated	0.85	
 HATED	Couldn't stand	0.88	
+HATED	Detested	0.90	
+HATED	Loathed	0.94	
+HATES	Abhors	0.90	
+HATES	Abominates	0.88	
 HATES	Can't stand	0.70	ABHOR
+HATES	Detests	0.88	
+HATES	Loathes	0.85	
+HATING	Abhorring	0.92	
+HATING	Abominating	0.78	
+HATING	Detesting	0.88	
+HATING	Loathing	0.17	HATRED
 HATING	Strongly disliking	0.14	AVERSE
 HATRED	Abhorrence	0.29	
 HATRED	Animosity	0.35	ENMITY
@@ -5464,6 +6025,7 @@ HAVOC	Mayhem	0.51	CHAOS
 HAVOC	What a puppy wreaks in a new house	0.95	
 HAVOC	Widespread destruction	0.74	
 HAWK	Peddle	0.16	SELL
+HAWKS	Peddles	0.11	SELLS
 HAY	Dried grass for horses	0.97	
 HEAD	Hat's place	0.55	RACK
 HEAD	Leader	0.33	BOSS
@@ -5472,6 +6034,8 @@ HEADER	Soccer shot with no foot involved	0.94
 HEADER	Text at the top of every page	0.95	
 HEAL	Convalesce	0.34	REST MEND
 HEAL	Recuperate	0.64	MEND
+HEALED	Convalesced	0.49	RESTED MENDED
+HEALED	Recuperated	0.55	RESTED MENDED
 HEALING	Therapeutic	0.54	
 HEALTHY	Robust	0.29	
 HEAP	A lot	0.27	TONS MANY MUCH GOBS
@@ -5491,6 +6055,8 @@ HEATED	Made warm	0.88
 HEAVY	Leaden	0.60	
 HEAVY	Ponderous	0.62	
 HEDGE	Equivocate	0.54	WAVER EVADE
+HEDGE	Row of trimmed bushes	0.95	
+HEDGES	Equivocates	0.44	WAVERS EVADES DODGES
 HEDONIST	One who always picks fun over duty	0.86	
 HEDONIST	One who lives for pleasure	0.92	
 HEED	Listen to	0.52	HEAR OBEY
@@ -5506,6 +6072,7 @@ HEIR	One in line	0.29	NEXT
 HEIR	One named in a will	0.94	
 HEIR	Scion	0.77	
 HEIRS	Inheritors	0.90	
+HEIRS	Scions	0.66	
 HELIX	DNA's double shape	0.92	
 HELLO	Friendly word	0.36	AMIGO HOWDY
 HELLO	Phone greeting	0.97	
@@ -5515,9 +6082,15 @@ HELM	Captain's steering position	0.92
 HELP	Abet	0.59	BACK
 HELP	Facilitate	0.27	EASE
 HELP	Lend a hand	0.49	ABET
+HELPED	Abetted	0.55	BACKED
+HELPED	Facilitated	0.34	
 HELPER	Santa's elf, for one	0.50	WORKER
 HELPFUL	Conducive	0.45	
 HELPFUL	Salutary	0.25	HEALTHY
+HELPING	Abetting	0.61	
+HELPING	Facilitating	0.49	
+HELPS	Abets	0.64	BACKS
+HELPS	Facilitates	0.18	EASES
 HELPS	Lends a hand	0.64	ABETS
 HEM	Haw's partner	0.94	
 HEM	Skirt's bottom edge	0.96	
@@ -5578,6 +6151,8 @@ HIDE	Shroud	0.30	VEIL
 HIDE	___-and-seek	0.98	
 HIDEOUS	Grotesque	0.12	BIZARRE
 HIDES	Plays a children's game, partly	0.45	SEEKS
+HIDES	Shrouds	0.22	VEILS WRAPS
+HIDING	Shrouding	0.55	
 HIGH	Lofty	0.47	TALL
 HIGHEST	Utmost	0.27	MAXIMUM EXTREME SUPREME
 HIKE	Long walk on a trail	0.94	
@@ -5591,6 +6166,13 @@ HINT	Inkling	0.47	IDEA CLUE
 HINT	Insinuate	0.76	
 HINT	Overtone	0.78	
 HINT	Tinge	0.26	TINT CAST
+HINTED	Implied	0.60	
+HINTED	Insinuated	0.71	
+HINTS	Implies	0.64	MEANS
+HINTS	Inklings	0.40	CLUES IDEAS
+HINTS	Insinuates	0.55	
+HINTS	Overtones	0.59	
+HINTS	Tinges	0.19	TINTS CASTS
 HIP	Joint above the thigh	0.94	
 HIP	Joint where the leg meets the body	0.85	
 HIP	Word said twice before "hooray!"	0.96	
@@ -5628,15 +6210,20 @@ HOG	Take more than one's share of	0.88
 HOGS	Takes more than one's share of	0.90	
 HOLD	Accommodate	0.16	HOST SUIT SEAT HELP
 HOLD	Retain	0.06	KEEP
+HOLDING	Retaining	0.07	KEEPING
+HOLDS	Accommodates	0.30	SEATS SUITS HOSTS
+HOLDS	Retains	0.05	KEEPS
 HOLE	Aperture	0.34	SLIT SLOT
 HOLE	Doughnut feature	0.91	
 HOLE	Golf target	0.65	FLAG
+HOLES	Apertures	0.41	SLITS SLOTS VENTS
 HOLY	Pious	0.51	
 HOME	Base	0.33	FOOT ROOT VILE EVIL CAMP
 HOME	Domicile	0.82	
 HOME	Plate that's never used for dinner	0.89	
 HOME	Where the heart is, they say	0.97	
 HOMER	Greek poet of the "Odyssey"	0.97	
+HOMES	Domiciles	0.85	
 HONED	Sharpened	0.87	EDGED
 HONEST	Aboveboard	0.68	
 HONEST	Candid	0.53	
@@ -5655,9 +6242,16 @@ HONOR	Judge's title	0.82
 HONOR	Keep, as a promise	0.85	
 HONOR	Revere	0.32	ADORE EXALT
 HONOR	Venerate	0.37	ADORE
+HONORS	Commemorates	0.85	
+HONORS	Distinctions	0.44	AWARDS MERITS
+HONORS	Reveres	0.22	ADORES
+HONORS	Venerates	0.22	ADORES
 HOP	Move like a bunny	0.97	
 HOPE	"The thing with feathers," to Emily Dickinson	0.94	
 HOPE	Aspire	0.39	WISH SEEK
+HOPED	Aspired	0.48	
+HOPES	Aspires	0.44	SEEKS WANTS
+HOPING	Aspiring	0.54	AIMING
 HORN	Band instrument	0.27	DRUM TUBA BASS
 HORN	Rhino's distinctive feature	0.96	
 HORN	Thing a driver leans on when mad	0.95	
@@ -5762,6 +6356,7 @@ ICES	Decorates, as a cake	0.92
 ICES	Finishes a cake or a win	0.86	
 ICES	Makes certain	0.32	SEES INKS
 ICES	Puts on the finishing touch, at a bakery	0.84	
+ICICLE	Roof's winter drip	0.86	
 ICICLE	Winter hanging from the eaves	0.88	
 ICILY	In an unfriendly tone	0.63	
 ICING	Sweet coat	0.14	GLAZE
@@ -5792,7 +6387,10 @@ IDEAL	Optimal	0.47
 IDEAL	Optimum	0.80	
 IDEAL	Paragon	0.45	MODEL
 IDEAL	Perfect	0.92	
+IDEALS	Exemplars	0.08	MODELS
+IDEALS	Paragons	0.44	MODELS
 IDEAS	Brainstorming results	0.94	
+IDEAS	Inklings	0.13	HINTS
 IDEAS	Thoughts	0.92	
 IDES	Caesar was warned about March's	0.96	
 IDES	Middle of a Roman month	0.97	
@@ -5889,12 +6487,18 @@ IMPLICATE	Show to be involved in a crime	0.82
 IMPOSE	Foist	0.47	
 IMPOSE	Levy	0.29	TARIFF ASSESS IMPOST
 IMPOSE	Obtrude	0.40	
+IMPOSED	Foisted	0.60	
+IMPOSED	Levied	0.58	CHARGED
+IMPOSED	Obtruded	0.37	MEDDLED
 IMPREGNABLE	Unable to be captured, as a fort	0.85	
 IMPROPER	Unbecoming	0.20	UNSEEMLY INDECENT
 IMPROPER	Untoward	0.30	
 IMPROVE	Ameliorate	0.76	ENHANCE
 IMPROVE	Enhance	0.55	AUGMENT UPGRADE ENLARGE
 IMPROVE	Meliorate	0.76	ENHANCE
+IMPROVED	Ameliorated	0.71	BETTERED
+IMPROVED	Enhanced	0.57	BETTERED ENRICHED UPGRADED
+IMPROVED	Meliorated	0.71	BETTERED
 IMPRUDENT	Unwise	0.48	SENSELESS FOOLHARDY ILLJUDGED
 IMPULSE	Sudden urge	0.88	
 IMPUTE	Attribute, as blame	0.28	ASSIGN
@@ -5925,6 +6529,8 @@ INCITE	Provoke	0.43	PROMPT ENRAGE NEEDLE INDUCE AROUSE
 INCITE	Stir up, as a riot	0.71	FOMENT
 INCLINED	Prone	0.27	FACEDOWN DISPOSED
 INCLUDE	Encompass	0.43	CONTAIN EMBRACE ENCLOSE ENVELOP INVOLVE
+INCLUDED	Encompassed	0.37	
+INCLUDES	Encompasses	0.35	CONTAINS EMBRACES ENCLOSES
 INCOHERENCE	Lack of clear, logical connection	0.65	
 INCOME	Money earned from a job	0.20	SALARY
 INCOMPETENT	Bad at one's job	0.79	INEFFECTIVE INEFFECTUAL
@@ -5945,6 +6551,7 @@ INDEX	Finger for pointing	0.94
 INDIA	Country of the Taj Mahal	0.97	
 INDICATE	Denote	0.49	
 INDICATE	Point out	0.79	IDENTIFY
+INDICATED	Denoted	0.45	SIGNIFIED
 INDIGESTION	Result of eating too fast, maybe	0.90	
 INDIGESTION	Tummy trouble after a third helping	0.90	
 INDIGNANT	Angry at unfairness	0.90	
@@ -5985,6 +6592,7 @@ INFO	Facts, briefly	0.86	DATA
 INFO	What a "more" button gives you	0.41	MENU TEXT
 INFORM	Enlighten	0.37	
 INFORMAL	Colloquial	0.71	
+INFORMED	Enlightened	0.34	EDUCATED AWAKENED
 INFRA	Prefix with red or structure	0.90	
 INGENIOUS	Very clever	0.49	BRILLIANT
 INGEST	Swallow	0.47	IMBIBE GOBBLE
@@ -6109,6 +6717,9 @@ INVOLVE	Embroil	0.45
 INVOLVE	Entail	0.54	REQUIRE
 INVOLVE	Implicate	0.49	INCLUDE
 INVOLVED	Complicit	0.43	
+INVOLVES	Embroils	0.37	ENMESHES ENSNARLS
+INVOLVES	Entails	0.60	REQUIRES
+INVOLVES	Implicates	0.30	
 INVULNERABLE	Impossible to harm	0.76	
 IODINE	Element added to table salt	0.94	
 IODINE	Element in some antiseptics	0.89	
@@ -6192,6 +6803,8 @@ ISOBAR	Map line	0.25	STREET BORDER ARTERY
 ISOBAR	Weather map line	0.85	
 ISOLATE	Seclude	0.78	
 ISOLATE	Sequester	0.56	SECLUDE
+ISOLATED	Secluded	0.60	SOLITARY
+ISOLATED	Sequestered	0.57	SECLUDED
 ISRAEL	Nation bordering Egypt and Jordan	0.97	
 IST	Suffix with art or novel	0.83	
 ITA	Rome's country, at the Olympics: Abbr.	0.84	
@@ -6238,15 +6851,21 @@ JIG	Lively Irish dance	0.94
 JOB	Livelihood	0.89	
 JOB	Work for pay	0.50	
 JOBS	Baker and banker, for example	0.50	
+JOBS	Livelihoods	0.70	
 JOBS	Résumé listings	0.71	
 JOIN	"If you can't beat 'em, ___ 'em"	0.96	
 JOIN	Become a member of	0.96	
 JOIN	Connect	0.48	LINK
 JOIN	Converge	0.08	MEET
+JOINED	Converged	0.22	MERGED UNITED
+JOINING	Converging	0.11	MEETING MERGING
+JOINS	Converges	0.13	MEETS
 JOINT	Collective	0.37	GROUP
 JOINT	Knee or elbow	0.95	
 JOKE	Quip	0.40	JEST
 JOKE	Witticism	0.21	QUIP JEST
+JOKES	Quips	0.44	JESTS GIBES JAPES
+JOKES	Witticisms	0.19	QUIPS
 JOKING	Banter	0.18	PATTER
 JOKING	Facetious	0.41	JOCOSE
 JOKING	Raillery	0.04	BANTER
@@ -6260,10 +6879,18 @@ JOY	Felicity	0.87
 JOY	Jubilation	0.74	
 JOYFUL	Jubilant	0.37	ELATED
 JOYFUL	Very happy	0.07	ELATED JOYOUS
+JOYS	Ecstasies	0.54	
 JUDGE	Arbiter	0.66	
 JUDGE	Arbitrate	0.57	
 JUDGE	Deem	0.51	THINK
 JUDGE	Gauge	0.30	METER GUESS
+JUDGED	Arbitrated	0.51	
+JUDGED	Deemed	0.54	
+JUDGED	Gauged	0.45	
+JUDGES	Arbiters	0.65	
+JUDGES	Arbitrates	0.44	
+JUDGES	Deems	0.58	THINKS
+JUDGES	Gauges	0.15	METERS
 JUDICIAL	Branch that includes the Supreme Court	0.89	
 JUDICIOUS	Showing good sense	0.63	
 JUICY	Succulent	0.78	
@@ -6283,6 +6910,7 @@ KEEP	Retain	0.92	HOLD
 KEEPER	Curator	0.51	
 KEEPER	Zoo animal's caretaker	0.87	FEEDER
 KEEPING	Retention	0.32	HOLDING STORAGE
+KEEPS	Retains	0.85	HOLDS
 KEEPSAKE	Memento	0.21	SOUVENIR
 KELP	Seaweed eaten by sea urchins	0.90	
 KENYA	Nairobi's country	0.97	
@@ -6375,6 +7003,7 @@ LAD	Young man	0.92
 LADEN	Weighed down	0.83	
 LADLE	Big dipper?	0.72	
 LADLE	Soup server's tool	0.96	
+LADS	Striplings	0.49	BOYS
 LADS	Young fellows	0.90	
 LADY	Macbeth's wife, for one	0.81	ROLE
 LAG	Fall behind	0.91	
@@ -6459,8 +7088,10 @@ LAST	Endure	0.49	BEAR
 LAST	Final	0.81	
 LAST	Keep going	0.42	GOON
 LAST	Like the pick nobody wants to be	0.92	
+LASTED	Endured	0.62	
 LASTING	Indelible	0.51	
 LASTING	Perennial	0.23	ETERNAL ENDLESS ABIDING UNDYING
+LASTS	Endures	0.70	BEARS
 LATE	After the bell, for a student	0.60	HOME FREE
 LATE	Needing a hall pass	0.73	
 LATE	Past due	0.85	OWED
@@ -6488,6 +7119,8 @@ LAUGHABLE	Ludicrous	0.51
 LAUGHABLE	Preposterous	0.03	LUDICROUS
 LAUGHABLE	Risible	0.66	LUDICROUS HILARIOUS
 LAUGHABLE	So bad it's funny	0.52	LUDICROUS
+LAUGHED	Chortled	0.59	CACKLED SNORTED
+LAUGHS	Chortles	0.64	SNORTS
 LAUNCH	Initiate	0.37	NOVICE
 LAUREL	Evergreen	0.17	SPRUCE
 LAUREL	Leaf in a victor's wreath	0.94	
@@ -6504,6 +7137,7 @@ LAWMAN	Sheriff, for one	0.69
 LAWN	Mower's target	0.76	
 LAWN	Where a gnome may stand guard	0.58	YARD
 LAWS	Bills become them	0.94	
+LAWS	Statutes	0.92	ACTS
 LAWS	They're made to be followed	0.39	
 LAX	Not strict enough	0.95	
 LAY	Put down	0.23	SET DIS
@@ -6566,6 +7200,8 @@ LEAVES	Autumn rakers' targets	0.96
 LEAVES	Foliage	0.84	
 LEAVES	Takes off	0.26	STRIPS
 LEAVES	Tea bag contents	0.85	
+LEAVING	Decamping	0.41	FLEEING
+LEAVING	Vacating	0.71	
 LECTURE	Harangue	0.33	
 LECTURE	Orate	0.37	DECLAIM ADDRESS
 LED	Headed	0.89	RAN
@@ -6623,6 +7259,7 @@ LENDS	Acts like a library or bank	0.92	LOANS
 LENDS	Gives for a while	0.87	LOANS
 LENDS	Hands over for now	0.70	LOANS
 LENIENT	Like a teacher who lets it slide	0.89	
+LENIENT	Merciful	0.64	
 LENIENT	Not strict	0.84	LIBERAL
 LENS	Camera part that focuses light	0.97	
 LENS	Eye part	0.21	IRIS
@@ -6649,6 +7286,7 @@ LET	Tennis do-over	0.96
 LETHARGIC	Sluggish	0.80	
 LETS	Allows	0.92	
 LETTER	Missive	0.68	
+LETTERS	Missives	0.82	
 LEVEE	Wall against river floods	0.91	
 LEVEES	Mississippi River flood barriers	0.94	
 LEVEES	They keep a river in its place	0.82	
@@ -6658,6 +7296,7 @@ LEVEL	Fair, as a playing field	0.88
 LEVEL	Honest, as a playing field	0.87	
 LEVEL	Raze	0.78	WRECK
 LEVEL	Stratum	0.08	LAYER
+LEVELS	Razes	0.64	
 LEVELS	Video game stages	0.91	
 LEVER	Simple machine	0.74	WEDGE SCREW
 LEVIED	Imposed, as a tax	0.90	
@@ -6690,6 +7329,7 @@ LIE	Not tell the truth	0.97	FIB
 LIE	Prevaricate	0.95	FIB
 LIE	Stretch out	0.24	EKE
 LIED	Blamed the dog for missing homework, maybe	0.92	
+LIED	Prevaricated	0.95	
 LIED	Told a fib	0.96	
 LIEGE	Feudal lord	0.72	BARON THANE
 LIEGE	Lord, to a vassal	0.79	
@@ -6700,6 +7340,7 @@ LIENS	Claims on a house	0.91
 LIENS	Legal claims on property	0.94	DEEDS
 LIES	Fibs	0.95	
 LIES	Isn't upright?	0.74	LAYS SITS
+LIES	Prevaricates	0.93	
 LIES	Rests	0.40	SITS NAPS
 LIEU	In ___ of (instead of)	0.96	
 LIEU	Place	0.30	SPOT SITE AREA
@@ -6709,6 +7350,7 @@ LIFE	Biology's subject	0.93
 LIFELIKE	Vivid	0.12	COLORFUL
 LIFTS	Raises	0.28	REARS HIKES
 LIGHT	Illuminate	0.41	
+LIGHTS	Illuminates	0.59	
 LIKE	Thumbs-up on social media	0.95	
 LIKELIHOOD	Chance	0.35	FORTUITOUS ACCIDENTAL
 LIKELY	Apt	0.24	PROPER LIABLE SUITED
@@ -6724,6 +7366,7 @@ LIMA	Capital of Peru	0.97
 LIMB	Extremity	0.34	EDGE
 LIMBO	"How low can you go?" dance	0.97	
 LIMBS	Arms and legs	0.95	
+LIMBS	Extremities	0.59	HANDS
 LIME	Taco squeeze	0.90	
 LIMES	Key ___ (pie fruits)	0.97	
 LIMES	Key ones go in pies	0.93	
@@ -6735,6 +7378,9 @@ LIMIT	Speed ___	0.66	DEMON SKATE RACER TRAPS
 LIMIT	Trammel	0.17	CHECK
 LIMITED	Exhaustible	0.40	
 LIMITED	Finite	0.57	BOUNDED
+LIMITS	Circumscribes	0.50	BOUNDS
+LIMITS	Curtails	0.37	
+LIMITS	Trammels	0.19	CHECKS
 LIMN	Describe or draw	0.52	ETCH
 LIMO	Long ride	0.59	TREK
 LIMO	Prom night ride	0.97	
@@ -6778,7 +7424,10 @@ LISBON	Capital of Portugal	0.97
 LIST	Enumerate	0.75	
 LIST	Name one by one	0.68	
 LIST	Santa checks his twice	0.97	
+LISTED	Enumerated	0.59	
 LISTED	Named one by one	0.76	
+LISTING	Enumerating	0.57	
+LISTS	Enumerates	0.50	NAMES
 LISTS	To-do and grocery, for two	0.95	
 LIT	Like a candle or a party	0.75	
 LIT	On fire	0.80	HOT
@@ -6790,15 +7439,18 @@ LITTORAL	Coastal	0.57	MARITIME SEABOARD
 LITTORAL	Relating to the seashore	0.53	MARITIME
 LIVE	Broadcast as it happens	0.66	AIRS
 LIVE	Subsist	0.54	
+LIVED	Subsisted	0.70	FARED
 LIVELY	Exuberant	0.23	JOYFUL ELATED BUBBLY
 LIVELY	Sprightly	0.50	NIMBLE ACTIVE JAUNTY BOUNCY
 LIVENS	Jazzes (up)	0.23	SPICES
 LIVENS	Perks (up)	0.53	
 LIVES	A cat's nine, in legend	0.96	
 LIVES	Dwells	0.60	BIDES
+LIVES	Subsists	0.40	
 LIVES	Things lost in a video game	0.90	GAMES
 LIVID	Extremely angry	0.15	IRATE
 LIVID	Seeing red	0.05	ANGRY IRATE
+LIVING	Subsisting	0.57	
 LLAMA	Animal that spits when annoyed	0.86	CAMEL
 LLAMA	Woolly pack animal of the Andes	0.90	
 LOAD	One of many on laundry day	0.60	SOCK
@@ -6864,9 +7516,11 @@ LOO	Bathroom, in Britain	0.92
 LOOK	"Take a ___ at this!"	0.95	
 LOOK	Appear	0.19	SEEM LOOM SHOW
 LOOK	Mien	0.30	MOOD AURA
+LOOKS	Miens	0.30	
 LOOM	Impend	0.84	
 LOOM	Weaver's machine	0.97	
 LOOMS	Appears as a threatening shape	0.92	
+LOOMS	Impends	0.92	
 LOOMS	Places where threads come together	0.15	SEAMS KNOTS FORUM
 LOONIE	Canadian dollar coin	0.87	
 LOOP	Roller coaster feature	0.82	DROP
@@ -6888,11 +7542,14 @@ LOPSIDED	Disproportionate	0.49
 LOPSIDED	Like a 50-0 score	0.85	
 LORD	British nobleman	0.12	EARL DUKE PEER
 LORD	Liege	0.82	
+LORDS	Lieges	0.82	
 LORE	Traditional tales and wisdom	0.94	
 LORN	Forsaken, to a poet	0.63	
 LOSE	Forfeit	0.79	
 LOSERS	They shake hands after the game, too	0.32	RIVALS
+LOSES	Forfeits	0.58	
 LOSES	Misplaces, as one earbud	0.75	
+LOSING	Forfeiting	0.51	CEDING GIVING
 LOSS	It's hard to take	0.09	PILL EXAM TEST
 LOSS	Opposite of a win	0.88	LOSE
 LOST	In need of a map	0.93	
@@ -6937,6 +7594,7 @@ LUG	Haul with effort	0.45	TUG TOW
 LUGE	Feet-first Olympic sledding event	0.92	
 LULUS	Real doozies	0.56	ONERS
 LUMP	Protuberance	0.17	BUMP KNOB NODE
+LUMPS	Protuberances	0.20	BUMPS KNOBS NODES
 LUNAR	Like some eclipses	0.48	SOLAR TOTAL
 LUNATIC	Wildly reckless person	0.21	HOTHEAD NUTCASE HOTSPUR
 LUNE	Crescent shape, in geometry	0.69	
@@ -7015,6 +7673,8 @@ MAKEOVER	Metamorphosis	0.03	MUTATION CHANGING
 MAKEOVER	New hair, clothes and all	0.93	
 MAKER	Brand	0.05	LABEL
 MAKER	Manufacturer	0.81	
+MAKES	Renders	0.39	GIVES DRAWS MELTS
+MAKING	Rendering	0.24	GIVING
 MALADY	Illness	0.59	
 MALADY	It ails you	0.59	
 MALARIA	Disease spread by mosquitoes	0.91	
@@ -7040,8 +7700,11 @@ MAN	Grown-up boy	0.96
 MAN	Snow or gingerbread follower	0.91	
 MANAGE	Oversee	0.35	DIRECT
 MANAGE	Superintend	0.35	DIRECT
+MANAGED	Superintended	0.05	OVERSAW
 MANAGERS	Bosses	0.55	
 MANAGERS	Dugout bosses	0.83	
+MANAGING	Overseeing	0.49	HANDLING
+MANAGING	Superintending	0.45	
 MANDATE	Official order	0.50	
 MANDATORY	Compulsory	0.54	NECESSARY REQUISITE
 MANDATORY	Obligatory	0.55	NECESSARY
@@ -7107,6 +7770,7 @@ MARRIAGE	Matrimony	0.68
 MARRIED	Connubial	0.09	MARITAL NUPTIAL
 MARS	Rover's home	0.67	
 MARS	The Red Planet	0.97	
+MARSH	Cattail's wet habitat	0.67	SWAMP
 MARSH	Quagmire	0.41	SWAMP
 MART	Mini-___ (small store)	0.96	
 MART	Shopping center	0.03	MALL
@@ -7124,6 +7788,7 @@ MAST	Pole on a sailboat	0.86	SPAR BOOM
 MAST	Sail support	0.72	SPAR BOOM
 MASTER	Virtuoso	0.45	
 MASTERPIECE	"Mona Lisa," for one	0.73	
+MASTERS	Virtuosos	0.35	EXPERTS ARTISTS
 MASTERY	Complete command of a skill	0.90	
 MAT	Cat's place, in a primer	0.73	HAT
 MAT	Place to wipe your feet	0.92	RUG
@@ -7163,8 +7828,12 @@ MEAN	Denote	0.64	SHOW MARK
 MEAN	Like Cinderella's stepsisters	0.10	UGLY VAIN
 MEAN	Malicious	0.39	EVIL
 MEANING	Signification	0.75	
+MEANINGS	Significations	0.80	
+MEANS	Denotes	0.60	
 MEASURE	Gauge	0.54	
 MEASURE	Size up	0.47	
+MEASURED	Gauged	0.65	ASSESSED
+MEASURES	Gauges	0.81	ASSESSES
 MEASURES	Steps taken	0.37	
 MEASURES	Uses a ruler	0.92	
 MEAT	It's not on a vegan's plate	0.93	
@@ -7196,7 +7865,12 @@ MEET	Track team's competition	0.85	RACE
 MEETING	Caucus	0.54	SESSION FACTION
 MEETING	Confluence	0.44	MERGING JOINING
 MEETING	Rendezvous	0.44	
+MEETINGS	Caucuses	0.66	
+MEETINGS	Confluences	0.35	
 MEETINGS	Office gatherings	0.79	
+MEETS	Congregates	0.65	
+MEETS	Convenes	0.85	
+MEETS	Converges	0.60	
 MEETS	Gets introduced to	0.89	
 MEETS	Track team's big days	0.94	
 MELA	Hindu festival	0.07	HOLI
@@ -7208,13 +7882,16 @@ MELON	Fruit that gets thumped at the store	0.90
 MELT	Liquefy	0.87	THAW
 MELT	Sandwich with gooey cheese	0.88	
 MELT	Turn to liquid, as ice	0.93	THAW
+MELTED	Liquefied	0.78	
 MELTS	Does as a snowman in the sun	0.97	
 MELTS	Goes soft, as chocolate in a pocket	0.96	
 MELTS	Hot sandwiches	0.60	
+MELTS	Liquefies	0.92	
 MEMO	Note	0.63	CHIT LINE
 MEMO	Note that goes around the office	0.95	
 MEMO	Office message	0.93	
 MEMO	Office note	0.94	
+MEMORIES	Reminiscences	0.85	
 MEMORY	Elephant's legendary strength	0.96	
 MEMORY	Reminiscence	0.65	
 MEN	"Of Mice and ___"	0.97	
@@ -7252,6 +7929,9 @@ MERGE	Amalgamate	0.34	UNITE BLEND
 MERGE	Consolidate	0.55	UNITE
 MERGE	Join highway traffic	0.95	
 MERGE	Meld	0.30	BLEND UNITE
+MERGED	Amalgamated	0.53	UNITED JOINED
+MERGED	Consolidated	0.55	UNITED
+MERGED	Melded	0.37	JOINED UNITED
 MERGER	Joining of two companies	0.96	
 MERINO	Fine wool	0.70	ANGORA ALPACA
 MERINO	Sheep prized for its soft wool	0.95	ANGORA
@@ -7295,6 +7975,7 @@ METHOD	Procedure	0.49	SYSTEM
 METHOD	Scientific ___ (lab procedure)	0.87	
 METHOD	Way	0.34	STREET MANNER AVENUE
 METHOD	What madness may have, in a saying	0.94	
+METHODS	Procedures	0.59	SYSTEMS RECIPES
 METICULOUS	Extremely careful about details	0.73	FASTIDIOUS
 METRO	City transit	0.48	TRAIN BUSES
 METRO	Paris subway	0.96	
@@ -7335,7 +8016,9 @@ MIMIC	Impersonate	0.41	APERY
 MIMIC	Simulate	0.26	FEIGN PUTON
 MIND	Heed	0.28	OBEY NOTE
 MIND	Intellect	0.61	WITS
+MINDED	Heeded	0.17	OBEYED
 MINDS	Brainy people	0.02	NERDS GENII SAGES
+MINDS	Intellects	0.85	
 MINDSET	Fixed way of thinking	0.73	
 MINDSET	Mentality	0.39	OUTLOOK
 MINE	"That belongs to me!"	0.96	
@@ -7397,6 +8080,8 @@ MIXED	Eclectic	0.18
 MIXED	Heterogeneous	0.63	
 MIXED	Like nuts at a party	0.65	SALTY
 MIXED	Motley	0.35	
+MIXES	Commingles	0.64	
+MIXING	Commingling	0.72	FUSING
 MIXTURE	Amalgam	0.50	
 MLI	1051, on a cornerstone	0.93	
 MOANER	One who's always complaining	0.11	WHINER GRIPER KVETCH CARPER
@@ -7423,12 +8108,17 @@ MODEL	Exemplary	0.27	IDEAL
 MODEL	Paradigm	0.70	
 MODEL	Paragon	0.25	IDEAL
 MODEL	Runway walker	0.93	
+MODELS	Archetypes	0.54	IDEALS
+MODELS	Exemplars	0.58	IDEALS
+MODELS	Paradigms	0.67	IDEALS
+MODELS	Paragons	0.45	IDEALS
 MODELS	Runway walkers	0.87	PLANES
 MODERATE	Not extreme	0.89	
 MODERATOR	Person who runs a debate	0.91	
 MODERN	Contemporary	0.64	COEVAL RECENT
 MODERNIZE	Bring up to date	0.83	
 MODEST	Demure	0.52	SEDATE
+MODIFIED	Altered	0.45	ADJUSTED
 MODIFY	Alter	0.13	CHANGE
 MODISH	Fashionable	0.15	TRENDY WITHIT
 MODULE	Course part	0.10	LESSON ENTREE
@@ -7450,6 +8140,7 @@ MOM	She may use your full name when angry	0.89	MUM
 MOMENT	Brief instant	0.52	SECOND MINUTE
 MOMENT	Juncture	0.30	CRISIS
 MOMENTARY	Lasting only a second	0.51	EPHEMERAL
+MOMENTS	Junctures	0.34	
 MON	Start of the workweek: Abbr.	0.97	
 MONASTERY	Priory	0.63	
 MONEY	Lucre	0.75	MOOLA
@@ -7506,11 +8197,14 @@ MOUNTS	Climbs onto, as a horse	0.92
 MOURN	Grieve	0.92	
 MOURN	Lament	0.39	
 MOUTH	Maw	0.34	
+MOUTHS	Maws	0.44	
 MOUTHS	They're fed at dinner	0.32	GUESTS DINERS BABIES
 MOVE	Chess player's turn	0.92	
 MOVE	Maneuver	0.43	PLOY
 MOVED	Changed homes	0.93	
+MOVED	Maneuvered	0.39	
 MOVES	Dancer's repertoire	0.20	STEPS
+MOVES	Maneuvers	0.37	PLOYS
 MOVIE	Popcorn accompanies it	0.92	
 MOVIE	Reason to silence your phone	0.43	SLEEP CLASS OPERA
 MOVING	Poignant	0.58	
@@ -7554,6 +8248,7 @@ MYSTERY	Enigma	0.78	PROBLEM
 MYTH	Fallacy	0.45	
 MYTH	Story of Zeus or Hercules	0.95	
 MYTHIC	Like Pegasus	0.03	WINGED
+MYTHS	Fallacies	0.54	
 MYTHS	False beliefs	0.58	
 NAB	Catch	0.38	NET BAG COP
 NAB	Catch in the act	0.65	
@@ -7589,9 +8284,16 @@ NAME	Birth certificate entry	0.55	DATE
 NAME	Christen	0.82	
 NAME	Designate	0.72	
 NAME	Handle	0.28	KNOB HILT GRIP
+NAMED	Christened	0.90	
+NAMED	Designated	0.60	
 NAMELESS	Like John Doe	0.44	
+NAMES	Appellations	0.78	
+NAMES	Christens	0.90	
+NAMES	Designates	0.60	
 NAMES	Phone contacts	0.28	CALLS USERS
 NAMES	Tom, Dick and Harry	0.45	MALES
+NAMING	Christening	0.82	
+NAMING	Designating	0.71	
 NAP	Down time?	0.68	
 NAP	Homework for a toddler	0.25	ABC
 NAP	Kindergartner's quiet time	0.90	
@@ -7711,6 +8413,7 @@ NEST	Empty one is a parent's lament	0.92
 NEST	Home in the woods	0.30	LAIR TENT
 NEST	Robin's home	0.73	
 NEST	Settle in	0.52	ROOT
+NESTS	Aeries	0.94	
 NESTS	Dwellings	0.08	HOMES TENTS
 NESTS	Homes of twigs	0.95	
 NESTS	Tree houses?	0.83	
@@ -7780,6 +8483,8 @@ NOBLE	Duke or earl	0.64	TITLE
 NOBLE	Like helium or neon	0.13	INERT
 NOBLE	Lofty	0.31	
 NOBLE	Patrician	0.58	
+NOBLES	Aristocrats	0.74	ELITES
+NOBLES	Patricians	0.71	ELITES
 NOBODY	Nonentity	0.88	CIPHER
 NOBODY	Not a soul	0.81	NOTONE
 NOCTURNAL	Up all night	0.26	SLEEPLESS
@@ -7866,6 +8571,8 @@ NOTICEABLE	Discernible	0.47	DETECTABLE OBSERVABLE
 NOTICEABLE	Obtrusive	0.26	PROTRUDING MEDDLESOME
 NOTICEABLE	Perceptible	0.53	DETECTABLE OBSERVABLE
 NOTICEABLE	Prominent	0.29	PROTRUDING CELEBRATED
+NOTICED	Descried	0.11	SPOTTED SIGHTED
+NOTICED	Perceived	0.44	SPOTTED GRASPED
 NOVA	Star that suddenly brightens	0.95	
 NOVA	Star's sudden flash of fame	0.86	
 NOVAS	Stars that suddenly brighten	0.61	NOVAE
@@ -7938,6 +8645,8 @@ OBEY	Follow orders	0.90
 OBEY	Heed	0.45	MIND NOTE
 OBEY	Sit when told to sit, say	0.91	
 OBEY	What genies do, three times	0.42	
+OBEYED	Heeded	0.67	MINDED
+OBEYS	Heeds	0.47	MINDS
 OBI	Geisha's belt	0.97	
 OBI	It goes around the waist	0.44	
 OBI	Kimono sash	0.93	
@@ -7945,6 +8654,7 @@ OBI	Something tied in Kyoto	0.95
 OBJECT	Expostulate	0.35	REASON
 OBJECT	Remonstrate	0.51	OPPOSE
 OBJECTIVE	Dispassionate	0.32	IMPARTIAL
+OBJECTS	Remonstrates	0.53	
 OBLONG	Stretched longer than it is wide	0.80	
 OBOE	It tunes the orchestra	0.78	
 OBOE	Orchestra member	0.49	HARP TUBA
@@ -7965,6 +8675,9 @@ OBSTINATE	Unyielding	0.37	TENACIOUS IMMOVABLE STEADFAST
 OBTAIN	Acquire	0.45	SECURE
 OBTAIN	Derive	0.36	DEDUCE EVOLVE
 OBTAIN	Procure	0.44	SECURE
+OBTAINED	Acquired	0.45	PROCURED
+OBTAINED	Derived	0.32	INFERRED RECEIVED
+OBTAINED	Procured	0.50	ACQUIRED
 OBTRUDE	Push oneself in where unwelcome	0.05	INTRUDE
 OBTUSE	Always the last to get the joke	0.17	DIMWIT
 OBTUSE	Greater than 90 degrees, as an angle	0.96	
@@ -7975,6 +8688,8 @@ OBVIOUS	Overt	0.51
 OBVIOUS	Palpable	0.29	EVIDENT TACTILE
 OCCUR	Take place	0.82	
 OCCUR	Transpire	0.80	ARISE
+OCCURRED	Transpired	0.10	HAPPENED
+OCCURS	Transpires	0.85	
 OCEAN	Atlantic or Pacific	0.97	
 OCR	Scanner's reading skill: Abbr.	0.76	
 OCR	Text-scanning tech: Abbr.	0.87	
@@ -8030,6 +8745,7 @@ OFFICE	Bureau	0.29	AGENCY
 OFFICE	Place with desks and cubicles	0.93	
 OFFICE	What a candidate runs for	0.95	
 OFFICE	Workplace	0.71	STUDIO
+OFFICES	Bureaus	0.40	
 OFFICIAL	Functionary	0.52	
 OFFSET	Balance out	0.59	
 OFFSET	Counteract	0.34	NEGATE
@@ -8090,6 +8806,7 @@ OMIT	Drop	0.23	FALL DRIP BEAD SHED OUST
 OMIT	Elide	0.60	SLUR SKIP
 OMIT	Leave out	0.76	SKIP
 OMIT	Skip over, as a name on a list	0.84	PASS
+OMITTED	Elided	0.44	SLURRED SKIPPED
 OMNI	All: Prefix	0.88	
 OMNIPOTENCE	Unlimited power	0.90	
 ONCE	"___ upon a time ..."	0.97	
@@ -8103,6 +8820,7 @@ ONE	Washington's bill	0.94
 ONENESS	Unity	0.38	HARMONY
 ONES	Change for a five	0.92	
 ONES	George Washington's bills	0.92	
+ONES	Low rolls	0.43	TWOS
 ONES	Singles in a wallet	0.96	
 ONGOING	Chronic	0.37	LASTING ABIDING
 ONI	Ogrelike demon of Japanese folklore	0.82	
@@ -8187,6 +8905,7 @@ OPTICS	Physics of light and lenses	0.94
 OPTION	Alternative	0.56	CHOICE BACKUP
 OPTION	Choice	0.80	
 OPTION	Recourse	0.29	RESORT
+OPTIONS	Alternatives	0.71	CHOICES
 OPTS	Chooses	0.76	
 OPTS	Decides	0.61	
 OPTS	___ out (chooses not to join)	0.91	
@@ -8229,6 +8948,13 @@ ORDER	Fiat	0.54	EDICT
 ORDER	Injunction	0.64	
 ORDER	Mandate	0.58	EDICT
 ORDER	What a waiter takes and a judge demands	0.88	
+ORDERED	Enjoined	0.35	FORBADE
+ORDERS	Decrees	0.19	EDICTS
+ORDERS	Edicts	0.55	
+ORDERS	Enjoins	0.44	
+ORDERS	Fiats	0.13	EDICTS
+ORDERS	Injunctions	0.54	EDICTS
+ORDERS	Mandates	0.55	EDICTS
 ORDINAL	First, second or third	0.65	BASEMAN
 ORDINARY	Mundane	0.41	EVERYDAY WORKADAY
 ORDINARY	Nondescript	0.35	
@@ -8258,6 +8984,7 @@ ORIGINAL	Not a copy	0.95
 ORIGINAL	Novel	0.49	
 ORIGINAL	Primal	0.43	
 ORIGINATE	Begin	0.35	INSTITUTE ESTABLISH INTRODUCE
+ORIGINS	Derivations	0.50	SOURCES
 ORIOLE	Baltimore bird	0.96	
 ORIOLE	Orange and black bird	0.90	
 ORNATE	Heavily decorated	0.89	
@@ -8504,7 +9231,9 @@ PARTICIPATE	Join in	0.91
 PARTICLE	Granule	0.49	
 PARTICLE	Mote	0.49	
 PARTIES	Birthday celebrations	0.95	
+PARTIES	Carouses	0.64	
 PARTS	Auto shop stock	0.47	TIRES
+PARTS	Components	0.82	
 PARTY	Carouse	0.26	REVEL SPREE
 PARTY	Fete	0.71	FEAST
 PAS	Mas' partners	0.95	
@@ -8514,6 +9243,12 @@ PASS	Enact	0.55
 PASS	Throw to a receiver	0.65	TOSS HURL
 PASSE	Dated	0.54	
 PASSE	No longer in style	0.69	DATED
+PASSED	Elapsed	0.79	WENTBY
+PASSED	Enacted	0.51	
+PASSES	Elapses	0.78	
+PASSES	Enacts	0.47	
+PASSING	Elapsing	0.88	
+PASSING	Enacting	0.49	STAGING PLAYING
 PASSION	Ardor	0.83	FERVOUR
 PASSION	Fervor	0.71	
 PASSION	Zeal	0.45	
@@ -8534,6 +9269,7 @@ PATH	Trajectory	0.63
 PATH	Yellow brick road, for one	0.67	ROAD
 PATHS	Garden walkways	0.83	
 PATHS	They lead people through the woods	0.57	ROADS
+PATHS	Trajectories	0.64	
 PATIO	Outdoor dining area	0.94	
 PATROL	Keep watch over	0.34	DEFEND POLICE
 PATROL	Make the rounds, as a guard	0.86	
@@ -8543,6 +9279,8 @@ PATTER	Light tapping	0.50
 PATTER	Sound of rain or little feet	0.88	
 PATTERN	Motif	0.29	
 PATTERN	Paradigm	0.26	EXAMPLE
+PATTERNS	Motifs	0.45	
+PATTERNS	Paradigms	0.22	EXAMPLES
 PATTY	Hamburger shape	0.83	ROUND
 PAUPER	Very poor person	0.89	BEGGAR
 PAUSE	Button for a snack break	0.88	
@@ -8550,6 +9288,9 @@ PAUSE	Button that stops a video briefly	0.97
 PAUSE	Hiatus	0.20	BREAK
 PAUSE	Moratorium	0.33	DELAY LETUP BREAK
 PAUSE	Respite	0.32	BREAK LETUP
+PAUSES	Hiatuses	0.13	BREAKS LAPSES
+PAUSES	Moratoriums	0.27	DELAYS
+PAUSES	Respites	0.13	BREAKS
 PAW	Dog's foot	0.97	
 PAY	Compensate	0.91	
 PAY	Defray	0.93	
@@ -8560,8 +9301,16 @@ PAY	Salary	0.90
 PAY	Settle a bill	0.92	
 PAY	Shell out	0.79	
 PAYEE	Name on a check	0.82	PAYER
+PAYING	Compensating	0.88	
+PAYING	Defraying	0.72	
+PAYING	Disbursing	0.71	
+PAYING	Remunerating	0.93	
 PAYMENT	Remuneration	0.75	
+PAYS	Compensates	0.93	
+PAYS	Defrays	0.88	
+PAYS	Disburses	0.80	
 PAYS	Is worth it	0.66	
+PAYS	Remunerates	0.90	
 PCS	Office machines: Abbr.	0.68	
 PEA	One of two in a famously close pair	0.68	
 PEA	Pod occupant	0.83	
@@ -8583,6 +9332,10 @@ PEAK	Apogee	0.29	APEX ACME
 PEAK	Pinnacle	0.49	ACME APEX
 PEAK	Vertex	0.26	APEX
 PEAK	Zenith	0.49	ACME APEX
+PEAKS	Apexes	0.45	ACMES
+PEAKS	Apogees	0.51	ACMES
+PEAKS	Pinnacles	0.45	ACMES
+PEAKS	Zeniths	0.64	ACMES
 PEANUT	Butter or brittle ingredient	0.93	
 PEAR	Bartlett or Bosc	0.96	
 PEAR	Fruit that sounds like two	0.89	
@@ -8590,6 +9343,7 @@ PEARL	It may start as a grain of sand	0.94
 PEARL	Oyster's treasure	0.96	
 PEAS	They come in pods	0.79	
 PEASANT	Serf	0.54	VILLEIN
+PEASANTS	Serfs	0.55	
 PEAT	Bog fuel	0.94	
 PEAT	Fuel from a bog	0.95	
 PEAT	Garden center purchase	0.09	SOIL SEED HOSE TREE
@@ -8605,6 +9359,7 @@ PEDDLE	Sell door to door	0.79
 PEEL	Banana skin	0.94	
 PEEL	Pare	0.45	TRIM
 PEEL	Slippery part of a banana	0.95	SKIN
+PEELED	Pared	0.59	SHAVED SLICED
 PEEP	Chick's sound	0.85	
 PEEP	Marshmallow chick	0.92	
 PEER	Classmate, for one	0.84	
@@ -8731,6 +9486,8 @@ PIANO	It has pedals	0.56	ORGAN CYCLE
 PIANO	It's full of keys but opens no doors	0.88	ORGAN
 PICK	Cull	0.49	
 PICK	Guitarist's need	0.54	CAPO AMPS
+PICKED	Culled	0.40	WEEDED CHOSEN SORTED
+PICKS	Culls	0.34	WEEDS THINS SORTS KILLS
 PICNIC	Event that ants crash	0.97	
 PICNIC	Meal on a blanket	0.96	
 PICTURES	Camera's output	0.71	SNAPSHOT
@@ -8746,6 +9503,7 @@ PIECE	Slice of cake, for one	0.20	WEDGE
 PIECE	Slice of pie, say	0.21	WEDGE
 PIECES	Bishops and rooks, for example	0.56	CLERGY
 PIECES	Chess set	0.54	
+PIECES	Components	0.37	
 PIECES	Fragments	0.23	SHARDS SCRAPS
 PIECES	Jigsaw puzzle parts	0.93	
 PIED	"The ___ Piper of Hamelin"	0.96	
@@ -8784,6 +9542,7 @@ PINED	Yearned (for)	0.15	ACHED
 PINES	Trees with needles	0.77	
 PING	Sonar sound	0.87	
 PINNACLE	Highest point	0.82	
+PINS	Tacks	0.40	ADDS
 PINS	Ten targets for a bowler	0.95	
 PINS	They stand in an alley waiting to be knocked over	0.94	
 PINT	Half a quart	0.95	
@@ -8802,6 +9561,7 @@ PIPE	Plumber's piece	0.92
 PIPER	"Pay the ___" (face the consequences)	0.93	
 PIPER	Hamelin's rat remover	0.95	
 PIPER	Musician	0.22	CELLO TENOR VIOLA
+PIPES	Conduits	0.40	DUCTS TUBES MAINS
 PIPES	Plumber's concerns	0.52	LEAKS CLOGS DRAIN
 PIRATE	Blackbeard or Captain Hook	0.95	
 PISTE	Ski run in the Alps	0.81	SLOPE
@@ -8812,6 +9572,7 @@ PIT	Where the orchestra sits	0.96
 PITA	Bread that can hold its own falafel	0.95	
 PITA	Bread with a pocket	0.97	
 PITIFUL	Wretched	0.13	FORLORN UNHAPPY HAPLESS
+PITS	Abysses	0.50	GAPS
 PITY	Feel sorry for	0.94	
 PIU	More, in Italian music	0.88	
 PIVOT	Change direction	0.30	SHIFT TWIST UTURN
@@ -8835,6 +9596,7 @@ PLAIN	Nondescript	0.34	BLAND
 PLAIN	Spartan	0.31	HARSH STERN STOIC
 PLAIN	Steppe	0.82	
 PLAIN	With no toppings	0.88	
+PLAINS	Steppes	0.88	
 PLAIT	Braid	0.66	TRESS WEAVE TWINE
 PLAN	Architect's drawing	0.75	
 PLAN	Think ahead	0.96	
@@ -8877,6 +9639,7 @@ PLEASE	Delight	0.49	TICKLE REGALE
 PLEASE	Gratify	0.79	
 PLEASE	Magic word	0.82	PRESTO
 PLEASE	Satisfy, as a crowd	0.66	
+PLEASED	Gratified	0.69	
 PLEASURABLE	Bringing enjoyment	0.33	
 PLEASURE	Delectation	0.47	
 PLEASURE	Gratification	0.68	
@@ -8888,6 +9651,8 @@ PLOD	Trudge	0.53	SLOG
 PLOD	Walk like you're tired	0.43	SLOG DRAG LIMP
 PLOT	Connive	0.49	
 PLOT	Conspire	0.91	
+PLOTS	Connives	0.62	
+PLOTS	Conspires	0.88	
 PLUG	Bathtub stopper	0.92	
 PLUG	Wall socket filler	0.92	
 PLUGS	They go in ears or outlets	0.79	
@@ -8918,6 +9683,7 @@ POIGNANT	Deeply touching	0.90
 POINT	Gist	0.35	SENSE DRIFT
 POINT	Juncture	0.35	JOINT UNION
 POINTS	A touchdown is worth six	0.96	
+POINTS	Junctures	0.35	JOINTS UNIONS
 POISE	Calm self-confidence	0.57	TRUST
 POISE	Grace under pressure	0.73	
 POISED	Calm and ready	0.54	SERENE
@@ -8967,6 +9733,7 @@ POPE	Head of a very small country	0.11	EMIR KING
 POPE	Man in white with his own little car	0.66	
 POPE	Pontiff	0.96	
 POPE	Vatican resident	0.88	
+POPES	Pontiffs	0.95	
 POPULACE	Common people of a place	0.77	
 PORE	Read closely, with "over"	0.83	
 PORE	Skin opening	0.97	
@@ -9091,6 +9858,7 @@ PREP	Get ready, for short	0.94
 PREP	Kitchen work before the cooking, for short	0.94	
 PREPARATORY	Done to get ready	0.49	PREPARATION
 PREPARE	Gird	0.26	ENCLOSE FORTIFY SUPPORT
+PREPARED	Girded	0.19	ENCLOSED
 PREROGATIVE	Right	0.33	ENTITLEMENT APPROPRIATE
 PREROGATIVE	Special right or privilege	0.74	
 PRESAGE	Be an omen of	0.14	PORTEND BETOKEN
@@ -9159,6 +9927,7 @@ PRO	One who gets paid to play	0.87
 PRO	One who's paid to play	0.94	
 PROBE	Investigate deeply	0.46	DELVE
 PROBLEM	Conundrum	0.38	MYSTERY
+PROBLEMS	Conundrums	0.39	DILEMMAS STUMPERS
 PROCEED	Go ahead	0.67	ADVANCE PRECEDE
 PROCESS	It's something to trust, in sports	0.74	
 PROCESS	Series of steps	0.46	ROUTINE
@@ -9170,10 +9939,17 @@ PRODUCE	Beget	0.38
 PRODUCE	Engender	0.18	
 PRODUCE	Fruits and vegetables	0.96	
 PRODUCE	Yield	0.35	SUCCUMB CONCEDE
+PRODUCED	Engendered	0.34	FOSTERED
+PRODUCED	Yielded	0.34	
+PRODUCES	Begets	0.35	
+PRODUCES	Engenders	0.44	
+PRODUCES	Yields	0.37	HARVESTS
 PRODUCT	Commodity	0.37	ARTICLE
 PRODUCTIVE	Prolific	0.66	
+PRODUCTS	Commodities	0.49	
 PROFICIENT	More than merely able	0.50	
 PROGRAM	Regimen	0.40	ROUTINE
+PROGRAMS	Regimens	0.21	ROUTINES
 PROGRESSION	Gradual advance from stage to stage	0.71	DEVELOPMENT
 PROJECT	Protrude	0.35	EXTRUDE
 PROLIFIC	Producing a great deal	0.63	FRUITFUL
@@ -9222,9 +9998,13 @@ PROVE	Show to be true	0.80
 PROVE	Show your work, in geometry	0.82	PROOF
 PROVE	Substantiate	0.49	
 PROVE	Validate	0.35	CHECK
+PROVED	Substantiated	0.40	PROVEN BACKED
+PROVED	Validated	0.39	PROVEN BACKED
 PROVEN	Shown to be true	0.68	PROVED
 PROVERB	Aphorism	0.45	
 PROVERB	Maxim	0.37	
+PROVES	Substantiates	0.78	
+PROVES	Validates	0.41	
 PROWESS	Athletic ___ (great skill)	0.68	ABILITY
 PROWESS	Great skill, as in battle	0.70	
 PROWESS	Outstanding skill	0.38	MASTERY FINESSE
@@ -9342,6 +10122,8 @@ QUO	Status ___	0.96
 QUOTA	Fixed share or limit	0.88	LIMIT RATIO
 QUOTE	Cite	0.73	REFER
 QUOTE	Repeat someone's exact words	0.83	MIMIC
+QUOTED	Cited	0.62	
+QUOTES	Cites	0.78	
 RABBI	Synagogue leader	0.96	
 RABBIS	Clergy members	0.29	VICARS ELDERS ABBOTS
 RABBIS	Synagogue leaders	0.95	
@@ -9387,7 +10169,10 @@ RAGE	It may be all the ___	0.92
 RAGE	Violent anger	0.76	FURY
 RAGE	Wrath	0.45	FURY
 RAGED	Burned out of control, as a wildfire	0.76	
+RAGED	Fulminated	0.37	FUMED
 RAGES	Fits of fury	0.53	
+RAGES	Fulminates	0.15	RAILS RANTS
+RAGING	Fulminating	0.35	FUMING
 RAGS	Cinderella's clothes before the ball	0.93	
 RAGS	Cinderella's outfit, before and after the ball	0.86	GOWN
 RAH	Cheer	0.45	YAY OLE
@@ -9398,6 +10183,9 @@ RAID	Late-night trip to the fridge	0.73
 RAID	Pillage	0.26	LOOT SACK
 RAID	Surprise attack	0.81	
 RAIDED	Attacked by surprise	0.31	JUMPED
+RAIDED	Pillaged	0.19	LOOTED SACKED ROBBED
+RAIDS	Forays	0.90	
+RAIDS	Pillages	0.19	LOOTS SACKS
 RAIL	Bar	0.23	BANS PUBS OUST
 RAIL	Part of a train track	0.83	
 RAIL	Thing to hold on the stairs	0.91	
@@ -9412,11 +10200,17 @@ RAISE	Boost in pay	0.92
 RAISE	Broach	0.49	BEGIN OPENS
 RAISE	Nurture	0.26	NURSE
 RAISE	Put up, as a hand or a flag	0.77	HOIST
+RAISED	Broached	0.61	OPENED TAPPED
 RAISED	Brought up	0.73	REARED
+RAISED	Nurtured	0.35	REARED
 RAISER	Curtain-___ (opening act)	0.93	
 RAISER	Grower	0.07	FARMER
 RAISER	Hair-___ (really scary story)	0.94	
+RAISES	Broaches	0.61	
+RAISES	Nurtures	0.34	
+RAISING	Broaching	0.35	OPENING TAPPING
 RAISING	Lifting up	0.71	HEAVING HEFTING
+RAISING	Nurturing	0.37	REARING FEEDING
 RALLY	Big gathering before an election	0.90	
 RALLY	Come from behind	0.81	
 RALLY	Recover	0.36	
@@ -9448,6 +10242,8 @@ RANGE	Gamut	0.70	SCALE
 RANGE	Scope	0.51	REACH AMBIT SWEEP
 RANGE	Spectrum	0.73	GAMUT
 RANGE	Stove	0.72	
+RANGES	Scopes	0.42	
+RANGES	Spectrums	0.76	GAMUTS
 RANGES	The Rockies and the Himalayas, for two	0.84	
 RANKED	Put in order, best to worst	0.73	SORTED
 RANKLE	Cause lasting annoyance	0.44	FESTER
@@ -9514,6 +10310,9 @@ RAY	Ocean swimmer	0.26	EEL COD
 RAYS	Beams of sunlight	0.97	
 RAZOR	Shaving tool	0.96	
 REACH	Attain	0.64	
+REACHED	Attained	0.59	
+REACHES	Attains	0.47	SECURES
+REACHING	Attaining	0.53	
 REACT	Fizz, as baking soda with vinegar	0.47	FROTH
 REACTIONARY	One who wants the old days back	0.58	
 REACTS	Responds	0.85	
@@ -9524,6 +10323,7 @@ READER	One going from cover to cover	0.72
 READING	Perusal	0.39	
 READS	Does book club homework	0.95	
 READS	Gets lost in a good book	0.90	
+READS	Peruses	0.70	SCANS
 READY	"___, set, go!"	0.96	
 READY	Good to go	0.83	
 READY	Willing	0.49	EAGER
@@ -9566,6 +10366,9 @@ REBELLION	Mutiny	0.80
 REBELLIOUS	Defiant	0.63	
 REBELLIOUS	Seditious	0.51	SUBVERSIVE TRAITOROUS
 REBELLIOUS	Subversive	0.33	TREASONOUS
+REBELS	Iconoclasts	0.74	
+REBELS	Insurgents	0.90	
+REBELS	Mavericks	0.53	LONERS
 REBELS	They won't obey	0.80	
 REBELS	Those who fight authority	0.88	
 REBOOT	Turn off and on again, as a computer	0.88	
@@ -9577,6 +10380,7 @@ REC	___ room (home play area)	0.86
 RECALL	Recollect	0.84	
 RECALL	Remember	0.82	RETAIN
 RECALL	What a carmaker does with bad brakes	0.85	
+RECALLED	Recollected	0.85	
 RECANT	Take back a statement	0.71	ABJURE
 RECAP	End-of-game summary	0.64	SCORE
 RECAP	Sum up	0.41	TOTAL ADDUP
@@ -9637,6 +10441,12 @@ REDS	Some checkers	0.57
 REDS	Warm colors	0.63	TANS
 REDUCE	Curtail	0.32	LESSEN CUTOFF
 REDUCE	Mitigate	0.12	LESSEN SOFTEN
+REDUCED	Curtailed	0.22	LIMITED TRIMMED
+REDUCED	Mitigated	0.37	ALLAYED
+REDUCES	Curtails	0.34	LESSENS CUTSOFF
+REDUCES	Mitigates	0.20	LESSENS SOFTENS
+REDUCING	Curtailing	0.30	LIMITING
+REDUCING	Mitigating	0.34	SOOTHING ALLAYING
 REDUNDANT	Needlessly repetitive	0.91	
 REED	Basket material	0.42	CANE RUSH
 REED	Oboe or clarinet part	0.92	
@@ -9663,12 +10473,17 @@ REFER	Point (to)	0.50
 REFER	Send to a specialist	0.94	
 REFEREE	Officiate	0.54	PRESIDE
 REFEREE	Whistle-blower in a striped shirt	0.91	
+REFERRED	Alluded	0.64	
+REFERS	Alludes	0.61	
 REFERS	Points (to)	0.36	
 REFERS	Sends to a source for information	0.92	
 REFLECT	Introspect	0.29	
 REFLECT	Ponder	0.32	
 REFLECT	Ruminate	0.29	
 REFLECTION	Introspection	0.53	
+REFLECTS	Introspects	0.53	
+REFLECTS	Ponders	0.34	
+REFLECTS	Ruminates	0.30	
 REFUTE	Prove wrong	0.62	NEGATE DEBUNK
 REFUTE	Shoot down, as an argument	0.32	NEGATE DEBUNK REJECT
 REGAIN	Reclaim	0.34	REDEEM RECOUP
@@ -9706,6 +10521,8 @@ REITERATE	Say again for emphasis	0.83
 REJECT	Outcast	0.07	PARIAH
 REJECT	Rebuff	0.43	REFUSE DENIAL
 REJECT	Repudiate	0.29	DISOWN
+REJECTED	Rebuffed	0.45	REPELLED REPULSED
+REJECTED	Repudiated	0.41	DISOWNED RECANTED
 RELAPSE	Return of an illness	0.92	
 RELAPSE	Setback after a recovery	0.92	
 RELATE	"I can ___!" ("Same here!")	0.89	
@@ -9723,6 +10540,10 @@ RELEASE	Emit	0.30	GIVEOFF RADIATE
 RELEASE	Extricate	0.39	
 RELEASE	Let go	0.53	
 RELEASE	Liberate	0.54	
+RELEASED	Disengaged	0.19	DETACHED
+RELEASED	Emitted	0.37	RADIATED
+RELEASED	Extricated	0.39	DETACHED
+RELEASED	Liberated	0.59	
 RELENT	Finally give in	0.55	ACCEDE GIVEUP SUBMIT
 RELENT	Finally say yes after many noes	0.68	ACCEDE
 RELENT	Give in at last	0.70	ACCEDE
@@ -9766,6 +10587,10 @@ REMOVE	Excise	0.47	DELETE CUTOUT EXCISE
 REMOVE	Expunge	0.28	DELETE
 REMOVE	Oust	0.25	DEPOSE
 REMOVE	Purge	0.24	PURIFY EXPELS
+REMOVED	Excised	0.40	DELETED
+REMOVED	Expunged	0.13	DELETED
+REMOVED	Ousted	0.25	EVICTED DEPOSED EJECTED
+REMOVED	Purged	0.17	CLEANED EMPTIED
 REMUS	Legendary twin	0.84	
 REMUS	Twin brother of Romulus	0.96	
 RENAISSANCE	Leonardo's era	0.93	
@@ -9783,6 +10608,10 @@ RENEW	Regenerate	0.68
 RENEW	Rejuvenate	0.59	
 RENEW	Restore	0.53	
 RENEW	Start again, as a subscription	0.89	
+RENEWED	Regenerated	0.34	REGROWN REVIVED REBUILT
+RENEWED	Rejuvenated	0.45	REVIVED
+RENEWS	Regenerates	0.51	
+RENEWS	Rejuvenates	0.58	
 RENO	City of quick divorces	0.94	
 RENO	Nevada city near Lake Tahoe	0.96	
 RENO	Western city	0.53	MESA WACO ELKO LODI BEND
@@ -9821,6 +10650,8 @@ REPETITION	Rote	0.34	MECHANICAL
 REPINE	Fret and grumble	0.23	GROUSE KVETCH
 REPLACE	Supersede	0.87	
 REPLACE	Supplant	0.49	
+REPLACED	Superseded	0.70	
+REPLACED	Supplanted	0.66	
 REPLACEMENT	Successor	0.64	
 REPLACEMENT	Surrogate	0.73	ALTERNATIVE
 REPLETE	Filled to the brim	0.35	BRIMFUL STUFFED
@@ -9843,6 +10674,9 @@ REQUIRE	Necessitate	0.75
 REQUIRE	Obligate	0.35	
 REQUIRED	Compulsory	0.64	ENFORCED
 REQUIRED	Obligatory	0.54	
+REQUIRES	Entails	0.17	INVOLVES
+REQUIRES	Necessitates	0.92	
+REQUIRES	Obligates	0.34	
 REREAD	Go over again	0.32	REHASH REVIEW RETELL
 REREAD	Went back over, as one's notes	0.85	
 REREAD	Went through a favorite book again	0.94	
@@ -9853,6 +10687,7 @@ RESEAL	Close again, as an envelope	0.95
 RESEAL	Close up again, as a bag of chips	0.89	
 RESEMBLANCE	Likeness between relatives	0.86	
 RESENT	Feel bitter about	0.93	
+RESERVE	Book ahead of time	0.93	
 RESERVE	Reticence	0.33	SHYNESS SILENCE
 RESERVED	Reticent	0.54	TACITURN RETIRING
 RESET	Button on a game console	0.27	START POWER
@@ -9880,6 +10715,7 @@ RESPECT	High regard	0.74
 RESPECT	Homage	0.24	TRIBUTE
 RESPECT	It's earned, they say	0.72	
 RESPECT	Revere	0.40	WORSHIP IDOLIZE
+RESPECTS	Reveres	0.08	WORSHIPS IDOLIZES
 RESPLENDENT	Dazzling in appearance	0.54	SPECTACULAR
 RESPONSE	Answer	0.58	SOLUTION
 RESPONSE	Comeback	0.34	RECOVERY
@@ -9894,9 +10730,14 @@ RESTORE	Reestablish	0.76
 RESTORE	Rehabilitate	0.34	
 RESTORE	Reinstate	0.71	
 RESTORE	Renovate	0.29	REMODEL REFRESH
+RESTS	Reposes	0.64	
+RESTS	Respites	0.41	LULLS
 RESTS	Takes a break	0.76	
 RESULT	Corollary	0.32	EFFECT
 RESULT	Ensue	0.26	FOLLOW
+RESULTED	Ensued	0.06	FOLLOWED
+RESULTS	Corollaries	0.42	UPSHOTS
+RESULTS	Ensues	0.07	FOLLOWS
 RESUSCITATE	Bring around	0.58	
 RETAIN	Hold on to	0.59	CLUTCH CLENCH
 RETAIN	Keep	0.69	
@@ -9929,6 +10770,15 @@ RETURN	Recur	0.33	REPEAT
 RETURN	Requite	0.34	AVENGE PAYOFF
 RETURN	Reversion	0.43	
 RETURN	Revert	0.68	
+RETURNED	Reciprocated	0.45	
+RETURNED	Recurred	0.37	REPEATED
+RETURNED	Requited	0.44	
+RETURNED	Reverted	0.71	WENTBACK
+RETURNS	Reciprocates	0.47	
+RETURNS	Recurs	0.10	REPEATS
+RETURNS	Requites	0.13	AVENGES
+RETURNS	Reversions	0.47	
+RETURNS	Reverts	0.71	
 REUSE	Reduce, ___, recycle	0.97	
 REV	Get going, with "up"	0.39	GAS
 REV	Gun	0.54	GAT ROD UZI
@@ -9938,6 +10788,8 @@ REVE	Dream, in Dijon	0.86
 REVEAL	Divulge	0.63	
 REVEAL	Magic trick's last step	0.44	VANISH PRESTO
 REVEAL	Make known	0.58	IMPART INFORM
+REVEALED	Divulged	0.71	IMPARTED
+REVEALS	Divulges	0.74	LETSOUT
 REVERE	Admire deeply	0.65	ESTEEM
 REVERE	Respect deeply	0.60	ADMIRE ESTEEM
 REVIEW	Critique	0.77	
@@ -9945,7 +10797,11 @@ REVIEW	It might have one star or five	0.56	RATING
 REVIEW	Look back on	0.31	RECALL REGRET
 REVIEW	Recapitulate	0.40	REPEAT REHASH
 REVIEW	Study before a test	0.83	
+REVIEWED	Recapitulated	0.30	RESTATED REPEATED
+REVIEWS	Critiques	0.80	
+REVIEWS	Recapitulates	0.39	REPEATS
 REVISE	Amend	0.37	CHANGE MODIFY REFORM
+REVISED	Amended	0.34	ALTERED CHANGED
 REVIVAL	Renaissance	0.09	REBIRTH
 REVIVAL	Resurrection	0.21	REBIRTH
 REVIVE	Rejuvenate	0.30	
@@ -10019,6 +10875,7 @@ RIG	Set up unfairly	0.62
 RIGA	Capital of Latvia	0.95	
 RIGHT	Prerogative	0.79	
 RIGHTS	Bill of ___	0.63	LADING
+RIGHTS	Prerogatives	0.73	
 RIGMAROLE	Long, pointless process	0.45	TREADMILL
 RIGOR	Strictness or thoroughness	0.87	
 RILE	Stir to anger	0.64	ROIL GOAD
@@ -10038,6 +10895,7 @@ RIOT	Uproar	0.34	STIR ROAR
 RIOT	Very funny person	0.65	HOOT CARD
 RIOT	Violent public disturbance	0.94	
 RIOTED	Ran wild in the streets	0.84	
+RIOTS	Uproars	0.39	
 RIP	Kind of current swimmers fear	0.93	
 RIP	Shred	0.47	BIT RAG CUT
 RIP	Tear	0.89	
@@ -10061,6 +10919,8 @@ RISE	Get up	0.60	WAKE
 RISE	What the sun and bread dough do	0.96	
 RISEN	Up	0.19	AWAKE ASTIR ALOFT
 RISERS	Platforms for a school choir	0.72	
+RISES	Ascends	0.62	SOARS
+RISES	Ascents	0.60	
 RISES	Gets out of bed	0.64	WAKES
 RISING	Ascendant	0.54	
 RISING	Getting up, as bread or the sun	0.93	
@@ -10070,6 +10930,7 @@ RISK	Jeopardize	0.68
 RISK	Jeopardy	0.78	
 RISK	Walking on thin ice, for one	0.59	
 RISK	World-conquest board game	0.96	
+RISKS	Jeopardizes	0.73	
 RISKY	Like skating on thin ice	0.83	HAIRY
 RISKY	Not a safe bet	0.71	
 RITE	Solemn act	0.75	OATH
@@ -10083,6 +10944,8 @@ RIVAL	Adversary	0.24	ENEMY
 RIVAL	Antagonist	0.23	ENEMY
 RIVAL	Competitor	0.86	
 RIVAL	Nemesis	0.39	ENEMY
+RIVALS	Adversaries	0.40	
+RIVALS	Antagonists	0.54	
 RIVER	It has a mouth but can't talk	0.80	
 RIVERA	Mexican muralist Diego	0.96	
 RIVULET	Tiny stream	0.62	TRICKLE
@@ -10099,6 +10962,7 @@ ROADIE	One traveling with the band	0.84
 ROADIE	Worker who sets up a band's gear	0.94	
 ROADS	"All ___ lead to Rome"	0.96	
 ROADS	They all lead to Rome	0.94	
+ROADS	Thoroughfares	0.77	
 ROAM	Go wherever your feet take you	0.76	ROVE
 ROAM	Prowl	0.30	LURK
 ROAM	Range	0.32	OVEN AREA SPAN ALPS ROVE
@@ -10116,6 +10980,7 @@ ROBBER	Brigand	0.27	BANDIT PIRATE OUTLAW
 ROBE	Judge's garment	0.97	
 ROBES	Judges' garments	0.95	
 ROBOT	Automaton	0.90	GOLEM
+ROBOTS	Automatons	0.95	
 ROBS	Steals from	0.93	
 ROBUST	Strong	0.28	STURDY POTENT MIGHTY
 ROCK	Granite or basalt	0.86	
@@ -10142,8 +11007,11 @@ ROLES	Parts in a play	0.93
 ROLL	Undulate	0.23	WAVE
 ROLL	What dice do	0.89	
 ROLLED	Moved like a ball	0.74	ARCHED
+ROLLED	Undulated	0.29	SWAYED SURGED
 ROLLER	___ coaster	0.97	
+ROLLING	Undulating	0.30	SWAYING
 ROLLS	Dinner breads	0.88	
+ROLLS	Undulates	0.11	WAVES SWAYS
 ROMAN	Kind of numeral	0.88	
 ROMANCE	Amour	0.54	
 ROMANTIC	Amatory	0.51	
@@ -10207,6 +11075,7 @@ ROUTE	Path on a map	0.82	TRAIL
 ROUTE	Way to go	0.44	KUDOS
 ROUTER	Home Wi-Fi device	0.88	
 ROUTER	Home network box	0.95	
+ROUTES	Itineraries	0.44	
 ROUTES	Paths on a map	0.64	TRAILS
 ROUTINE	Mundane	0.31	PROSAIC WORLDLY EARTHLY HUMDRUM
 ROUTINE	Perfunctory	0.26	CURSORY
@@ -10235,6 +11104,7 @@ RUB	Chafe	0.68
 RUB	Do this to a lamp to meet a genie	0.97	
 RUB	Massage	0.88	
 RUB	Polish	0.18	WAX
+RUBBED	Chafed	0.37	
 RUDDY	Florid	0.43	FANCY
 RUDE	Boorish	0.39	
 RUDE	Crass	0.56	
@@ -10260,10 +11130,15 @@ RULE	Classroom poster item	0.21	MAPS ABCS
 RULE	Govern	0.89	
 RULE	Reign	0.90	
 RULE	What kings and measuring sticks do	0.95	
+RULED	Reigned	0.92	
 RULER	Potentate	0.59	MOGUL RAJAH
 RULER	Sovereign	0.54	ROYAL QUEEN
 RULERS	Measuring sticks	0.84	
+RULERS	Potentates	0.71	
+RULERS	Sovereigns	0.45	QUEENS
+RULES	Reigns	0.90	
 RULES	They're made to be broken	0.85	
+RULING	Reigning	0.85	
 RUM	Fruitcake ingredient	0.19	NUT FIG
 RUM	Pirate's drink in "Treasure Island"	0.96	
 RUMOR	It spreads by mouth	0.54	
@@ -10279,6 +11154,8 @@ RUN	Stocking problem	0.79
 RUNG	Ladder step	0.97	STEP
 RUNIC	Like ancient Viking lettering	0.90	
 RUNNER	Marathon participant	0.92	
+RUNNING	Loping	0.30	JOGGING
+RUNS	Lopes	0.44	JOGS
 RUNS	Manages	0.50	
 RUNTS	Little pigs	0.45	
 RUNTS	Smallest of the litters	0.95	
@@ -10295,6 +11172,12 @@ RUSES	Tricks	0.25	DUPES PLOYS FOOLS
 RUSH	Bustle	0.35	STIR FUSS
 RUSH	Expedite	0.51	
 RUSH	Hasten	0.44	RACE STIR
+RUSHED	Bustled	0.34	BUZZED
+RUSHED	Expedited	0.49	SPEDUP
+RUSHED	Hastened	0.50	
+RUSHES	Bustles	0.34	BUZZES
+RUSHES	Expedites	0.21	SPEEDS
+RUSHES	Hastens	0.37	SPEEDS
 RUSSIA	Largest country in the world	0.97	
 RUST	Reddish coating on old iron	0.96	
 RUT	Boring routine	0.93	
@@ -10464,10 +11347,13 @@ SAVE	Economize	0.60
 SAVE	Goalie's big moment	0.93	
 SAVE	Goalie's feat	0.97	
 SAVE	Set aside	0.55	
+SAVED	Economized	0.82	
 SAVED	Kept for a rainy day	0.85	
 SAVED	Put away	0.26	STORE STASH EATEN
 SAVED	Rescued	0.94	
+SAVES	Economizes	0.70	
 SAVES	Goalie's stats	0.94	
+SAVING	Economizing	0.62	
 SAVOR	Enjoy slowly, as a good meal	0.94	
 SAW	Carpenter's cutting tool	0.76	ADZ
 SAW	Dated	0.16	OLD OUT
@@ -10528,6 +11414,8 @@ SCARCE	In short supply	0.84	SPARSE
 SCARE	Halloween goal	0.16	CANDY TREAT
 SCARE	Intimidate	0.37	DAUNT BULLY
 SCARE	Say "Boo!" to	0.95	
+SCARED	Intimidated	0.49	
+SCARS	Disfigures	0.54	MAIMS
 SCARS	Lasting marks	0.86	
 SCARS	Marks	0.28	NOTES
 SCARY	Daunting	0.35	HARSH
@@ -10543,6 +11431,9 @@ SCENE	Tableau	0.77
 SCENE	Vignette	0.61	STORY
 SCENE	Vista	0.56	SIGHT
 SCENES	Parts of a play	0.67	
+SCENES	Tableaus	0.75	
+SCENES	Vignettes	0.59	
+SCENES	Vistas	0.42	SIGHTS
 SCENIC	Beautiful	0.07	PRETTY LOVELY
 SCENIC	Like a postcard-worthy drive	0.95	
 SCENIC	___ route (prettier way to go)	0.96	
@@ -10556,6 +11447,9 @@ SCHEME	Connive	0.35	WINKAT
 SCHEME	Conspire	0.69	
 SCHEME	Sneaky plan	0.77	
 SCHEME	Stratagem	0.41	TACTIC
+SCHEMES	Connives	0.64	
+SCHEMES	Conspires	0.59	
+SCHEMES	Stratagems	0.20	TACTICS GAMBITS
 SCHOLAR	Academician	0.76	TEACHER
 SCINTILLA	Tiny trace	0.58	
 SCLERA	White of the eye	0.84	
@@ -10587,6 +11481,7 @@ SCOTS	Some Europeans	0.11	DANES POLES SLAVS FINNS LETTS SERBS SWISS DUTCH
 SCOUT	Cookie seller, perhaps	0.68	BAKER
 SCOUT	Reconnoiter	0.77	
 SCOUT	Search	0.07	QUEST SCOUR FRISK PROBE
+SCOUTS	Reconnoiters	0.82	
 SCOWL	Angry look	0.36	GLARE
 SCRAM	"Beat it!"	0.76	LEAVE
 SCRAM	"Get lost!"	0.82	
@@ -10621,6 +11516,7 @@ SCUM	Slimy film on a pond	0.74	ALGA
 SCUM	Soap's leftover in the shower	0.93	
 SCURRY	Run like a mouse	0.75	
 SCUTTLE	Sink on purpose, as a ship	0.87	
+SDI	1980s missile-defense plan: Abbr.	0.85	
 SDI	Reagan-era defense plan: Abbr.	0.89	
 SEA	Body of water	0.71	BAY
 SEA	Caspian or Caribbean	0.97	
@@ -10644,6 +11540,7 @@ SEARCH	Forage	0.32	FODDER
 SEARCH	Look all over	0.57	
 SEARCH	Rummage	0.40	FORAGE
 SEARS	Browns quickly in a hot pan	0.80	
+SEARS	Cauterizes	0.66	BURNS
 SEAS	Red and Black, for two	0.92	
 SEAS	They're seven, in old tales	0.55	SINS
 SEAS	Vast amounts	0.32	TONS LOTS GOBS SLEW
@@ -10675,6 +11572,8 @@ SECTS	Small religious groups	0.82	CULTS
 SECTS	Splinter groups	0.87	
 SECURE	Batten	0.41	FASTEN FATTEN
 SECURE	Belay	0.24	FASTEN
+SECURED	Battened	0.40	
+SECURED	Belayed	0.34	STOPPED
 SECURED	Locked up, as a deal	0.42	SETTLED
 SECURED	Made safe	0.82	
 SECURITY	Airport checkpoint	0.93	
@@ -10699,12 +11598,15 @@ SEE	Word before "I told you so!"	0.88
 SEED	It grows into a plant	0.92	
 SEED	Kernel	0.45	CORE
 SEEDS	Garden packet contents	0.95	
+SEEDS	Kernels	0.41	CORES
 SEEDS	Tournament rankings	0.87	
 SEEDS	Watermelon bits	0.82	RINDS
 SEEDY	Like watermelon and bad motels	0.93	
 SEEDY	Run-down	0.51	RATTY DUMPY TIRED
 SEEDY	Run-down and shady, as a motel	0.83	RATTY
 SEEING	"___ is believing"	0.96	
+SEEING	Espying	0.64	NOTING
+SEEING	Perceiving	0.53	
 SEEK	Hide's follow-up	0.94	
 SEEK	Hide's partner in a children's game	0.96	
 SEEKER	Hider's opponent	0.95	
@@ -10724,7 +11626,9 @@ SEERS	They know how it all ends?	0.64
 SEERS	Those who predict the future	0.89	
 SEERS	Visionaries	0.67	SAGES
 SEES	Dates	0.73	
+SEES	Espies	0.70	
 SEES	Notices	0.58	ESPY
+SEES	Perceives	0.72	
 SEESAW	It has its ups and downs	0.67	
 SEESAW	Playground ride for two	0.91	
 SEETHE	Be silently furious	0.79	SIMMER
@@ -10746,6 +11650,10 @@ SELL	Persuade, as a skeptic	0.23	SWAY COAX
 SELL	Win over, with "on"	0.03	GROW GAIN
 SELLER	Peddler	0.32	HAWKER VENDOR DEALER PUSHER TRADER
 SELLER	Purveyor	0.25	VENDOR DEALER TRADER
+SELLING	Liquidating	0.51	KILLING CASHING
+SELLING	Peddling	0.58	HAWKING
+SELLS	Liquidates	0.50	KILLS
+SELLS	Peddles	0.58	HAWKS
 SELVES	Our inner ___	0.33	DEMONS CIRCLE VOICES
 SEMI	18-wheeler	0.92	
 SEMI	Big rig	0.92	
@@ -10759,8 +11667,11 @@ SENATE	Where Caesar had his worst meeting	0.74
 SENATOR	One of two from each state	0.92	
 SEND	Button you can't take back	0.80	
 SEND	Email button	0.90	
+SEND	Ship	0.67	BOAT MAIL
 SEND	Transmit	0.93	
+SENDING	Transmitting	0.78	PASSING
 SENDS	Puts in the mail	0.69	POSTS SHIPS
+SENDS	Transmits	0.90	
 SENIOR	One with a prom and a plan	0.65	
 SENIOR	Student about to graduate	0.94	
 SENSATION	Overnight ___ (sudden star)	0.89	
@@ -10769,6 +11680,8 @@ SENSE	Common thing that isn't so common	0.85
 SENSE	Perceive	0.53	
 SENSE	Sight or smell	0.95	
 SENSED	Felt intuitively	0.86	
+SENSED	Perceived	0.57	
+SENSES	Perceives	0.51	
 SENSES	Sight and smell, for two	0.95	
 SENSIBILITY	"Sense" partner, for Jane Austen	0.95	
 SENSIBILITY	Capacity for deep feeling	0.40	SENSITIVITY
@@ -10830,6 +11743,7 @@ SET	It comes between "ready" and "go"	0.97
 SET	Put down	0.23	LAY DIS
 SET	Tennis match part	0.90	
 SETA	Bristle, to a biologist	0.42	
+SETS	Congeals	0.14	GELS
 SETS	Gym groups of ten, say	0.70	REPS
 SETS	Parts of a tennis match	0.90	
 SETS	Puts	0.47	LAYS
@@ -10840,10 +11754,12 @@ SETTER	Hunting dog	0.20	BEAGLE BASSET
 SETTER	Irish ___ (red-coated dog)	0.97	
 SETTER	Volleyball player who feeds the spiker	0.88	
 SETTING	Milieu	0.49	
+SETTINGS	Milieus	0.83	
 SETTLE	Agree out of court	0.91	
 SETTLE	Pay, as a bill	0.44	
 SETTLE	Put down roots	0.87	
 SETTLE	Resolve	0.38	DECIDE
+SETTLED	Resolved	0.47	DECIDED
 SETTLOR	Person who creates a trust, in law	0.39	TRUSTOR GRANTOR
 SETUP	First part of a joke, before the punch line	0.92	
 SETUP	Joke's beginning	0.55	KNOCK
@@ -10870,6 +11786,7 @@ SHABBY	Dilapidated	0.41	RUINED
 SHADE	Nuance	0.35	
 SHADED	Protected from the sun	0.86	
 SHADED	Under the umbrella	0.44	INSIDE
+SHADES	Nuances	0.44	
 SHADOW	Follow closely	0.40	
 SHADOW	Pall	0.13	SHROUD COFFIN
 SHADOW	Peter Pan lost his	0.94	
@@ -10880,6 +11797,12 @@ SHAH	Ruler of Iran before the 1979 revolution	0.93
 SHAKE	Agitate	0.37	
 SHAKE	Convulse	0.42	SPASM SEIZE
 SHAKE	Quiver	0.49	QUAKE
+SHAKES	Agitates	0.31	CHURNS UPSETS
+SHAKES	Convulses	0.49	SPASMS HEAVES SEIZES
+SHAKES	Quivers	0.44	
+SHAKING	Agitating	0.27	ROILING
+SHAKING	Convulsing	0.59	HEAVING QUAKING JERKING SEIZING
+SHAKING	Quivering	0.51	
 SHAKY	Precarious	0.27	RISKY
 SHAKY	Tenuous	0.24	FRAIL
 SHAKY	Tremulous	0.56	TIMID
@@ -10900,6 +11823,7 @@ SHAMEFUL	Reprehensible	0.33	CRIMINAL
 SHAPE	Circle or square	0.95	
 SHAPE	Conformation	0.53	
 SHAPED	Molded, as clay	0.62	FORMED
+SHAPES	Conformations	0.57	
 SHARE	Allotment	0.37	QUOTA
 SHARE	Kindergarten rule number one	0.86	
 SHARE	Let others have some	0.95	
@@ -10908,6 +11832,7 @@ SHARED	Collective	0.34	COMMON
 SHARED	Reciprocal	0.05	MUTUAL
 SHARER	Generous one	0.42	
 SHARER	One who gives others a portion	0.64	SERVER
+SHARES	Allotments	0.34	QUOTAS
 SHARP	Acerbic	0.26	ACRID HARSH ACERB
 SHARP	Acrid	0.15	
 SHARP	Acute	0.63	
@@ -10934,8 +11859,10 @@ SHEAF	Bundle of wheat or papers	0.84
 SHEAF	Papers that travel together	0.36	FILES TRAIN
 SHEAR	Remove a coat from?	0.46	STRIP
 SHEAR	Remove the wool from	0.93	
+SHED	Backyard spot for tools	0.96	
 SHED	Molt	0.94	
 SHEDS	Backyard storage buildings	0.94	
+SHEDS	Molts	0.92	
 SHEER	See-through	0.54	CLEAR
 SHEER	Very thin and see-through	0.92	GAUZY FILMY
 SHEET	It may be fitted	0.78	
@@ -10954,12 +11881,15 @@ SHIN	Soccer guard's place	0.58	GOAL
 SHINE	Burnish	0.49	
 SHINE	Give off light	0.49	GLEAM
 SHINE	What stars and good students do	0.92	EXCEL
+SHINES	Burnishes	0.49	
 SHINY	Like a new penny	0.89	
 SHINY	Lustrous	0.54	
 SHIP	Vessel	0.37	BOAT VASE
 SHIPS	Sends	0.21	MAILS
+SHIPS	Vessels	0.44	BOATS CRAFT
 SHOAL	Shallow spot that can ground a boat	0.76	
 SHOCK	Appall	0.59	DAUNT
+SHOCKS	Appalls	0.71	
 SHOE	It has a tongue but can't talk	0.74	BOOT
 SHOE	Sneaker or loafer	0.95	
 SHOPS	Looks for bargains	0.50	HUNTS
@@ -10974,9 +11904,20 @@ SHORTLY	Anon	0.63
 SHOT	Attempt at a basket	0.90	
 SHOTS	Vaccinations, informally	0.85	
 SHOUT	Vociferate	0.54	
+SHOUTED	Vociferated	0.67	
+SHOUTS	Vociferates	0.64	
 SHOW	Depict	0.30	DRAW
 SHOW	Evince	0.75	
 SHOW	Manifest	0.49	
+SHOWED	Depicted	0.34	LIMNED
+SHOWED	Evinced	0.65	
+SHOWED	Manifested	0.49	
+SHOWING	Depicting	0.37	DRAWING
+SHOWING	Evincing	0.69	
+SHOWING	Manifesting	0.59	
+SHOWS	Depicts	0.40	DRAWS LIMNS
+SHOWS	Evinces	0.80	
+SHOWS	Manifests	0.61	LISTS
 SHREWD	Sharp in business dealings	0.75	ASTUTE
 SHRIEK	Haunted house sound	0.30	SCREAM CREAKS
 SHRINK	Dwindle	0.34	LESSEN
@@ -11002,6 +11943,7 @@ SIDE	Team	0.49	CREW
 SIDED	Took a position in an argument, with "with"	0.86	
 SIDELONG	Directed to one side, as a glance	0.73	SIDEWAYS
 SIDES	A hexagon has six	0.90	
+SIDES	Facets	0.49	FACES PARTS
 SIEGE	Surrounding of a castle to force surrender	0.90	
 SIERRA	Range	0.32	EXTENT SPREAD EXTEND
 SIERRA	Word for S, to a pilot	0.94	
@@ -11018,7 +11960,11 @@ SIGN	Portent	0.20	OMEN
 SIGN	Stop or Yield, on the road	0.94	
 SIGNAL	Beckon	0.16	SUMMON
 SIGNAL	Portend	0.37	HERALD WARNOF
+SIGNALS	Beckons	0.19	SUMMONS INVITES
+SIGNALS	Portends	0.29	HERALDS WARNSOF
 SIGNIFICANT	Momentous	0.44	
+SIGNS	Harbingers	0.07	OMENS
+SIGNS	Portents	0.06	OMENS
 SILENT	Taciturn	0.45	
 SILICA	Main ingredient in sand and glass	0.82	
 SILK	Fabric that starts with worms	0.97	
@@ -11062,9 +12008,12 @@ SINGER	One with a lot of notes	0.38	TELLER BANKER
 SINISTER	Like a villain's laugh	0.11	MANIACAL
 SINK	Scuttle	0.63	DASH RUSH
 SINK	Subside	0.29	WANE EASE FALL
+SINKS	Scuttles	0.51	
+SINKS	Subsides	0.24	WANES EASES
 SINNER	Reprobate	0.37	RASCAL
 SINS	Confession contents	0.89	
 SINS	They're deadly, in a list of seven	0.93	
+SINS	Transgresses	0.62	ERRS
 SINUOUS	Winding like a snake	0.47	SNAKING COILING
 SIP	Drink a little	0.92	SUP
 SIP	Nurse, as a drink	0.96	
@@ -11106,6 +12055,7 @@ SIZE	Clothing tag info	0.87
 SIZE	Magnitude	0.84	
 SIZE	Shoe box label	0.86	
 SIZE	Small, medium or large	0.95	
+SIZES	Magnitudes	0.59	
 SIZES	Shoe store variety	0.23	PUMPS FLATS BOOTS
 SIZES	Small and large	0.92	
 SKEET	Clay pigeon shooting	0.92	
@@ -11123,6 +12073,7 @@ SKILL	Proficiency	0.82
 SKILL	Prowess	0.60	
 SKILLED	Adept	0.60	
 SKILLED	Proficient	0.37	CAPABLE
+SKILLS	Competences	0.79	
 SKINNY	Gaunt	0.29	HOLLOW WASTED
 SKIP	Forego	0.18	QUIT PASS
 SKIP	Forgo	0.34	PASS
@@ -11200,19 +12151,25 @@ SLIP	Lapse	0.59
 SLIP	Lose one's footing	0.73	TRIP
 SLIP	Small mistake	0.69	GOOF
 SLIP	What bananas make cartoon characters do	0.83	FALL
+SLIPPED	Erred	0.34	STRAYED FLUBBED
+SLIPPED	Lapsed	0.01	EXPIRED
+SLIPS	Errs	0.37	GOOFS
 SLIPS	Falls for a banana peel	0.88	TRIPS
+SLIPS	Lapses	0.44	FALLS
 SLIPS	Small mistakes	0.38	TYPOS GOOFS FLUBS GAFFE
 SLIT	Long, narrow cut	0.88	GASH SLOT
 SLOE	Tart fruit of the blackthorn	0.88	
 SLOG	Long, tiring effort	0.74	TOIL
 SLOG	Trudge	0.25	PLOD
 SLOGS	Struggles through	0.22	WADES COPES
+SLOGS	Trudges	0.12	PLODS
 SLOGS	Trudges through mud	0.59	WADES PLODS
 SLOGS	Trudges, as through mud	0.51	PLODS WADES
 SLOPE	Gradient	0.80	
 SLOPE	Rise over run	0.94	
 SLOPE	Slant	0.31	ANGLE PITCH
 SLOPE	The m in y = mx + b	0.97	
+SLOPES	Gradients	0.67	GRADES
 SLOPES	Skiers' places	0.77	LODGES
 SLOPES	They're all downhill from the top	0.31	SKIERS PISTES
 SLOT	Coin's way in	0.92	
@@ -11231,6 +12188,7 @@ SLUGS	Slimy garden pests	0.94
 SLUR	Aspersion	0.84	
 SLUR	Mumble	0.55	
 SLUR	Speak unclearly	0.92	
+SLURS	Aspersions	0.74	
 SLURS	Curved lines joining notes in sheet music	0.65	
 SLURS	Runs together	0.42	BLURS MELDS
 SLY	Artful	0.91	
@@ -11264,6 +12222,10 @@ SMEAR	Slander	0.47	LIBEL
 SMEAR	Spread messily, as wet paint	0.78	
 SMEAR	Spread, as cream cheese	0.71	
 SMEAR	Vilify	0.41	LIBEL ABUSE
+SMEARS	Besmirches	0.30	STAINS TAINTS
+SMEARS	Defames	0.14	LIBELS
+SMEARS	Slanders	0.40	
+SMEARS	Vilifies	0.25	ABUSES
 SMELL	Nose's sense	0.85	SCENT
 SMELL	What you may lose with a stuffy nose	0.48	TASTE SENSE
 SMELT	Extract metal from ore by heating	0.86	
@@ -11397,6 +12359,7 @@ SORT	Arrange by type	0.94
 SORT	Do the laundry's first step	0.48	WASH SOAK
 SORT	Ilk	0.23	KIND TYPE
 SORTED	Put in order	0.47	RANKED TIDIED
+SORTS	Ilks	0.21	KINDS TYPES
 SORTS	Kinds	0.21	TYPES
 SORTS	Separates, as laundry	0.96	
 SOUL	Kind of food or mate	0.71	
@@ -11404,6 +12367,7 @@ SOUND	What travels at Mach 1	0.86
 SOUR	Like a lemon	0.61	TART ACID
 SOURCE	Bibliography entry	0.42	AUTHOR
 SOURCE	Derivation	0.24	ORIGIN
+SOURCES	Derivations	0.12	ORIGINS
 SOURCES	Research paper needs	0.62	
 SOUVENIR	Memento	0.64	KEEPSAKE
 SOW	Plant	0.53	SPY IVY
@@ -11435,6 +12399,8 @@ SPARK	Catalyst	0.47	AGENT
 SPARK	Pique	0.14	ANGER
 SPARK	Romantic beginning	0.22	CRUSH FLIRT
 SPARKLE	Scintillate	0.56	TWINKLE GLITTER
+SPARKS	Catalysts	0.15	AGENTS CAUSES
+SPARKS	Piques	0.08	ANNOYS ROUSES
 SPARS	Hits without hurting, ideally	0.76	
 SPARS	Practices boxing	0.95	
 SPARSE	Like a baby's hair, often	0.12	SILKEN FLAXEN BLONDE
@@ -11447,6 +12413,8 @@ SPAS	Places to get rubbed the right way	0.90
 SPASM	Convulsion	0.39	
 SPASM	Paroxysm	0.74	BURST THROE
 SPASM	Sudden muscle twitch	0.67	
+SPASMS	Convulsions	0.68	THROES
+SPASMS	Paroxysms	0.71	THROES
 SPASMS	Sudden muscle twitches	0.74	CRAMPS
 SPAT	Petty quarrel	0.80	TIFF
 SPATE	Sudden rush, as of complaints	0.55	SURGE FLOOD BURST
@@ -11454,6 +12422,8 @@ SPEAK	Dog trainer's command	0.37	FETCH
 SPEAK	Orate	0.75	SPOUT
 SPEAK	Trick for a dog with something to say	0.94	
 SPEAKER	Orator	0.89	
+SPEAKING	Orating	0.78	SPOUTING
+SPEAKS	Orates	0.58	SPOUTS
 SPEAR	Asparagus unit	0.84	STALK
 SPEAR	Hunter's thrown weapon	0.88	LANCE ARROW
 SPEAR	Pickle shape	0.75	
@@ -11503,6 +12473,7 @@ SPINAL	Kind of cord	0.45	BUNGEE
 SPINE	Book part	0.65	COVER
 SPINE	Book part that shows on a shelf	0.94	
 SPINE	Hardback's back	0.92	
+SPINS	Gyrates	0.47	TURNS
 SPINS	Turns like a top	0.88	
 SPIRAL	Kind of notebook	0.73	LAPTOP
 SPIRAL	Shape of a snail's shell	0.92	
@@ -11515,6 +12486,7 @@ SPIRIT	Ghost, or school pride	0.95
 SPIRIT	Morale	0.78	
 SPIRIT	School ___ (pep rally display)	0.94	
 SPIRIT	Specter	0.39	WRAITH
+SPIRITS	Specters	0.41	WRAITHS
 SPIT	Dentist's command after "Rinse"	0.94	
 SPIT	Expectorate	0.91	
 SPIT	Turning rod for roasting meat	0.92	
@@ -11531,14 +12503,23 @@ SPLIT	Cleave	0.76	CLING SEVER
 SPLIT	Dichotomy	0.50	
 SPLIT	Fissure	0.08	CRACK CLEFT
 SPLIT	Rift	0.30	CLEFT CHASM BREAK CRACK
+SPLITS	Cleaves	0.49	CLINGS SEVERS
+SPLITS	Dichotomies	0.45	
+SPLITS	Fissures	0.14	CRACKS CLEFTS
+SPLITS	Rifts	0.27	BREAKS CRACKS CLEFTS
 SPOIL	Coddle	0.34	
 SPOIL	Go bad, like old milk	0.67	
 SPOIL	Mar	0.37	STAIN TAINT SULLY
 SPOIL	Taint	0.40	STAIN SULLY
 SPOIL	Vitiate	0.26	TAINT
+SPOILS	Coddles	0.11	BABIES
+SPOILS	Mars	0.19	PLANET WARGOD
+SPOILS	Taints	0.22	STAINS SMEARS
+SPOILS	Vitiates	0.39	TAINTS ANNULS
 SPOKEN	Said aloud	0.26	VOICED
 SPONGE	Absorbent sea creature	0.97	
 SPONGE	Bob in a pineapple under the sea	0.90	
+SPONGE	It's full of holes but holds water	0.97	
 SPONTANEOUS	Unplanned	0.74	
 SPORADIC	Happening only occasionally	0.80	
 SPORADIC	Like rain that comes and goes	0.47	PERIODIC OFFANDON
@@ -11549,6 +12530,8 @@ SPOT	Descry	0.40	ESPY
 SPOT	Dog in a "See ___ run" book	0.96	
 SPOT	Espy	0.51	
 SPOT	Leopard's marking	0.97	
+SPOTS	Descries	0.39	SPIES
+SPOTS	Espies	0.48	
 SPOTS	Leopard's markings	0.94	
 SPOUSE	Consort	0.51	ESCORT MINGLE
 SPOUSE	Husband or wife	0.96	
@@ -11573,6 +12556,7 @@ SPUN	Made, as a web	0.71	WOVE
 SPUN	Turned like a top	0.96	
 SPUR	Galvanize	0.11	STIR JOLT
 SPUR	Metal piece on a cowboy's boot	0.95	
+SPURS	Galvanizes	0.24	JOLTS STIRS COATS ZINCS FIRES
 SPY	One paid to mind others' business?	0.43	CPA CEO MBA TEC EYE
 SPY	One with a cover to blow	0.89	
 SPY	Secret agent	0.93	
@@ -11600,6 +12584,8 @@ STAGE	Where actors perform	0.92
 STAGED	Faked, as a "candid" photo	0.85	
 STAGED	Like a photo that isn't candid	0.76	
 STAGED	Put on, as a play	0.86	
+STAGES	Daises	0.51	
+STAGES	Gradations	0.24	SHADES LEVELS SCALES
 STAGES	Music festival platforms	0.89	
 STAGES	Phases	0.88	
 STAGNANT	Like still, smelly pond water	0.90	
@@ -11608,6 +12594,8 @@ STAIN	Evidence of a spaghetti dinner	0.66	SAUCE
 STAIN	Grape juice mark on a shirt	0.92	
 STAIN	Tarnish	0.51	SULLY TAINT
 STAIN	Wood coating	0.43	RESIN
+STAINS	Besmirches	0.22	SMEARS TAINTS
+STAINS	Tarnishes	0.30	TAINTS SMEARS
 STAIR	One step in a flight	0.94	
 STAIR	One step up	0.77	
 STAIR	Way up	0.42	STEPS SLOPE
@@ -11618,11 +12606,16 @@ STALE	Like week-old bread	0.97
 STALE	Trite	0.27	BANAL CORNY
 STALER	Less fresh, as bread	0.84	
 STALK	Prowl	0.12	SKULK SNEAK
+STALKS	Prowls	0.24	SKULKS SNEAKS
 STALL	Filibuster	0.34	DELAY
 STALL	Procrastinate	0.33	DELAY DEFER
 STALL	Stagnate	0.44	
 STALL	Temporize	0.54	DELAY
+STALLS	Filibusters	0.45	DELAYS
 STALLS	Plays for time	0.82	
+STALLS	Procrastinates	0.19	DELAYS
+STALLS	Stagnates	0.34	
+STALLS	Temporizes	0.54	DELAYS
 STANCE	Batter's position at the plate	0.86	
 STANCE	How a batter stands at the plate	0.56	
 STAND	Abide	0.29	DWELL BROOK TARRY
@@ -11631,7 +12624,10 @@ STAND	Put up with	0.26	ABIDE BROOK
 STAND	Tolerate	0.32	ALLOW ABIDE
 STANDARD	Criterion	0.82	
 STANDARD	Norm	0.68	
+STANDS	Abides	0.27	DWELLS
 STANDS	Gets up from a chair	0.68	ARISES
+STANDS	Pedestals	0.51	
+STANDS	Tolerates	0.30	ABIDES ALLOWS
 STAPLE	Paper fastener	0.87	
 STAPLE	Rice or bread, in many diets	0.86	STARCH
 STAR	Lead	0.30	HEAD CLUE SHOW HINT
@@ -11643,6 +12639,7 @@ STARE	Look that's too long	0.92
 STARES	Looks for too long	0.86	
 STARES	Looks long and hard	0.73	
 STARK	Bare and harsh, like a desert landscape	0.51	BLEAK
+STARS	Luminaries	0.79	
 START	Actuate	0.30	IMPEL DRIVE
 START	Begin	0.77	ENTER
 START	Hardest part of an essay	0.09	INTRO TITLE
@@ -11652,6 +12649,18 @@ START	Initiate	0.39	BEGIN ENTER ADMIT FOUND
 START	Instigate	0.29	ROUSE SPARK
 START	Onset	0.64	BIRTH
 START	Originate	0.37	ARISE BEGIN
+STARTED	Actuated	0.39	
+STARTED	Initiated	0.71	
+STARTED	Instigated	0.12	INCITED
+STARTED	Originated	0.49	CREATED STEMMED
+STARTING	Actuating	0.27	ENABLING
+STARTING	Initiating	0.70	
+STARTING	Instigating	0.17	INCITING STIRRING SPURRING
+STARTING	Originating	0.41	CREATING
+STARTS	Actuates	0.34	DRIVES IMPELS
+STARTS	Initiates	0.44	BEGINS
+STARTS	Instigates	0.30	CAUSES STOKES
+STARTS	Originates	0.39	BEGINS ARISES
 STARVE	Suffer from lack of food	0.86	
 STASH	Cache	0.39	STORE HOARD
 STASH	Hidden snacks	0.70	CACHE
@@ -11679,6 +12688,8 @@ STATUTE	Official rule	0.47	PRECEPT
 STAY	Bide	0.25	WAIT
 STAY	Command to a dog	0.38	HEEL COME DOWN
 STAY	Hard thing for a puppy to do	0.51	HEEL
+STAYED	Bided	0.09	WAITED
+STAYS	Bides	0.10	WAITS
 STAYS	Doesn't leave	0.85	
 STD	Normal or usual: Abbr.	0.56	REG AVG
 STE	Holy Fr. woman	0.86	
@@ -11713,6 +12724,7 @@ STEER	Guide	0.28	USHER PILOT
 STEER	Maneuver	0.35	
 STEER	Turn the wheel	0.87	
 STEERS	Is behind the wheel	0.04	DRIVES
+STEERS	Maneuvers	0.35	
 STEERS	Takes the wheel, or some ranch animals	0.89	
 STEERS	Turns the wheel	0.92	
 STEIN	German beer mug	0.93	
@@ -11734,6 +12746,7 @@ STEP	Gradation	0.41	RANK
 STEP	One stair	0.94	
 STEP	Part of a staircase	0.65	RAIL
 STEPPE	Grassy plain in Russia	0.86	
+STEPS	Gradations	0.24	TONES RANKS
 STEPS	Recipe directions	0.83	BAKES
 STEPS	Your phone counts them	0.80	
 STEREO	Sound system with two speakers	0.96	
@@ -11748,6 +12761,7 @@ STEW	Worry over a low flame?	0.73
 STICK	Adhere	0.77	CLING
 STICK	Cohere	0.58	CLING
 STICK	Fetch need	0.84	
+STICKS	Adheres	0.51	CLINGS
 STICKY	Glutinous	0.39	
 STIES	Messy places	0.57	DUMPS
 STIES	Pigpens	0.94	
@@ -11798,7 +12812,9 @@ STOP	Desist	0.58	QUIT HALT
 STOP	Eight-sided order	0.74	
 STOP	Quit	0.57	LEFT EXIT
 STOP	Red light's meaning	0.95	
+STOPPED	Desisted	0.67	
 STOPS	Bus route points	0.92	
+STOPS	Desists	0.55	QUITS
 STOPS	Red-light requirements	0.78	
 STORE	Emporium	0.65	
 STORE	Place to shop	0.61	PLAZA
@@ -11806,7 +12822,11 @@ STORE	Put away	0.31	STASH EATEN SAVED
 STORED	Put away for later	0.60	STOWED SHELVE
 STORED	Saved	0.27	SPARED BANKED
 STORED	Stuck in the attic	0.54	
+STORES	Emporiums	0.64	
 STORES	Mall businesses	0.74	OUTLET
+STORIES	Anecdotes	0.88	
+STORIES	Narratives	0.80	
+STORIES	Parables	0.54	LESSONS
 STORK	Bundle carrier, in legend	0.90	
 STORM	Hurricane or blizzard	0.93	
 STORM	Leave angrily, with "out"	0.82	STOMP
@@ -11853,11 +12873,13 @@ STREAM	Rivulet	0.51	RUNNEL
 STREAM	Running water	0.71	RAPIDS
 STREAM	Small river	0.70	
 STREAM	Watch online	0.95	
+STREAMS	Rivulets	0.47	RUNNELS
 STREET	Road through a town	0.84	AVENUE
 STREET	Thoroughfare	0.49	AVENUE
 STREET	Wall or Sesame	0.95	
 STREET	Where a crossing guard works	0.08	SCHOOL CORNER
 STREETS	City map lines	0.81	
+STREETS	Thoroughfares	0.44	AVENUES
 STRENGTH	Forte	0.39	
 STRENGTH	Fortitude	0.35	BACKBONE
 STRENGTH	Potency	0.64	EFFICACY VIRILITY
@@ -11867,6 +12889,8 @@ STRESS	Emphasize	0.67	ACCENT
 STRESS	Finals week feeling	0.76	
 STRESS	Underscore	0.54	ACCENT
 STRESSED	"Desserts" spelled backward	0.96	
+STRESSED	Emphasized	0.85	
+STRESSED	Underscored	0.69	ACCENTED
 STRETCH	Expanse	0.33	
 STRETCH	Stint	0.27	SESSION
 STRETCH	Warm up before a run	0.92	
@@ -11892,6 +12916,9 @@ STRIP	Divest	0.55
 STRIP	Take the wallpaper off	0.88	
 STRIPE	Skunk's mark	0.68	
 STRIPE	Zebra feature	0.93	
+STRIPS	Denudes	0.80	
+STRIPS	Disrobes	0.82	
+STRIPS	Divests	0.41	
 STRODE	Walked with long steps	0.90	
 STROLL	Leisurely walk	0.82	
 STROLL	Perambulate	0.56	WANDER RAMBLE
@@ -11917,8 +12944,14 @@ STUBBORN	Recalcitrant	0.43	PERVERSE CONTRARY
 STUBBORN	Refractory	0.54	PERVERSE
 STUBBORN	Tenacious	0.49	RESOLUTE
 STUDIED	Hit the books	0.87	CRAMMED
+STUDIED	Perused	0.24	SCANNED BROWSED
+STUDIED	Scrutinized	0.44	SCANNED PERUSED
+STUDIES	Peruses	0.30	
+STUDIES	Scrutinizes	0.44	
 STUDY	Peruse	0.29	
 STUDY	Scrutinize	0.29	PROBE AUDIT
+STUDYING	Perusing	0.23	SCANNING BROWSING
+STUDYING	Scrutinizing	0.40	
 STUFF	Paraphernalia	0.51	ITEMS
 STUMP	Baffle	0.59	ADDLE
 STUN	Amaze	0.68	
@@ -11971,19 +13004,26 @@ SUDSY	Full of soap bubbles	0.61	SOAPY FOAMY
 SUE	Litigate	0.93	
 SUE	Seek damages	0.96	
 SUE	Take to court	0.97	
+SUED	Litigated	0.73	
 SUED	Sought damages from	0.95	
 SUED	Took action	0.44	
 SUED	Took to court	0.97	
 SUED	Went after in court	0.94	
 SUEDE	Blue shoe material, in song	0.97	
 SUEDE	Soft leather with a fuzzy surface	0.97	
+SUES	Litigates	0.92	
 SUES	Takes to court	0.96	
 SUFFER	Endure	0.39	REMAIN
+SUFFERED	Endured	0.22	SURVIVED
 SUGAR	Sweetener for lemonade	0.88	
 SUGGEST	Connote	0.40	SIGNIFY
 SUGGEST	Imply	0.54	
 SUGGEST	Insinuate	0.47	WHISPER
 SUGGEST	Posit	0.39	PRESUME
+SUGGESTS	Connotes	0.55	
+SUGGESTS	Implies	0.74	
+SUGGESTS	Insinuates	0.59	
+SUGGESTS	Posits	0.04	SUPPOSES ADVANCES PROPOSES PRESUMES
 SUIT	Be right for	0.65	
 SUITABLE	Apposite	0.26	RELEVANT
 SUITABLE	Apt	0.68	RELEVANT
@@ -12002,6 +13042,7 @@ SUMMIT	Acme	0.37	ZENITH HEIGHT APOGEE CLIMAX VERTEX
 SUMMIT	Apex	0.37	VERTEX ZENITH APOGEE HEIGHT CLIMAX
 SUMMIT	Pinnacle	0.49	APOGEE ZENITH
 SUMS	Addition results	0.96	
+SUMS	Aggregates	0.49	ADDS
 SUN	Beach need	0.23	HAT TAN
 SUN	Center of the solar system	0.97	
 SUN	Star of the day	0.83	
@@ -12024,6 +13065,14 @@ SUPPORT	Endorse	0.43	APPROVE
 SUPPORT	Espouse	0.32	EMBRACE PROMOTE ENDORSE
 SUPPORT	Sustain	0.35	NOURISH
 SUPPORT	Uphold	0.56	SUSTAIN
+SUPPORTS	Advocates	0.35	PROMOTES
+SUPPORTS	Bolsters	0.40	
+SUPPORTS	Buttresses	0.45	BOLSTERS
+SUPPORTS	Corroborates	0.18	CONFIRMS VERIFIES
+SUPPORTS	Endorses	0.40	APPROVES
+SUPPORTS	Espouses	0.37	EMBRACES PROMOTES ADVANCES
+SUPPORTS	Sustains	0.39	NURTURES PROLONGS
+SUPPORTS	Upholds	0.51	SUSTAINS
 SUPPOSE	Theorize	0.29	SURMISE PRESUME IMAGINE
 SUPPOSITION	Educated guess	0.03	GUESSTIMATE SPECULATION
 SUPREME	Highest, as a court	0.92	
@@ -12033,6 +13082,7 @@ SURE	"Why not?"	0.76
 SURE	Without a doubt	0.42	ISAY TRUE
 SURE	You bet	0.46	YEAH ANTE
 SURFACE	Emerge	0.51	COMEOUT
+SURFACES	Emerges	0.35	COMESOUT
 SURGE	Billow	0.27	SWELL
 SURGE	Onrush	0.35	FLOOD
 SURGE	Rush	0.04	HURRY HASTE
@@ -12052,6 +13102,9 @@ SUTURE	Surgeon's stitch	0.89
 SWAMP	Inundate	0.21	FLOOD
 SWAMP	Mire	0.30	MARSH
 SWAMP	Quagmire	0.38	MARSH
+SWAMPS	Inundates	0.12	FLOODS
+SWAMPS	Mires	0.34	
+SWAMPS	Quagmires	0.44	
 SWAN	Graceful swimmer	0.93	
 SWAN	Ugly duckling, eventually	0.98	
 SWAN	Ugly duckling, later	0.97	
@@ -12063,6 +13116,7 @@ SWAY	Influence	0.64	PULL
 SWAY	Move like a palm in the breeze	0.93	
 SWAY	Oscillate	0.40	ROCK WAVE
 SWAY	Rock gently	0.80	
+SWAYED	Oscillated	0.44	ROCKED
 SWEAR	Avow	0.35	ADMIT CLAIM
 SWEAR	Take an oath	0.96	
 SWEAT	Perspiration	0.97	
@@ -12075,6 +13129,7 @@ SWELL	Protuberate	0.25	BULGE
 SWEPT	Used a broom	0.96	
 SWEPT	Won every game of the series	0.86	
 SWING	Oscillate	0.49	WAVER
+SWINGS	Oscillates	0.34	WAVERS
 SWIRLS	Twisting patterns in soft-serve ice cream	0.86	TWIRLS
 SWITCH	Transposition	0.33	CHANGE
 SWORD	Excalibur, for one	0.96	
@@ -12143,13 +13198,22 @@ TALE	Anecdote	0.39	YARN
 TALE	Narrative	0.52	SAGA PLOT YARN
 TALE	Tall thing?	0.62	TREE
 TALE	Yarn	0.62	WOOL
+TALENT	Gift	0.38	DONATE BESTOW
 TALENT	Kind of show at school	0.81	
 TALENT	Natural ability	0.86	
+TALES	Anecdotes	0.53	YARNS
 TALES	Chaucer's "The Canterbury ___"	0.97	
+TALES	Narratives	0.74	SAGAS
 TALES	They may be tall	0.59	TREES ORDER
 TALK	Chat	0.74	
 TALK	Confer	0.30	GIVE
 TALK	Parley	0.69	CHAT
+TALKED	Conferred	0.34	GIFTED VESTED
+TALKED	Parleyed	0.74	
+TALKING	Conferring	0.24	MEETING
+TALKING	Parleying	0.53	
+TALKS	Confers	0.30	GIVES MEETS
+TALKS	Parleys	0.81	
 TALL	Like a giraffe	0.91	
 TALL	Like a tale or a giraffe	0.89	
 TALLER	Having more height	0.90	
@@ -12183,6 +13247,7 @@ TAPED	Recorded	0.63	NOTED
 TAPESTRY	Woven wall hanging in a castle	0.92	
 TAR	Black, sticky road material	0.96	
 TAR	Feathers' partner, in an old punishment	0.97	
+TAR	Pitch	0.38	KEY
 TAR	Sticky black road material	0.95	
 TAR	Sticky black stuff on a new road	0.95	
 TAR	Sticky black stuff on roofs and roads	0.85	
@@ -12196,6 +13261,7 @@ TASSELS	They're moved from right to left at graduations	0.90
 TASTE	It's bad if you wear socks with sandals	0.54	STYLE
 TASTE	Palate	0.89	
 TASTE	Tongue's sense	0.92	
+TASTES	Palates	0.65	
 TASTES	Samples, as soup	0.67	SPOONS
 TATTOO	Decision that's hard to erase	0.88	
 TATTOO	Permanent ink on skin	0.96	
@@ -12221,11 +13287,13 @@ TEA	It's served at four in London	0.97
 TEA	Steep stuff	0.81	
 TEACHER	Class leader?	0.67	
 TEACHER	Pedagogue	0.89	
+TEACHERS	Pedagogues	0.88	
 TEACHING	Pedagogy	0.44	
 TEACHING	Tutelage	0.34	GUIDANCE TUTORING TRAINING
 TEAL	Blue-green color	0.41	CYAN AQUA
 TEAL	Blue-green, or a kind of duck	0.95	
 TEAM	Cadre	0.37	CORE CELL UNIT
+TEAMS	Cadres	0.26	UNITS CORES CELLS
 TEAMS	Sides	0.45	
 TEAR	Drop from a duct	0.79	
 TEAR	One comes out at a sad movie	0.92	
@@ -12245,6 +13313,7 @@ TECH	Major industry	0.09	AUTO
 TECHIE	Computer whiz	0.65	HACKER
 TECHIE	Stage crew member	0.09	ROADIE
 TEDDY	Roosevelt's nickname	0.92	
+TEDDY	Soft bear at bedtime	0.90	
 TEDS	Kennedy and Roosevelt, familiarly	0.61	
 TEE	Golfer's little peg	0.97	
 TEE	It holds a ball up	0.89	
@@ -12283,6 +13352,10 @@ TELL	Swiss archer William	0.95
 TELLER	Bank employee	0.95	
 TELLER	Fortune follower?	0.67	HUNTER COOKIE
 TELLER	Money handler	0.58	BANKER PURSER
+TELLING	Divulging	0.42	
+TELLING	Recounting	0.54	
+TELLS	Divulges	0.44	BLABS
+TELLS	Recounts	0.74	
 TEMPER	Hothead's problem	0.77	
 TEMPLE	Parthenon, for one	0.78	
 TEMPO	Pace	0.19	SPEED
@@ -12354,6 +13427,7 @@ TERMINATION	Pink slip's message	0.19	YOUAREFIRED
 TERMINUS	End of the line, for a train	0.67	TERMINAL LASTSTOP
 TERMS	Conditions	0.44	
 TERMS	Parts of an algebraic expression	0.86	
+TERMS	Tenures	0.78	
 TERMS	Things you agree to without reading	0.91	
 TERRIBLE	Abominable	0.28	HORRIBLE DREADFUL
 TERRIBLE	Abysmal	0.26	HORRIBLE DREADFUL
@@ -12379,10 +13453,13 @@ TEST	Reason to study	0.10	EXAM
 TESTA	Seed coat	0.41	
 TESTAMENT	Proof	0.30	TESTIMONY
 TESTAMENT	Will's partner	0.71	
+TESTED	Assayed	0.71	
 TESTED	Checked	0.23	REINED TICKED VETTED LOOKED
 TESTED	Put through its paces	0.82	
 TESTED	Tried out	0.89	
 TESTIMONIAL	Happy customer's words	0.40	
+TESTING	Assaying	0.70	
+TESTS	Assays	0.77	TRIES
 TESTS	Midterms and finals	0.04	EXAMS
 TESTY	Easily annoyed	0.52	HUFFY CROSS
 TETRA	Aquarium fish	0.80	GUPPY
@@ -12403,6 +13480,7 @@ THE	Common article	0.84
 THE	Most common English word	0.95	
 THE	Title starter, often	0.89	
 THEFT	Larceny	0.94	
+THEFTS	Larcenies	0.90	
 THEIR	Belonging to them	0.90	
 THEIRS	Not ours	0.84	
 THEISM	Belief in a god or gods	0.81	
@@ -12412,6 +13490,7 @@ THEME	Central idea of a novel	0.89	MOTIF
 THEME	Motif	0.91	
 THEME	What a costume party may have	0.86	
 THEMES	Love and revenge, in literature	0.79	MOTIFS
+THEMES	Motifs	0.82	
 THEMES	Party ideas	0.49	
 THEORY	Darwin's evolution, for one	0.94	
 THEORY	Idea to be tested	0.75	
@@ -12441,6 +13520,8 @@ THIN	Like a sheet of paper	0.47	FLAT
 THIN	Sparse	0.42	RARE BARE
 THIN	Water down	0.73	
 THINK	Ruminate	0.40	BROOD
+THINKING	Ruminating	0.37	BROODING
+THINKS	Ruminates	0.30	BROODS
 THIRD	Bronze medal position	0.95	
 THIS	"___ little piggy went to market"	0.96	
 THIS	Not that	0.92	
@@ -12451,6 +13532,7 @@ THOUGH	Albeit	0.67
 THREAT	"Or else!"	0.72	
 THREAT	Menace	0.68	DANGER
 THREAT	Warning of harm to come	0.71	MENACE
+THREATS	Menaces	0.44	DANGERS HAZARDS
 THREE	Number of sides on a triangle	0.96	
 THREE	Odd number	0.43	SEVEN PRIME
 THREE	Trio	0.42	TRIAD
@@ -12472,6 +13554,7 @@ THUD	Heavy sound	0.76
 THUG	Ruffian	0.45	GOON HOOD
 THUGS	Gangsters' hired muscle	0.09	GOONS
 THUGS	Hired goons	0.83	
+THUGS	Ruffians	0.60	GOONS
 THUS	As a result	0.66	ERGO
 THWART	Stop from succeeding	0.66	STYMIE
 THY	Your, to Shakespeare	0.88	
@@ -12581,6 +13664,7 @@ TITLE	Name of a book or movie	0.95
 TITLE	What a boxing champ defends	0.86	CROWN
 TITLED	Having a name, as a book	0.91	
 TITLED	Like lords and ladies	0.75	LANDED
+TITLES	Appellations	0.64	LABELS
 TMESIS	"Abso-bloomin'-lutely," for one	0.61	
 TMESIS	What happens in "fan-bloody-tastic"	0.76	
 TNG	Picard-era sci-fi series, briefly	0.76	
@@ -12621,6 +13705,8 @@ TOMATO	Pizza sauce ingredient	0.85
 TOMB	King Tut's resting place	0.88	
 TOMB	Mausoleum	0.90	
 TOMB	Sepulcher	0.96	
+TOMBS	Mausoleums	0.94	
+TOMBS	Sepulchers	0.90	
 TOMCAT	Male feline	0.92	
 TOMCAT	Male with nine lives	0.90	
 TOMCAT	Yowler on the back fence	0.74	
@@ -12637,6 +13723,7 @@ TONE	Timbre	0.84
 TONER	Copier's fill-up	0.64	PAPER
 TONER	Powder in a laser printer	0.95	
 TONES	Shades of a color	0.13	TINTS
+TONES	Timbres	0.73	
 TONGUE	Language	0.12	FRENCH GERMAN HEBREW ARABIC KOREAN
 TONGUE	Shoe part under the laces	0.95	
 TONGUE	Taste buds' place	0.96	
@@ -12663,7 +13750,9 @@ TOP	Pinnacle	0.54	TIP
 TOP	Premier	0.45	
 TOP	Toy that's dizzy by design	0.88	
 TOP	Zenith	0.50	
+TOPS	Apexes	0.40	
 TOPS	At the very most	0.68	
+TOPS	Pinnacles	0.41	TIPS CAPS
 TORCH	Set on fire	0.31	LITUP BURNT
 TORE	Ripped	0.58	TORN RENT
 TORE	Split at the seams	0.45	TORN RENT OPEN
@@ -12692,6 +13781,7 @@ TOTAL	Arrant	0.29	UTTER
 TOTAL	Outright	0.40	UTTER
 TOTAL	Sum	0.89	
 TOTALS	Adds up	0.75	
+TOTALS	Aggregates	0.54	MASSES
 TOTALS	Wrecks beyond repair	0.80	
 TOTE	Large carryall bag	0.93	
 TOTE	Lug around	0.55	CART HAUL
@@ -12700,6 +13790,7 @@ TOUCH	Abut	0.51
 TOUCH	Sense that uses the skin	0.97	
 TOUCH	Tinge	0.41	COLOR SHADE TRACE STAIN
 TOUCH	What signs in a museum say not to do	0.91	
+TOUCHED	Abutted	0.49	
 TOUGH	Arduous	0.37	
 TOUGH	Hardy	0.47	STOUT
 TOUGH	Resilient	0.32	HARDY LITHE
@@ -12732,6 +13823,8 @@ TRACE	Vestige	0.71	RELIC
 TRACED	Copied through thin paper	0.95	
 TRACER	Glowing bullet	0.83	
 TRACER	Substance used to track a path in the body	0.64	
+TRACES	Tinges	0.23	COLORS SHADES
+TRACES	Vestiges	0.80	RELICS
 TRACK	Follow	0.07	ENSUE TRAIL
 TRACK	Runner's oval	0.90	
 TRADE	Baseball card deal	0.91	
@@ -12751,6 +13844,8 @@ TRAINS	Grand Central sights	0.92	TRACKS
 TRAIT	Attribute	0.63	
 TRAIT	Characteristic	0.82	
 TRAIT	Inherited characteristic, like eye color	0.77	
+TRAITS	Attributes	0.47	ASSETS
+TRAITS	Characteristics	0.93	
 TRAM	Melbourne streetcar	0.94	
 TRAM	Streetcar, in Europe	0.94	
 TRAMP	"Lady and the ___"	0.97	
@@ -12787,6 +13882,7 @@ TRAP	Lobster catcher	0.76	POTS CLAW
 TRAP	Mouse's last cheese stop	0.85	
 TRAP	Snare	0.68	DRUM
 TRAPS	Catches, as mice	0.76	
+TRAPS	Ensnares	0.66	
 TRAPS	Sets out cheese for, perhaps	0.23	BAITS LURES
 TRASH	Another man's treasure, they say	0.93	
 TRASH	It goes out to the curb	0.89	
@@ -12807,7 +13903,9 @@ TREAT	Delicacy	0.30	TASTE
 TREAT	Halloween goody	0.17	CANDY
 TREAT	Indulgence	0.20	FAVOR MERCY
 TREATED	Gave medical care to	0.83	
+TREATS	Delicacies	0.57	VIANDS
 TREATS	Halloween haul	0.60	
+TREATS	Indulgences	0.44	FAVORS
 TREATY	Accord	0.34	UNISON ASSENT CONCUR
 TREATY	Pact	0.39	
 TREATY	Peace agreement	0.87	
@@ -12837,6 +13935,7 @@ TRIAL	Ordeal	0.84
 TRIAL	Probation	0.63	
 TRIAL	Test	0.38	ASSAY PROBE ESSAY
 TRIALS	Olympic qualifying events	0.76	
+TRIALS	Ordeals	0.61	
 TRIALS	Tests	0.47	ASSAYS PROBES
 TRIALS	Tribulations' partner	0.96	
 TRIBAL	Like some councils and drums	0.67	
@@ -12856,6 +13955,12 @@ TRICKERY	Deceit	0.40
 TRICKERY	Guile	0.30	
 TRICKERY	Knavery	0.26	MISCHIEF VILLAINY
 TRICKERY	Subterfuge	0.49	ARTIFICE
+TRICKS	Dupes	0.37	
+TRICKS	Hoodwinks	0.40	COZENS
+TRICKS	Ruses	0.59	
+TRICKS	Stratagems	0.39	DODGES
+TRICKS	Subterfuges	0.39	DODGES
+TRICKS	Wiles	0.51	
 TRICOLOR	Flag of France	0.84	
 TRICOLOR	Ireland's green, white and orange flag	0.87	
 TRICOLOR	National banner	0.34	STANDARD OLDGLORY
@@ -12874,6 +13979,8 @@ TRIP	Stumble over something	0.89
 TRIPLE	Hit that makes it to third	0.94	
 TRIPLICATE	Set of three copies	0.89	
 TRIPOD	Three-legged camera stand	0.96	
+TRIPS	Excursions	0.60	TOURS
+TRIPS	Jaunts	0.64	
 TRIPS	Vacation journeys	0.76	TOURS
 TRITE	Overused, like a cliché	0.66	STALE TIRED BANAL
 TRITE	Stale	0.43	MUSTY PASSE BANAL
@@ -12909,6 +14016,7 @@ TRUST	Have faith in	0.94
 TRUSTS	Has faith in	0.74	
 TRUTH	Verity	0.74	
 TRUTHFUL	Veracious	0.80	ACCURATE
+TRUTHS	Verities	0.92	
 TRY	"If at first you don't succeed, ___ again"	0.97	
 TRY	Attempt	0.72	
 TRY	Give it a shot	0.86	
@@ -13072,6 +14180,7 @@ UNHOLY	Sacrilegious	0.49	IMPURE WICKED
 UNHOLY	Wicked	0.14	SINFUL ROTTEN MALIGN
 UNIFORM	Homogeneous	0.34	
 UNION	Coalition	0.49	
+UNIONS	Coalitions	0.41	
 UNIQUE	Like every snowflake, it's said	0.96	
 UNIQUE	One of a kind	0.90	
 UNIT	Apartment	0.16	FLAT
@@ -13085,6 +14194,8 @@ UNITE	Federate	0.66	UNIFY
 UNITED	Cohesive	0.33	STICKY
 UNITED	Joined together as one	0.77	MERGED
 UNITES	Brings together	0.64	MERGES
+UNITES	Conjoins	0.60	MERGES
+UNITES	Federates	0.69	ALLIES
 UNITY	Cohesion	0.54	UNION
 UNITY	Togetherness	0.80	
 UNIV	Place to get a deg.	0.61	COLL INST
@@ -13137,6 +14248,7 @@ UPRISING	Mutiny	0.64
 UPRISING	Revolt	0.55	
 UPROOT	Displace	0.30	
 UPROOT	Pull out of the ground	0.87	
+UPROOTS	Displaces	0.27	REMOVES UNSEATS
 UPS	Brown truck company	0.97	
 UPS	Increases	0.72	
 UPS	Raises	0.78	
@@ -13158,6 +14270,7 @@ URBAN	Metropolitan	0.78
 URBAN	Of a town	0.25	CIVIC LOCAL
 URBANE	Suave and sophisticated	0.84	SMOOTH
 URE	Ending for press or fail	0.60	ING
+UREA	Fertilizer	0.24	DUNG
 UREA	Nitrogen compound used in fertilizer	0.86	
 UREA	Nitrogen source for crops	0.58	
 URGE	Compulsion	0.39	NEED
@@ -13167,10 +14280,18 @@ URGE	Impulse	0.73	WHIM
 URGE	Impulsion	0.38	PUSH
 URGE	Itch	0.69	
 URGE	Strongly encourage	0.92	
+URGED	Exhorted	0.73	
+URGED	Impelled	0.17	DROVE MOVED
 URGED	Strongly encouraged	0.85	
 URGENT	Exigent	0.84	
 URGENT	Needing attention right away	0.91	
+URGES	Compulsions	0.74	NEEDS
+URGES	Exhorts	0.90	
+URGES	Impels	0.32	MOVES GOADS
+URGES	Impulses	0.85	WHIMS
 URGES	Sudden strong desires	0.70	
+URGING	Exhorting	0.81	
+URGING	Impelling	0.44	MOVING
 URIC	Kind of acid behind gout	0.82	
 URL	Address without a street	0.75	
 URL	Link	0.16	TIE
@@ -13179,6 +14300,7 @@ URN	Coffee server	0.90
 URN	Subject of a Keats ode	0.78	
 URN	Vessel	0.27	POT VAT PAN JAR CUP
 URNS	Big coffee makers	0.94	
+URNS	Vessels	0.34	POTS JARS
 URSINE	Like Pooh and Paddington	0.75	
 URSINE	Like a grizzly or polar animal	0.73	
 URSINE	Like some cubs	0.49	
@@ -13193,9 +14315,13 @@ USE	Purpose	0.53	END AIM
 USE	Put to work	0.62	
 USE	Take advantage of	0.89	
 USE	Wield	0.49	PLY
+USED	Exerted	0.74	
+USED	Expended	0.74	
+USED	Exploited	0.88	
 USED	Like thrift store finds	0.88	
 USED	Not new	0.80	
 USED	Secondhand	0.94	
+USED	Wielded	0.64	HELD
 USEFUL	Handy	0.57	NEARBY
 USELESS	Futile	0.73	
 USELESS	Nugatory	0.42	TRIVIAL INVALID
@@ -13207,17 +14333,26 @@ USER	Person with a login name	0.92
 USERS	Consumers	0.60	
 USERS	Ones who might forget to log out	0.89	
 USERS	People with passwords	0.92	
+USES	Exerts	0.51	
+USES	Expends	0.60	PAYS
+USES	Exploits	0.49	ACTS
 USES	Goes through	0.31	ENDS
 USES	Puts to work	0.67	
 USES	Takes advantage of	0.91	
+USES	Wields	0.85	
 USHER	One showing you to your seat	0.97	
 USHER	Theater guide	0.93	
 USHER	Wedding helper	0.87	
+USING	Exerting	0.60	
+USING	Expending	0.79	
+USING	Exploiting	0.90	
+USING	Wielding	0.90	
 USUAL	Habitual	0.39	
 USUAL	Regular customer's order, with "the"	0.94	
 USUAL	What a regular orders	0.80	
 USURP	Seize a throne wrongfully	0.92	
 USURPS	Seizes, as a throne	0.94	
+UTA	Beehive State, missing its last letter?	0.78	
 UTA	Genus of small Western lizards	0.76	
 UTAH	Salt Lake City's state	0.97	
 UTERUS	Womb, in biology class	0.94	
@@ -13242,6 +14377,8 @@ VALIDITY	Legitimacy	0.60	LEGALITY
 VALUE	Appraise	0.37	ASSAY JUDGE
 VALUE	Hold dear	0.17	ADORE PRIZE
 VALUE	Worth	0.85	MERIT
+VALUED	Appraised	0.37	PRICED
+VALUES	Appraises	0.37	PRICES JUDGES
 VALVE	One of four in the human heart	0.68	
 VAN	Mover's vehicle	0.91	
 VAN	Ride for a band before it's famous	0.81	BUS
@@ -13256,9 +14393,13 @@ VARIED	Eclectic	0.66
 VARIED	Heterogeneous	0.53	
 VARIED	Multifarious	0.33	SUNDRY DIVERS
 VARIED	Of many different kinds	0.11	SUNDRY DIVERS
+VARIES	Fluctuates	0.53	WAVERS
+VARIES	Modulates	0.24	ALTERS
 VARIETY	Multiplicity	0.44	
 VARY	Fluctuate	0.54	SWAY
 VARY	Modulate	0.54	TUNE
+VARYING	Fluctuating	0.73	
+VARYING	Modulating	0.27	
 VASE	Bouquet holder	0.96	
 VASES	Cats push them off shelves	0.46	ITEMS BOOKS
 VASES	Florist's containers	0.87	
@@ -13277,11 +14418,13 @@ VEHEMENT	Forceful	0.09	VIGOROUS EMPHATIC POWERFUL
 VEHEMENT	Passionate and forceful	0.53	
 VEHEMENT	Strongly stated, as a denial	0.25	EMPHATIC FORCEFUL
 VEHICLE	Conveyance	0.54	TRANSIT
+VEHICLES	Conveyances	0.64	
 VEIL	Bride's face covering	0.96	
 VEIL	Cover up	0.22	HIDE MASK
 VEILED	Partly hidden, as a threat	0.83	
 VEIN	Blood's path back to the heart	0.85	
 VEIN	Lode	0.55	SEAM
+VEINS	Lodes	0.74	SEAMS
 VENAL	Willing to look away, for a price	0.46	
 VENDOR	Peddler	0.32	HAWKER SELLER DEALER PUSHER
 VENEER	Cheerful front hiding the truth, say	0.04	FACADE
@@ -13308,7 +14451,9 @@ VERSE	Poetry	0.90	POEMS
 VERSE	Stanza	0.93	
 VERSES	Poem parts	0.58	
 VERSES	Song parts between the choruses	0.93	
+VERSES	Stanzas	0.90	
 VERSION	Rendition	0.29	
+VERSIONS	Renditions	0.61	
 VERTICAL	Plumb	0.58	
 VERY	Extremely	0.83	OHSO
 VESTED	Like a three-piece suit	0.68	
@@ -13336,6 +14481,7 @@ VIEW	Panorama	0.80
 VIEW	Reason to pick a room by the ocean	0.91	
 VIEW	Reward at the top of a long hike	0.91	
 VIEWS	Looks at	0.39	
+VIEWS	Panoramas	0.61	
 VIGOR	Strength and energy	0.78	
 VILE	Disgusting	0.41	ICKY FOUL
 VILIFY	Speak evil of	0.09	MALIGN DEFAME
@@ -13375,6 +14521,7 @@ VORACIOUS	Extremely hungry or eager	0.76
 VOTE	Citizen's right at 18	0.95	
 VOTE	Suffrage	0.84	
 VOTER	Constituent	0.47	
+VOTERS	Constituents	0.54	
 VOTERS	Election Day participants	0.94	
 VOTES	Election Day count	0.91	
 VULPINE	Like Reynard or Swiper	0.63	FOXLIKE
@@ -13391,22 +14538,36 @@ WAIF	Dickens character, often	0.54
 WAIF	Homeless, neglected child	0.88	
 WAIF	Stray	0.24	ROAM ROVE
 WAIT	Bide	0.55	STAY
+WAITED	Bided	0.78	STAYED
 WAITER	Restaurant order taker	0.71	SERVER
+WAITING	Biding	0.67	STAYING
+WAITS	Bides	0.57	STAYS
 WAIVE	Give up, as a right	0.54	FORGO YIELD
 WAKE	Rouse	0.34	STIR
+WAKING	Rousing	0.61	
 WALES	Cardiff's country	0.97	
 WALK	Ambulate	0.93	
 WALK	Dog's daily outing	0.91	
 WALK	Gait	0.37	PACE
 WALK	Perambulate	0.54	ROAM
 WALK	Promenade	0.49	PROM MALL
+WALKED	Ambulated	0.90	
+WALKED	Perambulated	0.73	
 WALKER	Pedestrian	0.44	
+WALKING	Ambulating	0.92	
+WALKING	Perambulating	0.85	ROAMING
+WALKS	Ambulates	0.92	
 WALKS	Dogs need these every day	0.87	MEALS
+WALKS	Gaits	0.21	TROTS PACES LOPES
 WALKS	Goes on foot	0.93	HIKES
+WALKS	Perambulates	0.69	ROAMS
+WALKS	Promenades	0.54	
 WALL	Bulwark	0.47	FORT
 WALL	Rampart	0.73	
 WALLET	Pickpocket's target	0.91	
 WALLET	Place for cash and cards	0.94	
+WALLS	Bulwarks	0.44	FORTS
+WALLS	Ramparts	0.71	FORTS
 WAN	Looking unwell	0.51	ILL
 WAN	Pale	0.68	ASH
 WAN	Pale and weary	0.92	
@@ -13426,11 +14587,14 @@ WARLIKE	Always ready for battle	0.44	HAWKISH WARRIOR
 WARLIKE	Fond of fighting battles	0.70	
 WARMTH	Geniality	0.65	
 WARN	Admonish	0.52	
+WARNED	Admonished	0.41	CHIDED
 WARNING	Admonition	0.54	REPROOF
 WARNING	Advisory	0.47	
+WARNS	Admonishes	0.50	
 WARNS	Tells of danger	0.87	
 WARP	Bend out of shape	0.88	
 WARP	Distort	0.69	
+WARPS	Distorts	0.59	SKEWS BENDS
 WARREN	Hoppy home?	0.49	
 WARREN	Rabbits' maze of tunnels	0.89	
 WARS	Peace treaties end them	0.95	
@@ -13446,16 +14610,21 @@ WASTES	Blows	0.36	KNOCKS THUMPS SMACKS
 WATCH	Timepiece worn on the wrist	0.97	
 WATER	Irrigate	0.89	FLUSH
 WATER	The answer is H2O	0.86	
+WATERS	Irrigates	0.90	
 WATERY	Aqueous	0.91	
 WATT	Electrical unit	0.24	VOLT
 WATT	One of 60 for a light bulb, maybe	0.97	
 WATT	Unit of power	0.94	
 WAVE	Brandish	0.74	
+WAVED	Brandished	0.55	SHOOK
 WAVELET	Ripple	0.37	
 WAVES	Beach crashers?	0.91	
+WAVES	Brandishes	0.45	
 WAVES	Greets from across the street	0.43	HAILS
+WAVING	Brandishing	0.82	
 WAX	Candle material	0.93	
 WAY	"Where there's a will, there's a ___"	0.97	
+WAY	Manner	0.57	AIR
 WAY	Path	0.67	
 WEAK	Anemic	0.28	PALE
 WEAK	Effete	0.55	SOFT WORN
@@ -13568,6 +14737,7 @@ WICKED	Maleficent	0.45	MALIGN
 WICKED	Nefarious	0.39	ROTTEN
 WIDE	Broad	0.94	
 WIDEN	Dilate	0.68	SWELL
+WIDENS	Dilates	0.59	
 WIDER	Not so narrow	0.86	BROAD
 WIENER	Frankfurter	0.19	HOTDOG
 WIFE	Married woman	0.85	
@@ -13583,12 +14753,14 @@ WILE	Clever trick	0.20	PLOY RUSE
 WILL	Legal document read after a death	0.96	
 WILT	Droop, as a flower without water	0.93	
 WILT	Wither	0.57	FADE
+WILTS	Withers	0.45	FADES DRIES
 WIMP	Weak, timid person	0.75	WUSS DRIP WEED LAMB
 WIN	Come in first	0.96	
 WIN	Take the gold	0.94	
 WINCE	Make a face, as in pain	0.87	
 WIND	Meander	0.34	ROAM ROVE
 WINDS	Hurricane's strong forces	0.86	GALES
+WINDS	Meanders	0.34	ROAMS ROVES
 WINDY	Like Chicago's nickname	0.91	
 WINDY	Like Chicago, by nickname	0.94	
 WINNER	Gold medalist	0.62	VICTOR
@@ -13643,6 +14815,7 @@ WOOL	Sheep's coat	0.90
 WORD	Dictionary entry	0.86	TERM
 WORK	Toil	0.52	SLOG MOIL PLOD
 WORKER	Proletarian	0.67	
+WORKERS	Proletarians	0.65	
 WORKING	Operative	0.34	
 WORLD	Globe's picture	0.15	EARTH
 WORLD	What a globe is a model of	0.01	EARTH
@@ -13652,6 +14825,7 @@ WORLDLY	Secular	0.43
 WORLDLY	Temporal	0.29	SECULAR EARTHLY
 WORN	Haggard	0.35	THIN LEAN BONY WEAK
 WORN	Thin from use, as jeans	0.89	
+WORRIED	Perturbed	0.22	ALARMED ANNOYED
 WORRY	Angst	0.28	DREAD
 WORRY	Disquiet	0.33	UPSET ALARM
 WORRY	Perturb	0.26	UPSET SHAKE ANNOY
@@ -13679,6 +14853,8 @@ WREST	Take away by force	0.21	SEIZE USURP
 WRISTS	Bracelet sites	0.92	
 WRITE	Inscribe	0.42	CARVE ENTER
 WRITE	Put pen to paper	0.68	WROTE
+WRITES	Inscribes	0.34	ETCHES CARVES
+WRITING	Inscribing	0.21	ETCHING
 WRONG	Amiss	0.60	
 WRONG	Awry	0.29	AMISS ASKEW
 WRONG	Erroneous	0.49	FALSE
@@ -13696,6 +14872,7 @@ YARD	36 inches, or where the dog plays	0.97
 YARD	Garage sale spot	0.50	LAWN
 YARD	Three feet	0.96	
 YARN	Knitter's need	0.67	WOOL
+YARN	Story	0.14	TALE
 YDS	Football gains: Abbr.	0.74	TDS
 YEA	Nay's opposite	0.82	AYE YES
 YEA	Vote for	0.32	AYE OPT YES
@@ -13711,6 +14888,7 @@ YEAS	Votes in favor	0.49	AYES
 YEAST	It makes bread rise	0.97	
 YELL	Use one's outside voice	0.71	ROAR
 YELL	Vociferate	0.53	ROAR RANT BAWL
+YELLED	Vociferated	0.49	ROARED BAWLED
 YELLOW	Banana's color	0.95	
 YELPS	Cries from a hurt puppy	0.76	
 YEMEN	Country at the tip of the Arabian Peninsula	0.78	
@@ -13749,6 +14927,7 @@ YORE	Time long, long gone	0.76	PAST EONS
 YOU	Not me	0.81	
 YOU	Reader of this clue	0.87	
 YOUTH	Stripling	0.59	
+YOUTHS	Striplings	0.50	
 YRS	Parts of a decade: Abbr.	0.94	
 YUAN	Beijing bread?	0.88	
 YUAN	Chinese money	0.90	
@@ -13760,26 +14939,3 @@ ZEUS	One with a bolt from the blue	0.61	THOR
 ZIP	Close, as a jacket	0.91	
 ZONES	The U.S. mainland has four for time	0.96	
 ZOO	Menagerie	0.82	
-GAG	Silence	0.43	
-CANE	Stick	0.27	GLUE TWIG POKE CLUB WAND
-BALES	Barn stacks	0.78	
-ICICLE	Roof's winter drip	0.86	
-TALENT	Gift	0.38	DONATE BESTOW
-DEEPER	Lower	0.13	DEMEAN REDUCE NETHER DEBASE LESSEN DEMOTE
-UREA	Fertilizer	0.24	DUNG
-BUS	Ride	0.26	CAR CAB
-CON	Fool	0.27	ASS SAP KID
-ENDURE	Bear	0.62	ANIMAL
-YARN	Story	0.14	TALE
-CUP	Drink holder	0.53	MUG KEG CAN BAR
-ONES	Low rolls	0.43	TWOS
-TAR	Pitch	0.38	KEY
-WAY	Manner	0.57	AIR
-SEND	Ship	0.67	BOAT MAIL
-ABYSS	Chasm	0.68	GORGE GULCH
-ANY	Some	0.71	FEW
-TEDDY	Soft bear at bedtime	0.90	
-ARMED	Packing	0.67	
-LENIENT	Merciful	0.64	
-ELICIT	Bring out	0.43	EVOKES
-DEBTS	Obligations	0.54	

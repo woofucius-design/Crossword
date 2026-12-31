@@ -189,8 +189,10 @@ test('livelier clues even out a puzzle, and the plain one is a free hint', () =>
     const chosen = corpus.puzzles[i].k ?? {};
     Object.entries(chosen).forEach(([answer, clue]) => {
       const w = d.words.find((x) => x.answer === answer)!;
-      assert.ok(w && !w.phrase, `${d.id} ${answer}`);
-      assert.equal(w.clue, clue);
+      assert.equal(w?.clue, clue, `${d.id} ${answer}`);
+      // Vocabulary in a form of its own: "Staggered". Its meaning is the hint.
+      if (corpus.puzzles[i].v?.[answer]) return assert.equal(w.altClue, corpus.puzzles[i].h?.[answer] ?? w.definition);
+      assert.ok(!w.phrase, `${d.id} ${answer}`);
       assert.equal(w.altClue, corpus.puzzles[i].h?.[answer] ?? corpus.clues[answer], `${answer} keeps its plain clue as a hint, or a better one`);
     });
     const clues = d.words.filter((w) => !(d.theme && w.isMarquee)).map((w) => w.clue.toLowerCase());

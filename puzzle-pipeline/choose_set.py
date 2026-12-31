@@ -8,6 +8,7 @@ set at random many times over and keeps the one with the lowest score:
 
     +100   a puzzle it couldn't find
     +2.2   an answer whose clues were never measured
+    +0.3   an ending of vocabulary that still needs a clue
     +1.5   an obscure answer that isn't vocabulary
     +1     a longer word that comes twice
     +0.4   a weak answer, or a worn one that is in too many puzzles already
@@ -52,9 +53,10 @@ def look(g: str, plan: set[str]) -> dict | None:
         return None
     taught = {CURATED[w].get("teaches") or base(w) for w in ws} & SAT
     p = {"g": g, "f": [w for w in ws if w in SAT][:1]}
-    if validate(p, CURATED):
+    drafts = [w for w in ws if "draft" in CURATED[w]]
+    if any(e not in [f"{w} has no written clue" for w in drafts] for e in validate(p, CURATED)):
         return None
-    score = (2.2 * sum(w not in BANK for w in ws if "phrase" not in CURATED[w])
+    score = (2.2 * sum(w not in BANK for w in ws if "phrase" not in CURATED[w] and w not in drafts) + 0.3 * len(drafts)
              + 1.5 * sum(LEVELS.get(w, 1) >= 4 and base(w) not in SAT and w not in ARCANE for w in ws)
              + TAUGHT * fills.cost(ws, CURATED) - TAUGHT * len(taught) - 1.2 * len(plan & set(ws))
              - TAUGHT / 2 * min(MOST_PAIRS[n], sum(any(t not in taught for t in PAIRS.get(w, ())) for w in ws)))
@@ -117,6 +119,8 @@ def main() -> None:
                 found.append(x)
     print(f"{len(seen)} grids, {len(found)} to choose from {dict(Counter(x['n'] for x in found))}; not used: {dict(why)}")
     score, picked = choose(level, found, mix, a.tries, a.seed)
+    if drafts := sorted({w for x in picked for w in x["ws"] if "draft" in CURATED[w]}):
+        print("clues to write, in data/curated:", " ".join(f"{w} ({FORMS[w]})" for w in drafts))
     for x in sorted(picked, key=lambda x: x["n"]):
         fair, bad = fills.weak(x["ws"], CURATED)
         print(f"{x['n']}x{x['n']} {x['score']:+.1f}  teaches {len(x['taught'])}, weak: {' '.join(fair + bad) or '-'}, worn: {' '.join(fills.worn(x['ws'], CURATED)) or '-'}")
