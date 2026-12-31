@@ -71,7 +71,8 @@ ones, no other can go in.
 
 `fills.py` has the caps and costs. `make_puzzles.py --bad` fills each layout with and without a bad
 one, and keeps it only when it pays. People and places are answers only if students meet them in class: `data/names.txt` has all that may be
-used, and a new one is added there first. `data/retired_clues.txt` has clues that were given up, word
+used, and a new one is added there first. A vocabulary word is never clued by a blank
+(`proves_nothing`), though its hint may be one. `data/retired_clues.txt` has clues that were given up, word
 for word, and publishing refuses them.
 
 A good puzzle with a few more worn words than that goes to `data/reserve.jsonl`, for a daily. The

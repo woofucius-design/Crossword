@@ -28,6 +28,9 @@ CLUE rules
   - Crossword register: short, natural, no leading "A/An/The" padding, no
     dictionary prose, no final full stop. Aim for 15-45 characters; 60 max.
   - Never include the answer, its root, or any relative of it.
+  - SAT words: never a fill-in-the-blank CLUE. People finish "Cease and ___" by ear
+    without knowing DESIST. The clue asks for the meaning; the blank can be ALT_CLUE,
+    which is the hint.
   - Mix styles: plain definition, example ("Oak or maple"), fill-in-the-blank
     ("___ and crafts"), light wordplay ending in "?". Keep it fair; most should
     be straightforward. Any abbreviation answer signals it ("Abbr.",

@@ -348,6 +348,12 @@ def unfit(clue: str) -> bool:
     return clue in RETIRED or bool(POP_CULTURE.search(clue))
 
 
+def proves_nothing(word: str, clue: str) -> bool:
+    """A vocabulary word may not be clued by a blank. People finish "Cease and ___" by ear, are
+    credited with DESIST, and still don't know what it means. As a hint it is fine."""
+    return "___" in clue and load_forms()[0].get(word, word) in SAT
+
+
 def fact_meets_fact(p: dict) -> list[str]:
     """Names from data/names.txt that cross: someone who knows neither is stuck there."""
     names = {l for l in NAMES.read_text().split("\n") if l and l[0] != "#"}
@@ -587,6 +593,7 @@ def main() -> None:
             for w, c in shown(p).items():
                 if c and said.setdefault(c.lower(), w) != w:
                     bad.append(f"{name} says {c!r} for {said[c.lower()]} and {w}")
+    past = [p for i, p in enumerate(cal) if day_of(i) <= date.today()]
     for p in everything:
         if fills.key(p["g"]) not in OLDER:
             bad += [f"names cross: {x}" for x in fact_meets_fact(p)]
@@ -594,6 +601,8 @@ def main() -> None:
         bad += [f"{t} is the clue for {w}, but isn't collected" for w, t in uncounted(p).items()]
         for w, c in shown(p).items():
             c = (expert.get(w) or c) if p in experts and w not in p.get("o", {}) else c
+            if c and proves_nothing(w, c) and p not in past:
+                bad.append(f"{w} is vocabulary, and its clue is only a blank: {c}")
             h = BETTER.get((w, c)) or (usual_hint(p, w, expert if p in experts else None) if c else None)
             bad += [f"{w} has a clue that was given up: {x}" for x in (c, h) if x and unfit(x)]
             if h and (w, c) not in BETTER and repeats(c, h):

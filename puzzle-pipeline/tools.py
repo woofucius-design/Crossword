@@ -10,7 +10,7 @@ from curate import expert_problems, load_forms
 from evenness import slots, spread_of
 from make_puzzles import answers
 from publish_puzzles import (
-    ARCANE, CLUES, CURATED, HERE, LEVELS, MEASURED, PLAIN, SAT, out_of_place, rating, shown, side, told, uncounted, unfit, validate)
+    ARCANE, CLUES, CURATED, HERE, LEVELS, MEASURED, PLAIN, SAT, out_of_place, proves_nothing, rating, shown, side, told, uncounted, unfit, validate)
 
 # Clues only packs use were measured too. The same dict, so everyone who has it sees them.
 if private.COLD.exists():
@@ -30,7 +30,7 @@ VOCAB = {5: 3, 7: 4, 9: 5, 11: 7, 13: 9, 15: 11}
 # Every clue that was measured, by answer: {ANSWER: {clue: how many get it cold}}
 BANK: dict[str, dict[str, float]] = {}
 for (_w, _c), (_p, _) in MEASURED.items():
-    if not unfit(_c):
+    if not unfit(_c) and not proves_nothing(_w, _c):
         BANK.setdefault(_w, {})[_c] = _p
 
 

@@ -25,7 +25,7 @@ NEVER = {"UTA", "SDI"}
 
 
 def main() -> None:
-    from publish_puzzles import repeats, unfit
+    from publish_puzzles import proves_nothing, repeats, unfit
     corpus = json.loads(CORPUS.read_text())
     cur, sat, rows, lively = load_curated(), sat_set(), cold.load(), load_lively()
     forms = load_forms()[0]
@@ -45,7 +45,7 @@ def main() -> None:
         for p, c in found:
             one = re.sub(r"[^A-Z]", "", c.upper()) if len(c.split()) == 1 else ""
             # A clue that is itself vocabulary would have to earn it. See uncounted().
-            if p < least or unfit(c) or forms.get(one, one) in sat or any(repeats(c, d) for d, _ in clues):
+            if p < least or unfit(c) or proves_nothing(w, c) or forms.get(one, one) in sat or any(repeats(c, d) for d, _ in clues):
                 continue
             clues.append((c, round(p * 100)))
         if clues:

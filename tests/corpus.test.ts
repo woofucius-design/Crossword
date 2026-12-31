@@ -200,7 +200,8 @@ test('livelier clues even out a puzzle, and the plain one is a free hint', () =>
 
 test('a week of dailies is four Easy, two Medium and one Hard, on Saturday', () => {
   dailies.forEach((d, i) => {
-    if (new Date(`${d.id}T00:00:00Z`).getUTCDay() !== 1 || !corpus.puzzles[i].k) return;
+    // The first days were made before there was a pattern.
+    if (new Date(`${d.id}T00:00:00Z`).getUTCDay() !== 1 || d.id < '2026-12-28') return;
     const week = dailies.slice(i, i + 7).map((x) => x.difficulty[0]).join('');
     assert.equal(week, 'EEEEMHM'.slice(0, week.length), `the week of ${d.id}`);
   });
