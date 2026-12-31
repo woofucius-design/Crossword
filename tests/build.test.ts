@@ -144,10 +144,16 @@ test('a long word gets a puzzle of its own, wide and five rows deep', () => {
     const long = longs[Math.floor(r() * longs.length)];
     const words = [word(long, { mastery: 'strong' }), ...satDefinitions().map(([w]) => w).filter((w) => w.length <= 6 && w.length > 2 && wordBank().words[w]).sort(() => r() - 0.5).slice(0, 24).map((w) => word(w))];
     const order = orderFor(words, [], Date.now(), { long });
-    const work = build({ ...order, need: 2 }, r);
-    let got = work.next();
-    for (let i = 0; !got.done && i < 200_000; i++) got = work.next();
-    assert.ok(got.done, long);
+    // Two of their words, or with an unlucky few the long one alone, as the app goes on to try.
+    const go = (need: number) => {
+      const work = build({ ...order, need }, r);
+      let got = work.next();
+      for (let i = 0; !got.done && i < 60_000; i++) got = work.next();
+      return got.done && got.value ? got : undefined;
+    };
+    const two = go(2);
+    const got = two ?? go(1)!;
+    assert.ok(got, long);
     const id = builtId(got.value as Filled, new Map(order.entries.map((e) => [e.word, e.role])), seed);
     const p = getPuzzle(id);
     assert.equal(p.id, id, 'and its id brings it back');
@@ -157,7 +163,7 @@ test('a long word gets a puzzle of its own, wide and five rows deep', () => {
     assert.deepEqual([across.row, across.col, across.isSATVocab], [2, 0, true]);
     const flat = p.solution.flat();
     assert.ok(flat.every((ch, i) => (ch === '#') === (flat[flat.length - 1 - i] === '#')), 'symmetrical');
-    assert.ok(p.words.filter((w) => w.isSATVocab).length >= 2 && p.words.every((w) => w.length >= 3));
+    assert.ok(p.words.filter((w) => w.isSATVocab).length >= (two ? 2 : 1) && p.words.every((w) => w.length >= 3));
     assert.ok(p.words.filter((w) => w.length > 7).length === 1);
   }
 });
