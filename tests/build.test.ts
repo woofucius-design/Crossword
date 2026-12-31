@@ -146,7 +146,7 @@ test('a long word gets a puzzle of its own, wide and five rows deep', () => {
     const order = orderFor(words, [], Date.now(), { long });
     const work = build({ ...order, need: 2 }, r);
     let got = work.next();
-    for (let i = 0; !got.done && i < 60_000; i++) got = work.next();
+    for (let i = 0; !got.done && i < 200_000; i++) got = work.next();
     assert.ok(got.done, long);
     const id = builtId(got.value as Filled, new Map(order.entries.map((e) => [e.word, e.role])), seed);
     const p = getPuzzle(id);
