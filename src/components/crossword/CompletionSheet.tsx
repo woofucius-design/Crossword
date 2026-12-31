@@ -29,6 +29,7 @@ import { easing } from '@/theme/animations';
 import { buildShareText, challengeLink, siteLink } from '@/data/share';
 import { isBought } from '@/data/puzzles';
 import { ReminderOffer } from '@/components/ReminderOffer';
+import { askBeside } from '@/components/askBeside';
 import { ShareSolvesOffer } from '@/components/ShareSolvesOffer';
 import { ClueWord } from './ClueWord';
 import { TierBadge } from '@/components/TierBadge';
@@ -243,7 +244,7 @@ export function CompletionSheet({
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
-  const { streak: { earnedToday }, markGuessed, markKnown, sayKnew, masterWord, amendResult, collectedWords, settings } = useApp();
+  const { streak: { earnedToday }, markGuessed, markKnown, sayKnew, masterWord, amendResult, collectedWords, completions, settings } = useApp();
   const levelOf = new Map(collectedWords.map((w) => [w.word, w.mastery]));
   /** Said to have come back, but known all along. */
   const [saidKnew, setKnewIt] = useState(!!past?.result?.knewIt);
@@ -472,8 +473,8 @@ export function CompletionSheet({
             <Stat value={`${streak}`} label="Day streak" tint={colors.orange} />
           </View>
 
-          {/* Right under the score, where it is seen. One request at a time, though. */}
-          {!past && !saving && <ShareSolvesOffer />}
+          {/* Right under the score, where it is seen. */}
+          {!past && askBeside(completions.length, saving) && <ShareSolvesOffer />}
 
           <View style={styles.pills}>
             <Button

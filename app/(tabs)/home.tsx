@@ -13,10 +13,10 @@ import { KeepGoing } from '@/components/KeepGoing';
 import { Offer } from '@/components/Offer';
 import { PackCard } from '@/components/PackCard';
 import { ProfileLink } from '@/components/ProfileLink';
-import { LeftOne } from '@/components/LeftOne';
 import { MasteryTiles } from '@/components/MasteryTiles';
 import { MiniGrid } from '@/components/MiniGrid';
 import { RescueCard } from '@/components/RescueCard';
+import { AskToShare } from '@/components/AskToShare';
 import { StarterCard } from '@/components/StarterCard';
 import { StatTiles } from '@/components/StatTiles';
 import { TomorrowCard } from '@/components/TomorrowCard';
@@ -107,7 +107,7 @@ export default function HomeScreen() {
         )}
         {!newcomer && <StatTiles />}
         {/* Most of all when it was the first one that beat them. */}
-        <LeftOne games={underway} quiet={saveAsk} />
+        <AskToShare games={underway} solves={completions.length} saving={saveAsk} />
         {/* The next small one leads until they have done a few. */}
         {!welcome && warming && <StarterCard primary={!away} />}
 

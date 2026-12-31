@@ -12,6 +12,7 @@ import { AccountProvider } from '@/account/AccountProvider';
 import { ReportSender } from '@/components/ShareSolvesSetting';
 import { ShopProvider } from '@/shop/ShopProvider';
 import { AppProvider } from '@/stores/AppStore';
+import { watchForUpdates } from '@/updates';
 
 // Hold the native splash until the fonts are ready. Without this it hides as
 // soon as JS loads, so the app showed a blank navy screen — the placeholder
@@ -28,6 +29,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontError) console.warn('Font load error', fontError);
   }, [fontError]);
+
+  useEffect(watchForUpdates, []);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync().catch(() => {});
