@@ -382,7 +382,11 @@ test('trouble with an uncommon word, mastered on a later day, is one learned her
   assert.equal(n(w('VENAL', { lastReviewAt: new Date(T0 + 2000).toISOString() })), 0, 'nor the same day');
   assert.equal(n(w('VENAL', { mastery: 'strong' })), 0, 'nor before it is mastered');
   assert.deepEqual((['sight', 'cold', 'partly', 'crossings'] as Solve[]).map((h) => n(w('VENAL'), h)), [0, 0, 0, 0]);
-  assert.equal(n(w('VENAL', { knew: { yes: true, at: new Date(T0).toISOString() } })), 0, 'what they say goes');
+  const says = (yes: boolean | null) => ({ knew: { yes, at: new Date(T0).toISOString() } });
+  assert.equal(n(w('VENAL', says(true))), 0, 'what they say goes');
+  assert.equal(n(w('ABRUPT', says(false)), 'sight'), 1, 'both ways, whatever we saw');
+  assert.equal(n(w('ABRUPT', says(null)), 'sight'), 0, 'until they take it back');
+  assert.equal(n(w('ABRUPT', { ...says(false), mastery: 'strong' })), 0, 'and only while it is mastered');
 });
 
 // ── Sorting the collection ─────────────────────────────────────

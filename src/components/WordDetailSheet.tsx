@@ -9,6 +9,7 @@ import { RarityLabel } from './RarityLabel';
 import { CloseWords, LikeWords } from './Synonyms';
 import { Relatives } from './Relatives';
 import { TierBadge } from './TierBadge';
+import { select } from '@/theme/haptics';
 import { colors, maxContentWidth, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { useApp } from '@/stores/AppStore';
@@ -25,17 +26,31 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
   const insets = useSafeAreaInsets();
   // Relatives followed from the word it opened on, the latest last.
   const [trail, setTrail] = useState<CollectedWord[]>([]);
-  useEffect(() => setTrail([]), [opened]);
+  useEffect(() => {
+    setTrail([]);
+    setWas({});
+  }, [opened]);
   const word = opened && (trail[trail.length - 1] ?? opened);
   // Seen from the moment it opens until it closes.
-  const { lookedAt } = useApp();
+  const { lookedAt, sayKnew, collectedWords } = useApp();
   const learned = useLearnedHere();
+  /** How a word was when they first changed it here, so changing it back leaves no trace. */
+  const [was, setWas] = useState<Record<string, { learned: boolean; yes: boolean | null }>>({});
   const showing = word?.word;
   useEffect(() => {
     if (!showing) return;
     lookedAt(showing);
     return () => lookedAt(showing);
   }, [showing, lookedAt]);
+  const isLearned = !!word && learned.has(word.word);
+  const setLearned = (to: boolean) => {
+    if (!word) return;
+    const yes = collectedWords.find((w) => w.word === word.word)?.knew?.yes ?? null;
+    const first = was[word.word] ?? { learned: isLearned, yes };
+    setWas({ ...was, [word.word]: first });
+    select();
+    sayKnew(word.word, to === first.learned ? first.yes : !to);
+  };
   const from = trail.length > 0 ? (trail[trail.length - 2] ?? opened) : null;
   return (
     <Modal
@@ -84,7 +99,7 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
           </View>
 
           <View style={styles.level}>
-            <TierBadge tier={word.mastery} learned={learned.has(word.word)} />
+            <TierBadge tier={word.mastery} learned={isLearned} />
             <LevelMeter tier={word.mastery} thick={6} />
           </View>
 
@@ -108,8 +123,17 @@ export function WordDetailSheet({ word: opened, onClose }: WordDetailSheetProps)
 
           <Text style={styles.next}>{nextStep(word, Date.now(), true)}</Text>
           <View style={styles.actions}>
+            {/* Only they can say for sure, whatever it looked like to us. */}
+            {word.mastery === 'mastered' && (
+              <Button
+                label={isLearned ? 'I already knew it' : 'I learned it here'}
+                variant="secondary"
+                onPress={() => setLearned(!isLearned)}
+                style={styles.wider}
+              />
+            )}
             {/* No practice from here: the meaning is on screen. */}
-            <Button label="Close" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
+            <Button label="Close" variant="secondary" onPress={onClose} style={styles.half} />
           </View>
         </View>
       )}
@@ -189,8 +213,12 @@ const styles = StyleSheet.create({
     color: colors.masteryMasteredLight,
     marginTop: 14,
   },
+  // Side by side where there is room for both.
+  half: { flexGrow: 1, flexBasis: 90 },
+  wider: { flexGrow: 2, flexBasis: 172 },
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 18,
   },

@@ -112,10 +112,13 @@ function troubleAtFirst(w: CollectedWord, solves: PuzzleCompletion[]): boolean {
 /**
  * Words that gave them trouble at first, and that they have mastered since: what playing has
  * taught this player. They are among the mastered ones, and what the player says goes over
- * ours. The results of a puzzle ask for more before they praise one: see rememberedWords.
+ * ours, either way. The results of a puzzle ask for more before they praise one: see rememberedWords.
  */
 export const learnedWords = (words: CollectedWord[], solves: PuzzleCompletion[]): CollectedWord[] =>
-  words.filter((w) => w.mastery === 'mastered' && !w.knew?.yes && (reallyStruggled(w, solves) || troubleAtFirst(w, solves)));
+  words.filter(
+    (w) => w.mastery === 'mastered' && !w.knew?.yes &&
+      (w.knew?.yes === false || reallyStruggled(w, solves) || troubleAtFirst(w, solves)),
+  );
 export const learnedHere = (words: CollectedWord[], solves: PuzzleCompletion[]): number => learnedWords(words, solves).length;
 
 /** What to say of the first time. */
