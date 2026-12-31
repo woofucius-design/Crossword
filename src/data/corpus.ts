@@ -107,6 +107,8 @@ export interface PackedPuzzle {
   c?: string;
   /** ...and what sets each of them apart, in the order of `f`. */
   n?: string[];
+  /** What some of its words share: the part, what it means, and {word: what the rest means}. */
+  r?: [part: string, means: string, words: Record<string, string>];
   /** The story told once it is solved: its scene, its title, and the text. See readStory. */
   s?: [scene: string, title: string, text: string];
 }
@@ -260,10 +262,10 @@ export function unpackExpert(corpus: PackedCorpus, index: number): Puzzle {
 
 function unpackGrid(
   corpus: PackedCorpus,
-  { g, f, d = 1, k = {}, v = {}, h = {}, c: sharedClue, n: notes = [], s: story, e = [] }: PackedPuzzle,
+  { g, f, d = 1, k = {}, v = {}, h = {}, c: sharedClue, n: notes = [], s: story, e = [], r: shared }: PackedPuzzle,
   /** A clue of the puzzle's own comes before the Expert one from the list. */
   ownFirst = false,
-): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty' | 'story'> {
+): Pick<Puzzle, 'size' | 'solution' | 'cells' | 'words' | 'theme' | 'difficulty' | 'story' | 'shared'> {
   const n = Math.sqrt(g.length);
   const at = (r: number, c: number) =>
     r < 0 || c < 0 || r >= n || c >= n ? '#' : g[r * n + c];
@@ -338,6 +340,11 @@ function unpackGrid(
     }
   }
 
+  if (shared) {
+    const kin = words.filter((w) => w.vocab && shared[2][w.vocab]);
+    for (const w of kin) w.kin = kin.filter((x) => x !== w).map((x) => x.id);
+  }
+
   return {
     size: { rows: n, cols: n },
     solution: Array.from({ length: n }, (_, r) => g.slice(r * n, (r + 1) * n).split('')),
@@ -350,6 +357,9 @@ function unpackGrid(
           words: f.map((w, i) => ({ word: corpus.phrases?.[w]?.[0] ?? w, note: notes[i] })),
         }
       : undefined,
+    ...(shared
+      ? { shared: { part: shared[0], means: shared[1], words: Object.entries(shared[2]).map(([word, note]) => ({ word, note })) } }
+      : {}),
     ...(story ? { story: readStory(story) } : {}),
   };
 }

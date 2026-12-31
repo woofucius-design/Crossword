@@ -923,3 +923,11 @@ test('dailies count when they are finished on their own day', () => {
     c('starter-1', ['2026-12-30']), c('2026-12-27', []),
   ]), 2);
 });
+
+test('once one of a set with a part in common is in, the others can be known but not mastered', () => {
+  const q = { ...p, words: p.words.map((w) => (w.id === A1 ? { ...w, kin: [A3] } : w.id === A3 ? { ...w, kin: [A1] } : w)) } as typeof p;
+  const s = play(fresh(), look, ...type('BAT'), go(A3), look, ...type('DEN'));
+  const of = (id: string, was?: 'strong') => howSolved(q.words.find((w) => w.id === id)!, s.evidence, false, was);
+  assert.deepEqual([of(A1), of(A3), how(s)(A3)], ['sight', 'cold', 'sight']);
+  assert.equal(of(A3, 'strong'), 'partly', 'which would have mastered a Strong one');
+});

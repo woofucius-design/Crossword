@@ -73,7 +73,16 @@ export interface Puzzle {
   difficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert';
   /** A synonym Sunday: several answers share this clue. */
   theme?: { clue: string; words: { word: string; note: string }[] };
+  /** Something several of its words share, said only after the solve: "-vorous", eating. */
+  shared?: Shared;
   story?: Story;
+}
+
+/** The part some words have in common, what it means, and what the rest of each one means. */
+export interface Shared {
+  part: string;
+  means: string;
+  words: { word: string; note: string }[];
 }
 
 export interface PuzzleWord {
@@ -103,6 +112,8 @@ export interface PuzzleWord {
    *  word that means the same. */
   phrase?: string;
   definition?: string;
+  /** Others here with a part in common, by id. Once one is in, the rest are half given. */
+  kin?: string[];
   /** Sits in one of the long symmetric theme slots. */
   isMarquee?: boolean;
   /** A second clue, offered as a free hint: for a SAT word another angle on

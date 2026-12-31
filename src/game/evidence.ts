@@ -321,6 +321,11 @@ export function howSolved(w: PuzzleWord, e: Evidence, aided = false, was?: Maste
   // this one means the crossings had a say.
   if (aided || other || missed) step = Math.min(step, 2);
   if (was === 'strong' && step === 2 && own < RECALLED) step = 1;
+  // With CARNIVOROUS in, HERBIVOROUS is half given: known, maybe, but another puzzle has to say so.
+  // `got` keeps the order they were solved in.
+  const order = Object.keys(e.got ?? {});
+  const at = order.indexOf(w.id);
+  if (at > 0 && w.kin?.some((id) => order.slice(0, at).includes(id))) step = Math.min(step, was === 'strong' ? 1 : 2);
   const how = STEPS[Math.max(0, step - (missed ? 1 : 0))];
   // Not a struggle unless something shows it: a wrong answer, or coming back.
   return how === 'struggled' && !missed && back < TROUBLE ? 'helped' : how;

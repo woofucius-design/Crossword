@@ -162,6 +162,7 @@ interface CompletionSheetProps {
   learned: number;
   /** On a synonym Sunday, the answers that shared a clue. */
   theme?: Puzzle['theme'];
+  shared?: Puzzle['shared'];
   /** Told with this puzzle's words. */
   story?: Puzzle['story'];
   streak: number;
@@ -233,6 +234,7 @@ export function CompletionSheet({
   remembered,
   learned,
   theme,
+  shared,
   story,
   streak,
   given,
@@ -528,6 +530,18 @@ export function CompletionSheet({
               </Text>
               <Text style={styles.readWhy}>They all fit it, but they aren't the same:</Text>
               {theme.words.map((w) => (
+                <Text key={w.word} style={styles.themeLine}>
+                  <Text style={styles.themeWord}>{w.word}</Text>  {w.note}
+                </Text>
+              ))}
+            </View>
+          )}
+
+          {shared && (
+            <View style={styles.theme}>
+              <Text style={styles.themeTitle}>What they share: {shared.part}</Text>
+              <Text style={styles.readWhy}>It means {shared.means}. The rest says the difference:</Text>
+              {shared.words.map((w) => (
                 <Text key={w.word} style={styles.themeLine}>
                   <Text style={styles.themeWord}>{w.word}</Text>  {w.note}
                 </Text>

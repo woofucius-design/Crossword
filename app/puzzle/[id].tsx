@@ -1070,6 +1070,7 @@ function Board({
           puzzleId={puzzle.id}
           name={puzzle.name}
           theme={puzzle.theme}
+          shared={puzzle.shared}
           story={puzzle.story}
           difficulty={puzzle.difficulty}
           best={best}

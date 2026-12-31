@@ -10,7 +10,7 @@ import { colors, column, radius, spacing } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 import { fmtClock, untilTomorrow } from '@/data/dates';
 import { Difficulty } from '@/components/Difficulty';
-import { dailyId, expertIds, getPuzzle, packs as allPacks, pools, dims, sizeLabel, starterIds, vocabIn } from '@/data/puzzles';
+import { extraPack, dailyId, expertIds, getPuzzle, packs as allPacks, pools, dims, sizeLabel, starterIds, vocabIn } from '@/data/puzzles';
 import type { DrawnPack, Puzzle } from '@/types/models';
 import { Button } from '@/components/Button';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
@@ -190,6 +190,7 @@ export default function PuzzlesScreen() {
     </View>
   );
 
+  const trial = extraPack();
   const finished = (ids: string[]) => ids.every((id) => solvedIds.has(id));
   const earned: Group[] = [
     { key: 'starters', title: 'Starter pack', ids: starters },
@@ -330,6 +331,8 @@ export default function PuzzlesScreen() {
         </View>
       )}
       {daily(today)}
+      {/* One being tried out, which only a private preview has. */}
+      {trial && group({ key: 'trial', title: trial.name, ids: trial.ids, about: trial.about }, 'earned')}
 
       <View style={{ marginTop: 6 }}>
         <PackGoal />
