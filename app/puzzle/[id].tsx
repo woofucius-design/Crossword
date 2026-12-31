@@ -58,7 +58,7 @@ import { learnedHere, rememberedWords } from '@/game/remembered';
 import { applySolve, headStart, metLately, TIERS, waitsForMorning } from '@/data/retention';
 import { canRescue, streakAfter, weekday } from '@/data/rescue';
 import { stickingPoint, teasers } from '@/game/teasers';
-import { howSolved } from '@/game/evidence';
+import { howSolved, misspelledAs, mostlyTheirs } from '@/game/evidence';
 import { closeTo } from '@/navigation';
 import { HAS_KEYBOARD } from '@/theme/platform';
 
@@ -522,6 +522,11 @@ function Board({
     return () => clearTimeout(id);
   }, [mineIn, wordsDone]);
   const early = useRef(false);
+  const theirs = mostlyTheirs(puzzle.words, evidence.helped, revealed);
+  const spelled = useMemo(() => kept?.spelled ?? Object.fromEntries(puzzle.words.flatMap((w) => {
+    const was = w.isSATVocab ? misspelledAs(w, evidence) : undefined;
+    return was ? [[w.vocab!, was]] : [];
+  })), [kept, puzzle, evidence]);
   const finishEarly = useCallback(() => {
     early.current = true;
     setWordsDone('later');
@@ -549,8 +554,9 @@ function Board({
       assisted,
       completedAt: new Date().toISOString(),
       // A streak is for solving a puzzle, which this only partly was.
-      days: early.current ? [] : [...new Set([openedOn.current, localISODate()])],
-      rescued: rescue ? puzzle.id : undefined,
+      // Nor is it for having one filled in.
+      days: early.current || !theirs ? [] : [...new Set([openedOn.current, localISODate()])],
+      rescued: rescue && theirs ? puzzle.id : undefined,
       result: {
         how: Object.fromEntries(solves),
         fresh: freshNow.current,
@@ -559,6 +565,8 @@ function Board({
         best: best.slice(0, 3),
         remembered,
         stuck: stickingPoint(puzzle.words, evidence),
+        ...(theirs || early.current ? {} : { given: true as const }),
+        ...(Object.keys(spelled).length > 0 ? { spelled } : {}),
         ...(built
           ? { was: Object.fromEntries(recapWords.flatMap((w) => (w.was ? [[w.word, w.was]] : []))), met: alsoMet.map((w) => w.word), ...(early.current ? { early: true as const } : {}) }
           : {}),
@@ -568,6 +576,12 @@ function Board({
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved]);
+
+  /** What seeing this answer would do to the day: over half of them given is not solving it. */
+  const streakCost = useMemo(() => {
+    const counts = (helped: string[]) => mostlyTheirs(puzzle.words, helped, revealed);
+    return !counts(evidence.helped) ? 'gone' : counts([...new Set([...evidence.helped, active.id])]) ? undefined : 'last';
+  }, [puzzle, evidence.helped, revealed, active.id]);
 
   // ── What next ───────────────────────────────────────────────
   // A pack leads into its own next puzzle, then to today's. Once the day is
@@ -1044,6 +1058,7 @@ function Board({
           place={{ from: 'puzzle', puzzle: puzzle.id, clue: `${active.id}: ${(expert && active.expertClue) || active.clue}` }}
           canReclue={!!easierClue(active, expert) && !reclued.includes(active.id)}
           canCheck={Object.keys(letters).length > 0}
+          streak={streakCost}
           confirmWords={confirmWords}
           onConfirmWords={(on) => updateSettings({ confirmWords: on })}
           onPick={onHint}
@@ -1072,7 +1087,9 @@ function Board({
           assisted={assisted}
           words={recapWords}
           streak={profile.streak}
-          rescued={rescue ? weekday(puzzle.id) : undefined}
+          rescued={rescue && theirs ? weekday(puzzle.id) : undefined}
+          given={!past && firstSolve && !theirs && !early.current}
+          spelled={spelled}
           alsoMet={alsoMet}
           early={kept ? !!kept.early : early.current}
           next={

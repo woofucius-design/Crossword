@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unpackDaily, type PackedCorpus } from '@/data/corpus';
 import { fading, QUIZ_WAIT, quizNext, quizReady, masterReady, sleptAt, applyKnown, applySolve, applyStudy, headStart, knownRelative, startsAt, studyReason, canRefresh, sentenceKnown, pickRefresh, retentionNow, masterLater, nextStep, stage, pickCards, pickQuiz, toMaster, reviewOrder, STARTS_AT, applyReview } from '@/data/retention';
-import { howSolved, lettersGiven, lookAt, noEvidence, noteTyped } from '@/game/evidence';
+import { misspelledAs, mostlyTheirs, howSolved, lettersGiven, lookAt, noEvidence, noteTyped } from '@/game/evidence';
 import type { Letters } from '@/game/logic';
 import { bestWords } from '@/game/bestWord';
 import { fmtWait } from '@/data/dates';
 import { stickingPoint, teasers } from '@/game/teasers';
 import { rarityOf } from '@/data/rarity';
 import { sortsBefore, sortWords, type WordSort } from '@/data/wordSort';
+import { dailiesOnTheDay } from '@/data/streak';
 import { firstTime, learnedWords, metWhen, rememberedWords } from '@/game/remembered';
 import { gameReducer, initialGame, type GameAction, type GameState } from '@/game/useGame';
 import type { CollectedWord, Evidence, Puzzle, PuzzleCompletion, PuzzleWord, SavedGame, Solve } from '@/types/models';
@@ -787,8 +788,19 @@ test('a misspelling, or half a word typed over an old one, is no wrong answer', 
   const missed = (word: string) => put(start, {}, word)[0].missed.length > 0;
   assert.deepEqual(['ACCENDANT', 'ASCENDNAT', 'ASCENDING', 'SUPREMACY'].map(missed), [false, false, true, true]);
   const [slip, filled] = put(start, {}, 'ACCENDANT');
-  const [fixed] = put(slip, filled, 'S', 1);
+  assert.equal(howSolved(w, put(slip, filled, 'S', 1)[0]), 'sight', 'only a typo, put right before anything else');
+  // Off to another clue first, or put right from a crossing, and it stood for a while.
+  const other_ = { ...w, id: '9D' } as PuzzleWord;
+  const [fixed] = put(lookAt(slip, other_, {}, w.id), filled, 'S', 1);
   assert.equal(howSolved(w, fixed), 'cold', 'known, though not on sight');
+  assert.equal(misspelledAs(w, fixed), 'ACCENDANT');
+  assert.equal(misspelledAs(w, put(slip, filled, 'S', 1)[0]), undefined);
+  // A finger on the next key is no mistake either, if it is put right at once.
+  const [key, keyed] = put(start, {}, 'ASVENDANR');
+  assert.ok(isMissed(key));
+  const [near, nearly] = put(start, {}, 'ASCENDANY');
+  assert.deepEqual([isMissed(put(near, nearly, 'T', 8)[0]), howSolved(w, put(near, nearly, 'T', 8)[0])], [false, 'sight']);
+  void keyed;
   assert.ok(!isMissed(put(start, {}, 'ACCENDAN')[0]), 'nor is one not finished');
   // Only the last open square filled in, the rest from crossings: a guess, unless it
   // is the way people misspell the word.
@@ -893,3 +905,21 @@ test('a mastered word that comes slowly has one more chance, in the next puzzle'
   assert.ok(!applySolve(old('LUCID'), 'crossings', now).shaky, 'never asked');
 });
 
+test('a streak asks for half the answers, however many hints it took', () => {
+  const ids = p.words.map((w) => w.id);
+  const half = Math.floor(ids.length / 2);
+  assert.ok(mostlyTheirs(p.words, ids.slice(0, half), []));
+  assert.ok(!mostlyTheirs(p.words, ids.slice(0, half + 1), []));
+  assert.ok(!mostlyTheirs(p.words, [], ['0,0', '0,1', '0,2', '1,0', '1,1', '1,2', '2,0', '2,1', '2,2']), 'all of it given');
+  // Checking letters shows nothing, so it never counts against them.
+  const checked = play(fresh(), ...type('BA'), { type: 'check' }, ...type('T'), { type: 'check' });
+  assert.ok(mostlyTheirs(p.words, checked.evidence.helped, checked.revealed));
+});
+
+test('dailies count when they are finished on their own day', () => {
+  const c = (puzzleId: string, days: string[]) => ({ puzzleId, days }) as unknown as PuzzleCompletion;
+  assert.equal(dailiesOnTheDay([
+    c('2026-12-30', ['2026-12-30']), c('2026-12-29', ['2026-12-31']), c('2026-12-28', ['2026-12-28', '2026-12-29']),
+    c('starter-1', ['2026-12-30']), c('2026-12-27', []),
+  ]), 2);
+});

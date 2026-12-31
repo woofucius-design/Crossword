@@ -504,7 +504,7 @@ export const waitsForMorning = (w: CollectedWord, now: number = Date.now()): boo
 export function nextStep(word: CollectedWord, now: number = Date.now(), looking = false): string {
   // With its card open, it is being seen this minute.
   const w = looking ? { ...word, lookedAt: new Date(now).toISOString() } : word;
-  if (w.mastery === 'mastered' && w.shaky) return 'Mastered, but it came slowly last time. A puzzle built for you will bring it back.';
+  if (w.mastery === 'mastered' && w.shaky) return 'Mastered, but it tripped you up last time. A puzzle built for you will bring it back.';
   if (w.mastery === 'mastered') return 'Mastered. Puzzles built for you will bring it back now and then.';
   const forPuzzle = w.mastery === 'strong';
   const what = ['pick what it means in a sentence', 'fill in a blank with it'][stage(w)];

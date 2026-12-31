@@ -17,6 +17,7 @@ import { fmtClock, localISODate } from '@/data/dates';
 import { dailyId, getPuzzle, nextStarter } from '@/data/puzzles';
 import { countOf, pastWeeks, weekLabel, weekStart } from '@/data/recap';
 import { isCurrent } from '@/data/solves';
+import { dailiesOnTheDay } from '@/data/streak';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
 import { colors, column, radius, spacing } from '@/theme/tokens';
@@ -52,6 +53,7 @@ export default function ProgressScreen() {
         .sort((a, b) => b.completedAt.localeCompare(a.completedAt)),
     [completions],
   );
+  const onTheDay = useMemo(() => dailiesOnTheDay(completions), [completions]);
   const mastered = collectedWords.filter((w) => w.mastery === 'mastered').length;
 
   return (
@@ -83,7 +85,11 @@ export default function ProgressScreen() {
             <WeekCard which="last" />
             <WeekCard which="this" />
 
-            <Text style={styles.section}>Streak</Text>
+            {onTheDay > 0 ? (
+              <Section title="Streak" note={`${onTheDay} ${onTheDay === 1 ? 'daily' : 'dailies'} solved on the day`} />
+            ) : (
+              <Text style={styles.section}>Streak</Text>
+            )}
             <MonthCard />
 
             {collectedWords.length > 0 && (

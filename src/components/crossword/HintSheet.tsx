@@ -48,12 +48,20 @@ const EASIER = {
   body: 'Adds a plainer clue for this word. Counts as a hint.',
 };
 
+/** Said before it happens, not after. */
+const STREAK = {
+  last: "More than half the answers would be revealed, so this puzzle won't count for your streak.",
+  gone: "More than half the answers are revealed, so this puzzle doesn't count for your streak.",
+};
+
 interface HintSheetProps {
   visible: boolean;
   /** The other clue is easier, and counts as a hint. */
   costs: boolean;
   /** The puzzle and clue on screen, should they want to tell us about it. */
   place: Place;
+  /** Seeing one more answer would be the one too many for a streak, or already was. */
+  streak?: 'last' | 'gone';
   canReclue: boolean;
   canCheck: boolean;
   confirmWords: boolean;
@@ -68,6 +76,7 @@ export function HintSheet({
   visible,
   costs,
   place,
+  streak,
   canReclue,
   canCheck,
   confirmWords,
@@ -100,6 +109,7 @@ export function HintSheet({
         <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false}>
         {OPTIONS.filter((o) => offered(o.key))
           .map((o) => (costs && o.key === 'reclue' ? { ...o, ...EASIER } : o))
+          .map((o) => (streak && (o.key === 'letter' || o.key === 'word') ? { ...o, body: `${o.body} ${STREAK[streak]}` } : o))
           .map((o) => (
           <Pressable
             key={o.key}

@@ -326,7 +326,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             collectedWords: met(
               s.collectedWords.map((w) => {
                 const how = solves[w.word];
-                return how && !isFirstMeeting(w, c.puzzleId, s.completions) ? applySolve(w, how) : w;
+                if (!how || isFirstMeeting(w, c.puzzleId, s.completions)) return w;
+                const now = applySolve(w, how);
+                // Known, but not how it is spelled: another puzzle will ask for it sooner.
+                return now.mastery === 'mastered' && c.result?.spelled?.[w.word] ? { ...now, shaky: true } : now;
               }),
               solves,
             ),

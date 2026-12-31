@@ -164,6 +164,10 @@ interface CompletionSheetProps {
   /** Told with this puzzle's words. */
   story?: Puzzle['story'];
   streak: number;
+  /** Over half the answers were given, so it does nothing for a streak. */
+  given?: boolean;
+  /** Words they knew but first spelled another way, and how. */
+  spelled?: Record<string, string>;
   /** The missed day this solve won back. */
   rescued?: string;
   /** How it went against the friend whose link opened this puzzle. */
@@ -230,6 +234,8 @@ export function CompletionSheet({
   theme,
   story,
   streak,
+  given,
+  spelled = {},
   rescued,
   result,
   alsoMet = [],
@@ -245,7 +251,7 @@ export function CompletionSheet({
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
-  const { streak: { earnedToday }, markGuessed, markKnown, sayKnew, masterWord, amendResult, collectedWords, completions, settings } = useApp();
+  const { streak: { earnedToday, solvedToday }, markGuessed, markKnown, sayKnew, masterWord, amendResult, collectedWords, completions, settings } = useApp();
   const { learned: learnedNow, flip, label: sayLabel } = useSayLearned();
   const levelOf = new Map(collectedWords.map((w) => [w.word, w.mastery]));
   /** Said to have come back, but known all along. */
@@ -467,6 +473,12 @@ export function CompletionSheet({
               {rescued} counts again. Your streak is {streak} {streak === 1 ? 'day' : 'days'}, thanks to your friend!
             </Text>
           )}
+          {given && (
+            <Text style={[styles.versus, { color: colors.textMuted }]}>
+              More than half the answers were revealed, so this one doesn't count for your streak.
+              {solvedToday ? '' : ' Solve another puzzle today to keep it going.'}
+            </Text>
+          )}
           {earnedToday && !past && (
             <Text style={[styles.versus, { color: colors.masteryNew }]}>
               {streak} days! You earned a streak saver.
@@ -619,10 +631,11 @@ export function CompletionSheet({
                     {w.definition}
                   </Text>
                   <LikeWords word={w.word} under={`${w.phrase ?? ''} ${w.definition ?? ''}`} style={styles.like} />
-                  {(toProve(w) || w.form || w.relative || (heldBack(w) && !past) || (w.already && KEPT_IN_SPITE.includes(w.how!))) && (
+                  {(toProve(w) || spelled[w.word] || w.form || w.relative || (heldBack(w) && !past) || (w.already && KEPT_IN_SPITE.includes(w.how!))) && (
                     <Text style={styles.link}>
                       {[
                         toProve(w) && "From tomorrow, a puzzle can test you on it. Get it there and it's Mastered.",
+                        spelled[w.word] && `Watch the spelling: ${w.form ?? w.word}, not ${spelled[w.word]}.`,
                         w.form && `You solved ${w.form}.`,
                         w.already && KEPT_IN_SPITE.includes(w.how!) &&
                           (work.includes(w)

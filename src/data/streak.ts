@@ -69,6 +69,13 @@ export function streakOf(
   return s;
 }
 
+/** Dailies finished on their own day, which a solve that runs past midnight still is. */
+export const dailiesOnTheDay = (completions: PuzzleCompletion[]): number =>
+  new Set(completions.flatMap((c) => {
+    const id = c.puzzleId.split('@')[0];
+    return /^\d{4}-\d\d-\d\d$/.test(id) && c.days?.includes(id) ? [id] : [];
+  })).size;
+
 export type DayState = 'solved' | 'rescued' | 'saved' | 'missed' | 'open';
 
 /** The last seven days, oldest first, for the week strip. */

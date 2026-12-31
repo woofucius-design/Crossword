@@ -25,6 +25,8 @@ export function lookAt(
   last: string | null,
   brought = false,
 ): Evidence {
+  // Off to another clue with a letter wrong: that was no typo.
+  if (e.typo && e.typo.id !== word.id) e = { ...e, typo: undefined };
   if (last === word.id || isWordFilled(word, letters)) return e;
   const now = patternOf(word, letters);
   if (brought && e.looks[word.id]) {
@@ -67,6 +69,27 @@ const soundsRight = (now: string, word: string) => {
     SOUNDS.some((s) => s.includes(now[off]) && s.includes(word[off]))
   );
 };
+
+/** How a word was spelled for a while, if it was a mistake people make by ear: NECTER. One letter
+ *  of another word, as in MEDIAN for MEDIAL, is no matter of spelling. */
+export function misspelledAs(w: PuzzleWord, e: Evidence): string | undefined {
+  const was = e.fair?.[w.id];
+  return was && misspells(was, w.answer) && soundsRight(was, w.answer) ? was : undefined;
+}
+
+const KEYS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+const keyAt = (ch: string) => {
+  const row = KEYS.findIndex((r) => r.includes(ch));
+  return { row, x: KEYS[row].indexOf(ch) + row / 2 };
+};
+/** One letter off, and it is next to the right one on the keyboard: a finger slipped. Not in a
+ *  very short word, where BAG for BAT is a change of mind. */
+function fatFinger(now: string, word: string): boolean {
+  const off = [...word].flatMap((ch, i) => (now[i] === ch ? [] : [i]));
+  if (word.length < 5 || off.length !== 1 || !/^[A-Z]+$/.test(now + word)) return false;
+  const [a, b] = [keyAt(now[off[0]]), keyAt(word[off[0]])];
+  return Math.abs(a.row - b.row) <= 1 && Math.abs(a.x - b.x) <= 1;
+}
 
 /** A slip in a word the player knew: one they mostly put in themselves, or one
  *  misspelled the way people do. Any other odd letter among the crossings may be
@@ -194,17 +217,33 @@ export function noteTyped(
   const w = wordAt(p, cur, next.via[key]);
   if (!w) return next;
   const now = written(w, letters);
+  const typo = e.typo?.id === w.id ? e.typo : undefined;
+  next.typo = typo;
+  // Put right before doing anything else, a typo never happened.
+  if (typo && now === w.answer) {
+    const { [w.id]: _, ...fair } = next.fair ?? {};
+    return {
+      ...next,
+      typo: undefined,
+      fair: typo.was ? { ...fair, [w.id]: typo.was } : fair,
+      missed: typo.missed ? next.missed.filter((id) => id !== w.id) : next.missed,
+    };
+  }
   // Doubting a word once it was right takes nothing away: DEMONSTRATE, tried after REMONSTRATE.
   if (!next.got?.[w.id] && (isSlip(p, w, letters, next) || w.fair?.some((f) => f === now || misspells(now, f)))) {
+    if (isSlip(p, w, letters, next)) next.typo = typo ?? { id: w.id, was: e.fair?.[w.id] };
     next.fair = { ...next.fair, [w.id]: now };
   }
   // Only a finished word is an answer. Slips fixed on the way don't count, and nor
   // does a word half typed over an old one, which is full all along.
   const cells = wordCells(w);
   const finished = isWordFilled(w, letters) && (!before[key] || key === keyOf(cells[cells.length - 1]));
-  return finished && ownMistake(p, w, letters, next)
-    ? { ...next, missed: add(next.missed, w.id) }
-    : next;
+  if (!finished || !ownMistake(p, w, letters, next)) return next;
+  return {
+    ...next,
+    missed: add(next.missed, w.id),
+    ...(!next.missed.includes(w.id) && fatFinger(now, w.answer) ? { typo: { id: w.id, was: e.fair?.[w.id], missed: true } } : {}),
+  };
 }
 
 export function noteErased(e: Evidence, key: string): Evidence {
@@ -226,6 +265,16 @@ export function noteRevealed(e: Evidence, word: PuzzleWord, keys: string[]): Evi
   const via = { ...e.via };
   for (const k of keys) delete via[k];
   return { ...e, via, helped: add(e.helped, word.id) };
+}
+
+/**
+ * Whether at least half the answers are the player's own, which is what a streak asks of a
+ * solve. Hints are fine, as many as it takes: only an answer they asked to see, in whole or for
+ * a letter, or one that was all given is not theirs.
+ */
+export function mostlyTheirs(words: PuzzleWord[], helped: string[], revealed: string[]): boolean {
+  const given = words.filter((w) => helped.includes(w.id) || wordCells(w).every((c) => revealed.includes(keyOf(c))));
+  return given.length * 2 <= words.length;
 }
 
 const STEPS: Solve[] = ['struggled', 'partly', 'cold', 'sight'];

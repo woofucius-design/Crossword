@@ -144,6 +144,10 @@ export interface SolveResult {
   met?: string[];
   /** They stopped once their own words were in. */
   early?: true;
+  /** Over half the answers were given, so it did nothing for their streak. */
+  given?: true;
+  /** How they first spelled a word they knew: NECTER. */
+  spelled?: Record<string, string>;
 }
 
 /** A pack a player got: puzzles picked for them from a pool. See data/draw.ts. */
@@ -236,6 +240,9 @@ export interface Evidence {
   /** A good answer that wasn't the one, by word: see PuzzleWord.fair. Or the right
    *  one misspelled. */
   fair?: Record<string, string>;
+  /** A word finished with one letter off, just now: put right before anything else is done, it was
+   *  only a typo. `was` is what `fair` had for it, and `missed` that it was counted as a mistake. */
+  typo?: { id: string; was?: string; missed?: boolean };
   /** The last letter typed, and the word it was really for if that was the one
    *  crossing it: see `strung` in src/game/evidence.ts. `run` when the letter
    *  before it went into the same answer. */
