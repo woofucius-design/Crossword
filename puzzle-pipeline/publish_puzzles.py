@@ -636,14 +636,16 @@ def main() -> None:
             (f"pack {i}", pack) for i, pack in enumerate(packs[1:], 2)]:
         met: set[str] = set()
         # Save the short fill of an Expert puzzle, which a big grid can't do without. It
-        # may have come up, but not by the same clue.
-        by: dict[str, str] = {}
+        # may have come up, but not by the same clue. Nor will anyone mind a second EVE.
+        by: set[tuple[str, str]] = set()
         for p in run:
             free = {w for w in answers(p["g"], side(p))
-                    if len(w) <= (4 if load_forms()[0].get(w, w) in SAT else 6)} if rating(p) == 4 else set()
+                    if len(w) <= (4 if load_forms()[0].get(w, w) in SAT else 6)} if rating(p) == 4 else {
+                w for w in answers(p["g"], side(p)) if len(w) == 3 and w not in SAT}
             for w, c in shown(p).items():
-                if c and by.setdefault(w, c.lower()) == c.lower() and w in free and w in met:
+                if c and (w, c.lower()) in by and w in free and w in met:
                     bad.append(f"{name} clues {w} twice as {c!r}")
+                by.add((w, (c or "").lower()))
             now = {k for w in answers(p["g"], side(p)) if w not in free for k in alike(w, cur)}
             bad += [f"{name} repeats {k}" for k in now & met]
             met |= now | set(answers(p["g"], side(p)))

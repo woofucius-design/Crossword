@@ -81,7 +81,8 @@ without. `data/pairs_inflected.tsv` does the same for vocabulary as the clue: "C
 **Locked puzzles.** People are playing the starters, and each daily from its day on, so publishing refuses
 to change the grid, clues, hints or difficulty of one: `data/locked.json`. A daily locks by itself. For a
 change of clues there is `publish_puzzles.py --unlock "starter 3"`, which then locks it as it has become.
-Clues may change, as the same grid keeps everyone's progress. The grid may not.
+Of a daily, only clues may change, as the same grid keeps everyone's progress. A starter that isn't good
+enough is replaced whole, with none of its old words: a few changed clues would feel like solving it again.
 
 **Synonyms.** A card says what a word is like: "Like: mourn", from `data/pairs.tsv`, or `data/like.tsv` where
 that has none. Everyday words only, and not one the meaning already has: two hard words that are new together

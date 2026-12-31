@@ -1241,6 +1241,7 @@ ATTACKS	Onslaughts	0.74
 ATTACKS	Paroxysms	0.34	
 ATTAIN	Reach, as a goal	0.76	
 ATTEST	Declare to be true	0.19	AFFIRM ASSERT
+ATTEST	Swear (to)	0.72	AFFIRM
 ATTIC	House part	0.29	PORCH EAVES GABLE STAIR
 ATTIC	Storage space under the roof	0.95	
 ATTIC	Top story?	0.89	
@@ -3148,6 +3149,7 @@ CREAM	Ointment	0.22	SALVE
 CREATE	Devise	0.25	INVENT
 CREATE	Engender	0.24	
 CREATE	Generate	0.83	
+CREATE	Make from scratch	0.74	INVENT
 CREATED	Devised	0.15	PLANNED
 CREATED	Engendered	0.30	SPAWNED
 CREATED	Generated	0.69	
@@ -4240,6 +4242,7 @@ EARL	Tea-loving Grey	0.95
 EARL	Titled man	0.22	LORD DUKE
 EARLIER	Before now	0.54	ALREADY
 EARLIEST	First in time	0.18	ORIGINAL
+EARLIEST	Latest's opposite	0.90	
 EARLS	Noblemen ranking above viscounts	0.83	
 EARLY	"The ___ bird catches the worm"	0.97	
 EARLY	Incipient	0.29	FIRST
@@ -4662,6 +4665,7 @@ ENDED	Came to a stop	0.56
 ENDED	Culminated	0.71	
 ENDED	Over	0.23	ABOVE AGAIN
 ENDED	Terminated	0.69	FIRED
+ENDED	World War II ___ in 1945	0.90	
 ENDEMIC	Found only in one region	0.81	
 ENDEMIC	Native to one place	0.81	
 ENDING	Denouement	0.54	FINALE UPSHOT
@@ -7337,6 +7341,7 @@ KIDS	Children, or young goats	0.97
 KIDS	Jokes	0.24	GAGS PUNS
 KIDS	Pulls someone's leg	0.79	
 KILL	Put to death	0.13	SLAY SLEW HANG HUNG
+KILL	Slay	0.85	
 KIN	Family	0.88	
 KIN	Family members	0.61	MAS PAS
 KIN	Flesh and blood	0.86	
@@ -7889,7 +7894,10 @@ LIVES	Dwells	0.60	BIDES
 LIVES	Subsists	0.40	
 LIVES	Things lost in a video game	0.90	GAMES
 LIVID	Extremely angry	0.15	IRATE
+LIVID	Furious	0.21	IRATE ANGRY RABID
+LIVID	Red-faced with fury	0.14	IRATE ANGRY
 LIVID	Seeing red	0.05	ANGRY IRATE
+LIVID	So mad you could scream	0.41	ANGRY IRATE RABID
 LIVING	Subsisting	0.57	
 LLAMA	Animal that spits when annoyed	0.86	CAMEL
 LLAMA	Woolly pack animal of the Andes	0.90	
@@ -10340,6 +10348,7 @@ POSTPONE	Defer	0.73
 POSTS	Blog entries	0.94	
 POSTS	Stanchions	0.68	POLES
 POT	Garden center item	0.23	HOE SOD
+POT	It's always slow to boil when watched	0.93	
 POT	Soup holder on a stove	0.88	PAN
 POT	Stove item	0.55	PAN
 POT	What a winning poker hand rakes in	0.95	
@@ -10532,6 +10541,7 @@ PROJECT	Protrude	0.35	EXTRUDE
 PROLIFIC	Producing a great deal	0.63	FRUITFUL
 PROLIX	Long-winded	0.42	
 PROLONG	Make last more time	0.10	STRETCH
+PROLONG	Make longer, as a visit	0.66	STRETCH
 PROMISE	Commitment	0.61	
 PROMISE	Covenant	0.34	COMPACT BARGAIN
 PROMISSORY	Like an IOU	0.73	
@@ -10908,6 +10918,7 @@ RAY	Beam of sunshine	0.96
 RAY	Flat fish with a whip-like tail	0.94	
 RAY	Ocean swimmer	0.26	EEL COD
 RAYS	Beams of sunlight	0.97	
+RAYS	Flat fish	0.04	SOLE
 RAZOR	Shaving tool	0.96	
 REACH	Attain	0.64	
 REACHABLE	Accessible	0.23	AVAILABLE
@@ -12254,6 +12265,7 @@ SEDER	Meal where the youngest asks four questions	0.95
 SEDER	Passover meal	0.96	
 SEDIMENT	Sand and silt on a riverbed	0.84	ALLUVIUM DEPOSITS
 SEDUCE	Lead astray with temptation	0.59	ENTICE ALLURE
+SEE	"Long time, no ___!"	0.96	
 SEE	Espy	0.51	
 SEE	Get the point	0.65	
 SEE	Notice with the eyes	0.78	SPY EYE
@@ -13588,6 +13600,7 @@ STORMY	Turbulent	0.42
 STORY	Anecdote	0.91	
 STORY	Narrative	0.73	
 STORY	Parable	0.31	FABLE
+STORY	Plot, characters and all	0.61	NOVEL DRAMA
 STOUT	Heavyset	0.45	OBESE BURLY PLUMP
 STOUT	Short and heavy	0.28	SQUAT DUMPY BULKY
 STOVE	Kitchen appliance with burners	0.79	RANGE
@@ -13944,6 +13957,7 @@ TAG	Game where you're it	0.97
 TAG	It may stick out of a collar	0.54	TIE
 TAG	Playground game with an "it"	0.97	
 TAGS	Gift attachments	0.66	BOWS CARD
+TAGS	Graffiti signatures	0.90	
 TAI	___ chi (slow martial art)	0.96	
 TAIGA	Evergreen forest south of the tundra	0.86	
 TAIGA	Northern forest	0.82	
@@ -14054,6 +14068,7 @@ TBD	Not yet settled, briefly	0.57	TBA
 TEA	Afternoon break	0.16	NAP
 TEA	Boston Harbor dumping of 1773	0.96	
 TEA	It's served at four in London	0.97	
+TEA	Party throwaway of 1773	0.97	
 TEA	Steep stuff	0.81	
 TEACHER	Class leader?	0.67	
 TEACHER	Pedagogue	0.89	
@@ -14197,6 +14212,7 @@ TERM	Four years, for a president	0.97
 TERM	President's four years	0.95	
 TERM	Tenure	0.63	
 TERMED	Called or named	0.20	DUBBED STYLED
+TERMINATION	Getting fired from a job	0.78	
 TERMINATION	Pink slip's message	0.19	YOUAREFIRED
 TERMINUS	End of the line, for a train	0.67	TERMINAL LASTSTOP
 TERMS	Conditions	0.44	
@@ -14215,6 +14231,7 @@ TERRITORIAL	Like a dog with a mail carrier	0.45
 TERRITORIAL	Quick to defend one's own area	0.92	
 TERRITORIAL	Quick to defend one's turf, as a wolf	0.94	
 TERRY	___ cloth (towel fabric)	0.94	
+TERSE	Like a text from someone who's mad at you	0.52	ANGRY SHORT NASTY
 TERSE	Short	0.38	BRIEF PETTY SMALL
 TERSE	Short and to the point	0.58	PITHY BRIEF
 TERSE	Using very few words	0.90	

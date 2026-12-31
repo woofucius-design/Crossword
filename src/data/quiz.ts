@@ -71,10 +71,9 @@ function wrongHere(
   // One that is another question's answer would help with that, so it is a last resort.
   const chosen = shuffle(tempting)
     .flatMap((w) => (meaning.has(w) ? [{ d: meaning.get(w)!, spoils: asked.has(w) || meant.has(meaning.get(w)!) }] : []))
-    .filter(({ d }) => d !== definition)
-    .sort((a, b) => Number(a.spoils) - Number(b.spoils))
-    .map(({ d }) => d);
-  return [...new Set([...chosen, ...others()])].slice(0, 3);
+    .filter(({ d }) => d !== definition);
+  const [fine, spoiling] = [false, true].map((x) => chosen.filter((c) => c.spoils === x).map((c) => c.d));
+  return [...new Set([...fine, ...others(), ...spoiling])].slice(0, 3);
 }
 
 /**

@@ -115,7 +115,8 @@ test('nothing played back to back repeats an answer, a plural of it, or a clue',
       p.words.forEach((w) => {
         const base = w.answer.length > 3 ? w.answer.replace(/(?<!S)S$/, '') : w.answer;
         // The short fill of an Expert puzzle may have come up before, by another clue.
-        const short = p.difficulty === 'Expert' && w.answer.length <= (w.isSATVocab ? 4 : 6);
+        // Nor will anyone mind a second EVE.
+        const short = (p.difficulty === 'Expert' && w.answer.length <= (w.isSATVocab ? 4 : 6)) || (w.answer.length === 3 && !w.isSATVocab);
         for (const key of [...(short ? [] : [base]), `clue:${w.clue.toLowerCase()}`]) {
           assert.ok(!seen.has(key), `${key} in ${seen.get(key)} and ${p.name}`);
           seen.set(key, p.name);
