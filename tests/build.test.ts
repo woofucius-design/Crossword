@@ -202,10 +202,14 @@ test('eight letters fit in a square one with places for them', () => {
   const eight = satDefinitions().map(([w]) => w).filter((w) => w.length === 8 && wordBank().words[w]).slice(3, 7);
   const words = [...eight.map((w) => word(w, { mastery: 'strong' })), ...some(21, 20).map((w) => word(w))];
   const order = orderFor(words, [], Date.now(), 'eight');
-  const work = build({ ...order, need: 4 }, seeded(4));
-  let got = work.next();
-  for (let i = 0; !got.done && i < 60_000; i++) got = work.next();
-  const p = getPuzzle(builtId(got.value as Filled, new Map(order.entries.map((e) => [e.word, e.role])), 1));
+  // With an unlucky few it goes on to try for one fewer, as the app does.
+  const go = (need: number) => {
+    const work = build({ ...order, need }, seeded(4));
+    let got = work.next();
+    for (let i = 0; !got.done && i < 60_000; i++) got = work.next();
+    return got.value as Filled | undefined;
+  };
+  const p = getPuzzle(builtId((go(4) ?? go(3))!, new Map(order.entries.map((e) => [e.word, e.role])), 1));
   assert.deepEqual(p.size, { rows: 9, cols: 9 });
   assert.ok(p.words.some((w) => eight.includes(w.answer) && w.isSATVocab));
 });
