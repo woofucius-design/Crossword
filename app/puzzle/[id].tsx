@@ -18,7 +18,6 @@ import { ScreenBackground } from '@/components/ScreenBackground';
 import { Grid, computeCellSize, type CellRenderState } from '@/components/crossword/Grid';
 import { Keyboard } from '@/components/crossword/Keyboard';
 import { ClueBar } from '@/components/crossword/ClueBar';
-import { VocabFirst } from '@/components/crossword/VocabFirst';
 import { WordsDone } from '@/components/crossword/WordsDone';
 import { LevelSheet } from '@/components/crossword/LevelSheet';
 import { HintSheet, type Hint } from '@/components/crossword/HintSheet';
@@ -642,9 +641,8 @@ function Board({
     else dispatch({ type: 'reveal', scope: hint });
   };
 
-  const [vocabSheet, setVocabSheet] = useState(false);
   const tag = tagOf(puzzle);
-  const sheetOpen = showHints || showSummary || showLevels || vocabSheet || wordsDone === 'asking';
+  const sheetOpen = showHints || showSummary || showLevels || wordsDone === 'asking';
   // A page opened from here, such as the one for logging in, leaves this one mounted behind it.
   // Listening on would take the focus from its boxes, and the letters typed in them.
   const showing = useIsFocused();
@@ -780,18 +778,7 @@ function Board({
     />
   );
 
-  const vocabFirst = !solved && puzzle.words.some((w) => w.isSATVocab) && (
-    <VocabFirst
-      on={game.vocabFirst}
-      built={built}
-      known={!!settings.vocabFirstShown}
-      onChange={setVocabFirst}
-      onKnown={() => updateSettings({ vocabFirstShown: true })}
-      onSheet={setVocabSheet}
-      tight={!wide}
-    />
-  );
-
+  const hasVocab = puzzle.words.some((w) => w.isSATVocab);
   const grid = (
     <Grid
       rows={puzzle.size.rows}
@@ -812,7 +799,7 @@ function Board({
     : rival
     ? `Your friend solved this in ${fmtClock(rival)}. Can you beat it?`
     : built && !past && !completions.some((c) => isBuilt(c.puzzleId))
-    ? 'This one was made for you, around your own words, marked ★. Get them all without hints to move them up, and stop there if you like.'
+    ? `This one was made for you, around your own words, marked ★.${game.vocabFirst ? " You'll go to those first." : ''} Get them all without hints to move them up, and stop there if you like.`
     : undefined;
   const howTo =
     completions.length > 0
@@ -950,7 +937,6 @@ function Board({
             </Pressable>
           ) : (
             <>
-              {vocabFirst}
               <ClockChip clock={clock} />
               <Pressable
                 onPress={() => setShowHints(true)}
@@ -1059,6 +1045,8 @@ function Board({
           canReclue={!!easierClue(active, expert) && !reclued.includes(active.id)}
           canCheck={Object.keys(letters).length > 0}
           streak={streakCost}
+          vocabFirst={hasVocab ? game.vocabFirst : undefined}
+          onVocabFirst={setVocabFirst}
           confirmWords={confirmWords}
           onConfirmWords={(on) => updateSettings({ confirmWords: on })}
           onPick={onHint}

@@ -322,8 +322,6 @@ export interface Settings {
    *  switched off there, and off in others unless switched on. */
   vocabFirst?: boolean;
   vocabFirstBuilt?: boolean;
-  /** Told what it does. */
-  vocabFirstShown?: boolean;
   /** Someone has logged in on this device, so whoever is here now may well have an account. */
   hadAccount: boolean;
   /** Told on Home about the free packs for testers, and closed it. */

@@ -62,6 +62,10 @@ interface HintSheetProps {
   place: Place;
   /** Seeing one more answer would be the one too many for a streak, or already was. */
   streak?: 'last' | 'gone';
+  /** Whether the starred words come first. It has no mark at the top, as it takes the finding out of
+   *  finding a way in: whoever wants it comes across it here, or in a puzzle of their own words. */
+  vocabFirst?: boolean;
+  onVocabFirst: (on: boolean) => void;
   canReclue: boolean;
   canCheck: boolean;
   confirmWords: boolean;
@@ -77,6 +81,8 @@ export function HintSheet({
   costs,
   place,
   streak,
+  vocabFirst,
+  onVocabFirst,
   canReclue,
   canCheck,
   confirmWords,
@@ -139,6 +145,22 @@ export function HintSheet({
             accessibilityLabel="Confirm words as I go"
           />
         </View>
+        {vocabFirst !== undefined && (
+          <View style={styles.toggle}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Vocab first</Text>
+              <Text style={styles.rowBody}>
+                Takes you to the ★ words while they're still a challenge, then back when new letters make one worth another try.
+              </Text>
+            </View>
+            <Switch
+              value={vocabFirst}
+              onValueChange={onVocabFirst}
+              trackColor={{ true: colors.yellowDark, false: colors.track }}
+              accessibilityLabel="Vocab first"
+            />
+          </View>
+        )}
         <FeedbackLink label="Something wrong with this clue?" place={place} />
         </ScrollView>
       </View>
