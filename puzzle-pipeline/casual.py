@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import random
 import time
+from pathlib import Path
 
 from tools import LEVELS, SAT, base, crossings, odds, problems, shown, side, slots, with_clues
 from tune_clues import options
@@ -108,6 +109,48 @@ def ease(p: dict, level: int = 1, enough: float = 0.95, seconds: float = 40) -> 
             break
         best, now, stuck = step
     return now, play(now, 2000, 7)[0]
+
+
+# A clue a person gets at a glance, with no letters in yet. By 1,700 first looks in real solves, one
+# measured at .9 goes in straight away 57 times in 100; one at .8 to .89, which sounds easy, only 32.
+GLANCE = 0.9
+# An Easy puzzle has at least this share of such clues. Vocabulary is a quarter of the answers and seldom is.
+WAYS_IN = 0.45
+
+
+_TRICKY = Path(__file__).parent / "data/not_plain.txt"
+TRICKY = {tuple(line.split("\t")) for line in _TRICKY.read_text().splitlines() if line and line[0] != "#"}
+
+
+def glances(p: dict) -> float:
+    """The share of answers a person gets at a glance."""
+    sh, ws = shown(p), [w for w, _ in slots(p["g"])]
+    return sum(odds(w, sh[w]) >= GLANCE for w in ws) / len(ws)
+
+
+def open_up(p: dict, level: int = 1) -> dict:
+    """The plainest clue we have for each answer that isn't got at a glance. An Easy puzzle isn't tuned
+    to a pace: that makes clues harder to reach it."""
+    had, now = set(problems(p, level)), p
+    quip = lambda c: c.endswith("?")  # noqa: E731
+    for w, cs in options({**p, "v": {}}, level).items():
+        sh = shown(now)
+        if w in now.get("v", {}) or not sh[w] or odds(w, sh[w]) >= GLANCE:
+            continue
+        # Enough is enough: of those got at a glance, a whole clue before a blank to fill.
+        for c in sorted((c for c in cs if not quip(c) and (w, c) not in TRICKY),
+                        key=lambda c: (-min(odds(w, c), GLANCE), "___" in c, -odds(w, c))):
+            if odds(w, c) < odds(w, sh[w]) + 0.03 and not (quip(sh[w]) and odds(w, c) >= odds(w, sh[w])):
+                break
+            v = now.get("v", {})
+            q = with_clues(now, {**{a: b for a, b in sh.items() if b and a not in v}, w: c})
+            kept = {a: c for a, c in now.get("o", {}).items() if a in v}
+            q = {**now, "k": q["k"], "o": {**q.get("o", {}), **kept}}
+            q = {k: x for k, x in q.items() if x or k in ("g", "f", "k")}
+            if not set(problems(q, level)) - had and c not in sh.values():
+                now = q
+                break
+    return now
 
 
 if __name__ == "__main__":

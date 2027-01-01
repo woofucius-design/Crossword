@@ -245,6 +245,13 @@ that puzzle 59%, and named the three answers they could not get. How many taught
 each other hardly matters: what does is whether plain answers lead into them. An Easy daily
 should let nine in ten finish (`ENOUGH`), and `ease()` finds the few clues to change.
 
+**Getting started.** What frustrates a beginner is a blank grid. By 1,700 first looks in real solves, a
+clue the blind solver gets nine times in ten goes in straight away 57 times in 100; one at 80 to 89%,
+which sounds easy, only 32. An Easy puzzle tuned to the middle of its range had 30% of the first kind, and
+took a strong player three minutes to get nine answers into. So Easy isn't tuned to a pace: `open_up()`
+gives every answer the plainest clue we have, and `check_all.py` names an Easy with fewer than `WAYS_IN`
+of them. `data/not_plain.txt` lists clues that score well and still make a person stop and think.
+
 **`replay.py`, what a solve report says.** It plays one back, answer by answer. A pause of over a minute
 isn't counted: the player was probably away, and it says nothing of the puzzle.
 

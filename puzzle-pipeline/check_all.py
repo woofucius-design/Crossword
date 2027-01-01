@@ -12,6 +12,7 @@ import json
 import sys
 
 from tools import *  # noqa: F403
+from casual import WAYS_IN, glances
 from tools import CURATED, NAMES, VOCAB
 from publish_puzzles import BONUS, CALENDAR, EXPERTS, STARTERS, day_of
 
@@ -52,6 +53,8 @@ def main() -> None:
         out = fill_problems(p, level) + [f"{w} is banned" for w in answers(p["g"], side(p)) if CURATED[w]["rating"] == "X"]
         if not only:
             out = list(dict.fromkeys(problems(p, level) + out))
+            if level == 1 and (got := glances(p)) < WAYS_IN:
+                out.append(f"only {got:.0%} got at a glance")
             if vocab(p) < VOCAB[side(p)]:
                 out.append(f"teaches only {vocab(p)}")
         if out:

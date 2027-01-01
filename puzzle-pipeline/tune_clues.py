@@ -142,6 +142,9 @@ def main() -> None:
                 if tries[-1][0] == 0 and left < 1:
                     break
             _, left, _, q = min(tries, key=lambda t: t[:3])
+            if level == 1:
+                from casual import open_up  # which reads this file
+                q = open_up(q)
             print(f"{i}: {side(q)}x{side(q)}, {pace(q):.1f} s a square, slowest corner {corner(q):.2f}", "; ".join(problems(q, level)) or "sound", flush=True)
             out.write(json.dumps(q) + "\n")
 

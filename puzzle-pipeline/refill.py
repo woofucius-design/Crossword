@@ -19,6 +19,7 @@ import subprocess
 from pathlib import Path
 
 import met
+from casual import open_up
 from tools import *  # noqa: F403
 from tools import ARCANE, BANK, CLUES, CURATED, LEVELS, NAMES, PACE, PLAIN, SAT, SLOW
 from make_puzzles import alike, clash, family
@@ -151,7 +152,7 @@ def refill(p: dict, level: int, seconds: float = 30, keep: int = 5, **how) -> li
     good = []
     for g in grids(p, level, seconds=seconds, **how)[:900]:
         if (q := dress(p, g, level)) and not problems(q, level):
-            good.append(q)
+            good.append(open_up(q) if level == 1 else q)
             if len(good) >= 60:
                 break
     return sorted(good, key=lambda q: -judge(q, level))[:keep]
