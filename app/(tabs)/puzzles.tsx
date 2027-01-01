@@ -34,8 +34,8 @@ const levelOf = (id: string) => LEVELS.indexOf(getPuzzle(id).difficulty);
 
 const COUNTS: Record<number, string> = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' };
 
-/** What a bought pack holds: "12 new hard puzzles, separate from your dailies and earned
- *  packs. Two 9×9, eight 11×11 and two 15×15." It promises new puzzles, not new words. */
+/** What a bought pack holds: "6 new hard puzzles, separate from your dailies and earned
+ *  packs. One 9×9, four 11×11 and one 15×15." It promises new puzzles, not new words. */
 const inPack = (size: number, level: string, mix: string[]): string => {
   const sizes = `${mix.slice(0, -1).join(', ')} and ${mix.at(-1)}`;
   return `${size} new ${level.toLowerCase()} puzzles, separate from your dailies and earned packs. ${sizes[0].toUpperCase()}${sizes.slice(1)}.`;

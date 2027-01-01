@@ -20,9 +20,9 @@ from curate import load_apart, load_hooks, load_like, load_related
 from publish_puzzles import told_wrong, BETTER, alt_of, clue_words, fair_answers, meaning_of, packed, repeats, usual_hint
 from tools import *  # noqa: F403
 from tools import ARCANE, BANK, CURATED, FORMS, LEVELS, MEASURED, PLAIN, SAT
-from upload_packs import rows
+from upload_packs import CENTS, rows
 
-MIX = {"9": 2, "11": 8, "15": 2}
+MIX = {"9": 1, "11": 4, "15": 1}
 FILES = {"dexword-one-pack-2-easy-hard-expert.sql": ("easy", "hard", "expert"), "dexword-one-pack-3-medium.sql": ("medium",)}
 
 
@@ -102,7 +102,10 @@ def sql(names: tuple[str, ...], step: int, packs: dict[str, dict]) -> str:
         row, puzzles = rows(packs[n])
         out.append("insert into public.pack_pools (key, name, mix, price_cents, position)\n"
                    f"select key, name, mix, price_cents, position from jsonb_to_record({quoted(row)})\n"
-                   "  as x(key text, name text, mix jsonb, price_cents integer, position integer)\non conflict (key) do nothing;\n")
+                   "  as x(key text, name text, mix jsonb, price_cents integer, position integer)\non conflict (key) do nothing;\n"
+                   f"-- Packs were 12 puzzles for $2.99 before (006_packs_of_six.sql).\n"
+                   f"update public.pack_pools set mix = '{json.dumps(MIX)}', price_cents = {CENTS}\n"
+                   f"where key = '{row['key']}' and mix = '{{\"9\": 2, \"11\": 8, \"15\": 2}}';\n")
         for i in range(0, len(puzzles), 12):
             out.append("insert into public.pack_puzzles (id, pool, size, words, data)\n"
                        f"select id, pool, size, words, data from jsonb_to_recordset({quoted(puzzles[i:i + 12])})\n"

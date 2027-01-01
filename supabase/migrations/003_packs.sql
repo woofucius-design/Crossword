@@ -10,7 +10,7 @@ create table public.pack_pools (
   -- Starts the ids of its puzzles: `medium` has medium-1, medium-2...
   key text primary key check (key ~ '^[a-z]+$'),
   name text not null,
-  -- How many of each size make a pack: {"9": 2, "11": 8, "15": 2}
+  -- How many of each size make a pack: {"9": 1, "11": 4, "15": 1}
   mix jsonb not null check (jsonb_typeof(mix) = 'object' and mix <> '{}'),
   price_cents integer not null check (price_cents between 50 and 10000),
   currency text not null default 'usd' check (currency ~ '^[a-z]{3}$'),

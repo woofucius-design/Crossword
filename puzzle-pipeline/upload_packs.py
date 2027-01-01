@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 ORDER = ["Easy", "Medium", "Hard", "Expert"]
-CENTS = 299
+CENTS = 199
 # What the app looks up by the answer, and by the word it teaches.
 BY_ANSWER = ["clues", "phrases", "forms", "fair", "levels"]
 BY_WORD = ["sat", "levels", "related", "hooks", "like", "context", "use"]

@@ -14,7 +14,7 @@ packs through the same `grant_pack`.
    payment page. We never see a card.
 2. Stripe tells `stripe-webhook` that the money is in. Only that message, signed
    by Stripe, hands out a pack. Coming back from the payment page does nothing.
-3. The database deals twelve puzzles this player hasn't had in a pack, leaning to words
+3. The database deals six puzzles this player hasn't had in a pack, leaning to words
    that are new to them, and the app downloads them. From then on they work offline.
 4. A full refund or a lost dispute takes the pack back. If a pack can't be
    filled after all, the money goes back by itself.
@@ -24,6 +24,9 @@ The puzzles are only in the database. Asking it for one you don't own gets nothi
 ## 1. Database
 
 In Supabase, **SQL Editor:** paste all of `supabase/migrations/003_packs.sql`, Run.
+
+A database from when packs were 12 puzzles for $2.99 also needs
+`supabase/migrations/006_packs_of_six.sql`. Packs people already have stay as they are.
 
 ## 2. Puzzles
 
@@ -84,10 +87,10 @@ Use Stripe's test mode for all of this first.
 
 ## 4. Put packs on sale
 
-New kinds of pack start at $2.99 and not for sale. In the SQL Editor:
+New kinds of pack start at $1.99 and not for sale. In the SQL Editor:
 
 ```sql
-update public.pack_pools set price_cents = 299, on_sale = true where key in ('easypack', 'mediumpack');
+update public.pack_pools set price_cents = 199, on_sale = true where key in ('easypack', 'mediumpack');
 ```
 
 `on_sale = false` stops selling one. Players keep what they have.
