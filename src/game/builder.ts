@@ -86,5 +86,7 @@ export function taken(): void {
   set({ state: 'idle' });
 }
 
+export const currentJob = (): Job => job;
+
 export const useBuilder = (): Job =>
   useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), () => job, () => job);

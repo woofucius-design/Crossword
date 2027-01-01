@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { isBuilt } from '@/data/built';
-import { prepare, taken, useBuilder } from '@/game/builder';
+import { currentJob, prepare, taken, useBuilder } from '@/game/builder';
 import { standing } from '@/game/yours';
 import { useApp } from '@/stores/AppStore';
 import { useGamesUnderway } from './useGamesInProgress';
@@ -19,12 +19,14 @@ export function useOwnPuzzle() {
   /** They have asked for it, and it opens as soon as it is done. */
   const [waiting, setWaiting] = useState(false);
 
+  /** Words change with every answer, and what matters is how they are on coming here. This screen
+   *  stays open under a puzzle, so the ones it was first drawn with would bring back those words. */
+  const latest = useRef([collectedWords, completions] as const);
+  latest.current = [collectedWords, completions];
   useFocusEffect(
     useCallback(() => {
-      if (hydrated && can) prepare(collectedWords, completions);
+      if (hydrated && can) prepare(...latest.current);
       return () => setWaiting(false);
-      // Words change with every answer. What matters is how they are on coming here.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [hydrated, can]),
   );
   const open = useCallback(
@@ -43,8 +45,10 @@ export function useOwnPuzzle() {
   }, [waiting, job, open]);
 
   const build = () => {
-    if (job.state === 'ready') return open(job.id);
+    // Kept if it is from the words as they are now, and made again if not.
     prepare(collectedWords, completions);
+    const now = currentJob();
+    if (now.state === 'ready') return open(now.id);
     setWaiting(true);
   };
   return { ...stand, left, waiting, failed: job.state === 'failed', build, goOn: () => left && openPuzzle(left.puzzle.id) };

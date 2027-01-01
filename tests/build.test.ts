@@ -314,3 +314,15 @@ test('a word they knew all along is asked, dealt and built with less than one le
   assert.equal(saysKnew(before), true);
   assert.equal(saysKnew(applyStudy(before, false)), false);
 });
+
+test('another word that means it as well is no wrong answer in a puzzle of their own', () => {
+  const about = aboutWord('EUPHORIC');
+  assert.ok(about.fair?.includes('ECSTATIC'));
+  // Every starred word in a built puzzle brings its own.
+  const order = orderFor(satDefinitions().map(([w]) => w).filter((w) => w.length <= 6 && w.length > 3 && wordBank().words[w]).slice(0, 40).map((w) => word(w)), []);
+  const work = build({ ...order, need: 4 }, seeded(3));
+  let got = work.next();
+  for (let i = 0; !got.done && i < 60_000; i++) got = work.next();
+  const p = getPuzzle(builtId((got as { value: Filled }).value, new Map(order.entries.map((e) => [e.word, e.role])), 1));
+  for (const w of p.words) if (w.isSATVocab) assert.deepEqual(w.fair, aboutWord(w.vocab!).fair, w.answer);
+});

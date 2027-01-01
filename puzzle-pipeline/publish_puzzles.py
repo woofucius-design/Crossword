@@ -766,7 +766,7 @@ def main() -> None:
         "expert": {w: expert[w] for w in used if w in ready},
         "context": questions(taught),
         "use": in_use(taught),
-        "fair": {w: a for w, a in fair_answers().items() if w in used},
+        "fair": {w: a for w, a in fair_answers().items() if w in used or w in taught},
         "synonyms": synonyms(sat),
         # For picking a best word, and a name or an abbreviation is no feat.
         "levels": {**{w: LEVELS[w] for w in used if LEVELS[w] > 2 and cur[w]["rating"] not in "WBX"},

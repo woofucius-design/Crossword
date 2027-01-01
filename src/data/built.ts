@@ -82,7 +82,7 @@ export function readBuilt(id: string): Read | undefined {
 export const BUILT_NAME = 'Your puzzle';
 
 /** What the app knows of a word: its clues and, for vocabulary, meaning and level. */
-export interface About { clues: (string | undefined)[]; definition?: string; level: number; arcane?: true }
+export interface About { clues: (string | undefined)[]; definition?: string; level: number; arcane?: true; /** Other words that mean it as well. */ fair?: string[] }
 
 export function unpackBuilt(id: string, about: (word: string) => About): Puzzle | undefined {
   const read = readBuilt(id);
@@ -123,6 +123,7 @@ export function unpackBuilt(id: string, about: (word: string) => About): Puzzle 
       vocab: vocabulary && role === 'mine' ? answer : undefined,
       stranger: vocabulary && role === 'other' ? true : undefined,
       definition: vocabulary ? known.definition : undefined,
+      fair: vocabulary ? known.fair : undefined,
       altClue: meaning ? hint : clues.length > 1 ? clues[(at + 1) % clues.length].text : undefined,
     });
   }

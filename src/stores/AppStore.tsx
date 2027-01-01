@@ -28,7 +28,7 @@ import { applyClaim, applyKnown, applyReview, applySolve, applyStudy, applyUnsur
 import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
 import { loadStock } from '@/shop/stock';
-import { isDropped, dailyId, packs as allPacks, pools } from '@/data/puzzles';
+import { aboutWord, isDropped, dailyId, packs as allPacks, pools } from '@/data/puzzles';
 import { followed, isCurrent, isFirstMeeting, setAside } from '@/data/solves';
 import { streakOf, type Streak } from '@/data/streak';
 import { addDays } from '@/data/corpus';
@@ -281,7 +281,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [hydrated]);
 
   // Words since found too common are kept in the save, but no longer count or show.
-  const counted = useMemo(() => state.collectedWords.filter((w) => !isDropped(w.word)), [state.collectedWords]);
+  // And a meaning we have since put better is shown as it is now, not as it was when they met it.
+  const counted = useMemo(
+    () => state.collectedWords.filter((w) => !isDropped(w.word)).map((w) => {
+      const meaning = aboutWord(w.word).definition;
+      return meaning && meaning !== w.definition ? { ...w, definition: meaning } : w;
+    }),
+    [state.collectedWords],
+  );
 
   // A pack of puzzles this build doesn't have can't be shown or played.
   const drawnHere = useMemo(() => state.drawn.filter((d) => pools().some((p) => p.key === d.pool)), [state.drawn]);

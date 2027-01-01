@@ -180,6 +180,7 @@ export function aboutWord(word: string): About {
     definition: sat?.[0],
     level: wordLevel(word),
     arcane: isArcane(word) || undefined,
+    fair: c.fair?.[word],
   };
 }
 

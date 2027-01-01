@@ -440,7 +440,7 @@ export function CompletionSheet({
                   ? `YOU LEARNED THIS HERE${['Rare', 'Arcane'].includes(rarityOf(back.word) ?? '') ? ` · ${rarityOf(back.word)!.toUpperCase()}` : ''}`
                   : 'IT CAME BACK TO YOU'}
               </Text>
-              <Pressable onPress={() => goTo(back.word)} disabled={!hasCard(back.word)} accessibilityRole="link" accessibilityLabel={`${back.word}, go to its card`}>
+              <Pressable style={styles.fullWidth} onPress={() => goTo(back.word)} disabled={!hasCard(back.word)} accessibilityRole="link" accessibilityLabel={`${back.word}, go to its card`}>
                 <FitWord word={back.word} style={styles.bestWord} />
               </Pressable>
               {backLearned && back.first && back.met && !back.today && !knewIt ? (
@@ -499,7 +499,7 @@ export function CompletionSheet({
               <Text style={styles.bestLabel}>
                 YOUR BEST WORD · {(top.vocab && rarityOf(top.vocab) === 'Arcane' ? 'arcane' : LEVEL_NAME[top.level]).toUpperCase()}
               </Text>
-              <Pressable onPress={() => goTo(top.vocab!)} disabled={!hasCard(top.vocab)} accessibilityRole={hasCard(top.vocab) ? 'link' : undefined} accessibilityLabel={top.word}>
+              <Pressable style={styles.fullWidth} onPress={() => goTo(top.vocab!)} disabled={!hasCard(top.vocab)} accessibilityRole={hasCard(top.vocab) ? 'link' : undefined} accessibilityLabel={top.word}>
                 <FitWord word={top.word} style={styles.bestWord} />
               </Pressable>
               <Text style={styles.bestClue}>“{top.clue}”</Text>
@@ -957,6 +957,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   lit: { borderColor: colors.yellow, backgroundColor: colors.goldFill },
+  /** FitWord measures the room it has: one that shrank to the word would shrink the word. */
+  fullWidth: { alignSelf: 'stretch' },
   toCard: { textDecorationLine: 'underline', textDecorationColor: colors.textMuted },
   // Beside the word, or under one too long to share its line.
   wordRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 9 },
