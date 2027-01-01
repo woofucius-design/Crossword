@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Modal,
@@ -133,12 +133,27 @@ const CREDITED: Solve[] = ['sight', 'cold', 'partly'];
  *  to say so, or it looks like a mistake beside the new words that were. */
 const heldBack = (w: RecapWord) => w.how === 'sight' && !!w.waits;
 
-/** "TERSE, LUCID and 3 more" */
-function names(words: RecapWord[]): string {
+/** "TERSE, LUCID and 3 more". A tap on one goes to its card, further down. */
+function Names({ words, onGo }: { words: string[]; onGo: (word: string) => void }) {
   // "And 1 more" takes the room of the word itself.
-  const shown = words.slice(0, words.length === 4 ? 4 : 3).map((w) => w.word);
-  const rest = words.length - shown.length;
-  return rest > 0 ? `${shown.join(', ')} and ${rest} more` : shown.join(', ');
+  const shown = words.slice(0, words.length === 4 ? 4 : 3);
+  const rest = words.slice(shown.length);
+  return (
+    <>
+      {shown.map((w, i) => (
+        <React.Fragment key={w}>
+          {i > 0 && ', '}
+          <Text onPress={() => onGo(w)} style={styles.toCard} accessibilityRole="link" accessibilityLabel={`${w}, go to its card`}>{w}</Text>
+        </React.Fragment>
+      ))}
+      {rest.length > 0 && (
+        <>
+          {' and '}
+          <Text onPress={() => onGo(rest[0])} style={styles.toCard} accessibilityRole="link">{rest.length} more</Text>
+        </>
+      )}
+    </>
+  );
 }
 
 interface CompletionSheetProps {
@@ -256,6 +271,24 @@ export function CompletionSheet({
   const insets = useSafeAreaInsets();
   const { streak: { earnedToday, solvedToday }, markGuessed, markKnown, sayKnew, masterWord, amendResult, collectedWords, completions, settings } = useApp();
   const { learned: learnedNow, flip, label: sayLabel } = useSayLearned();
+  /** Where each word's card is, to go to it from wherever else the word is named. */
+  const scroller = useRef<ScrollView>(null);
+  const places = useRef<Record<string, number>>({});
+  /** The card just gone to, lit for a moment so the eye finds it. */
+  const [lit, setLit] = useState<string>();
+  useEffect(() => {
+    if (!lit) return;
+    const id = setTimeout(() => setLit(undefined), 1800);
+    return () => clearTimeout(id);
+  }, [lit]);
+  const hasCard = (word?: string): word is string => !!word && words.some((w) => w.word === word);
+  const goTo = (word: string) => {
+    const y = places.current[word];
+    if (y === undefined) return;
+    select();
+    scroller.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+    setLit(word);
+  };
   const levelOf = new Map(collectedWords.map((w) => [w.word, w.mastery]));
   /** Said to have come back, but known all along. */
   const [saidKnew, setKnewIt] = useState(!!past?.result?.knewIt);
@@ -271,7 +304,7 @@ export function CompletionSheet({
     void noteSaid(puzzleId, said).then(() => (mayShare(settings.shareSolves) ? sendReports() : undefined));
   };
   /** Strong on their word alone. */
-  const toProve = (w: RecapWord) => !past && known.includes(w.word) && levelOf.get(w.word) === 'strong';
+  const toProve = (w: RecapWord) => known.includes(w.word) && levelOf.get(w.word) === 'strong';
   const [copied, setCopied] = useState(false);
   const saveAsk = useSaveAsk();
   // Settled as the sheet opens: saying "not now" shouldn't bring up the next question.
@@ -381,6 +414,7 @@ export function CompletionSheet({
         <View style={styles.handle} />
 
         <ScrollView
+          ref={scroller}
           bounces={false}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 6 }}
@@ -400,13 +434,15 @@ export function CompletionSheet({
           </View>
 
           {back && (
-            <View style={[styles.best, styles.back]} accessible>
+            <View style={[styles.best, styles.back]}>
               <Text style={[styles.bestLabel, { color: colors.mint }]}>
                 {backLearned && !back.today && !knewIt
                   ? `YOU LEARNED THIS HERE${['Rare', 'Arcane'].includes(rarityOf(back.word) ?? '') ? ` · ${rarityOf(back.word)!.toUpperCase()}` : ''}`
                   : 'IT CAME BACK TO YOU'}
               </Text>
-              <FitWord word={back.word} style={styles.bestWord} />
+              <Pressable onPress={() => goTo(back.word)} disabled={!hasCard(back.word)} accessibilityRole="link" accessibilityLabel={`${back.word}, go to its card`}>
+                <FitWord word={back.word} style={styles.bestWord} />
+              </Pressable>
               {backLearned && back.first && back.met && !back.today && !knewIt ? (
                 <View style={styles.path}>
                   <Step when={shortDay(back.met)} what={firstTime(back)} />
@@ -453,18 +489,19 @@ export function CompletionSheet({
               )}
               {alsoBack.length > 0 && (
                 <Text style={styles.backNext}>
-                  {backLearned && !back.today ? 'Learned here too' : 'Also back'}: {alsoBack.slice(0, alsoBack.length === 4 ? 4 : 3).map((r) => r.word).join(', ')}
-                  {alsoBack.length > 4 ? ` and ${alsoBack.length - 3} more` : ''}
+                  {backLearned && !back.today ? 'Learned here too' : 'Also back'}: <Names words={alsoBack.map((r) => r.word)} onGo={goTo} />
                 </Text>
               )}
             </View>
           )}
           {top && (
-            <View style={styles.best} accessible>
+            <View style={styles.best}>
               <Text style={styles.bestLabel}>
                 YOUR BEST WORD · {(top.vocab && rarityOf(top.vocab) === 'Arcane' ? 'arcane' : LEVEL_NAME[top.level]).toUpperCase()}
               </Text>
-              <FitWord word={top.word} style={styles.bestWord} />
+              <Pressable onPress={() => goTo(top.vocab!)} disabled={!hasCard(top.vocab)} accessibilityRole={hasCard(top.vocab) ? 'link' : undefined} accessibilityLabel={top.word}>
+                <FitWord word={top.word} style={styles.bestWord} />
+              </Pressable>
               <Text style={styles.bestClue}>“{top.clue}”</Text>
               <Text style={styles.bestFeat}>{top.length} letters, {helpGiven(top.given)}</Text>
             </View>
@@ -531,7 +568,7 @@ export function CompletionSheet({
               <Text style={styles.readWhy}>They all fit it, but they aren't the same:</Text>
               {theme.words.map((w) => (
                 <Text key={w.word} style={styles.themeLine}>
-                  <Text style={styles.themeWord}>{w.word}</Text>  {w.note}
+                  <Text style={[styles.themeWord, hasCard(w.word) && styles.toCard]} onPress={hasCard(w.word) ? () => goTo(w.word) : undefined}>{w.word}</Text>  {w.note}
                 </Text>
               ))}
             </View>
@@ -543,7 +580,7 @@ export function CompletionSheet({
               <Text style={styles.readWhy}>It means {shared.means}. The rest says the difference:</Text>
               {shared.words.map((w) => (
                 <Text key={w.word} style={styles.themeLine}>
-                  <Text style={styles.themeWord}>{w.word}</Text>  {w.note}
+                  <Text style={[styles.themeWord, hasCard(w.word) && styles.toCard]} onPress={hasCard(w.word) ? () => goTo(w.word) : undefined}>{w.word}</Text>  {w.note}
                 </Text>
               ))}
             </View>
@@ -553,6 +590,7 @@ export function CompletionSheet({
             <StoryCard
               story={story}
               meanings={new Map(words.map((w) => [w.word, w.definition ?? '']))}
+              onCard={goTo}
               trouble={words.filter((w) => w.how && TROUBLE.includes(w.how)).map((w) => w.word)}
               hidden={!!past}
             />
@@ -576,31 +614,31 @@ export function CompletionSheet({
                       <Text style={{ color: colors.masteryMasteredLight }}>
                         {mastered.every((w) => w.how === 'sight') ? 'Mastered on sight: ' : 'Mastered: '}
                       </Text>
-                      {names(mastered)}
+                      <Names words={mastered.map((w) => w.word)} onGo={goTo} />
                     </Text>
                   )}
                   {already.length > 0 && (
                     <Text style={styles.readLine}>
                       <Text style={{ color: colors.masteryMasteredLight }}>Already mastered: </Text>
-                      {names(already)}
+                      <Names words={already.map((w) => w.word)} onGo={goTo} />
                     </Text>
                   )}
                   {nearly.length > 0 && (
                     <Text style={styles.readLine}>
                       <Text style={{ color: masteryColor.strong }}>Nearly mastered: </Text>
-                      {names(nearly)}
+                      <Names words={nearly.map((w) => w.word)} onGo={goTo} />
                     </Text>
                   )}
                   {work.length > 0 && (
                     <Text style={styles.readLine}>
                       <Text style={{ color: colors.orange }}>Worth another look: </Text>
-                      {names(work)}
+                      <Names words={work.map((w) => w.word)} onGo={goTo} />
                     </Text>
                   )}
                   {untested.length > 0 && (
                     <Text style={styles.readLine}>
                       <Text style={{ color: masteryColor.new }}>Not tested, filled by crossings: </Text>
-                      {names(untested)}
+                      <Names words={untested.map((w) => w.word)} onGo={goTo} />
                     </Text>
                   )}
                   <Text style={styles.readWhy}>
@@ -613,7 +651,10 @@ export function CompletionSheet({
                 <Animated.View
                   key={w.word}
                   entering={FadeInDown.delay(300 + Math.min(i, 8) * 90).duration(320)}
-                  style={styles.wordCard}
+                  onLayout={(e) => {
+                    places.current[w.word] = e.nativeEvent.layout.y;
+                  }}
+                  style={[styles.wordCard, lit === w.word && styles.lit]}
                 >
                   <View style={styles.wordRow}>
                     <Text style={styles.word}>{w.word}</Text>
@@ -675,6 +716,18 @@ export function CompletionSheet({
                       accessibilityLabel={`${sayLabel(w.word)} ${w.word}`}
                     >
                       <Text style={styles.guessText}>{sayLabel(w.word)}</Text>
+                    </Pressable>
+                  )}
+                  {/* One met before, or looked back at, that isn't Strong yet: the same as on its card. */}
+                  {(!w.isNew || past) && ['new', 'learning', 'familiar'].includes(levelOf.get(w.word) ?? '') && !guessed.includes(w.word) && (
+                    <Pressable
+                      onPress={() => correct(w.word, true)}
+                      hitSlop={8}
+                      style={styles.guess}
+                      accessibilityRole="button"
+                      accessibilityLabel={`I already knew ${w.word}`}
+                    >
+                      <Text style={styles.guessText}>I already knew it</Text>
                     </Pressable>
                   )}
                   {/* Only on a first meeting, and only until they have said. */}
@@ -903,6 +956,8 @@ const styles = StyleSheet.create({
     padding: 13,
     marginBottom: 8,
   },
+  lit: { borderColor: colors.yellow, backgroundColor: colors.goldFill },
+  toCard: { textDecorationLine: 'underline', textDecorationColor: colors.textMuted },
   // Beside the word, or under one too long to share its line.
   wordRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 9 },
   word: {

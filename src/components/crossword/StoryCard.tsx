@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { blankFor, type Story } from '@/game/story';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -13,12 +14,15 @@ export function StoryCard({
   story,
   meanings,
   trouble,
+  onCard,
   hidden: startsHidden = false,
 }: {
   story: Story;
   meanings: Map<string, string>;
   /** Words that gave them trouble. */
   trouble: string[];
+  /** Goes to the word's own card. */
+  onCard?: (word: string) => void;
   hidden?: boolean;
 }) {
   const [hidden, setHidden] = useState(startsHidden);
@@ -62,10 +66,20 @@ export function StoryCard({
           )}
         </Text>
       ))}
+      {/* In a box and plain type of its own, or it reads as the story's last line. */}
       {open && meanings.has(open) && (
-        <Text style={styles.meaning} accessibilityLiveRegion="polite">
-          <Text style={styles.meaningWord}>{open}</Text>  {meanings.get(open)}
-        </Text>
+        <View style={styles.meaning} accessibilityLiveRegion="polite">
+          <View style={styles.meaningTop}>
+            <Text style={styles.meaningWord}>{open}</Text>
+            <Pressable onPress={() => setOpen(undefined)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close the meaning">
+              <Ionicons name="close" size={18} color={colors.textMuted} />
+            </Pressable>
+          </View>
+          <Text style={styles.meaningText}>{meanings.get(open)}</Text>
+          {onCard && (
+            <Text onPress={() => onCard(open)} style={styles.toCard} accessibilityRole="link">See its card</Text>
+          )}
+        </View>
       )}
       <Text style={styles.note}>
         {hidden
@@ -107,8 +121,11 @@ const styles = StyleSheet.create({
   word: { color: colors.yellow, fontFamily: fonts.serif, fontWeight: '700' },
   hard: { color: colors.orange },
   open: { textDecorationLine: 'underline' },
-  meaning: { fontFamily: fonts.serif, fontSize: 14, lineHeight: 20, color: colors.textSoft, marginTop: 10 },
-  meaningWord: { fontFamily: fonts.bodyExtra, fontSize: 13, color: colors.text },
+  meaning: { marginTop: 12, padding: 12, gap: 4, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  meaningTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  meaningText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.textSoft },
+  toCard: { alignSelf: 'flex-start', fontFamily: fonts.bodyBold, fontSize: 14, color: colors.yellow, textDecorationLine: 'underline' },
+  meaningWord: { fontFamily: fonts.bodyExtra, fontSize: 14, color: colors.text },
   note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 10 },
   toggle: { alignSelf: 'flex-start', marginTop: 8 },
   toggleText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.yellow, textDecorationLine: 'underline' },
