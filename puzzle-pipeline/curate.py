@@ -194,14 +194,16 @@ def load_pairs() -> dict[str, list[str]]:
     """{ANSWER: the vocabulary that can be its whole clue, best first}. AGILE for "Nimble": see
     data/pairs.tsv."""
     out: dict[str, list[str]] = {}
+    taught = sat_set()  # a word no longer taught can't be a clue
     path = HERE / "data/pairs.tsv"
     for line in path.read_text().splitlines() if path.exists() else ():
         if line and line[0] != "#":
             vocab, answers = line.split("\t")
-            for w in answers.split():
+            for w in answers.split() if vocab in taught else ():
                 out.setdefault(w, []).append(vocab)
     for answer, vocab in load_inflected():
-        out.setdefault(answer, []).append(vocab)
+        if vocab in taught:
+            out.setdefault(answer, []).append(vocab)
     return out
 
 
