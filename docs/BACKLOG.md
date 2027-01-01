@@ -8,11 +8,13 @@ Every card now lets a player say "I already knew it", or that they don't know a 
 says so of common words again and again, or gets them all on sight, the rest of that level could start higher
 for them, so that the word list can take in easier words for newer players without slowing down the others.
 
-## A puzzle built round ACQUIESCE
+## A puzzle built round ACQUIESCE or DEJECTION
 
 It mostly can't be: its Q falls where an everyday word would need one in the middle. PIQUE would do it, once
 its clue has been tried on blind solvers and the app teaches it. ANTEDATE and APERTURE fail about one time in
 three. Until then a regular puzzle can still master them. `scripts/unbuildable.ts` finds such words.
+
+DEJECTION has the same trouble with its J. Each can still be mastered in an ordinary puzzle that has it.
 
 ## Better wrong answers for the newest words
 

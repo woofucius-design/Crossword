@@ -145,8 +145,8 @@ test('Strong words go in before the rest, as this is where they are mastered', (
 });
 
 test('a long word gets a puzzle of its own, wide and five rows deep', () => {
-  // Almost nothing fits round the Q of ACQUIESCE: see docs/BACKLOG.md.
-  const longs = satDefinitions().map(([w]) => w).filter((w) => w.length >= 9 && w !== 'ACQUIESCE');
+  // Almost nothing fits round the Q of ACQUIESCE or the J of DEJECTION: see docs/BACKLOG.md.
+  const longs = satDefinitions().map(([w]) => w).filter((w) => w.length >= 9 && !['ACQUIESCE', 'DEJECTION'].includes(w));
   const r = seeded(8);
   for (let seed = 1; seed <= 14; seed++) {
     const long = longs[Math.floor(r() * longs.length)];
