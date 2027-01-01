@@ -22,6 +22,8 @@ import met
 from curate import load_arcane, load_curated, load_pairs, sat_set
 from make_puzzles import alike, answers, clash, family, solver, turned, FORMS
 from morphology import _stem
+# Where phrases are allowed at all, those this short may fill any slot, like an everyday word.
+SHORT_PHRASE = 6
 
 
 def main() -> None:
@@ -58,7 +60,7 @@ def main() -> None:
         skip |= {w for w, r in cur.items() if "draft" in r}
     with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tf:
         for w, r in cur.items():
-            if len(w) > size or r["rating"] == "X" or (r["rating"] == "B" and not a.bad) or w in skip or ("phrase" in r and w not in want) \
+            if len(w) > size or r["rating"] == "X" or (r["rating"] == "B" and not a.bad) or w in skip or ("phrase" in r and w not in want and not (a.phrases and len(w) <= SHORT_PHRASE)) \
                     or (banned and alike(w, cur) & banned):
                 continue
             kind = 3 if "phrase" in r or w in must else 4 if w in want else 2 if r["rating"] == "W" else 5 if r["rating"] == "B" else 7 if fills.worst([w], cur) else 6 if fills.worn([w], cur) else 1 if w in sat and met.spent(w) else 0 if w in sat else 8 if w in can_teach else 1

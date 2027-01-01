@@ -287,7 +287,8 @@ int main(int argc, char** argv) {
         turn[i] = l.chosen;
         for (size_t w = 0; w < l.w.size(); w++) {
           if ((l.kind[w] == 3 || l.kind[w] == 4) && l.used[w] >= cap) { turn[i][w / 64] &= ~(1ull << (w % 64)); S.dom[i][w / 64] &= ~(1ull << (w % 64)); }
-          if (l.kind[w] == 3) S.dom[i][w / 64] &= ~(1ull << (w % 64));
+          // Short ones are as good as any other word there, and there are many of them.
+          if (l.kind[w] == 3 && l.w[w].size() > 6) S.dom[i][w / 64] &= ~(1ull << (w % 64));
         }
         S.cnt[i] = popc(S.dom[i]); if (!S.cnt[i]) ok = false;
       }

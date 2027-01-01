@@ -204,8 +204,14 @@ goals need no change: one opens every 50 words.
 means: "Retaliate" for GET EVEN. Only things people really say, and only where
 one could replace the other in a sentence. Solving one collects the SAT word.
 `make_puzzles.py --phrases` says how many a puzzle must have. Every pair was
-checked by someone else for meaning: a loose one teaches something wrong. `data/extra_sat.tsv`
-holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
+checked by someone else for meaning: a loose one teaches something wrong. The 392 added last
+still have to be. Those of six letters or fewer also go in any slot of a Hard or Expert puzzle,
+like an everyday word, which makes filling easier.
+
+**`data/vague.txt`, clues that only name a kind of thing.** "Joints" for KNEES. Fair, but Easy
+and Medium don't use them.
+
+`data/extra_sat.tsv` holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
 The source list has gaps, mostly in adjectives (it had COMPLICITY but not COMPLICIT), and
 no list has the words people meet in novels (CLAMBER), so add ones you miss there.
 

@@ -18,7 +18,10 @@ from collections import Counter
 
 from tools import *  # noqa: F403
 import met as vocabulary
-from tools import BANK, CLUES, CROSS, CURATED, FLOOR, LEVELS, MEASURED, MOST_PAIRS, PACE, PAIRS, PLAIN, SAT, SLOW, by_vocab  # for the reader
+from tools import BANK, CLUES, CROSS, CURATED, HERE, FLOOR, LEVELS, MEASURED, MOST_PAIRS, PACE, PAIRS, PLAIN, SAT, SLOW, by_vocab  # for the reader
+
+
+VAGUE = {tuple(x.strip() for x in l.split("|")) for l in (HERE / "data/vague.txt").read_text().splitlines() if "|" in l and l[0] != "#"}
 
 
 def options(p: dict, level: int) -> dict[str, list[str]]:
@@ -29,6 +32,7 @@ def options(p: dict, level: int) -> dict[str, list[str]]:
     for w in ws:
         clues = {CURATED[w]["clue"], CLUES[1].get(w), *BANK.get(w, {})} | ({CLUES[2].get(w)} if level > 2 else set())
         good = [c for c in clues - {None} if c in BANK.get(w, {})
+                and not (level < 3 and (w, c) in VAGUE)
                 and not {t.upper() for t in re.findall(r"[A-Za-z]+", c)} & (inside - {w})
                 # A clue that is itself vocabulary has to earn it.
                 and (base(w) in SAT or lone(c) not in SAT)
