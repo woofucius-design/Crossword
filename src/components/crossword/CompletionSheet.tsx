@@ -93,18 +93,31 @@ function Step({ when, what, now = false }: { when: string; what: string; now?: b
   );
 }
 
-const HOW: Record<Solve, { label: string; color: string; order: number }> = {
-  revealed: { label: 'Revealed', color: colors.redLight, order: 0 },
-  crossings: { label: 'Filled by crossings', color: masteryColor.new, order: 3 },
-  helped: { label: 'Mostly from crossings', color: masteryColor.learning, order: 1.5 },
-  struggled: { label: 'Took some work', color: masteryColor.learning, order: 1 },
+const HOW: Record<Solve, { label: string; color: string }> = {
+  revealed: { label: 'Revealed', color: colors.redLight },
+  crossings: { label: 'Filled by crossings', color: masteryColor.new },
+  helped: { label: 'Mostly from crossings', color: masteryColor.learning },
+  struggled: { label: 'Took some work', color: masteryColor.learning },
   // Said of the solve. "Nearly there" read as a level, and beside a word already
   // mastered as a contradiction.
-  partly: { label: 'Got there in the end', color: masteryColor.familiar, order: 2 },
+  partly: { label: 'Got there in the end', color: masteryColor.familiar },
   // One step short of the next. "Knew it" beside a level below Mastered begged the question.
-  cold: { label: 'Almost on sight', color: masteryColor.strong, order: 4 },
-  sight: { label: 'Mastered on sight', color: colors.masteryMasteredLight, order: 5 },
+  cold: { label: 'Almost on sight', color: masteryColor.strong },
+  sight: { label: 'Mastered on sight', color: colors.masteryMasteredLight },
 };
+
+type Shelf = 'beyond' | 'work' | 'slow' | 'untested' | 'nearly' | 'mastered' | 'already' | 'plain';
+/** The words' cards, in this order, each under its heading. */
+const SHELVES: [id: Shelf, label: string, color: string][] = [
+  ['beyond', 'Beyond the SAT', colors.yellow],
+  ['work', 'Worth another look', colors.orange],
+  ['slow', 'Got there in the end', masteryColor.familiar],
+  ['untested', 'Filled by crossings', masteryColor.new],
+  ['nearly', 'Nearly mastered', masteryColor.strong],
+  ['mastered', 'Mastered', colors.masteryMasteredLight],
+  ['already', 'Already mastered', colors.masteryMasteredLight],
+  ['plain', '', colors.text],
+];
 
 /** The same of a word they had already. Its level is from before, and "MASTERED, Got there
  *  in the end" read as though the one had come of the other. */
@@ -360,25 +373,36 @@ export function CompletionSheet({
   // Not one they have just owned up to guessing, nor the one celebrated above.
   const top = best.find((b) => !b.vocab || (!guessed.includes(b.vocab) && b.vocab !== back?.word));
   const newCount = words.filter((w) => w.isNew).length;
-  // Theme words lead within each group; sorting keeps their order.
-  // First, one from beyond the SAT that they got themselves: the puzzle kept quiet about
-  // it, so this is where they find out. Then those with the most to read.
-  const place = (w: RecapWord) =>
-    !w.how ? 0 : rarityOf(w.word) === 'Arcane' && OWN.includes(w.how) && !guessed.includes(w.word) ? -1 : HOW[w.how].order;
-  const ordered = [...words].sort((a, b) => place(a) - place(b));
+  const sorted = [...words].sort((a, b) => a.word.localeCompare(b.word));
   /** Mastered by this solve: on sight, or by getting one that was Strong nearly so. */
   const justMastered = (w: RecapWord) =>
     !w.already && !guessed.includes(w.word) &&
     ((w.how === 'sight' && !w.waits) || (!past && w.how === 'cold' && levelOf.get(w.word) === 'mastered'));
-  const mastered = words.filter(justMastered);
-  const nearly = words.filter((w) => (w.how === 'cold' || heldBack(w)) && !w.already && !guessed.includes(w.word) && !justMastered(w));
-  const work = ordered.filter(
+  const mastered = sorted.filter(justMastered);
+  const nearly = sorted.filter((w) => (w.how === 'cold' || heldBack(w)) && !w.already && !guessed.includes(w.word) && !justMastered(w));
+  const work = sorted.filter(
     (w) =>
       !known.includes(w.word) &&
       (guessed.includes(w.word) || w.how === 'revealed' || (w.how === 'struggled' && maybeUnknown(w.word) && !w.relative)),
   );
-  const untested = words.filter((w) => w.how === 'crossings' && !known.includes(w.word) && !w.relative && !w.already);
-  const already = words.filter((w) => w.already && w.how !== 'revealed' && !work.includes(w));
+  const untested = sorted.filter((w) => w.how === 'crossings' && !known.includes(w.word) && !w.relative && !w.already);
+  const already = sorted.filter((w) => w.already && w.how !== 'revealed' && !work.includes(w));
+  /** Where a word's card goes. By the solve alone, and not by what they have said of it since:
+   *  a card shouldn't move from under the button on it. */
+  const shelf = (w: RecapWord): Shelf => {
+    if (!w.how) return 'plain';
+    // The puzzle kept quiet about one from beyond the SAT, so this is where they find out.
+    if (rarityOf(w.word) === 'Arcane' && OWN.includes(w.how)) return 'beyond';
+    if (w.how === 'revealed' || (w.how === 'struggled' && maybeUnknown(w.word) && !w.relative)) return 'work';
+    if (w.already) return 'already';
+    if (w.how === 'crossings') return 'untested';
+    if (w.how === 'sight' && !w.waits) return 'mastered';
+    if (w.how === 'sight' || w.how === 'cold') return !past && levelOf.get(w.word) === 'mastered' ? 'mastered' : 'nearly';
+    return 'slow';
+  };
+  // What needs reading most comes first, and it is easy to find a word within each.
+  const shelves = SHELVES.map(([id, label, color]) => ({ id, label, color, words: sorted.filter((w) => shelf(w) === id) }))
+    .filter((x) => x.words.length > 0);
 
   const onShare = async () => {
     select();
@@ -647,9 +671,10 @@ export function CompletionSheet({
                 </View>
               )}
 
-              {ordered.map((w, i) => (
+              {shelves.flatMap((x) => x.words.map((w, n) => ({ w, head: n === 0 && shelves.length > 1 && x.label ? x : undefined }))).map(({ w, head }, i) => (
+                <React.Fragment key={w.word}>
+                {head && <Text style={[styles.shelf, { color: head.color }]} accessibilityRole="header">{head.label}</Text>}
                 <Animated.View
-                  key={w.word}
                   entering={FadeInDown.delay(300 + Math.min(i, 8) * 90).duration(320)}
                   onLayout={(e) => {
                     places.current[w.word] = e.nativeEvent.layout.y;
@@ -750,6 +775,7 @@ export function CompletionSheet({
                     </View>
                   )}
                 </Animated.View>
+                </React.Fragment>
               ))}
             </>
           )}
@@ -937,6 +963,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     marginBottom: 8,
   },
+  shelf: { fontFamily: fonts.bodyExtra, fontSize: 15, lineHeight: 20, marginTop: 14, marginBottom: 8 },
   sectionLabel: {
     fontFamily: fonts.bodyExtra,
     fontSize: 11,
