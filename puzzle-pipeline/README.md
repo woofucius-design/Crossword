@@ -205,8 +205,7 @@ goals need no change: one opens every 50 words.
 means: "Retaliate" for GET EVEN. Only things people really say, and only where
 one could replace the other in a sentence. Solving one collects the SAT word.
 `make_puzzles.py --phrases` says how many a puzzle must have. Every pair was
-checked by someone else for meaning: a loose one teaches something wrong. The 392 added last
-still have to be. Those of six letters or fewer also go in any slot of a Hard or Expert puzzle,
+checked by someone else for meaning: a loose one teaches something wrong. Those of six letters or fewer also go in any slot of a Hard or Expert puzzle,
 where they count as vocabulary: starred, and picked before everyday words.
 
 **`data/vague.txt`, clues that only name a kind of thing.** "Joints" for KNEES. Fair, but Easy
