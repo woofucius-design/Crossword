@@ -5,7 +5,9 @@ public. They live in puzzle-pipeline/private/, which git ignores:
   pools/easy.json ...   the puzzles of each pool, in the order they are numbered
   cold.tsv              every measured clue, those only in packs included
   use.txt, context.txt, choices.tsv, hints.txt     as in data/, for words only packs teach
+  stories.txt           the stories of those puzzles
   spare.jsonl           grids made and not used yet
+  topic_sample.json     puzzles the preview offers to try, as a pack
 
 Nothing here is backed up by git. The private preview carries a copy, pack-source.json:
 
@@ -23,7 +25,7 @@ HERE = Path(__file__).parent
 FOLDER = Path(os.environ.get("DEXWORD_PRIVATE", HERE / "private"))
 COLD = FOLDER / "cold.tsv"
 LEVELS = ("easy", "medium", "hard", "expert")
-FILES = ("cold.tsv", "use.txt", "context.txt", "choices.tsv", "hints.txt", "spare.jsonl",
+FILES = ("cold.tsv", "use.txt", "context.txt", "choices.tsv", "hints.txt", "stories.txt", "spare.jsonl", "topic_sample.json",
          *(f"pools/{k}.json" for k in LEVELS))
 
 
