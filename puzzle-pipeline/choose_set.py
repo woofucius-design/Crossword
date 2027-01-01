@@ -29,6 +29,7 @@ import random
 from collections import Counter
 from pathlib import Path
 
+import met
 from tools import *  # noqa: F403
 from tools import ARCANE, BANK, CURATED, LEVELS, MOST_PAIRS, PAIRS, SAT
 from curate import load_scenes
@@ -61,9 +62,9 @@ def look(g: str, plan: set[str]) -> dict | None:
         return None
     score = (2.2 * sum(w not in BANK for w in ws if "phrase" not in CURATED[w] and w not in drafts) + 0.3 * len(drafts)
              + 1.5 * sum(LEVELS.get(w, 1) >= 4 and base(w) not in SAT and w not in ARCANE for w in ws)
-             + TAUGHT * fills.cost(ws, CURATED) - TAUGHT * len(taught) - 1.2 * len(plan & set(ws))
+             + TAUGHT * fills.cost(ws, CURATED) - TAUGHT * sum(met.worth(t) for t in taught) - 1.2 * len(plan & set(ws))
              - 0.3 * min(8, max(len(taught & s) for s in SCENES.values()))
-             - TAUGHT / 2 * min(MOST_PAIRS[n], sum(any(t not in taught for t in PAIRS.get(w, ())) for w in ws)))
+             - TAUGHT / 2 * min(MOST_PAIRS[n], sum(any(t not in taught and not met.spent(t) for t in PAIRS.get(w, ())) for w in ws)))
     return {"p": p, "n": n, "ws": ws, "taught": taught, "score": score,
             "once": {w for w in ws if "phrase" in CURATED[w] or w in ARCANE}}
 

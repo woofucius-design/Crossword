@@ -27,6 +27,7 @@ from pathlib import Path
 
 import cold
 import fills
+import met
 import private
 from curate import load_arcane, load_curated, load_forms, load_pairs, load_related, load_scenes, sat_set
 from morphology import _stem
@@ -268,9 +269,13 @@ def run(a: argparse.Namespace) -> None:
                 continue
             if a.max_rank and rank.get(w, 1 << 30) > a.max_rank:
                 continue
+            # Taught often enough already, it is an everyday word, and as worn as the worn ones: any
+            # less and it is still the easiest thing to fit.
+            word = r.get("teaches") or FORMS.get(w, w)
+            spent = word in sat and w not in want and met.spent(word)
             kind[w] = 3 if "phrase" in r else 2 if r["rating"] == "W" else 5 if r["rating"] == "B" else 7 if fills.worst([w], cur) else 6 if fills.worn([w], cur) else (
-                0 if (w in scene if scene else w in want if want else w in sat and w not in known) else 8 if w in can_teach or a.scene and w in sat else 1)
-            tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{used[w]}\n")
+                6 if spent else 0 if (w in scene if scene else w in want if want else w in sat and w not in known) else 8 if w in can_teach or a.scene and w in sat else 1)
+            tf.write(f"{w}\t{kind[w]}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{max(used[w], met.times(word) if word in sat else 0)}\n")
     counts = [sum(k == i for k in kind.values()) for i in range(4)]
     print(f"pool: {counts[0]} SAT, {counts[1]} good, {counts[2]} weak, {counts[3]} phrases", flush=True)
 

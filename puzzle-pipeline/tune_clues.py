@@ -17,6 +17,7 @@ import time
 from collections import Counter
 
 from tools import *  # noqa: F403
+import met as vocabulary
 from tools import BANK, CLUES, CROSS, CURATED, FLOOR, LEVELS, MEASURED, MOST_PAIRS, PACE, PAIRS, PLAIN, SAT, SLOW, by_vocab  # for the reader
 
 
@@ -55,7 +56,7 @@ def with_pairs(p: dict, level: int, avoid: set[str] = frozenset(), most: int | N
         for t in PAIRS.get(w, ()):
             x = odds(w, by_vocab(w, t))
             if (t in here | avoid or (kin.get(t, {t}) & here) or t in ws or (w, by_vocab(w, t)) not in MEASURED or x < FLOOR[level]
-                    or LEVELS.get(t, 2) > (3 if level == 1 else 5) or fills.worn([w], CURATED) and x < 0.5):
+                    or vocabulary.spent(t) or LEVELS.get(t, 2) > (3 if level == 1 else 5) or fills.worn([w], CURATED) and x < 0.5):
                 continue
             # Whoever doesn't know the word has only the crossings.
             if x < 0.6 and any(max(BANK.get(o, {"": 0}).values()) < 0.6 for o in cross.get(w, ()) if "phrase" not in CURATED[o]):

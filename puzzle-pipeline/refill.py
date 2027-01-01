@@ -18,6 +18,7 @@ import re
 import subprocess
 from pathlib import Path
 
+import met
 from tools import *  # noqa: F403
 from tools import ARCANE, BANK, CLUES, CURATED, LEVELS, NAMES, PACE, PLAIN, SAT, SLOW
 from make_puzzles import alike, clash, family
@@ -56,7 +57,7 @@ def worth(w: str) -> float:
     if w not in BANK:
         return 1.0
     r = CURATED[w]["rating"]
-    return ((7 if w in SAT else 5 if base(w) in SAT else 0) + min(1.5, max(BANK[w].values()) * 1.5) + (len(w) > 4)
+    return ((7 if w in SAT else 5 if base(w) in SAT else 0) * (met.worth(base(w)) if base(w) in SAT else 1) + min(1.5, max(BANK[w].values()) * 1.5) + (len(w) > 4)
             - 1.5 * (w in NAMES) - 2 * math.log10(1 + fills.TIMES.get(w, 0)) - 7 * (fills.FAIR if r == "W" else fills.BAD if r == "B" else 0))
 
 

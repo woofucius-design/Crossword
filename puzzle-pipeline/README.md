@@ -40,6 +40,8 @@ python3 pack_pools.py OUTSIDE_THE_REPO     # the files for the app and for Supab
    can be filled, least of all at 15x15, so `--like private/spare.jsonl` uses those of grids that
    were: thirty of them a minute, each with a phrase, where new layouts give one.
 2. **The set.** `choose_set.py` draws 500 sets at random and keeps the one with the lowest score.
+   A word of vocabulary is worth less the more puzzles teach it already (`met.py`): 1.3 for a new
+   one, half a word by the fourth puzzle, and in five it costs something, as in the fill itself.
    What counts is listed at the top of the file.
 3. **Clues.** `tune_clues.py` changes only clues, until the puzzle takes as long as its level
    should and every crossing is fair. New clues are measured first, with `cold.py`.
