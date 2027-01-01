@@ -138,12 +138,20 @@ def openness(grid: list[list[str]]) -> int:
         for r in range(n - 2) for c in range(n - 2))
 
 
-def pick_grid(size: int, blacks: tuple[int, int], rng: random.Random, of: int, max_words: int = 0):
+def threes(grid: list[list[str]]) -> int:
+    """How many three-letter answers it asks for. Nine in ten of the answers we use too often
+    are that short, and there are three times as many good ones of four."""
+    lines = ["".join(r) for r in grid] + ["".join(c) for c in zip(*grid)]
+    return sum(len(x) == 3 for line in lines for x in line.split("#"))
+
+
+def pick_grid(size: int, blacks: tuple[int, int], rng: random.Random, of: int, max_words: int = 0, short: float = 0):
+    """The least open of a few, with three-letter answers counted against it `short` times over."""
     grids = (make_nyt_grid(size, rng, rng.randint(*blacks)) for _ in range(of))
     if max_words:
         grids = (g for g in grids
                  if g and len(answers("".join("".join(r) for r in g), size)) <= max_words)
-    return min((g for g in grids if g), key=openness, default=None)
+    return min((g for g in grids if g), key=lambda g: openness(g) + short * threes(g), default=None)
 
 
 def turned(g: str, n: int, rng: random.Random) -> str:
@@ -165,7 +173,9 @@ def main() -> None:
     ap.add_argument("--sat-bonus", type=float, default=3.0,
                     help="how strongly fill prefers SAT words")
     ap.add_argument("--restarts", type=int, default=6)
-    ap.add_argument("--grids", type=int, default=6, help="layouts to choose each grid from")
+    ap.add_argument("--grids", type=int, help="layouts to choose each grid from: 6, or 30 when it looks for few short answers")
+    ap.add_argument("--footholds", action="store_true",
+                    help="don't mind three-letter answers at 11x11: for Easy, as a beginner gets in by them")
     ap.add_argument("--like", nargs="*", default=[],
                     help="files of puzzles whose layouts to use, instead of new ones. Few layouts can be "
                     "filled at 15x15, so those that were once are worth a hundred others. Each is used once")
@@ -212,6 +222,8 @@ def main() -> None:
 
 def run(a: argparse.Namespace) -> None:
     spec = dict(SPEC[a.size])
+    # In trials it took a fifth off the overused answers and taught a word more. At 9x9 it changed nothing.
+    few = 1 if a.size == 11 and not a.footholds else 0
     if a.weak is not None:
         spec["weak"] = a.weak
     rng = random.Random(a.seed)
@@ -281,7 +293,7 @@ def run(a: argparse.Namespace) -> None:
                 at = max(layouts, key=lambda g: rng.random() / (1 + missed[g] / 4))
                 flat = turned(at, a.size, rng)
             else:
-                grid = pick_grid(a.size, spec["blacks"], rng, a.grids, a.max_words)
+                grid = pick_grid(a.size, spec["blacks"], rng, a.grids or (30 if few else 6), a.max_words, few)
                 if grid is None:
                     continue
                 flat = "".join("".join(r) for r in grid)

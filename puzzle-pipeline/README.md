@@ -222,6 +222,13 @@ books) to 5 (obscure). How common a word is in print turned out to be a poor
 guide: it rates SLEET as hard. The app also uses the levels to pick a player's
 best word (`src/game/bestWord.ts`). Judge new words when you add them.
 
+**Short answers.** Nine in ten of the answers we use too often have three letters, and there are three
+times as many good words of four. So at 11x11 `make_puzzles.py` looks at 30 layouts for each puzzle and
+counts three-letter answers against them. Twice over, that took a fifth off the overused answers and
+taught about a word more. A hard limit of five or less hardly ever fills, and at 9x9 it made no
+difference. But short answers are how a beginner gets in: a casual player finished 83% of such grids,
+not 89%. Use `--footholds` for Easy.
+
 **`casual.py`, for people new to this.** The other measures time a strong solver, who is
 slowed by a word they don't know but never stopped. This one plays each puzzle a few hundred
 times as someone who does few crosswords, and says how often they finish without help and
