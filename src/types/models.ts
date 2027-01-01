@@ -46,6 +46,8 @@ export interface CollectedWord {
   knew?: { yes: boolean | null; at: string; /** Then missed it all the same. */ slipped?: true };
   /** Strong only because they say they already knew it, and nothing has tested that yet. */
   claimed?: boolean;
+  /** And not even that: words like it have nearly always turned out to be known. */
+  assumed?: true;
   /** Its card has been read, so knowing it soon after proves less. */
   carded?: boolean;
   puzzleId: string;

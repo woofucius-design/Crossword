@@ -28,6 +28,7 @@ import { applyClaim, applyKnown, applyReview, applySolve, applyStudy, applyUnsur
 import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
 import { loadStock } from '@/shop/stock';
+import { assumeKnown, onTrust } from '@/game/usuallyKnows';
 import { aboutWord, isDropped, dailyId, packs as allPacks, pools } from '@/data/puzzles';
 import { followed, isCurrent, isFirstMeeting, setAside } from '@/data/solves';
 import { streakOf, type Streak } from '@/data/streak';
@@ -358,6 +359,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...(head ? STARTS_AT.cold : startsAt(word.vocab, metLately(s.met[word.vocab]) ? lessSure(how) : how)),
         missed: how === 'revealed',
         doubt: how === 'revealed' ? 'missed' : how === 'struggled' && !head ? 'struggled' : null,
+        ...(!head && assumeKnown(word.vocab, how, s.collectedWords, s.completions) ? onTrust : {}),
         reviewCount: 0,
         collectedAt: new Date().toISOString(),
         lastReviewAt: null,

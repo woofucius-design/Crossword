@@ -282,7 +282,7 @@ export function CompletionSheet({
   onDismiss,
 }: CompletionSheetProps) {
   const insets = useSafeAreaInsets();
-  const { streak: { earnedToday, solvedToday }, markGuessed, markKnown, sayKnew, masterWord, amendResult, collectedWords, completions, settings } = useApp();
+  const { streak: { earnedToday, solvedToday }, markGuessed, markKnown, markUnsure, sayKnew, masterWord, amendResult, collectedWords, completions, settings } = useApp();
   const { learned: learnedNow, flip, label: sayLabel } = useSayLearned();
   /** Where each word's card is, to go to it from wherever else the word is named. */
   const scroller = useRef<ScrollView>(null);
@@ -316,6 +316,8 @@ export function CompletionSheet({
     (knew ? markKnown : markGuessed)(word);
     void noteSaid(puzzleId, said).then(() => (mayShare(settings.shareSolves) ? sendReports() : undefined));
   };
+  /** Strong because they have nearly always known words like it. They can say this is not one. */
+  const onTrust = new Set(past ? [] : collectedWords.filter((w) => w.assumed && w.claimed && !w.knew).map((w) => w.word));
   /** Strong on their word alone. */
   const toProve = (w: RecapWord) => known.includes(w.word) && levelOf.get(w.word) === 'strong';
   const [copied, setCopied] = useState(false);
@@ -712,9 +714,10 @@ export function CompletionSheet({
                     {w.definition}
                   </Text>
                   <LikeWords word={w.word} under={`${w.phrase ?? ''} ${w.definition ?? ''}`} style={styles.like} />
-                  {(toProve(w) || spelled[w.word] || w.form || w.relative || (heldBack(w) && !past) || (w.already && KEPT_IN_SPITE.includes(w.how!))) && (
+                  {(onTrust.has(w.word) || toProve(w) || spelled[w.word] || w.form || w.relative || (heldBack(w) && !past) || (w.already && KEPT_IN_SPITE.includes(w.how!))) && (
                     <Text style={styles.link}>
                       {[
+                        onTrust.has(w.word) && "You usually know words like this, so it starts at Strong. From tomorrow, a puzzle can test you on it.",
                         toProve(w) && "From tomorrow, a puzzle can test you on it. Get it there and it's Mastered.",
                         spelled[w.word] && `Watch the spelling: ${w.form ?? w.word}, not ${spelled[w.word]}.`,
                         w.form && `You solved ${w.form}.`,
@@ -756,7 +759,18 @@ export function CompletionSheet({
                     </Pressable>
                   )}
                   {/* Only on a first meeting, and only until they have said. */}
-                  {w.isNew && !past && w.how && !guessed.includes(w.word) && !known.includes(w.word) && (
+                  {w.isNew && onTrust.has(w.word) && (
+                    <Pressable
+                      onPress={() => markUnsure(w.word)}
+                      hitSlop={8}
+                      style={styles.guess}
+                      accessibilityRole="button"
+                      accessibilityLabel={`I don't know ${w.word} well`}
+                    >
+                      <Text style={styles.guessText}>I don't know it well</Text>
+                    </Pressable>
+                  )}
+                  {w.isNew && !past && w.how && !onTrust.has(w.word) && !guessed.includes(w.word) && !known.includes(w.word) && (
                     <View style={styles.correct}>
                       {[true, false]
                         .filter((knew) => (knew ? !w.relative && UNSURE.includes(w.how!) : CREDITED.includes(w.how!)))
