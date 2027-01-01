@@ -569,9 +569,7 @@ export function CompletionSheet({
               onPress={onShare}
               style={{ flexGrow: 1 }}
             />
-            {next && (
-              <Button variant="secondary" icon="play" label={next.label} onPress={next.onPress} style={{ flexGrow: 2, flexShrink: 1 }} />
-            )}
+            {past && <Button label="See the grid" variant="secondary" onPress={onDismiss} style={{ flexGrow: 1 }} />}
           </View>
 
           {/* One request at a time, and losing everything matters most. */}
@@ -809,8 +807,9 @@ export function CompletionSheet({
         </ScrollView>
 
         <View style={styles.actions}>
-          {past && <Button label="See the grid" variant="secondary" onPress={onDismiss} style={{ flex: 1 }} />}
-          <Button label="Done" onPress={onDone} style={{ flex: 1 }} />
+          {/* Where to go from here stays in reach however far down they have read. */}
+          <Button label="Done" variant={next ? 'secondary' : 'primary'} onPress={onDone} style={{ flex: 1 }} />
+          {next && <Button icon="play" label={next.label} onPress={next.onPress} style={{ flex: 1.6 }} />}
         </View>
       </View>
       {/* Inside this one: iOS won't put a second sheet beside the first. */}
