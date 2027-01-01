@@ -26,8 +26,10 @@ NAMES = {l for l in (HERE / "data/names.txt").read_text().split("\n") if l and l
 # Seconds a square to aim for, how many get at least one of any two answers that cross, and how
 # many get a clue at the least.
 PACE = {1: 4.35, 2: 5.65, 3: 7.7, 4: 10.0}
-CROSS = {1: 0.6, 2: 0.3, 3: 0.13, 4: 0.1}
-FLOOR = {1: 0.25, 2: 0.15, 3: 0.12, 4: 0.1}
+# A tester was stuck in two places of a Medium, and they were its only three crossings where neither
+# clue was one that 4 in 10 get: "Chunk" across "Hit hard" and "Fit". Its vocabulary should be what is hard.
+CROSS = {1: 0.6, 2: 0.4, 3: 0.13, 4: 0.1}
+FLOOR = {1: 0.25, 2: 0.3, 3: 0.12, 4: 0.1}
 # Vocabulary a puzzle should teach, by its size.
 VOCAB = {5: 3, 7: 4, 9: 5, 11: 7, 13: 9, 15: 11}
 

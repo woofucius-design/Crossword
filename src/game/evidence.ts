@@ -43,10 +43,24 @@ export function lookAt(
 /** Too short to misspell: one letter off is another word. */
 const SPELLABLE = 6;
 
-/** The same word misspelled: one letter wrong, or two side by side swapped.
- *  ACCENDANT for ASCENDANT was known. */
+/** Long enough to be known by its consonants: CARNEVOURUS is CARNIVOROUS, three letters off. */
+const BY_EAR = 8;
+const consonants = (w: string) => w.replace(/[AEIOUY]/g, '');
+/** With the consonants of another word, but words themselves. Writing one is no slip. */
+const OTHER_WORDS = new Set(
+  ('ANTIDOTE ANTEDATE INGENUOUS INGENIOUS IMMANENT IMMINENT PRESCRIBE PROSCRIBE CONFIDANT CONFIDENT PRINCIPAL PRINCIPLE ' +
+    'VORACITY VERACITY TREATISE TREATIES TORTOISE TORTUOUS CORPUSCULAR CREPUSCULAR FACTITIOUS FICTITIOUS POSTURAL PASTORAL ' +
+    'RECIPROCITY RECIPROCATE LIQUIDITY LIQUIDATE CAUSELESS CEASELESS DETRIMENT DETERMENT PROSECUTE PERSECUTE').split(' '),
+);
+const byEar = (written: string, word: string) =>
+  word.length >= BY_EAR && written !== word && written[0] === word[0] && !OTHER_WORDS.has(written) &&
+  consonants(written) === consonants(word);
+
+/** The same word misspelled: one letter wrong, two side by side swapped, or in a long one, only
+ *  the vowels off. ACCENDANT for ASCENDANT was known. */
 function misspells(written: string, word: string): boolean {
   if (written.length !== word.length || word.length < SPELLABLE || written.includes(' ')) return false;
+  if (byEar(written, word)) return true;
   const off = [...word].flatMap((ch, i) => (written[i] === ch ? [] : [i]));
   const [a, b] = off;
   return (
@@ -74,7 +88,7 @@ const soundsRight = (now: string, word: string) => {
  *  of another word, as in MEDIAN for MEDIAL, is no matter of spelling. */
 export function misspelledAs(w: PuzzleWord, e: Evidence): string | undefined {
   const was = e.fair?.[w.id];
-  return was && misspells(was, w.answer) && soundsRight(was, w.answer) ? was : undefined;
+  return was && misspells(was, w.answer) && (soundsRight(was, w.answer) || byEar(was, w.answer)) ? was : undefined;
 }
 
 const KEYS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];

@@ -795,6 +795,11 @@ test('a misspelling, or half a word typed over an old one, is no wrong answer', 
   assert.equal(howSolved(w, fixed), 'cold', 'known, though not on sight');
   assert.equal(misspelledAs(w, fixed), 'ACCENDANT');
   assert.equal(misspelledAs(w, put(slip, filled, 'S', 1)[0]), undefined);
+  // Only the vowels off in a long word, as in CARNEVOURUS. Another word is another matter.
+  assert.deepEqual(['ESCENDENT', 'ASCINDENT', 'ASCENDING'].map(missed), [true, false, true]);
+  const [ear, heard] = put(start, {}, 'ASCINDENT');
+  const [mended] = put(lookAt(ear, other_, {}, w.id), heard, 'ENDA', 3);
+  assert.deepEqual([misspelledAs(w, mended), isMissed(mended), howSolved(w, mended)], ['ASCINDENT', false, 'cold']);
   // A finger on the next key is no mistake either, if it is put right at once.
   const [key, keyed] = put(start, {}, 'ASVENDANR');
   assert.ok(isMissed(key));
