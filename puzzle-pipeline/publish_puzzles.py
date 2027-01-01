@@ -411,6 +411,9 @@ def told_wrong(p: dict) -> list[str]:
     most = 35 if side(p) <= 9 else min(80, 15 + 10 * n)
     if text.count("*") % 2 or not 2 <= n <= 14 or sum(long) > most or max(long) > 40:
         out.append(f"{len(set(marked))} words of vocabulary, in paragraphs of {long} words")
+    # The ending is what people remember, so a word belongs in it.
+    if "¶" in text and "*" not in text.rsplit("¶", 1)[1]:
+        out.append("no word of vocabulary in the last paragraph")
     if POP_CULTURE.search(text):
         out.append("pop culture")
     return [f"the story {title!r}: {e}" for e in out]

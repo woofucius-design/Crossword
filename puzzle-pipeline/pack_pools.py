@@ -17,7 +17,7 @@ from pathlib import Path
 
 import context
 from curate import load_apart, load_hooks, load_like, load_related
-from publish_puzzles import BETTER, alt_of, clue_words, fair_answers, meaning_of, packed, repeats, usual_hint
+from publish_puzzles import told_wrong, BETTER, alt_of, clue_words, fair_answers, meaning_of, packed, repeats, usual_hint
 from tools import *  # noqa: F403
 from tools import ARCANE, BANK, CURATED, FORMS, LEVELS, MEASURED, PLAIN, SAT
 from upload_packs import rows
@@ -130,6 +130,7 @@ def main() -> None:
             # A crossing few get is a poor one, not a mistake.
             weak += [e for e in wrong if "few get either" in e]
             broken += [f"{name} {i}: {e}" for e in wrong if e not in weak]
+            broken += [f"{name} {i}: {e}" for e in told_wrong(p)]
             if weak:
                 print(f"{name} {i} has {'; '.join(weak)}")
         packs[name] = pool(name, puzzles)
