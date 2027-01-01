@@ -206,7 +206,7 @@ one could replace the other in a sentence. Solving one collects the SAT word.
 `make_puzzles.py --phrases` says how many a puzzle must have. Every pair was
 checked by someone else for meaning: a loose one teaches something wrong. The 392 added last
 still have to be. Those of six letters or fewer also go in any slot of a Hard or Expert puzzle,
-like an everyday word, which makes filling easier.
+where they count as vocabulary: starred, and picked before everyday words.
 
 **`data/vague.txt`, clues that only name a kind of thing.** "Joints" for KNEES. Fair, but Easy
 and Medium don't use them.

@@ -22,7 +22,8 @@ import met
 from curate import load_arcane, load_curated, load_pairs, sat_set
 from make_puzzles import alike, answers, clash, family, solver, turned, FORMS
 from morphology import _stem
-# Where phrases are allowed at all, those this short may fill any slot, like an everyday word.
+# Where phrases are allowed at all, those this short may fill any slot. They teach
+# their word, so they are wanted there more than everyday words are.
 SHORT_PHRASE = 6
 
 
@@ -64,7 +65,7 @@ def main() -> None:
                     or (banned and alike(w, cur) & banned):
                 continue
             kind = 3 if "phrase" in r or w in must else 4 if w in want else 2 if r["rating"] == "W" else 5 if r["rating"] == "B" else 7 if fills.worst([w], cur) else 6 if fills.worn([w], cur) else 1 if w in sat and met.spent(w) else 0 if w in sat else 8 if w in can_teach else 1
-            tf.write(f"{w}\t{kind}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{max(fills.TIMES.get(w, 0), met.times(w))}\n")
+            tf.write(f"{w}\t{kind}\t{roots.setdefault(_stem(r.get('teaches', w)), len(roots))}\t{max(fills.TIMES.get(w, 0), met.times(r.get('teaches') or FORMS.get(w, w)))}\n")
     p = subprocess.Popen([solver(), tf.name, str(a.seed), "1.5", str(fills.MOST_WORN[size])], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     used: Counter[str] = Counter()
     hits: Counter = Counter()
