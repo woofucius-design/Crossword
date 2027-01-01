@@ -193,11 +193,12 @@ puzzle or saved games and shared results will point at a different one.
 Publishing refuses to write anything if a puzzle breaks a rule.
 
 **`make_sets.py`, the starters and bonus packs.** Twelve undated starters in
-`data/starters.json`, and six sets of six in `data/bonus.json` that open as a
+`data/starters.json`, and nine sets of six in `data/bonus.json` that open as a
 player masters words (thresholds in `src/data/packs.ts`). They are played back
 to back, so within a set no answer, root or clue comes up twice, and pack 1
 avoids the starters too. Publishing checks this. The script keeps puzzles that
 don't clash and remakes the rest. Fixed once shipped; add new packs at the end.
+A puzzle that comes with its clues (`k`) keeps them, as in packs 7 to 9, which were tuned first.
 `data/bonus_spare.json` holds four Hard ones taken out of packs 4 to 6, for later packs. Their
 goals need no change: one opens every 50 words.
 

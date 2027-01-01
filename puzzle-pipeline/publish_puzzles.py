@@ -220,7 +220,8 @@ def rating(p: dict) -> int:
     parts = spread_of(p["g"], LEVELS, p.get("k", {}) | own)
     mid = parts[len(parts) // 2]
     measured = cold.score(shown(p), MEASURED)
-    if measured and measured[2] > 0.95:
+    # Nearly every clue has to have been tried. The few that weren't hardly move the middle.
+    if measured and measured[2] > 0.9:
         return 1 + sum(cold.pace(measured[0], mid) >= line for line in PACE)
     return 1 + sum(mid >= line for line in (MEDIUM, HARD, EXPERT))
 
@@ -552,10 +553,12 @@ def climb(starters: list[dict], packs: list[list[dict]], cur: dict,
     for n, pack in enumerate(packs):
         said |= {cur[w]["clue"].lower() for p in pack for w in answers(p["g"], side(p))}
         for i, p in enumerate(pack):
-            if "k" not in p:
+            # One that comes with its clues was tuned already, or has been played and found right.
+            new = "k" not in p
+            if new:
                 p["k"] = even_out(p, cur, lively, expert, goal=pack_target(n, i), taken=said,
                                   way_in=n < len(packs) - 1)
-            opened = open_up(p["g"], LEVELS, p["k"]) if n < len(packs) - 1 else []
+            opened = open_up(p["g"], LEVELS, p["k"]) if new and n < len(packs) - 1 else []
             if opened:
                 print(f"a way into the corner, pack {n + 1}.{i + 1}:", *opened)
             said |= {CLUES[k][w].lower() for w, k in p["k"].items()}

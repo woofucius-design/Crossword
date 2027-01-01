@@ -44,14 +44,14 @@ const FIRST_EXPERTS = ['m4dya5', '11taf8c', 'qqzt79', '19riye2', '10tt0rg', 'jol
 /**
  * Solves of pack and Expert puzzles, each under the number its puzzle has today. Adding
  * one to the middle moves the rest along, and a solve goes with its puzzle, not with
- * the place. Returns what it was given when there is nothing to move.
+ * the place. Samples ("extra-5") end up in packs, and take their solve along. Returns what it was given when there is nothing to move.
  */
 export function followed(completions: PuzzleCompletion[]): PuzzleCompletion[] {
   const gridFor = (c: PuzzleCompletion) =>
     c.grid ?? FIRST_EXPERTS[Number(/^expert-([1-6])$/.exec(c.puzzleId)?.[1]) - 1];
   // Out of place, or numbered past the end since the shelf got shorter.
   const lost = completions.filter(
-    (c) => /^(pack|expert)-[\d-]+$/.test(c.puzzleId) && gridFor(c) && (!isCurrent(c) || getPuzzle(c.puzzleId).id !== c.puzzleId),
+    (c) => /^(pack|expert|extra)-[\d-]+$/.test(c.puzzleId) && gridFor(c) && (!isCurrent(c) || getPuzzle(c.puzzleId).id !== c.puzzleId),
   );
   if (lost.length === 0) return completions;
   const at = new Map([...packs().flat(), ...expertIds()].map((id) => [gridOf(getPuzzle(id)), id]));

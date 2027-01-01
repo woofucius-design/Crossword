@@ -1,4 +1,4 @@
-// The private preview page as it is served: it starts, has its packs and samples, and a pack
+// The private preview page as it is served: it starts, has its packs and any samples, and a pack
 // puzzle opens. node scripts/checks/preview.js, with serve.js showing the preview's folder on 8098.
 const { chromium } = require('playwright');
 const ok = (t, v, x = '') => console.log(v ? 'ok  ' : 'FAIL', t, v ? '' : x);
@@ -19,9 +19,9 @@ const ok = (t, v, x = '') => console.log(v ? 'ok  ' : 'FAIL', t, v ? '' : x);
   await p.getByText('Puzzles', { exact: true }).last().click();
   await p.waitForTimeout(1200);
   const list = await p.locator('body').innerText();
-  ok('the samples are offered', /Samples/.test(list), list.slice(-400));
-  const x = await p.evaluate(() => ({ n: window.__EXTRA_PACK.pools.map((q) => q.puzzles.length), s: window.__EXTRA_PACK.extra.puzzles.length }));
-  ok('with every pack', x.n.join() === '12,48,12,12' && x.s >= 3, JSON.stringify(x));
+  const x = await p.evaluate(() => ({ n: window.__EXTRA_PACK.pools.map((q) => q.puzzles.length), s: window.__EXTRA_PACK.extra?.puzzles.length ?? 0 }));
+  ok('samples are offered when there are any', /Samples/.test(list) === x.s > 0, list.slice(-400));
+  ok('with every pack', x.n.join() === '12,48,12,12', JSON.stringify(x));
   ok('fonts and pictures load', await p.evaluate(async () => (await fetch(window.__BASE + 'a/Ionicons.6148e7.ttf')).headers.get('content-type') !== 'text/html'));
   ok('no errors', !errs.length, errs.join());
   await b.close();

@@ -92,6 +92,8 @@ test('a solve goes with its puzzle when a pack is renumbered', () => {
   const moved = followed([solve('pack-2-2', 'pack-2-3'), solve('pack-2-3', 'pack-2-4'), solve('starter-1', 'starter-1')]);
   assert.deepEqual(moved.map((c) => c.puzzleId), ['pack-2-3', 'pack-2-4', 'starter-1']);
   assert.ok(moved.every(isCurrent));
+  // A sample tried out before it went into a pack.
+  assert.deepEqual(followed([solve('extra-5', 'pack-8-2')]).map((c) => c.puzzleId), ['pack-8-2']);
   // Settled ones are left alone, down to the same list.
   assert.equal(followed(moved), moved);
   // A grid that is gone has nowhere to go.

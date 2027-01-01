@@ -35,6 +35,7 @@ app = re.sub(r'"/assets/[^"]*?([^"/]+)\.([0-9a-f]{32})\.(\w+)"', beside, app)
 
 old = json.loads(re.sub(r"^window\.__EXTRA_PACK=|;?\s*$", "", (out / "hard-pack.js").read_text()))
 new = {**old, "pools": []}
+new.pop("extra", None)  # samples of an earlier build, which have since gone into the game
 
 
 def add_words(pack: dict) -> None:

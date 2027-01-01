@@ -72,7 +72,7 @@ design/                     Original design handoff + HTML references
 - **Expert clues.** The free Expert shelf has trickier clues throughout. There is no
   switching: how hard a puzzle is comes with it, so its label and its times mean the same
   for everyone. A hint swaps one clue for its plain version.
-- **Bonus packs.** Six sets of six that open as words are mastered: at 10,
+- **Bonus packs.** Nine sets of six that open as words are mastered: at 10,
   25 and 50, then every 50 (`src/data/packs.ts`), so the way to more puzzles is learning
   the words. That is about a pack a week for someone who learns a few words a day. They
   climb from three Easy and three Medium to two Medium, three Hard and an Expert by the
