@@ -11,6 +11,7 @@ import type { Direction, Letters } from '@/game/logic';
  *   9r0fR    the app revealed square 0f
  *   15?12A   settled on clue 12 across
  *   4!check  asked for a hint
+ *   900~     opened it again, having thought this long before leaving
  * Squares count from the top left, in base 36.
  */
 export type Trace = string[];
@@ -60,6 +61,15 @@ export class Recorder {
 
   hint(kind: string, now = Date.now()) {
     this.add(`!${kind}`, now);
+  }
+
+  /**
+   * Opened again. The clock kept the time between the last entry and leaving, and nothing
+   * here did: this makes up the difference, however long, so that the two agree.
+   */
+  reopened(seconds: number) {
+    const noted = this.trace.reduce((sum, e) => sum + parseInt(e, 10), 0);
+    if (this.trace.length < LONGEST_TRACE) this.trace.push(`${Math.max(0, Math.round(seconds * 10) - noted)}~`);
   }
 
   /** Letters typed, not counting reveals. */

@@ -37,6 +37,9 @@ def main() -> None:
         m = re.match(r"(\d+)(.)(.*)", e)
         gap = int(m[1]) / 10
         t += gap
+        if m[2] == "~":
+            print(f"  opened again at {t:.0f}s, after up to {gap:.0f}s of thought, with {len(done)} of {len(s)} in")
+            continue
         if gap > 45:
             print(f"  nothing for {gap:.0f}s from {t - gap:.0f}s, with {len(done)} of {len(s)} in")
         if m[2] == "?":

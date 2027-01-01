@@ -32,7 +32,10 @@ export function useSolveReport({
 }) {
   const share = mayShare(useApp().settings.shareSolves);
   const recorder = useRef<Recorder>();
-  recorder.current ??= new Recorder(saved?.trace ? [...saved.trace] : []);
+  if (!recorder.current) {
+    recorder.current = new Recorder(saved?.trace ? [...saved.trace] : []);
+    if (!off && saved?.trace?.length) recorder.current.reopened(saved.seconds);
+  }
   const attempt = useRef(saved?.attempt ?? newId());
 
   const { letters, lastLook, evidence, solved, hints } = game;

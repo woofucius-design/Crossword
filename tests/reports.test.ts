@@ -36,3 +36,12 @@ test('a resumed solve carries on, and a runaway one stops growing', () => {
 test('only a short code is ever shown', () => {
   assert.equal(codeOf('ab12cd34-0000-4000-8000-000000000000'), 'AB12CD');
 });
+
+test('opening a puzzle again keeps the thinking done just before leaving', () => {
+  const r = new Recorder(['16?1A', '20a00A'], 0);
+  r.reopened(187);
+  assert.deepEqual(r.trace, ['16?1A', '20a00A', '1834~']);
+  r.reopened(187);
+  assert.equal(r.trace.at(-1), '0~', 'and only once');
+  assert.equal(r.typed, 1);
+});
