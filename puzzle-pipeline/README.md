@@ -250,7 +250,9 @@ clue the blind solver gets nine times in ten goes in straight away 57 times in 1
 which sounds easy, only 32. An Easy puzzle tuned to the middle of its range had 30% of the first kind, and
 took a strong player three minutes to get nine answers into. So Easy isn't tuned to a pace: `open_up()`
 gives every answer the plainest clue we have, and `check_all.py` names an Easy with fewer than `WAYS_IN`
-of them. `data/not_plain.txt` lists clues that score well and still make a person stop and think.
+of them. Medium is tuned, and
+then its hardest clues are made plain until three in ten are got at a glance: the Mediums that felt right
+had that, and one with 18% felt hard. `data/not_plain.txt` lists clues that score well and still make a person stop and think.
 
 **`replay.py`, what a solve report says.** It plays one back, answer by answer. A pause of over a minute
 isn't counted: the player was probably away, and it says nothing of the puzzle.

@@ -152,7 +152,7 @@ def refill(p: dict, level: int, seconds: float = 30, keep: int = 5, **how) -> li
     good = []
     for g in grids(p, level, seconds=seconds, **how)[:900]:
         if (q := dress(p, g, level)) and not problems(q, level):
-            good.append(open_up(q) if level == 1 else q)
+            good.append(open_up(q, level) if level < 3 else q)
             if len(good) >= 60:
                 break
     return sorted(good, key=lambda q: -judge(q, level))[:keep]

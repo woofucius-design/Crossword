@@ -53,7 +53,7 @@ def main() -> None:
         out = fill_problems(p, level) + [f"{w} is banned" for w in answers(p["g"], side(p)) if CURATED[w]["rating"] == "X"]
         if not only:
             out = list(dict.fromkeys(problems(p, level) + out))
-            if level == 1 and (got := glances(p)) < WAYS_IN:
+            if level in WAYS_IN and (got := glances(p)) < WAYS_IN[level]:
                 out.append(f"only {got:.0%} got at a glance")
             if vocab(p) < VOCAB[side(p)]:
                 out.append(f"teaches only {vocab(p)}")

@@ -114,8 +114,9 @@ def ease(p: dict, level: int = 1, enough: float = 0.95, seconds: float = 40) -> 
 # A clue a person gets at a glance, with no letters in yet. By 1,700 first looks in real solves, one
 # measured at .9 goes in straight away 57 times in 100; one at .8 to .89, which sounds easy, only 32.
 GLANCE = 0.9
-# An Easy puzzle has at least this share of such clues. Vocabulary is a quarter of the answers and seldom is.
-WAYS_IN = 0.45
+# An Easy or Medium puzzle has at least this share of such clues. Vocabulary is a quarter of the answers
+# and seldom is. Medium ones that felt right had about three in ten; one with 18% felt hard.
+WAYS_IN = {1: 0.45, 2: 0.3}
 
 
 _TRICKY = Path(__file__).parent / "data/not_plain.txt"
@@ -130,10 +131,14 @@ def glances(p: dict) -> float:
 
 def open_up(p: dict, level: int = 1) -> dict:
     """The plainest clue we have for each answer that isn't got at a glance. An Easy puzzle isn't tuned
-    to a pace: that makes clues harder to reach it."""
+    to a pace: that makes clues harder to reach it. A Medium one is, and then has its hardest clues
+    made plain until there are enough ways in."""
     had, now = set(problems(p, level)), p
     quip = lambda c: c.endswith("?")  # noqa: E731
-    for w, cs in options({**p, "v": {}}, level).items():
+    first = shown(p)
+    for w, cs in sorted(options({**p, "v": {}}, level).items(), key=lambda x: odds(x[0], first[x[0]])):
+        if level > 1 and glances(now) >= WAYS_IN[level]:
+            break
         sh = shown(now)
         if w in now.get("v", {}) or not sh[w] or odds(w, sh[w]) >= GLANCE:
             continue
