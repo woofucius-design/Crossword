@@ -245,6 +245,9 @@ that puzzle 59%, and named the three answers they could not get. How many taught
 each other hardly matters: what does is whether plain answers lead into them. An Easy daily
 should let nine in ten finish (`ENOUGH`), and `ease()` finds the few clues to change.
 
+**`replay.py`, what a solve report says.** It plays one back, answer by answer. A pause of over a minute
+isn't counted: the player was probably away, and it says nothing of the puzzle.
+
 **`evenness.py`, hard all over.** A few rare words in one corner of an easy grid
 make a bad Hard puzzle. So this plays each puzzle, always taking the easiest
 answer next given the letters already in, and sees which area is hardest. Then

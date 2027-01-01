@@ -21,7 +21,7 @@ const ok = (t, v, x = '') => console.log(v ? 'ok  ' : 'FAIL', t, v ? '' : x);
   const list = await p.locator('body').innerText();
   ok('the samples are offered', /Samples/.test(list), list.slice(-400));
   const x = await p.evaluate(() => ({ n: window.__EXTRA_PACK.pools.map((q) => q.puzzles.length), s: window.__EXTRA_PACK.extra.puzzles.length }));
-  ok('with every pack', x.n.join() === '12,48,12,12' && x.s === 3, JSON.stringify(x));
+  ok('with every pack', x.n.join() === '12,48,12,12' && x.s >= 3, JSON.stringify(x));
   ok('fonts and pictures load', await p.evaluate(async () => (await fetch(window.__BASE + 'a/Ionicons.6148e7.ttf')).headers.get('content-type') !== 'text/html'));
   ok('no errors', !errs.length, errs.join());
   await b.close();

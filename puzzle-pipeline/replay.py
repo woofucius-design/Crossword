@@ -5,8 +5,18 @@ Plays back a solve report: when each answer went in, and what was tried first.
 """
 import json
 import re
+import signal
 import sys
 from pathlib import Path
+
+
+# Longer than this without a key and the player is probably away: it says nothing of the puzzle.
+AWAY = 60
+
+
+def active(trace: str) -> float:
+    """Seconds spent solving, without the times they were away."""
+    return sum(g for e in trace.split() if (g := int(re.match(r"\d+", e)[0]) / 10) <= AWAY)
 
 
 def slots(g: str) -> dict[str, tuple[str, list[int]]]:
@@ -36,11 +46,14 @@ def main() -> None:
     for e in d["trace"].split():
         m = re.match(r"(\d+)(.)(.*)", e)
         gap = int(m[1]) / 10
-        t += gap
+        away = gap > AWAY
+        if not away:
+            t += gap
+        if away:
+            print(f"  away {gap:.0f}s at {t:.0f}s, not counted, with {len(done)} of {len(s)} in")
         if m[2] == "~":
-            print(f"  opened again at {t:.0f}s, after up to {gap:.0f}s of thought, with {len(done)} of {len(s)} in")
             continue
-        if gap > 45:
+        if 30 < gap <= AWAY:
             print(f"  nothing for {gap:.0f}s from {t - gap:.0f}s, with {len(done)} of {len(s)} in")
         if m[2] == "?":
             tried[m[3]].append("?" + "".join(grid.get(x, ".") for x in s[m[3]][1]))
@@ -58,10 +71,11 @@ def main() -> None:
                 done.setdefault(a, t)
             else:
                 done.pop(a, None)
-    print(f"{d['puzzle']} {d['difficulty']}: {d['seconds'] / 60:.1f} min, {d['hints']} hints, vocab first {d.get('vocabFirst', False)}, said {d.get('said')}")
+    print(f"{d['puzzle']} {d['difficulty']}: {active(d['trace']) / 60:.1f} min solving, {d['seconds'] / 60:.1f} by the clock, {d['hints']} hints, vocab first {d.get('vocabFirst', False)}, said {d.get('said')}")
     for a in sorted(s, key=lambda a: done.get(a, 9e9)):
         print(f"{done.get(a, 0) / 60:5.1f}m {a:4}{s[a][0]:13}{d['words'].get(s[a][0], ''):10} {' '.join(dict.fromkeys(tried[a]))}")
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
     main()

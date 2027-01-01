@@ -35,17 +35,25 @@ app = re.sub(r'"/assets/[^"]*?([^"/]+)\.([0-9a-f]{32})\.(\w+)"', beside, app)
 
 old = json.loads(re.sub(r"^window\.__EXTRA_PACK=|;?\s*$", "", (out / "hard-pack.js").read_text()))
 new = {**old, "pools": []}
-for name in ("easy", "medium", "hard", "expert"):
-    pack = json.loads((packs / f"{name}.json").read_text())
-    new["pools"] += pack["pools"]
+
+
+def add_words(pack: dict) -> None:
     for key, value in pack.items():
         if isinstance(value, dict):
             new[key] = {**new.get(key, {}), **value}
         elif key != "pools":
             new[key] = sorted({*new.get(key, []), *value})
+
+
+for name in ("easy", "medium", "hard", "expert"):
+    pack = json.loads((packs / f"{name}.json").read_text())
+    new["pools"] += pack["pools"]
+    add_words(pack)
 sample = here / "puzzle-pipeline/private/topic_sample.json"
 if sample.exists():
     s = json.loads(sample.read_text())
     new["extra"] = s["extra"]
+    # What the app and the packs don't know of their words.
+    add_words(s.get("words", {}))
 (out / "hard-pack.js").write_text(f"window.__EXTRA_PACK={json.dumps(new, ensure_ascii=False, separators=(',', ':'))};")
 print(f"app.js {len(app) // 1000} KB, {sum(len(p['puzzles']) for p in new['pools'])} pack puzzles, assets: {len(assets)}")
