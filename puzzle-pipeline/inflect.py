@@ -84,6 +84,8 @@ def candidates() -> tuple[dict[str, list[str]], list[tuple[str, str, str]]]:
     pairs = []
     for w, vs in PAIRS.items():
         for v in vs:
+            if v not in SAT:
+                continue
             kinds = sense(meaning_of(v, CURATED)) & parts_of_speech()[w] & parts_of_speech()[v]
             for f in [plural, past, doing] if "v" in kinds else [plural] if "n" in kinds else []:
                 a, b = f(w), f(v)
