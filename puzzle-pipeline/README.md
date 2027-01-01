@@ -53,8 +53,9 @@ python3 pack_pools.py OUTSIDE_THE_REPO     # the files for the app and for Supab
 `fill.cpp` always fills the slot with the fewest words left that fit. It scores each of those and
 tries the best 24, going back when stuck:
 
-- by tier, with the usual `--sat-bonus` of 3: phrases and words chosen beforehand +6, vocabulary
-  +3, good fill 0, worn -3, the worst of those -6, weak -6, bad -12
+- by tier, with the usual `--sat-bonus` of 3: words chosen beforehand +6, vocabulary and
+  phrases +3, other forms of vocabulary (a word has up to three, but seldom two phrases) and words it
+  can clue +1.5, good fill 0, worn -3, the worst of those -6, weak -6, bad -12
 - how many words could still cross it, letter by letter: the most important part in a tight spot
 - less for a word that is in many puzzles already
 - a little chance, so no two runs are alike

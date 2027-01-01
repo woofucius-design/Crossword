@@ -11,7 +11,8 @@
 //
 // words.tsv: WORD <tab> kind (0 SAT, 1 good, 2 weak, 3 phrase, 4 chosen beforehand, 5 bad,
 //            6 good but worn: in too many puzzles already, 7 the worst of those,
-//            8 good, and can be clued by vocabulary) <tab> root id <tab> times used already
+//            8 good, and can be clued by vocabulary or is a form of it,
+//            9 phrase that may fill any slot of a plan) <tab> root id <tab> times used already
 // job line:  size grid maxWeak nodeLimit themeMinLen themeMin themeMax restarts phrases cap [plan tries [bad]]
 //            (plan = how many slots must hold a chosen word or phrase, trying that many
 //            sets of slots; phrases of them are phrases, and none is used over cap times)
@@ -125,7 +126,7 @@ struct Solver {
     uniform_real_distribution<double> U(0, 1);
     for (size_t k = 0; k < l.blocks; k++) for (uint64_t b = dom[i][k]; b; b &= b - 1) {
       int w = k * 64 + __builtin_ctzll(b);
-      double v = U(rng) * 2.5 - 2.0 * log2(1.0 + l.used[w]) + (l.kind[w] == 4 || l.kind[w] == 3 ? 2 * satBonus : l.kind[w] == 0 ? satBonus : l.kind[w] == 2 ? -6 : l.kind[w] == 5 ? -12 : l.kind[w] == 6 ? -3 : l.kind[w] == 7 ? -6 : l.kind[w] == 8 ? satBonus / 2 : 0);
+      double v = U(rng) * 2.5 - 2.0 * log2(1.0 + l.used[w]) + (l.kind[w] == 4 ? 2 * satBonus : l.kind[w] == 0 || l.kind[w] == 3 || l.kind[w] == 9 ? satBonus : l.kind[w] == 2 ? -6 : l.kind[w] == 5 ? -12 : l.kind[w] == 6 ? -3 : l.kind[w] == 7 ? -6 : l.kind[w] == 8 ? satBonus / 2 : 0);
       for (int p = 0; p < s[i].n; p++) v += room[p][l.w[w][p] - 'A'] * 0.6;
       cand.push_back({-v, w});
     }
@@ -196,7 +197,7 @@ int main(int argc, char** argv) {
       uint64_t bit = 1ull << (i % 64);
       for (int p = 0; p < n; p++) l.at[p][l.w[i][p] - 'A'][i / 64] |= bit;
       if (l.kind[i] == 3) l.phrase[i / 64] |= bit;
-      if (l.kind[i] == 0 || l.kind[i] == 3) l.sat[i / 64] |= bit;
+      if (l.kind[i] == 0 || l.kind[i] == 3 || l.kind[i] == 9) l.sat[i / 64] |= bit;
       if (l.kind[i] == 3 || l.kind[i] == 4) l.chosen[i / 64] |= bit;
       if (l.kind[i] != 6 && l.kind[i] != 7) l.fresh[i / 64] |= bit;
       if (l.kind[i] != 2 && l.kind[i] != 5) l.strong[i / 64] |= bit;
@@ -286,9 +287,8 @@ int main(int argc, char** argv) {
         const Len& l = L[S.s[i].n];
         turn[i] = l.chosen;
         for (size_t w = 0; w < l.w.size(); w++) {
-          if ((l.kind[w] == 3 || l.kind[w] == 4) && l.used[w] >= cap) { turn[i][w / 64] &= ~(1ull << (w % 64)); S.dom[i][w / 64] &= ~(1ull << (w % 64)); }
-          // Short ones are as good as any other word there, and there are many of them.
-          if (l.kind[w] == 3 && l.w[w].size() > 6) S.dom[i][w / 64] &= ~(1ull << (w % 64));
+          if ((l.kind[w] == 3 || l.kind[w] == 4 || l.kind[w] == 9) && l.used[w] >= cap) { turn[i][w / 64] &= ~(1ull << (w % 64)); S.dom[i][w / 64] &= ~(1ull << (w % 64)); }
+          if (l.kind[w] == 3) S.dom[i][w / 64] &= ~(1ull << (w % 64));
         }
         S.cnt[i] = popc(S.dom[i]); if (!S.cnt[i]) ok = false;
       }
