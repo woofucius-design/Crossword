@@ -65,10 +65,14 @@ export interface GameState {
   trail: string[];
   /** Unfinished clues they stepped aside from to a crossing one, the latest last, with the
    *  letters each had: they are after a letter, and go back once they have it. */
-  aside: { id: string; had: string }[];
+  aside: Aside[];
   /** Per-cell keystroke counter, drives the letter-pop. */
   pops: Record<string, number>;
 }
+
+/** A clue left by hand, with the letters it had. One that is `held` is come back to next whatever
+ *  happens, and the others only once there is a new letter in them. */
+interface Aside { id: string; had: string; held?: true }
 
 export type GameAction =
   | { type: 'type'; letter: string }
@@ -150,11 +154,16 @@ export function gameReducer(p: Puzzle) {
     const chosen = a.type === 'tap' || a.type === 'move' || a.type === 'turn' || a.type === 'select';
     const read = a.type === 'step' || a.type === 'type' || next.lastLook === was.id || s.lastLook === was.id;
     const letters = standing(next.letters, next.wrong);
-    const last = s.aside.at(-1);
-    let aside: GameState['aside'] = [];
-    if (last?.id === is.id) aside = s.aside.slice(0, -1);
-    else if (chosen && crosses(was, is))
-      aside = isWordFilled(was, letters) ? s.aside : [...s.aside, { id: was.id, had: patternOf(was, letters) }];
+    // Off to put a mistake right, or for a look elsewhere, they haven't done with the starred clue
+    // they were on. It keeps its place, unless they only passed over it on the way.
+    const held = next.vocabFirst && was.isSATVocab && (s.brought || s.lastLook === was.id || next.lastLook === was.id);
+    const here = s.aside.findIndex((x) => x.id === is.id);
+    let aside = s.aside.filter((x) => x.held);
+    if (here >= 0) aside = s.aside.slice(0, here);
+    else if (chosen && (held || crosses(was, is))) {
+      aside = (crosses(was, is) ? s.aside : aside).filter((x) => x.id !== was.id);
+      if (!isWordFilled(was, letters)) aside = [...aside, { id: was.id, had: patternOf(was, letters), ...(held ? { held: true as const } : {}) }];
+    }
     return {
       ...next,
       aside,
@@ -174,11 +183,12 @@ function actions(p: Puzzle) {
   return (s: GameState, a: GameAction): GameState => {
     /** From one clue to the next, which with "Vocab first" on goes by what is worth trying. */
     const onward = (from: PuzzleWord, letters: Letters): Cursor => {
-      // First of all back to a clue they left to get a letter for, if they got one.
-      const left = s.vocabFirst ? s.aside.at(-1) : undefined;
-      const home = left && p.words.find((w) => w.id === left.id);
-      if (home && !isWordFilled(home, letters) && [...patternOf(home, letters)].some((ch, i) => ch !== '.' && ch !== left.had[i]))
-        return enterWord(home, letters);
+      // First of all back to the starred clue they left, or to another they got a letter for.
+      for (const left of s.vocabFirst ? [...s.aside].reverse() : []) {
+        const home = p.words.find((w) => w.id === left.id);
+        if (!home || home.id === from.id || isWordFilled(home, letters)) continue;
+        if (left.held || [...patternOf(home, letters)].some((ch, i) => ch !== '.' && ch !== left.had[i])) return enterWord(home, letters);
+      }
       const seen = { ...s.seen, [from.id]: patternOf(from, letters) };
       const word = s.vocabFirst ? nextForVocab(p, letters, seen, from.id) : undefined;
       return word ? enterWord(word, letters) : stepClue(p, letters, from, 1);

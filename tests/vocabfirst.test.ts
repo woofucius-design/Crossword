@@ -140,7 +140,7 @@ test('every starter can be played through this way, with the starred words seen 
   }
 });
 
-test('stepping aside for a letter comes back once there is one', () => {
+test('stepping aside for a letter comes back', () => {
   const turn: GameAction = { type: 'turn' };
   // Blank, at its first square: over to the clue that crosses it, and back with the letter.
   const s = run(start(), look, turn);
@@ -153,15 +153,35 @@ test('stepping aside for a letter comes back once there is one', () => {
   const middle = run(start(), look, { type: 'tap', pos: { row: 0, col: 2 } }, turn);
   assert.equal(on(middle), '2D');
   assert.equal(on(run(middle, ...type('A'), next)), '1A');
-  assert.equal(on(run(middle, next)), '5A', 'with no letter there is nothing to go back for');
+  assert.equal(on(run(middle, next)), '1A', 'and without one too, as they were not done with it');
+  assert.equal(on(run(middle, next, next)), '5A', 'but only the once');
   // From one aside to another, and back through both.
   const deep = run(s, { type: 'tap', pos: { row: 2, col: 0 } }, turn);
   assert.equal(on(deep), '4A');
   const up = run(deep, ...type('RIOTS'));
   assert.equal(on(up), '1D');
   assert.equal(on(run(up, ...type('COES'))), '1A');
-  // Going elsewhere altogether forgets it, and so does switching the option off.
-  assert.equal(on(run(s, { type: 'select', word: p.words[5] }, ...type('PASTS'))), '5A');
+  // Switched off, there is nothing to come back to.
   assert.equal(on(run(initialGame(p, null), turn, ...type('CORES'))), '2D', 'the usual order');
   assert.equal(howSolved(p.words[0], run(home, look, ...type('LASP')).evidence), 'sight');
+});
+
+test('off to put a mistake right, the starred clue they were on is the next again', () => {
+  const tap = (row: number, col: number): GameAction => ({ type: 'tap', pos: { row, col } });
+  // 1A answered wrongly, and then the app takes them to 5A.
+  const s = run(start(), ...type('CLAMP'));
+  assert.equal(on(s), '5A');
+  // By arrow or tap to somewhere that has nothing to do with it, and a letter changed there.
+  const away = run(s, { type: 'turn' }, tap(0, 3));
+  assert.notEqual(on(away), '5A');
+  const fixing = run(away, ...(away.cursor.direction === 'across' ? [] : [{ type: 'turn' } as GameAction]), ...type('S'));
+  assert.equal(on(run(fixing, next)), '5A', 'not skipped for the ones after it');
+  // Passing over another starred clue on the way doesn't count as being on it.
+  const passing = run(start(), { type: 'move', dRow: 1, dCol: 0 }, { type: 'move', dRow: 1, dCol: 0 }, { type: 'move', dRow: 1, dCol: 0 }, { type: 'move', dRow: 1, dCol: 0 });
+  assert.equal(on(run(passing, { type: 'select', word: p.words[5] }, next)), '1A');
+  // Filled while they were away, it is not come back to.
+  const filled = run(s, { type: 'select', word: p.words[5] }, look);
+  assert.equal(on(run(filled, next)), '5A');
+  const done = { ...filled, letters: { ...filled.letters, ...Object.fromEntries([...'SENDS'].map((ch, i) => [`4,${i}`, ch])) } };
+  assert.notEqual(on(run(done, next)), '5A');
 });
