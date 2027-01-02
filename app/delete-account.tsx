@@ -6,7 +6,7 @@ import { TextPage } from '@/components/TextPage';
 import { CONTACT } from '@/contact';
 
 /**
- * Google Play links here from the app's listing: how to delete an account, also for someone
+ * The app's listing on Google Play links here: how to delete an account, also for someone
  * who no longer has the app. What it promises is what `delete_own_account` does.
  */
 const SECTIONS: [string, string][] = [

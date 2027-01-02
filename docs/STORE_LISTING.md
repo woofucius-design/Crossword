@@ -1,7 +1,7 @@
 # Store listing draft
 
-For the Android app with login and packs on sale (`PLAY_LAUNCH.md`). The iPhone
-app has login but sells nothing. Recheck it if you add ads, analytics or the AI
+For the apps with login and packs on sale (`PLAY_LAUNCH.md`,
+`APPLE_LAUNCH.md`). Recheck it if you add ads, analytics or the AI
 backend.
 
 ## Before you submit
@@ -78,8 +78,8 @@ vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word g
 | Question | Answer today |
 |---|---|
 | Contains ads | No |
-| In-app purchases | Android yes, iPhone no |
-| Account required | No. To review login, Google needs a working one: login is by emailed code, so explain that and say everything but extra packs works without it |
+| In-app purchases | Yes |
+| Account required | No. To review login, the stores want a working one: login is by emailed code, so explain that and say everything but extra packs works without it |
 | Can people delete their account | Yes, in the app and at the address above |
 | Is data encrypted on the way | Yes |
 | Category | Education; second choice Word games |

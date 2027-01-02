@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import { accountConfig, accountsAvailable } from '@/account/config';
 
 /**
@@ -6,9 +5,9 @@ import { accountConfig, accountsAvailable } from '@/account/config';
  */
 const shop = process.env.EXPO_PUBLIC_SHOP;
 /** `gift` where packs are only given away, or were bought elsewhere. `on` where they are sold:
- *  through Stripe on the website and Google Play on Android. iPhones have no way to pay yet. */
+ *  through Stripe on the website, and the phone's own store in the apps. */
 export const shopAvailable = accountsAvailable && (shop === 'on' || shop === 'gift');
-export const selling = shopAvailable && shop === 'on' && Platform.OS !== 'ios';
+export const selling = shopAvailable && shop === 'on';
 
 const TIMEOUT = 15_000;
 

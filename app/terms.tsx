@@ -18,7 +18,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Refunds',
-    "Packs in the Android app are bought from Google Play. Within 48 hours you can ask Google for your money back, at play.google.com/store/account or in the Play Store app. After that, or if a pack is broken or never arrived, write to us. When a pack is refunded, it leaves your account. If we can't fill a pack you paid for, the money goes back without your asking. None of this limits the rights you have by law.",
+    "Packs in the Android app are bought from Google Play. Within 48 hours you can ask Google for your money back, at play.google.com/store/account or in the Play Store app. Packs in the iPhone app are bought from the App Store: ask Apple at reportaproblem.apple.com. If a pack is broken or never arrived, or Google's 48 hours are over, write to us. When a pack is refunded, it leaves your account. None of this limits the rights you have by law.",
   ],
   [
     'Your account',

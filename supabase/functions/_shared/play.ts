@@ -3,19 +3,12 @@
  * the purchase. The app sends it here, and nothing it says is believed: Google is asked what
  * the token is worth. A pack sold on the website goes through shop.ts and ends up the same.
  */
-import { database, userOf, type Env } from './shop.ts';
+import { signedPass } from './jwt.ts';
+import { database, userOf, UUID, type Env } from './shop.ts';
 
 const PACKAGE = 'com.dexword.app';
 const API = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE}`;
 const LOGIN = 'https://oauth2.googleapis.com/token';
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-const b64 = (bytes: Uint8Array): string => {
-  let s = '';
-  for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-};
-const text = (s: string) => new TextEncoder().encode(s);
 
 let pass: { for: string; token: string; until: number } | undefined;
 
@@ -25,14 +18,10 @@ async function googleToken(env: Env, now = Date.now()): Promise<string> {
   const { client_email, private_key } = JSON.parse(env.PLAY_SERVICE_ACCOUNT ?? '{}');
   if (!client_email || !private_key) throw new Error('PLAY_SERVICE_ACCOUNT is not set');
   if (pass?.for === client_email && pass!.until > now) return pass!.token;
-  const der = Uint8Array.from(atob(private_key.replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   const at = Math.floor(now / 1000);
-  const claim = [
-    { alg: 'RS256', typ: 'JWT' },
-    { iss: client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: LOGIN, iat: at, exp: at + 3600 },
-  ].map((o) => b64(text(JSON.stringify(o)))).join('.');
-  const signed = `${claim}.${b64(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, text(claim))))}`;
+  const signed = await signedPass('RS256', private_key, {
+    iss: client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: LOGIN, iat: at, exp: at + 3600,
+  });
   const res = await fetch(LOGIN, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

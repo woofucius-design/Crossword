@@ -5,7 +5,7 @@ The shop is built and stays invisible until these steps are done. Do
 player can get it back on another device.
 
 **Packs go on sale in the Android app first: that is [PLAY_LAUNCH.md](PLAY_LAUNCH.md).** It uses
-steps 1, 2 and 4 here, and Google Play in place of Stripe. iPhones can't buy yet.
+steps 1, 2 and 4 here, and Google Play in place of Stripe. iPhones follow: [APPLE_LAUNCH.md](APPLE_LAUNCH.md).
 
 A pack bought in the app is there on the website too, for anyone who logs in, as long as `SHOP` is
 `gift` or `on` (step 5). With `gift` the website sells nothing.

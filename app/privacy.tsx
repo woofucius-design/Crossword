@@ -73,9 +73,10 @@ const GIVEN: [string, string] = [
   'Free packs',
   "If you take a free pack, we keep a record of which one and when, so it's on every device you log in on. Deleting your account deletes that record and the packs with it.",
 ];
-const WITH_GOOGLE_PLAY: [string, string] = [
-  'Buying packs on Android',
-  "In the Android app, Google Play takes the payment, and we never see your card. We give Google a code for your account, so that the pack reaches the right one, and we keep a record of which packs you have and when you got them. Deleting your account deletes that record and the packs with it. Google keeps its own record of the payment. If you're under 18, ask a parent before buying.",
+/** One text for both apps, since each store's listing links to the page on the website. */
+const IN_THE_APPS: [string, string] = [
+  'Buying packs in the apps',
+  "Google Play or the App Store takes the payment, and we never see your card. We give the store a code for your account, so that the pack reaches the right one, and we keep a record of which packs you have and when you got them. Deleting your account deletes that record and the packs with it. The store keeps its own record of the payment. If you're under 18, ask a parent before buying.",
 ];
 const WITH_STRIPE: [string, string] = [
   'Buying packs',
@@ -91,8 +92,7 @@ function sections(): [string, string][] {
         ),
       ]
     : [...GUEST];
-  // The website's page is also the one Google Play's listing links to, so it covers the app.
-  if (shopAvailable) base.splice(2, 0, ...(Platform.OS === 'web' ? [selling ? WITH_STRIPE : GIVEN] : []), WITH_GOOGLE_PLAY);
+  if (shopAvailable) base.splice(2, 0, ...(Platform.OS === 'web' ? [selling ? WITH_STRIPE : GIVEN] : []), IN_THE_APPS);
   if (!reportsAvailable()) return base;
   const [first, ...rest] = base;
   return [

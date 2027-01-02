@@ -110,10 +110,9 @@ project, so the app declares full screen for now.
 **Storage.** `AppStore` persists through AsyncStorage, which on iOS is an
 unencrypted SQLite file inside the app container and **is included in device
 and iCloud backups**. A student name plus a word list is low-sensitivity, so
-this is fine today. A Supabase session token is not: put that in
-`expo-secure-store` (already a dependency, currently unused) with
-`keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY`, since the default
-migrates through backups onto a new device.
+this is fine. A login session is not, so that one is in `expo-secure-store`,
+for this device only (`src/account/vault.ts`): the default would travel through
+backups onto a new device.
 
 ## Android differences already handled
 

@@ -1,10 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import { AppState } from 'react-native';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountConfig, SESSION_KEY } from './config';
 import { fetchWithTimeout } from './patience';
+import { vault } from './vault';
 
 /** The phone apps' half: see client.web.ts. */
+// Only for this phone, and not in its backups. Readable while it is locked, because the
+// session may be renewed just then.
+const HERE_ONLY = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
+const storage = vault(AsyncStorage, {
+  getItem: (k) => SecureStore.getItemAsync(k, HERE_ONLY),
+  setItem: (k, v) => SecureStore.setItemAsync(k, v, HERE_ONLY),
+  removeItem: (k) => SecureStore.deleteItemAsync(k, HERE_ONLY),
+});
+
 let client: Promise<SupabaseClient> | undefined;
 let watching: { remove: () => void } | undefined;
 
@@ -21,7 +32,7 @@ export async function loadClient(): Promise<SupabaseClient | null> {
         // Nobody comes back here through a link: the code from the email is typed in.
         flowType: 'implicit',
         detectSessionInUrl: false,
-        storage: AsyncStorage,
+        storage,
         persistSession: true,
         autoRefreshToken: true,
         storageKey: SESSION_KEY,
@@ -52,5 +63,5 @@ export async function endSession(): Promise<void> {
     await Promise.race([asked, new Promise((r) => setTimeout(r, 3000))]);
   }
   const keys = await AsyncStorage.getAllKeys().catch((): readonly string[] => []);
-  await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(SESSION_KEY))).catch(() => {});
+  for (const k of keys) if (k.startsWith(SESSION_KEY)) await storage.removeItem(k).catch(() => {});
 }

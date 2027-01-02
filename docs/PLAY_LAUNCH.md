@@ -13,6 +13,7 @@ rules up again before a release: Google moves them every year.
 | New **personal** developer accounts: 12 testers opted in for 14 days in a row before going public | Owner. Business accounts are exempt |
 | Packs sold inside the Android app go through Play Billing. In the US other ways are allowed, for a fee | Use Play Billing |
 | A pack bought elsewhere may be used in the app after logging in | Packs belong to the account, so this works by itself |
+| Texas and other states: apps use the age group the store gives them | Open: see the end of `APPLE_LAUNCH.md` |
 | An app with accounts lets people delete theirs, in the app and from a web page | Done: Profile > Account, and `/delete-account` on the website |
 
 ## Fees on a $1.99 pack
@@ -43,7 +44,11 @@ The website becomes the cheaper one above about $2.50, so it suits a bundle, not
 **Owner** marks what only the owner can do. Keys go straight into Supabase or Expo, never into a chat or
 this repository.
 
-1. **Owner: accounts.** Open a Google Play developer account (personal: one-time $25, and the 12 testers
+1. **Owner: a person or a company?** Decide before opening accounts. Google Play shows the legal name and,
+   once an app sells anything, the **full address** of whoever owns the account. A company with its own
+   address keeps a home address out of it, and is exempt from the 12 testers; it costs money to set up and
+   needs a D-U-N-S number.
+   **Accounts.** Open a Google Play developer account (personal: one-time $25, and the 12 testers
    for 14 days) and a merchant account for payments. Open an account at expo.dev for the builds.
 2. **Owner: settings for the app.** The website's settings are in GitHub; the app's are at expo.dev, for
    both the `preview` and the `production` environment. All of them are public values, as on the website.

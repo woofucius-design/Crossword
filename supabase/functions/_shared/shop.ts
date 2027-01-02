@@ -27,6 +27,9 @@ const keyHeaders = (key: string): Record<string, string> => ({
   ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}),
 });
 
+/** How an account is known to the stores. */
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 export async function database<T>(env: Env, path: string, body?: object): Promise<T> {
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
     method: body ? 'POST' : 'GET',

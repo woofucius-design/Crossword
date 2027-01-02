@@ -91,7 +91,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       const now = (async () => {
         const t = await token();
         if (!t) throw new Error('login');
-        const { said } = await server<{ said: string }>('play-purchase', { pool: paid.key, token: paid.token }, t);
+        const { said } = await server<{ said: string }>(till!.server, { pool: paid.key, token: paid.token }, t);
+        // If this fails the store mentions it again, and it ends up here a second time.
+        if (said !== 'pending' && said !== 'none left') await till!.settled(paid).catch(() => {});
         if (said === 'given') expect(paid.key);
         // Handed over before. Google mentions a purchase for a while after it is used up.
         if (said === 'again') void refresh().catch(() => {});
@@ -126,14 +128,15 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         try {
           paid = await till.pay(key, userId);
         } catch {
-          return "We couldn't open Google Play. Nothing was charged. Please try again.";
+          return `We couldn't open ${till.name}. Nothing was charged. Please try again.`;
         }
         if (paid === 'cancelled') return undefined;
-        if (paid === 'pending') return "Google is waiting for your payment. Your pack will show up here once it's in.";
+        if (paid === 'pending') return till.waiting;
         try {
           const said = await handOver(paid);
-          if (said === 'none left') return "We couldn't fill this pack, so you're getting your money back.";
-          return said === 'void' ? "Google couldn't confirm this payment. If you were charged, please tell us." : undefined;
+          if (said === 'none left') return till.noneLeft;
+          if (said === 'elsewhere') return 'This pack went to the account it was bought for. Log in there to play it.';
+          return said === 'void' ? `We couldn't confirm this payment with ${till.name}. If you were charged, please tell us.` : undefined;
         } catch {
           return 'You\'ve paid, and your pack is on its way. It will show up here by itself once we can reach our server.';
         }
