@@ -5,7 +5,7 @@ import { clueOrder, isWordFilled, keyOf, wordCells, type Letters } from './logic
  * "Vocab first": where to go next for someone who wants the starred words before the rest.
  *
  * It goes only by which squares are filled, never by whether they are right, or where it
- * sent them would tell. And it brings a word back only when it has a letter it didn't have:
+ * sent them would tell. And it brings a word back only when there is a new chance at it:
  * a tester got 39% of four- and five-letter answers at first look with no letters in, 46%
  * with one that wasn't the first, 66% with two of those and 67% with only the first.
  */
@@ -34,10 +34,12 @@ const share = (pattern: string) => [...pattern].filter((ch) => ch !== '.').lengt
  * The clue to go to after `from`, or undefined when no starred word is left to fill and
  * the usual order will do. `letters` leaves out those a check has marked wrong.
  *
- *   1. the starred word with the most of a hint in it, if it is new to them or has a new letter;
- *      so the blank ones come in the order of the clues, and any that gets a letter goes ahead
+ *   1. the starred word with the most of a hint in it, if they haven't read it or it has a real
+ *      new chance; so the blank ones come in the order of the clues, and any that gets a letter
+ *      goes ahead, but one they have tried waits for its first letter or two others
  *   2. a clue that crosses one: for a first letter if it can, then for as many as it can
- *   3. any other clue not seen, or with new letters
+ *   3. a starred word they have tried, with a single new letter
+ *   4. any other clue not seen, or with new letters
  *
  * A word with letters in is the easier one, and the one that can't wait. Starred words give each
  * other the same number of letters in any order. In the order of the clues the Downs would get
@@ -55,8 +57,10 @@ export function nextForVocab(p: Puzzle, letters: Letters, seen: Seen, from?: str
   const best = (list: PuzzleWord[], ...by: ((w: PuzzleWord) => number)[]) =>
     [...list].sort((a, b) => by.reduce((d, f) => d || f(b) - f(a), 0))[0] as PuzzleWord | undefined;
 
+  const others = starred.filter((w) => w.id !== from);
+
   const star = best(
-    starred.filter((w) => w.id !== from && chance(w) !== 'none'),
+    others.filter((w) => chance(w) === 'unseen' || chance(w) === 'real'),
     (w) => hint(now.get(w.id)!),
     (w) => Number(chance(w) === 'unseen'),
     (w) => share(now.get(w.id)!),
@@ -82,5 +86,5 @@ export function nextForVocab(p: Puzzle, letters: Letters, seen: Seen, from?: str
     (w) => gives(w, 'any'),
     (w) => share(now.get(w.id)!),
   );
-  return helper ?? rest[0];
+  return helper ?? others.find((w) => chance(w) === 'small') ?? rest[0];
 }
