@@ -538,6 +538,7 @@ AGREE	Acquiesce	0.47	YIELD
 AGREE	Assent	0.80	
 AGREE	Concur	0.93	
 AGREE	Go along (with)	0.66	
+AGREE	Jibe	0.45	TAUNT TALLY MATCH
 AGREE	Nod along	0.79	
 AGREE	See eye to eye	0.96	
 AGREED	"You're right!"	0.08	INDEED YESYES SOITIS ITISSO
@@ -545,6 +546,7 @@ AGREED	Acceded	0.60
 AGREED	Acquiesced	0.40	GAVEIN
 AGREED	Assented	0.88	
 AGREED	Concurred	0.94	
+AGREED	Jibed	0.49	FITTED
 AGREEMENT	Accord	0.52	
 AGREEMENT	Assent	0.29	
 AGREEMENT	Concord	0.58	
@@ -559,6 +561,7 @@ AGREES	Accedes	0.71	YIELDS
 AGREES	Acquiesces	0.40	YIELDS
 AGREES	Assents	0.85	
 AGREES	Concurs	0.92	
+AGREES	Jibes	0.35	TAUNTS
 AGT	FBI worker: Abbr.	0.87	
 AGUE	Fever with chills, as from malaria	0.77	
 AGUE	Fit of shivering, in old novels	0.89	
@@ -1226,6 +1229,8 @@ ARGUING	Wrangling	0.44	HERDING
 ARGUMENT	Disputation	0.54	
 ARGUMENT	Dispute	0.65	DISAGREE
 ARGUMENT	Thesis	0.25	TREATISE
+ARGUMENTATIVE	Courtroom objection to a badgering question	0.78	
+ARGUMENTATIVE	Fond of quarreling	0.64	
 ARIA	Air	0.10	TUNE AURA MIEN SONG VENT LOOK
 ARIA	Diva's solo	0.97	
 ARIA	Met highlight	0.87	SOLO
@@ -1872,6 +1877,10 @@ BDS	British dentist's deg.	0.52	DDS
 BEADS	Items on an abacus	0.96	
 BEADS	Wampum	0.73	MONEY
 BEAK	Bill	0.35	NOTE CHIT LIST
+BEAK	It's hooked on an eagle	0.57	BILL CLAW NOSE
+BEAK	Parrot's nutcracker	0.69	BILL
+BEAK	Pecking tool	0.57	BILL
+BEAK	Toucan's big feature	0.20	BILL
 BEAM	Gymnast's balancing spot	0.94	
 BEAM	Smile broadly	0.73	GRIN
 BEAMS	Gymnasts balance on them	0.89	
@@ -2679,6 +2688,7 @@ CALM	Placate	0.47	EASE
 CALM	Placid	0.83	MILD
 CALM	Quell	0.24	STOP HALT
 CALM	Quiescence	0.26	REST LULL
+CALM	Quietude	0.49	REST HUSH
 CALM	Sedate	0.44	COOL
 CALM	Serene	0.82	
 CALM	Tranquil	0.82	
@@ -4913,6 +4923,9 @@ DIRTY	Sordid	0.34	SEEDY
 DIRTY	Squalid	0.41	SEEDY NASTY GRIMY
 DIS	Insult, in slang	0.90	
 DIS	Start to agree or appear?	0.48	
+DISAFFECTED	No longer loyal	0.49	
+DISAFFECTION	Troops' loss of loyalty	0.45	
+DISAFFECTION	What turns citizens against their rulers	0.29	
 DISAGREE	Have a different opinion	0.79	
 DISALLOW	Reject, as a goal scored after a foul	0.84	
 DISAPPEAR	Dissipate	0.24	EVAPORATE
@@ -4967,6 +4980,9 @@ DISEASES	Doctors treat them	0.14	PATIENTS AILMENTS
 DISEASES	Maladies	0.40	AILMENTS
 DISEASES	Mumps and measles	0.82	
 DISEASES	Things handwashing helps prevent	0.53	SICKNESS EPIDEMIC
+DISENCHANTED	Having lost one's rosy view	0.59	
+DISENCHANTMENT	Feeling once the magic wears off	0.64	
+DISENCHANTMENT	Loss of one's rosy view	0.59	
 DISENFRANCHISE	Keep from the polls	0.84	
 DISENGAGE	Release or detach	0.46	
 DISENTANGLE	Free from knots	0.60	
@@ -5016,6 +5032,12 @@ DISPASSIONATE	Not swayed by emotion	0.70
 DISPEL	Drive away, as doubts	0.78	ALLAYS
 DISPENSATION	Special permission to skip a rule	0.68	
 DISPERSE	Break up and go, as a crowd when the show ends	0.91	
+DISPIRITED	Feeling beaten	0.25	DESPONDENT
+DISPIRITED	Having lost all hope and energy	0.27	DESPONDENT DESPAIRING
+DISPIRITED	Having lost heart	0.35	DESPONDENT
+DISPIRITED	Like a team down by fifty points	0.29	DESPONDENT
+DISPIRITED	Low in morale	0.38	DESPONDENT
+DISPIRITED	With no fight left	0.25	SPIRITLESS DESPONDENT
 DISPLACE	Force from home, as a flood might	0.81	EVACUATE DISLODGE
 DISPLAY	Blazon	0.25	DECLARE
 DISPLAY	Evince	0.31	EXHIBIT
@@ -6977,12 +6999,14 @@ FIT	Accommodate	0.42	AID
 FIT	Dovetail	0.54	
 FIT	Hale	0.87	
 FIT	In good shape	0.92	
+FIT	Jibe	0.16	DIG
 FIT	Outburst	0.29	CRY
 FIT	Paroxysm	0.65	
 FIT	Throw one of these when angry	0.76	
 FITFUL	Restless, as sleep	0.75	
 FITS	Accommodates	0.35	AIDS
 FITS	Is the right size	0.94	
+FITS	Jibes	0.21	DIGS
 FITS	Outbursts	0.65	
 FITS	Paroxysms	0.76	
 FITTING	Apposite	0.30	APROPOS GERMANE
@@ -8441,6 +8465,7 @@ HONEST	Aboveboard	0.68
 HONEST	Candid	0.53	
 HONEST	Forthright	0.26	CANDID DIRECT
 HONEST	Guileless	0.15	
+HONEST	Incorruptible	0.73	
 HONEST	Like Abe	0.76	
 HONEST	Like Abe Lincoln, famously	0.73	
 HONEST	Truthful	0.94	
@@ -8529,6 +8554,7 @@ HUMBLE	Chasten	0.29	PUNISH REBUKE SUBDUE
 HUMBLE	Lowly	0.85	
 HUMBLE	Meek	0.34	DOCILE
 HUMBLE	Unassuming	0.10	MODEST
+HUMBLE	Unpretentious	0.25	MODEST SIMPLE
 HUMBUG	Scrooge's "Bah!" follower	0.98	
 HUMDRUM	Dull, in a word whose two halves rhyme	0.83	
 HUMILIATE	Abase	0.54	
@@ -8552,6 +8578,7 @@ HURT	In need of a bandage	0.54	GORY
 HURT	Injured	0.85	LAME
 HURTLE	Move at dangerous speed	0.33	CAREEN
 HURTS	Really smarts	0.56	ACHES
+HUSH	Quietude	0.23	CALM REST
 HUSKY	Sled dog	0.91	
 HUSSAR	Cavalry soldier in a showy uniform	0.79	
 HUSTLE	Bustle	0.45	
@@ -8794,6 +8821,9 @@ IMPERIAL	Like an emperor's palace	0.20	PALATIAL
 IMPERIALISM	Policy of building an empire	0.74	COLONIALISM
 IMPERIL	Expose to danger	0.52	
 IMPERIOUS	Bossy and arrogant	0.46	ASSERTIVE
+IMPERMANENCE	State of not lasting	0.64	
+IMPERMANENT	Bound to end someday	0.54	
+IMPERMANENT	Like chalk drawings on a sidewalk	0.49	
 IMPERMEABLE	Like a good raincoat	0.62	
 IMPERMISSIBLE	Not allowed	0.47	
 IMPERSONAL	Lacking human warmth	0.46	
@@ -8930,6 +8960,8 @@ INCONSOLABLE	Too sad for comfort	0.53	DISCONSOLATE
 INCONSTANT	Always changing, as Juliet said of the moon	0.59	CHANGEABLE
 INCONSTANT	Fickle	0.22	CAPRICIOUS CHANGEABLE
 INCONVENIENT	Inopportune	0.52	
+INCORRUPTIBLE	Impossible to bribe	0.82	
+INCORRUPTIBLE	Never for sale, as an honest judge	0.80	
 INCREASE	Augment	0.69	
 INCREASE	Upturn	0.33	RECOVERY
 INCREDULOUS	Having an "Are you serious?" look	0.82	
@@ -8938,11 +8970,20 @@ INCREMENTAL	Happening in small steps	0.82
 INCRIMINATE	Make look guilty	0.82	
 INCUMBENT	Person who now holds the office	0.89	
 INCUR	Bring upon oneself, as debt	0.94	
+INDECISION	Trouble choosing	0.78	
+INDECISIVE	Like one who reads the menu for an hour	0.80	IRRESOLUTE
+INDECISIVE	Unable to choose	0.80	IRRESOLUTE
 INDEED	Verily	0.53	REALLY
 INDEFATIGABLE	Never running out of energy	0.58	INEXHAUSTIBLE
 INDEFATIGABLE	Tireless	0.76	
 INDEFENSIBLE	Impossible to justify	0.55	UNREASONABLE
 INDELIBLE	Impossible to erase	0.93	PERMANENT
+INDELICATE	A bit too frank for polite company	0.32	INDISCREET INDECOROUS
+INDELICATE	Embarrassingly blunt, as a question	0.25	INDISCREET OUTRAGEOUS
+INDELICATE	Lacking grace, or unfit for fine china	0.57	
+INDELICATE	Like asking a stranger's weight	0.24	INDISCREET UNMANNERLY OUTRAGEOUS
+INDELICATE	Not quite proper, as a joke	0.25	SUGGESTIVE INDECOROUS
+INDELICATE	Rather rude	0.24	UNMANNERLY UNGRACIOUS
 INDESCRIBABLE	Beyond words	0.62	INEXPRESSIBLE
 INDESTRUCTIBLE	Impossible to break	0.78	
 INDESTRUCTIBLE	Like something no hammer can dent	0.83	
@@ -9157,6 +9198,9 @@ INSTIGATE	Stir up, as trouble	0.74
 INSTIGATOR	One who starts trouble	0.64	
 INSTILL	Put in little by little	0.67	
 INSTRUCTIVE	Providing useful information	0.05	INFORMATIVE
+INSUBORDINATE	Refusing orders	0.84	
+INSUBORDINATION	Private's offense, if he ignores the sergeant	0.89	
+INSUBORDINATION	Refusal to obey a boss or officer	0.89	
 INSUFFICIENCY	Shortage	0.67	
 INSUFFICIENT	Inadequate	0.89	
 INSULAR	Cut off from outside ideas	0.35	
@@ -9236,6 +9280,9 @@ INTOXICATE	Make drunk	0.79
 INTRACELLULAR	Like the nucleus's location	0.51	
 INTRACTABLE	Stubborn as a mule, or as a problem no one can solve	0.66	
 INTRAMURAL	Like sports within one school	0.89	
+INTRANSIGENCE	Refusal to give an inch	0.49	INFLEXIBILITY
+INTRANSIGENCE	What makes peace talks go nowhere	0.54	INFLEXIBILITY
+INTRANSIGENT	Unwilling to budge or bend	0.49	
 INTREPID	Bold	0.30	FEARLESS IMPUDENT UNAFRAID
 INTREPID	Fearless	0.55	UNAFRAID VALOROUS
 INTRICACY	Complex detail	0.64	
@@ -9455,6 +9502,8 @@ JET	Fast plane	0.52	SST
 JETTISON	Throw overboard	0.81	
 JEWEL	Crown decoration	0.86	
 JEWEL	Ruby or diamond	0.14	STONE
+JIBE	Agree, as two witnesses' stories	0.64	MESH
+JIBE	Match up, as numbers	0.45	PAIR SYNC
 JIG	Lively Irish dance	0.94	
 JOB	Livelihood	0.89	
 JOB	Profession	0.85	
@@ -10474,6 +10523,8 @@ MACERATE	Leave berries in sugar	0.65
 MACERATE	Soften by soaking	0.59	
 MACES	Spiked clubs of medieval warriors	0.91	
 MACES	Spiked weapons	0.76	PIKES
+MACHINATION	Sly plot to win a throne	0.59	
+MACHINATION	Sneaky scheme	0.59	
 MACHINERY	Cogs and such	0.43	
 MACHINERY	Works	0.12	FUNCTIONS FACTORIES
 MACHINIST	Worker who shapes metal parts	0.67	
@@ -10702,6 +10753,8 @@ MAT	Cat's place, in a primer	0.73	HAT
 MAT	Place to wipe your feet	0.92	RUG
 MAT	Welcome sight on the porch	0.86	
 MAT	Wrestler's place	0.85	
+MATCH	Jibe	0.25	AGREE TAUNT TALLY
+MATCHED	Jibed	0.29	TAUNTED SQUARED TALLIED
 MATE	Chess ending, after "check"	0.97	
 MATE	Pal, in Sydney	0.96	
 MATE	Partner	0.56	WIFE ALLY
@@ -11154,6 +11207,7 @@ MODERNIZE	Bring up to date	0.83
 MODEST	Demure	0.52	SEDATE
 MODEST	Not boastful	0.28	HUMBLE
 MODEST	Unassuming	0.48	HUMBLE
+MODEST	Unpretentious	0.45	HUMBLE SIMPLE
 MODICUM	Little bit	0.38	SMIDGEN
 MODICUM	Small amount, as of common sense	0.59	SMIDGEN
 MODIFICATION	Slight change	0.64	
@@ -12730,6 +12784,7 @@ PEA	Princess's problem	0.91
 PEA	Tiny vegetable	0.94	
 PEACE	Concord	0.37	UNITY AMITY UNION
 PEACE	Opposite of war	0.96	
+PEACE	Quietude	0.49	QUIET
 PEACE	Tolstoy's "War and ___"	0.96	
 PEACE	Tranquility	0.80	QUIET
 PEACEABLE	Inclined to avoid fighting	0.48	
@@ -13239,8 +13294,10 @@ PLOD	Trudge	0.53	SLOG
 PLOD	Walk like you're tired	0.43	SLOG DRAG LIMP
 PLOT	Connive	0.49	
 PLOT	Conspire	0.91	
+PLOT	Machination	0.68	RUSE PLOY
 PLOTS	Connives	0.62	
 PLOTS	Conspires	0.88	
+PLOTS	Machinations	0.78	RUSES
 PLOY	Sneaky way to get what you want	0.50	RUSE WILE
 PLUCK	Pull out, as a feather	0.85	
 PLUCKY	Brave and determined	0.38	HEROIC GRITTY
@@ -13982,6 +14039,8 @@ QUIET	Librarian's request	0.85	SHUSH
 QUIET	Reserved	0.32	ALOOF TAKEN SAVED
 QUIET	Reticent	0.38	TIMID
 QUIET	Taciturn	0.64	TERSE
+QUIETUDE	Calm of a snowy wood	0.25	SERENITY
+QUIETUDE	Stillness	0.35	CALMNESS SERENITY
 QUILT	Patchwork bed cover	0.96	
 QUINTESSENCE	Perfect example	0.49	
 QUINTESSENTIAL	Being the perfect example	0.65	
@@ -15261,6 +15320,7 @@ RUDE	Boorish	0.39
 RUDE	Crass	0.56	
 RUDE	Impertinent	0.44	PERT
 RUDE	Impudent	0.34	PERT BOLD
+RUDE	Indelicate	0.49	RACY
 RUDE	Insolent	0.70	FLIP
 RUDE	Likely to cut in line	0.74	
 RUDE	Surly	0.27	DOUR SOUR GRUM
@@ -15682,11 +15742,13 @@ SCHEDULE	Itinerary	0.64
 SCHEMA	Mental framework, in psychology	0.65	
 SCHEME	Connive	0.35	WINKAT
 SCHEME	Conspire	0.69	
+SCHEME	Machination	0.68	DEVICE
 SCHEME	Ploy	0.37	TACTIC GAMBIT
 SCHEME	Sneaky plan	0.77	
 SCHEME	Stratagem	0.41	TACTIC
 SCHEMES	Connives	0.64	
 SCHEMES	Conspires	0.59	
+SCHEMES	Machinations	0.68	DEVICES
 SCHEMES	Stratagems	0.20	TACTICS GAMBITS
 SCHMOOZE	Be friendly to get ahead	0.55	
 SCHMOOZE	Chat up people at a party	0.64	
@@ -16362,6 +16424,7 @@ SIMPLE	Primitive	0.18	SAVAGE
 SIMPLE	Rudimentary	0.41	
 SIMPLE	Rustic	0.15	COARSE
 SIMPLE	Spartan	0.34	SEVERE FRUGAL
+SIMPLE	Unpretentious	0.25	MODEST HUMBLE
 SIMPLE	Unsophisticated	0.29	RUSTIC FOLKSY
 SIMPLIFY	Reduce, as a fraction	0.83	
 SIMULACRUM	Mere likeness	0.43	SIMILITUDE
@@ -19220,6 +19283,8 @@ UNNECESSARY	Undue	0.32	UNWARRANTED UNJUSTIFIED
 UNNERVE	Make lose courage	0.48	TERRIFY
 UNORTHODOX	Not the usual way	0.41	
 UNPRECEDENTED	Never done before, like the first Moon landing	0.91	
+UNPRETENTIOUS	Not putting on airs	0.73	
+UNPRETENTIOUS	Simple, as a homey diner	0.68	
 UNPRINCIPLED	Having no morals	0.53	UNSCRUPULOUS
 UNPRINCIPLED	Willing to cheat or lie	0.01	UNSCRUPULOUS
 UNRAVEL	Solve, as a mystery	0.54	
@@ -19585,6 +19650,8 @@ VETO	Block from the White House	0.90
 VETO	President's power to reject a bill	0.96	
 VETO	Presidential "no"	0.97	
 VEX	Annoy	0.09	IRK BUG NAG
+VEXATION	Annoyed feeling	0.54	
+VEXATION	What you feel when the printer jams again	0.45	
 VIA	By way of	0.95	
 VIA	Through	0.51	PER
 VIA	With a stop in	0.92	
