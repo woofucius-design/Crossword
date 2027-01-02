@@ -44,18 +44,33 @@ test('the starred words come first, then a clue that helps with them', () => {
   assert.equal(on(s), '5A');
   s = run(s, next);
   assert.equal(on(s), '1D', 'which gives the first letter of both');
-  // One letter in the middle of each isn't worth going back for yet.
-  s = run(run(start(), next, next), { type: 'select', word: p.words[4] }, ...type('ACORN'));
-  assert.equal(on(s), '1D');
 });
 
-test('a word is come back to when it has a real new chance', () => {
+test('one that gets a letter goes ahead of the blank ones, and a first letter counts as two', () => {
+  const stars = (...ids: string[]): Puzzle => ({ ...p, words: p.words.map((w) => ({ ...w, isSATVocab: ids.includes(w.id) })) });
+  const go = (q: Puzzle, letters: Record<string, string>, seen = {}) => nextForVocab(q, letters, seen)?.id;
+  const q = stars('1A', '4A', '5A', '3D');
+  assert.equal(go(q, {}), '1A', 'all blank: the order of the clues');
+  // CLASP gives PASTS its first letter, and it isn't left until the other Acrosses have given theirs.
+  const act = gameReducer(q);
+  const s = type('CLASP').reduce(act, initialGame(q, null, undefined, true));
+  assert.equal(activeWordOf(q, s.cursor).id, '3D');
+  // Two in the middle of one are as good as the first of another, and three are better.
+  assert.equal(go(q, { '0,4': 'P', '2,1': 'I' }), '3D');
+  assert.equal(go(q, { '0,4': 'P', '2,1': 'I', '2,2': 'O', '2,3': 'T' }), '4A');
+  // Of two with as much, the one not read yet; and nothing new, no going back.
+  assert.equal(go(q, { '0,1': 'L', '4,1': 'E' }, { '1A': '.....' }), '5A');
+  assert.equal(go(q, { '0,1': 'L' }, { '1A': '.L...' }), '4A');
+});
+
+test('a word is come back to when it has a new letter', () => {
   const s = run(start(), next, next, ...type('CORES'));
   assert.equal(on(s), '1A', 'both have their first letter now, and this is the first');
   assert.equal(on(run(s, next)), '5A');
   assert.equal(on(run(s, next, next)), '2D', 'nothing new: on to the next that helps');
-  assert.equal(on(run(s, next, next, ...type('ACORN'))), '3D', 'a single letter waits while there is more help to be had');
-  assert.equal(on(run(s, next, next, ...type('ACORN'), next)), '1A', 'and then has its turn');
+  assert.equal(on(run(s, next, next, ...type('ACORN'))), '1A', 'any new letter will do');
+  assert.equal(on(run(s, next, next, ...type('ACORN'), next)), '5A');
+  assert.equal(on(run(s, next, next, ...type('ACORN'), next, next)), '3D', 'and not again until there is another');
 });
 
 test('it goes by what is filled, never by what is right', () => {
@@ -112,8 +127,8 @@ test('being brought back is no sign of trouble, but going back by oneself is', (
   const away: GameAction = { type: 'select', word: p.words[1] };
   const kept = run(start(), look, next, look, next, ...type('CORES'), look, away, look, tap, look, away, look, tap, look, ...type('LASP'));
   assert.notEqual(how(kept), 'sight');
-  // Each real chance passed up counts, whoever brought them.
-  const passed = run(start(), look, next, look, next, ...type('CORES'), look, next, look, next, look, ...type('ACORN'), look, ...type('PASTS'), look);
+  // Each real chance passed up counts, whoever brought them. A single letter brings them back, but isn't one.
+  const passed = run(start(), look, next, look, next, ...type('CORES'), look, next, look, next, look, ...type('ACORN'), look, next, look, next, look, ...type('PASTS'), look);
   assert.equal(on(passed), '1A');
   assert.equal(how(run(passed, ...type('LS'))), howSolved(p.words[0], run(passed, ...type('LS')).evidence));
   assert.equal(passed.evidence.looks['1A'], 3);

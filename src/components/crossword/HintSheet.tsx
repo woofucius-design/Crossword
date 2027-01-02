@@ -150,7 +150,7 @@ export function HintSheet({
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle}>Vocab first</Text>
               <Text style={styles.rowBody}>
-                Takes you to the ★ words while they're still a challenge, then back when new letters make one worth another try.
+                Takes you to the ★ words first, and to any that gets a new letter before its crossings give it away.
               </Text>
             </View>
             <Switch
