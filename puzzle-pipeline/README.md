@@ -212,6 +212,8 @@ where they count as vocabulary: starred, and picked before everyday words.
 **`data/vague.txt`, clues that only name a kind of thing.** "Joints" for KNEES. Fair, but Easy
 and Medium don't use them.
 
+**Adding or dropping vocabulary.** `VOCAB.md` has every step, and `vocab_check.py` says what a word still lacks.
+
 `data/extra_sat.tsv` holds SAT words the source list lacks (PRAGMATIC, AMBIVALENT, ELUSIVE).
 The source list has gaps, mostly in adjectives (it had COMPLICITY but not COMPLICIT), and
 no list has the words people meet in novels (CLAMBER), so add ones you miss there.

@@ -2,6 +2,7 @@
 How hard each clue is with no letters in, measured by having it solved cold.
 
   python3 cold.py --ask DIR --batches 8   writes DIR/q1.txt ... for solvers
+                  --words FILE            also every clue of these words, and of the answers they can clue
   python3 cold.py --read DIR              takes in their DIR/a1.txt ...
   python3 cold.py --report                every puzzle's score
 
@@ -141,10 +142,12 @@ def puzzles() -> list[tuple[str, dict[str, str | None]]]:
 
 
 def ask(out: Path, batches: int, extra: list[tuple[str, str]] = ()) -> None:
+    import private
     rows = load()
+    tried = rows | load(private.COLD)
     todo = list(dict.fromkeys(
-        [(w, c) for _, q in puzzles() for w, c in q.items() if c and (w, c) not in rows]
-        + [x for x in extra if x not in rows]))
+        [(w, c) for _, q in puzzles() for w, c in q.items() if c and (w, c) not in tried]
+        + [x for x in extra if x not in tried]))
     rng = random.Random(len(todo))
     rng.shuffle(todo)
     # Spread from the hardest to the easiest.
@@ -161,6 +164,18 @@ def ask(out: Path, batches: int, extra: list[tuple[str, str]] = ()) -> None:
             "".join(f"{first + i + 1}. {c} ({len(w)})\n" for i, (w, c) in enumerate(part)))
     (out / "key.json").write_text(json.dumps(key))
     print(f"{len(todo)} clues to rate in {batches} batches")
+
+
+def clues_of(words: set[str]) -> list[tuple[str, str]]:
+    """What there is to try of new vocabulary: its two clues, its endings', and itself as the clue to
+    everyday words. Not phrases, which no one could guess from one word."""
+    from curate import load_curated, load_forms, load_inflected, load_pairs
+    from publish_puzzles import proves_nothing
+    cur, forms = load_curated(), load_forms()[0]
+    out = [(w, c) for w, r in cur.items() if forms.get(w, w) in words and "phrase" not in r
+           for c in (r["clue"], r.get("alt")) if c and not proves_nothing(w, c)]
+    out += [(a, v.capitalize()) for a, vs in load_pairs().items() for v in vs if v in words and (a, v) not in load_inflected()]
+    return out + [(a, c) for (a, v), c in load_inflected().items() if v in words]
 
 
 def read(src: Path) -> None:
@@ -217,11 +232,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--ask", type=Path)
     ap.add_argument("--batches", type=int, default=8)
+    ap.add_argument("--words", type=Path)
     ap.add_argument("--read", type=Path)
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if a.ask:
-        ask(a.ask, a.batches)
+        ask(a.ask, a.batches, clues_of(set(a.words.read_text().upper().split())) if a.words else [])
     if a.read:
         read(a.read)
     if a.report:

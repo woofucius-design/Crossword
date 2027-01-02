@@ -18,6 +18,13 @@ DEJECTION has the same trouble with its J. Each can still be mastered in an ordi
 
 ## Better wrong answers for the newest words
 
+`python3 puzzle-pipeline/vocab_check.py` lists them.
+
 About 220 of the words that came back have fewer than three wrong meanings chosen for their quiz sentence that
 the app can show, as it only knows the meaning of words it teaches. The rest are picked at random, which makes
 the right one easier to spot.
+
+## A phrase that still teaches EMIT
+
+EMIT was dropped, but `data/phrases.txt` still has a phrase for it that a puzzle uses: `vocab_check.py EMIT`. That
+puzzle needs another phrase, or the phrase another word, before packs go on sale.
