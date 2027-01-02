@@ -44,7 +44,7 @@ What makes it useful. Go through all of it, and leave out what doesn't fit:
 |---|---|---|
 | 6 | Everyday answers it can clue: "Redact" for EDIT. Each can stand in for the other in a sentence | `data/pairs.tsv`: `WORD⇥ANSWER ANSWER`. An answer not in the list yet needs a line in `curated` |
 | 7 | Phrases it means: GET EVEN, for Retaliate. People really say it, same part of speech, and written as more than one word | `data/phrases.txt`: `PHRASE \| WORD` |
-| 8 | Its other endings, if they keep the meaning | `data/inflections.tsv`. `vocab_check.py WORD` names the ones it finds |
+| 8 | Its other endings, and other kinds of word with the same meaning (ENIGMATIC, for ENIGMA). Solving one teaches the main word. Never its opposite, as the card shows the main word's meaning | `data/inflections.tsv`. `vocab_check.py WORD` names the endings it finds. Another kind of word needs a clue of its own in `curated`, and must not count by itself |
 | 9 | The pairs of 6 in another form: "Chortled" for LAUGHED | `data/pairs_inflected.tsv`, also named by `vocab_check.py`, once 6 is in |
 | 10 | "Like:" on its card, if 6 gave it nothing | `data/like.tsv`, everyday words only |
 | 11 | Same word as another part of speech | `data/related.txt` |
