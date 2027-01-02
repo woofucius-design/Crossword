@@ -2,6 +2,7 @@
   "expo": {
     "name": "Dexword",
     "slug": "dexword",
+    "owner": "dexword",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "dexword",
@@ -77,6 +78,11 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6193379c-35c2-4f84-be7f-8c04d100b5f1"
+      }
     }
   }
 }
