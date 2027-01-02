@@ -179,7 +179,9 @@ def clues_of(words: set[str]) -> list[tuple[str, str]]:
 
 
 def read(src: Path) -> None:
+    import private
     rows, key = load(), json.loads((src / "key.json").read_text())
+    tried = load(private.COLD) | rows
     for f in sorted(src.glob("a*.txt")):
         got = {}
         for line in f.read_text().splitlines():
@@ -193,7 +195,7 @@ def read(src: Path) -> None:
             p = said if t[1] == word else (1 - said) * (0.35 if word in fits else 0.12)
             others = [x for x in dict.fromkeys([t[1], *fits]) if x != word and len(x) == len(word)]
             got[word, clue] = (max(0.02, p), others, anchor)
-        both = [(cost(p), cost(rows[k][0])) for k, (p, _, anchor) in got.items() if anchor]
+        both = [(cost(p), cost(tried[k][0])) for k, (p, _, anchor) in got.items() if anchor]
         # How much freer with their percentages this solver is, within reason.
         scale = 1.0
         if len(both) >= ANCHORS // 2:
