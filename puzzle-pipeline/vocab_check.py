@@ -107,7 +107,7 @@ def left_behind(w: str, sentences: bool = True) -> list[str]:
 
 
 def about(w: str) -> None:
-    status = ("taught" if w in SAT else "dropped: taught once" if w in DROPPED else
+    status = ("counts" if w in SAT else "dropped: taught once" if w in DROPPED else
               f"a form of {FORMS[w]}" if w in FORMS else "an everyday answer" if w in CURATED else "in no list")
     print(f"\n{w}: {status}" + (", arcane" if w in ARCANE else f", {RARITY[LEVELS[w]]}{'' if LEVELS[w] > 2 else ', as levels.txt has nothing else'}" if w in SAT else ""))
     if w in SAT and "phrase" not in CURATED.get(w, {}):
