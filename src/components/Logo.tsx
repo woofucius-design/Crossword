@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
@@ -100,7 +100,7 @@ const landed = makeMutable(1);
 export function HomeLogo({ note }: { note: string }) {
   const still = useReducedMotion();
   const clock = useSharedValue(DONE);
-  const ref = useRef<View>(null);
+  const ref = useRef<ComponentRef<typeof View>>(null);
   const shown = useAnimatedStyle(() => ({ opacity: landed.value }));
   return (
     <Pressable

@@ -74,7 +74,7 @@ export function QuizTab({ words, clock, onReview, onAgain, onStudy, onBuild, onP
     });
     return () => sub.remove();
   }, [index]);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // Long enough to read the score first.

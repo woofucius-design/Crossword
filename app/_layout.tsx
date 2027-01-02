@@ -47,7 +47,7 @@ export default function RootLayout() {
           <AccountProvider>
           <ShopProvider>
           <ReportSender />
-          <StatusBar style="light" translucent backgroundColor="transparent" />
+          <StatusBar style="light" />
           <Stack
             screenOptions={{
               headerShown: false,

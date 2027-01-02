@@ -1,5 +1,5 @@
 import { mayShare } from '@/account/age';
-import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { AppState } from 'react-native';
 import { howSolved } from '@/game/evidence';
 import type { GameState } from '@/game/useGame';
@@ -23,7 +23,7 @@ export function useSolveReport({
   puzzle: Puzzle;
   game: GameState;
   saved: SavedGame | null;
-  clock: MutableRefObject<number>;
+  clock: RefObject<number>;
   expert: boolean;
   assisted: boolean;
   replay: boolean;
@@ -31,7 +31,7 @@ export function useSolveReport({
   off: boolean;
 }) {
   const share = mayShare(useApp().settings.shareSolves);
-  const recorder = useRef<Recorder>();
+  const recorder = useRef<Recorder>(undefined);
   if (!recorder.current) {
     recorder.current = new Recorder(saved?.trace ? [...saved.trace] : []);
     if (!off && saved?.trace?.length) recorder.current.reopened(saved.seconds);

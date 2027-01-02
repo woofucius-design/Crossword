@@ -11,7 +11,7 @@ const CAPITAL = 0.66;
  */
 export function FitWord({ word, style }: { word: string; style: StyleProp<TextStyle> }) {
   const [room, setRoom] = useState(0);
-  const { fontSize = 16, letterSpacing = 0, ...rest } = StyleSheet.flatten(style);
+  const { fontSize = 16, letterSpacing = 0, ...rest } = StyleSheet.flatten(style) ?? {};
   const fit = room / word.length / CAPITAL;
   const small = room > 0 && fit < fontSize;
   return (

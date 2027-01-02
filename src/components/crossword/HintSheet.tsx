@@ -169,7 +169,7 @@ export function HintSheet({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(4,10,18,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(4,10,18,0.6)' },
   sheet: {
     marginTop: 'auto',
     maxHeight: '92%',

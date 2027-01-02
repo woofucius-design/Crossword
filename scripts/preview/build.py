@@ -6,7 +6,7 @@ Makes the files of the private preview page from a web build and the packs.
 
 PACKS is the folder pack_pools.py wrote to. PREVIEW is a folder outside this repository, which is
 public, with the page's files as they are now: index.html, hard-pack.js and restore.js. app.js and
-hard-pack.js are written again. If puzzle-pipeline/private/ has topic_sample.json, those puzzles
+hard-pack.js are written again, and the fonts in a/. If puzzle-pipeline/private/ has topic_sample.json, those puzzles
 are offered as samples.
 """
 import json
@@ -27,6 +27,9 @@ assets = set()
 def beside(m: re.Match) -> str:
     name = f"{m[1].replace('-', '_')}.{m[2][:6]}.{m[3]}"
     assets.add(name)
+    if m[3] == "ttf":  # the page has to hold these too, under the same names
+        (out / "a").mkdir(exist_ok=True)
+        (out / "a" / name).write_bytes((web / m[0].strip('"/')).read_bytes())
     return f'window.__BASE+"a/{name}"'
 
 

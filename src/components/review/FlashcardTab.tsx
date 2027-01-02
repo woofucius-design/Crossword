@@ -6,7 +6,7 @@ import { FitWord } from '@/components/FitWord';
 import { Relatives } from '@/components/Relatives';
 import { LikeWords } from '@/components/Synonyms';
 import { WordDetailSheet } from '@/components/WordDetailSheet';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,

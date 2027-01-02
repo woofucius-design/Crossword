@@ -126,7 +126,7 @@ export function FeedbackLink({ label, place }: { label: string; place: Place }) 
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(4,10,18,0.72)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(4,10,18,0.72)' },
   lift: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     width: '100%', maxWidth: maxContentWidth, maxHeight: '92%', alignSelf: 'center',

@@ -6,13 +6,7 @@
     "orientation": "portrait",
     "scheme": "dexword",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0D1B2A"
-    },
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": true,
@@ -60,12 +54,7 @@
       ]
     },
     "androidStatusBar": {
-      "translucent": true,
       "barStyle": "light-content"
-    },
-    "androidNavigationBar": {
-      "barStyle": "light-content",
-      "backgroundColor": "#0D1B2A"
     },
     "web": {
       "bundler": "metro",
@@ -73,8 +62,12 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "asyncRoutes": false }],
       "expo-font",
+      [
+        "expo-splash-screen",
+        { "image": "./assets/splash-icon.png", "imageWidth": 200, "resizeMode": "contain", "backgroundColor": "#0D1B2A" }
+      ],
       "expo-secure-store",
       "expo-system-ui",
       [

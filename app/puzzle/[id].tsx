@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   AppState,
   Platform,
@@ -9,9 +9,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Difficulty } from '@/components/Difficulty';
 import { ScreenBackground } from '@/components/ScreenBackground';
@@ -108,7 +107,7 @@ export default function PuzzleScreen() {
   const { hydrated, bank, addToBank, completionFor } = useApp();
   // Decided once per link: adding the puzzle to the bank below mustn't
   // change the answer.
-  const target = useRef<{ from: string; id: string; expired: boolean }>();
+  const target = useRef<{ from: string; id: string; expired: boolean }>(undefined);
   if (hydrated && target.current?.from !== (params.id ?? '')) {
     const from = params.id ?? '';
     target.current = { from, ...openableId(from, bank) };
@@ -145,7 +144,7 @@ export default function PuzzleScreen() {
   }, [puzzle]);
 
   // Also decided once: solving it on this visit mustn't swap the board.
-  const visit = useRef<{ id: string; n: number; past?: PuzzleCompletion }>();
+  const visit = useRef<{ id: string; n: number; past?: PuzzleCompletion }>(undefined);
   /** Bumped by Play again, for a clean board on this visit. */
   const [round, setRound] = useState<{ visit?: object; n: number }>({ n: 0 });
 
@@ -287,7 +286,7 @@ function Board({
 
   // Keep the cursor's row on screen: on small phones the bottom of a big
   // grid sits behind the keyboard.
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const view = useRef({ top: 0, height: 0, grid: 0 });
   const follow = useCallback(() => {
     const { top, height: visible, grid: gridTop } = view.current;
@@ -302,9 +301,9 @@ function Board({
   // Beside the grid the clues scroll on their own, so bring the clue being
   // worked on into view. Below the grid they share its scroll, and moving to
   // the clue would take the grid away: there the bar at the top shows it.
-  const list = useRef<ScrollView>(null);
-  const listBody = useRef<View>(null);
-  const activeRow = useRef<View>(null);
+  const list = useRef<ComponentRef<typeof ScrollView>>(null);
+  const listBody = useRef<ComponentRef<typeof View>>(null);
+  const activeRow = useRef<ComponentRef<typeof View>>(null);
   const listView = useRef({ top: 0, height: 0 });
   useEffect(() => {
     if (!wide || !showCursor || !listBody.current) return;
@@ -1139,7 +1138,7 @@ function fullGridMessage(marked: number, offBy: number, isNow: boolean): string 
 }
 
 /** Ticks on its own so the seconds never re-render the grid. */
-function ClockChip({ clock }: { clock: React.MutableRefObject<number> }) {
+function ClockChip({ clock }: { clock: React.RefObject<number> }) {
   const [, tick] = useState(0);
   useEffect(() => {
     const id = setInterval(() => tick((n) => n + 1), 500);
@@ -1163,7 +1162,7 @@ const ClueColumn = React.memo(function ClueColumn({
   expert: boolean;
   activeId: string;
   /** Holds the row of the clue being worked on. */
-  activeRow: React.RefObject<View>;
+  activeRow: React.RefObject<ComponentRef<typeof View> | null>;
   confirmed: Set<string>;
   filled: Set<string>;
   onSelect: (w: PuzzleWord) => void;
@@ -1199,7 +1198,7 @@ const ClueRow = React.memo(function ClueRow({
   word: PuzzleWord;
   expert: boolean;
   active: boolean;
-  rowRef?: React.RefObject<View>;
+  rowRef?: React.RefObject<ComponentRef<typeof View> | null>;
   filled: boolean;
   confirmed: boolean;
   onSelect: (w: PuzzleWord) => void;

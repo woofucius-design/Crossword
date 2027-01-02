@@ -6,6 +6,7 @@ A crossword app that teaches SAT vocabulary (Expo, TypeScript), and the offline 
 - **Adding or dropping vocabulary, or changing a meaning or rarity**: `puzzle-pipeline/VOCAB.md`. Follow it step by step.
 - Making, tuning and publishing puzzles: `puzzle-pipeline/README.md`.
 - The app itself: `README.md`. What waits: `docs/BACKLOG.md`. Solve reports: `docs/SOLVE_REPORTS.md`.
+- Selling packs and the Google Play launch: `docs/PLAY_LAUNCH.md`.
 
 Always:
 

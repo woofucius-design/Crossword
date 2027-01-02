@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   AccessibilityInfo,
   Modal,
@@ -285,7 +285,7 @@ export function CompletionSheet({
   const { streak: { earnedToday, solvedToday }, markGuessed, markKnown, markUnsure, sayKnew, masterWord, amendResult, collectedWords, completions, settings } = useApp();
   const { learned: learnedNow, flip, label: sayLabel } = useSayLearned();
   /** Where each word's card is, to go to it from wherever else the word is named. */
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const places = useRef<Record<string, number>>({});
   /** The card just gone to, lit for a moment so the eye finds it. */
   const [lit, setLit] = useState<string>();
@@ -844,7 +844,7 @@ function Stat({ value, label, tint }: { value: string; label: string; tint: stri
 
 const styles = StyleSheet.create({
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(4,10,18,0.72)',
   },
   sheet: {

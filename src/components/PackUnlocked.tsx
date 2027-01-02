@@ -61,7 +61,7 @@ export function PackUnlocked({ ready, onPlay }: { ready: boolean; onPlay: (id: s
 }
 
 function useSharedPack(open: number | undefined, seen: number) {
-  const kept = React.useRef<{ pack: number; many: number }>();
+  const kept = React.useRef<{ pack: number; many: number }>(undefined);
   if (open !== undefined && kept.current?.pack !== open) kept.current = { pack: open, many: open - seen };
   return kept.current;
 }

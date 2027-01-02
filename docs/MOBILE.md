@@ -164,7 +164,10 @@ where the existing opacity press styles are the convention.
 1. **Run it on real phones.** Specifically unproven on hardware: `MaskedView`
    (the wordmark) under the new architecture, gradient banding in `MeshBg`,
    Reanimated layout animations in setup, `Intl` formatting under Hermes, and
-   the daily reminder's permission flow.
+   the daily reminder's permission flow. Since Expo 58 the app also draws behind
+   Android's status and navigation bars, so look at every screen's top and bottom
+   edge, and at the login and setup fields with the keyboard open: the window may
+   no longer shrink for it as described above.
 2. **A privacy policy URL.** The app has its own privacy screen
    (`app/privacy.tsx`), but both stores also require a public web page and
    their own forms (Apple privacy labels, Google Data Safety). The honest
@@ -172,7 +175,8 @@ where the existing opacity press styles are the convention.
    under-13s are in scope before filling them in.
 3. **A share link.** Put the website online (see the README) and set
    `EXPO_PUBLIC_SHARE_URL` to its address.
-4. **Store listings.** Draft text, form answers and screenshots are in
+4. **Google Play.** Rules, fees and what is left: `docs/PLAY_LAUNCH.md`.
+5. **Store listings.** Draft text, form answers and screenshots are in
    `docs/STORE_LISTING.md`.
 
 Adding accounts later makes in-app account deletion mandatory (Apple

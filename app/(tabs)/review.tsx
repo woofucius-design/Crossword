@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
@@ -104,7 +104,7 @@ export default function ReviewScreen() {
   const quizClock = useQuizClock();
   const toMaster = useToMaster();
 
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
   return (
     <ScreenBackground floatingWords={false}>

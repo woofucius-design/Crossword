@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { AppState } from 'react-native';
 
 /**
@@ -6,7 +6,7 @@ import { AppState } from 'react-native';
  * grid. Stops while the app is in the background: the clock measures solving,
  * not how long a phone sat in a pocket.
  */
-export function useClock(initial: number, running: boolean): MutableRefObject<number> {
+export function useClock(initial: number, running: boolean): RefObject<number> {
   const seconds = useRef(initial);
   useEffect(() => {
     if (!running) return;

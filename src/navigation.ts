@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import type { Href, Router } from 'expo-router';
+import type { Href, ImperativeRouter } from 'expo-router';
 
 /** Long enough for any browser; only reached if "back" never happens. */
 const GIVE_UP = 2000;
@@ -13,7 +13,7 @@ const GIVE_UP = 2000;
  * undoes the second step and leaves the player on whatever tab they came
  * from. So there we go back, wait until it has happened, then move.
  */
-export function closeTo(router: Router, href: Href): void {
+export function closeTo(router: ImperativeRouter, href: Href): void {
   if (Platform.OS !== 'web') {
     router.dismissTo(href);
     return;

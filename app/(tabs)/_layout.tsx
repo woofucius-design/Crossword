@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Tabs, useSegments } from 'expo-router';
+import { useIsFocused, useSegments } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { Opening } from '@/components/Logo';
 import { localISODate } from '@/data/dates';
@@ -8,8 +8,7 @@ import { PackUnlocked } from '@/components/PackUnlocked';
 import { useOpenPuzzle } from '@/hooks/useOpenPuzzle';
 import { useApp } from '@/stores/AppStore';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useIsFocused } from '@react-navigation/native';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, maxContentWidth } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -27,19 +26,20 @@ const TAB_META: Record<string, { label: string; icon: Icon; on: Icon }> = {
   progress: { label: 'Progress', icon: 'stats-chart-outline', on: 'stats-chart' },
 };
 
-function TabBar({ state, navigation, onTop }: BottomTabBarProps & { onTop: boolean }) {
+function TabBar({ state, emitter, navigateToTab, onTop }: BottomTabBarProps & { onTop: boolean }) {
   const insets = useSafeAreaInsets();
   const homeIndex = state.routes.findIndex((r) => r.name === 'home');
+  const home = state.routes[homeIndex]?.key;
 
   // Android convention: back from a secondary tab returns to the first
   // tab, and only exits the app from there. The default pops the whole
   // navigator, which quits mid-review with state lost.
   useAndroidBack(
     useCallback(() => {
-      if (state.index === homeIndex || homeIndex < 0) return false;
-      navigation.navigate('home' as never);
+      if (state.index === homeIndex || !home) return false;
+      navigateToTab(home);
       return true;
-    }, [state.index, homeIndex, navigation]),
+    }, [state.index, homeIndex, home, navigateToTab]),
     // Privacy, setup and puzzles open above the tabs, which stay mounted and
     // must not answer for them.
     onTop,
@@ -65,13 +65,13 @@ function TabBar({ state, navigation, onTop }: BottomTabBarProps & { onTop: boole
               accessibilityLabel={meta.label}
               aria-selected={focused}
               onPress={() => {
-                const event = navigation.emit({
+                const event = emitter.emit({
                   type: 'tabPress',
                   target: route.key,
                   canPreventDefault: true,
                 });
                 if (!focused && !event.defaultPrevented) {
-                  navigation.navigate(route.name);
+                  navigateToTab(route.key);
                 }
               }}
             >

@@ -159,7 +159,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const latest = useRef(progress);
   latest.current = progress;
   const lastSaved = useRef('');
-  const running = useRef<Promise<boolean>>();
+  const running = useRef<Promise<boolean>>(undefined);
 
   /** One save at a time. A call during a save waits, then saves again if
    *  anything changed meanwhile. */
@@ -192,7 +192,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   );
 
   const active = hydrated && userId && owner === userId ? userId : undefined;
-  const firstSave = useRef<string>();
+  const firstSave = useRef<string>(undefined);
   useEffect(() => {
     if (!active) return;
     const first = firstSave.current !== active;
