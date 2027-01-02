@@ -56,8 +56,11 @@ this repository.
    | `EXPO_PUBLIC_SHARE_URL` | `https://dexword.com` |
    | `EXPO_PUBLIC_CONTACT` | the address players can write to. Also `CONTACT` in GitHub |
 
-3. **First build on a real phone.** `eas build --profile preview --platform android` gives a file to
-   install. Go through the list in `MOBILE.md`; buying doesn't work in this one.
+3. **First build on a real phone.** At expo.dev: create a project with the slug `dexword`, and put its ID
+   (`extra.eas.projectId`) and the account's name (`owner`) in `app.json`. Connect this repository in the
+   project's GitHub settings, then start a build there: Android, profile `preview`. The signing key is made
+   by itself the first time. From a computer it is `eas build --profile preview --platform android`.
+   It gives a file to install. Go through the list in `MOBILE.md`; buying doesn't work in this one.
 4. **Owner: the app in Play Console.** Create it as `com.dexword.app`, fill in the forms from
    `STORE_LISTING.md`, and upload `eas build --profile production --platform android` to internal testing.
 5. **Owner: products.** Monetize > Products > One-time products. The product id is the pack's key in our
