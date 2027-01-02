@@ -44,6 +44,24 @@ const ok = (t, v, x = '') => console.log(v ? 'ok  ' : 'FAIL', t, v ? '' : x);
   await p.keyboard.press('Enter');
   await p.waitForTimeout(200);
   ok('then on to another', (await clue()).id !== there.id);
+  // The same switch on the profile: on from the puzzle, and off there is off in the next one.
+  await p.goto('http://localhost:8099/profile');
+  await p.waitForTimeout(1500);
+  const mine = p.getByRole('switch', { name: 'Vocab first' });
+  ok('on the profile, and on', (await mine.count()) === 1 && (await mine.isChecked()));
+  if (process.argv[2]) { await mine.scrollIntoViewIfNeeded(); await p.setViewportSize({ width: 390, height: 844 }); await mine.scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.argv[2]}/profile_vocab.png` }); await p.setViewportSize({ width: 1100, height: 850 }); }
+  await mine.click();
+  await p.waitForTimeout(400);
+  await p.goto('http://localhost:8099/puzzle/starter-3');
+  await p.waitForTimeout(1500);
+  ok('off there, a puzzle starts at its first clue', (await clue()).id === '1A', JSON.stringify(await clue()));
+  await p.goto('http://localhost:8099/profile');
+  await p.waitForTimeout(1200);
+  await p.getByRole('switch', { name: 'Vocab first' }).click();
+  await p.waitForTimeout(400);
+  await p.goto('http://localhost:8099/puzzle/starter-3');
+  await p.waitForTimeout(1500);
+  ok('on there, at a starred one', /★/.test((await p.locator('body').innerText()).match(/\d+ (ACROSS|DOWN)[^\n]*(\n[^\n]*)?/)[0]) && (await clue()).id !== '1A');
   ok('no errors', !errs.length, errs.join());
   await b.close();
 })().catch((e) => { console.log('ERR', e.message.slice(0, 400)); process.exit(1); });

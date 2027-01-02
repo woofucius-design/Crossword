@@ -137,6 +137,20 @@ export default function ProfileScreen() {
               accessibilityLabel="Confirm words as I go"
             />
           </View>
+          <View style={styles.settingRow}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={styles.settingLabel}>Vocab first</Text>
+              <Text style={styles.settingValue}>
+                Takes you to the ★ words before the rest. Puzzles made for you have their own switch, under the light bulb.
+              </Text>
+            </View>
+            <Switch
+              value={settings.vocabFirst ?? false}
+              onValueChange={(vocabFirst) => updateSettings({ vocabFirst })}
+              trackColor={{ true: colors.yellowDark, false: colors.track }}
+              accessibilityLabel="Vocab first"
+            />
+          </View>
           {remindersSupported && (
             <View style={styles.settingRow}>
               <Text style={styles.settingLabel}>Vibration</Text>
