@@ -27,7 +27,7 @@ const keyHeaders = (key: string): Record<string, string> => ({
   ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}),
 });
 
-async function database<T>(env: Env, path: string, body?: object): Promise<T> {
+export async function database<T>(env: Env, path: string, body?: object): Promise<T> {
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
     method: body ? 'POST' : 'GET',
     headers: { ...keyHeaders(serverKey(env)), 'Content-Type': 'application/json' },
@@ -38,7 +38,7 @@ async function database<T>(env: Env, path: string, body?: object): Promise<T> {
 }
 
 /** Who a login token belongs to, according to the login server itself. */
-async function userOf(req: Request, env: Env): Promise<{ id: string; email?: string } | undefined> {
+export async function userOf(req: Request, env: Env): Promise<{ id: string; email?: string } | undefined> {
   const auth = req.headers.get('authorization') ?? '';
   if (!/^Bearer eyJ/.test(auth)) return undefined;
   const res = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: serverKey(env), Authorization: auth } });

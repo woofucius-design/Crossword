@@ -27,6 +27,7 @@ import { isBuilt } from '@/data/built';
 import { applyClaim, applyKnown, applyReview, applySolve, applyStudy, applyUnsure, headStart, lessSure, metLately, retentionNow, STARTS_AT, startsAt, takeBack } from '@/data/retention';
 import { packsFor } from '@/data/packs';
 import { drawPack, filledUp, puzzlesHad } from '@/data/draw';
+import { loadAge } from '@/account/phoneAge';
 import { loadStock } from '@/shop/stock';
 import { assumeKnown, onTrust } from '@/game/usuallyKnows';
 import { aboutWord, isDropped, dailyId, packs as allPacks, pools } from '@/data/puzzles';
@@ -191,6 +192,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
+      await loadAge();
       // First, or solves of their puzzles would have nothing to belong to.
       setOwned(await loadStock());
       await followGames();

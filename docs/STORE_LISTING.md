@@ -1,7 +1,8 @@
 # Store listing draft
 
-Every claim here is true of the current build. Recheck it if you add ads,
-accounts, analytics or the AI backend.
+For the Android app with login and packs on sale (`PLAY_LAUNCH.md`). The iPhone
+app has login but sells nothing. Recheck it if you add ads, analytics or the AI
+backend.
 
 ## Before you submit
 
@@ -11,9 +12,9 @@ accounts, analytics or the AI backend.
 - **The SAT trademark.** Use it to describe what the app is for, never as if
   the College Board were involved. Keep the notice at the end of the
   description; the same line is in the app under Profile.
-- **Privacy policy URL.** Both stores need a public page. The text of
-  `app/privacy.tsx` is accurate and can be published as it stands, with a
-  contact address added.
+- **Privacy policy URL.** `https://dexword.com/privacy`. It has to name a contact:
+  set `CONTACT` in GitHub, then deploy the website.
+- **Account deletion URL** (Google Play). `https://dexword.com/delete-account`
 
 ## Text
 
@@ -24,7 +25,7 @@ Dexword: Vocab Crosswords
 A daily puzzle that sticks
 
 **Short description, Google Play** (80 max)
-A daily crossword built from SAT words. Free, no ads, no account, works offline.
+A daily crossword built from SAT words. Free to play, no ads, works offline.
 
 **Keywords, App Store** (100 max)
 vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word game,daily puzzle
@@ -47,7 +48,8 @@ vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word g
 > up to a full-size grid.
 >
 > MORE AS YOU LEARN
-> Master words to open bonus packs, 30 extra puzzles in all.
+> Master words to open bonus packs. Want even more? Extra packs of six puzzles
+> lean towards words that are new to you. Pay once and keep them, no subscription.
 >
 > THE WORDS YOU SOLVE ARE YOURS
 > Each SAT word you solve joins your collection with a clear, modern
@@ -59,14 +61,14 @@ vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word g
 > or show a parent.
 >
 > A STREAK THAT FORGIVES
-> Miss a day and a streak saver covers it, automatically. No payments, no guilt.
+> Miss a day and a streak saver covers it, automatically. No guilt.
 >
 > HINTS THAT TEACH
 > Stuck on an SAT word? Ask for another clue before you reveal a letter.
 >
 > NO STRINGS
-> Free, with no ads and no account. Works offline. Nothing you do leaves your
-> phone.
+> No ads, and the daily puzzle is free. Works offline. You don't need an account;
+> with one, your words are safe if you lose your phone.
 >
 > SAT® is a trademark of the College Board, which is not affiliated with and
 > does not endorse this app.
@@ -75,12 +77,28 @@ vocabulary,words,test prep,study,flashcards,quiz,spelling,english,reading,word g
 
 | Question | Answer today |
 |---|---|
-| Apple privacy label | Data Not Collected |
-| Google Data Safety | No data collected, no data shared |
-| Contains ads / in-app purchases | No / No |
-| Account required | No, so no demo login for review |
+| Contains ads | No |
+| In-app purchases | Android yes, iPhone no |
+| Account required | No. To review login, Google needs a working one: login is by emailed code, so explain that and say everything but extra packs works without it |
+| Can people delete their account | Yes, in the app and at the address above |
+| Is data encrypted on the way | Yes |
 | Category | Education; second choice Word games |
 | Target age | Your decision. Including under-13s brings COPPA and the stores' family policies. |
+
+### What data, for Google's Data safety and Apple's privacy label
+
+None of it is used for advertising or passed on. Suppliers who work for us (Supabase, Resend) don't
+count as sharing.
+
+| Data | When | What for | Optional |
+|---|---|---|---|
+| Email address | logging in | account | yes |
+| Name (or nickname) | logging in, if they set one | account | yes |
+| User ID | logging in | account | yes |
+| App activity: progress, words, times | logging in | account, app works | yes |
+| App activity: how they solve | only after agreeing | analytics | yes |
+| Purchase history | buying a pack | app works | yes |
+| Other user content, crash logs | sending feedback | support | yes |
 
 ## Screenshots
 

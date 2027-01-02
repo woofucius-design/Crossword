@@ -7,12 +7,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { useApp } from '@/stores/AppStore';
 import { allGames, onGames, takeGames } from '@/data/savedGames';
 import { rememberAge } from './age';
-import { endSession, loadClient } from './client';
+import { endSession, hasSession, loadClient } from './client';
 import { accountsAvailable, SESSION_KEY } from './config';
 import { canonical } from './progress';
 import { syncProgress } from './sync';
@@ -24,6 +24,7 @@ interface Account {
   /** `loading` until we know whether there is a session. */
   status: 'loading' | 'out' | 'in';
   email?: string;
+  userId?: string;
   /** This browser holds progress from a different account, and the player has
    *  to say what should happen to it. Nothing is saved until they do. */
   conflict: boolean;
@@ -47,16 +48,16 @@ const Context = createContext<Account | null>(null);
 /** Quiet time after a change before saving, so a quiz is one save, not six. */
 const SAVE_AFTER = 2000;
 
-const hasSession = () => {
-  try {
-    return !!window.localStorage.getItem(SESSION_KEY);
-  } catch {
-    return false;
-  }
-};
+/** Listens to the browser. In the phone apps there is none, and nothing to hear. */
+function onWindow<K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void): () => void {
+  if (Platform.OS !== 'web') return () => {};
+  window.addEventListener(type, fn);
+  return () => window.removeEventListener(type, fn);
+}
 
 /** What Google sent back, if this page load is a return from there. */
 function readReturn(): { failed: boolean; code: string | null } {
+  if (Platform.OS !== 'web') return { failed: false, code: null };
   const here = new URL(window.location.href);
   if (!here.pathname.replace(/\/$/, '').endsWith('/account')) return { failed: false, code: null };
   const hash = new URLSearchParams(here.hash.slice(1));
@@ -105,30 +106,28 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   // Coming back with a session, or from Google with a code to exchange.
   useEffect(() => {
     if (!accountsAvailable) return;
-    if (hasSession()) {
-      // Already logged in, so nothing in the address matters.
-      connect()
-        .then((c) => c.auth.getSession())
-        .then(({ data }) => !data.session && setStatus('out'))
-        .catch(() => setStatus('out'));
-      return;
-    }
-    const { failed, code } = readReturn();
-    if (failed) setLoginError(NOT_FINISHED);
-    if (!code) {
-      setStatus('out');
-      return;
-    }
-    connect()
-      // Only works with the secret this browser kept when it left for Google.
-      .then((c) => c.auth.exchangeCodeForSession(code))
-      .then(({ error }) => {
+    void (async () => {
+      if (await hasSession()) {
+        // Already logged in, so nothing in the address matters.
+        const session = await connect().then((c) => c.auth.getSession()).catch(() => undefined);
+        if (!session?.data.session) setStatus('out');
+        return;
+      }
+      const { failed, code } = readReturn();
+      if (failed) setLoginError(NOT_FINISHED);
+      if (!code) {
+        setStatus('out');
+        return;
+      }
+      try {
+        // Only works with the secret this browser kept when it left for Google.
+        const { error } = await (await connect()).auth.exchangeCodeForSession(code);
         if (error) throw error;
-      })
-      .catch(() => {
+      } catch {
         setStatus('out');
         setLoginError(NOT_FINISHED);
-      });
+      }
+    })();
   }, [connect]);
 
   // So that Home can say welcome back after they log out, not hello.
@@ -214,11 +213,11 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     // On the way out too, with a puzzle as far as they got.
     const sub = AppState.addEventListener('change', (s) => s !== 'inactive' && again());
     const stop = onGames((ids) => ids.length === 0 && again());
-    window.addEventListener('online', again);
+    const offline = onWindow('online', again);
     return () => {
       sub.remove();
       stop();
-      window.removeEventListener('online', again);
+      offline();
     };
   }, [active, save]);
 
@@ -317,13 +316,12 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       if (e.newValue === null) void forget();
       else if (!client.current) void connect().then((c) => c.auth.getSession()).catch(() => {});
     };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    return onWindow('storage', onStorage);
   }, [connect, forget]);
 
   const value = useMemo<Account>(
     () => ({
-      status, email: user?.email, conflict, resolve, sync, loginError, google, sendCode, verifyCode, logOut,
+      status, email: user?.email, userId: user?.id, conflict, resolve, sync, loginError, google, sendCode, verifyCode, logOut,
       deleteAccount, token,
     }),
     [status, user, conflict, resolve, sync, loginError, google, sendCode, verifyCode, logOut, deleteAccount, token],

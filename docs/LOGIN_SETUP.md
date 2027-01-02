@@ -81,8 +81,8 @@ Then run **Deploy website** again.
 
 ## What to know
 
-- **Phones:** the apps don't offer login yet. The iPhone app would also need
-  Sign in with Apple.
+- **Phones:** the apps have login by email code, with the same settings (see
+  `PLAY_LAUNCH.md`, step 2). Google's button is for the website only.
 - **The same account on two devices:** words, solves and streaks add up, and an
   unfinished puzzle carries on from wherever it was played last.
 - **Under 13:** the age question comes before login, and younger players keep

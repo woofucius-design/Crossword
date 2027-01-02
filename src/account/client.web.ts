@@ -1,16 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountConfig, SESSION_KEY } from './config';
+import { fetchWithTimeout } from './patience';
 
 let client: Promise<SupabaseClient> | undefined;
 
-/** A stalled connection has to fail, or it would hold up logging out. */
-const TIMEOUT = 12_000;
-const fetchWithTimeout: typeof fetch = (input, init) => {
-  const stop = new AbortController();
-  const id = setTimeout(() => stop.abort(), TIMEOUT);
-  init?.signal?.addEventListener('abort', () => stop.abort());
-  return fetch(input, { ...init, signal: stop.signal }).finally(() => clearTimeout(id));
-};
+export async function hasSession(): Promise<boolean> {
+  try {
+    return !!window.localStorage.getItem(SESSION_KEY);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Loaded only when an account is involved. Most visitors never log in, and a

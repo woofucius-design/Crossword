@@ -1,14 +1,10 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { useRouter } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform } from 'react-native';
 import { accountsAvailable, googleAvailable } from '@/account/config';
 import { selling, shopAvailable } from '@/shop/config';
 import { reportsAvailable } from '@/reports/config';
-import { ScreenBackground } from '@/components/ScreenBackground';
-import { colors, column, spacing } from '@/theme/tokens';
-import { fonts } from '@/theme/typography';
+import { TextPage } from '@/components/TextPage';
+import { CONTACT } from '@/contact';
 
 /**
  * Bundled rather than linked, so it is always reachable and always describes
@@ -39,7 +35,7 @@ const GUEST: [string, string][] = [
 const WITH_ACCOUNTS: [string, string][] = [
   [
     'What we collect',
-    'Without an account, nothing: your progress stays in this browser. If you choose to log in, we keep your email address and your game progress (words, reviews, solved puzzles and times, puzzles left unfinished, streak, and the name, avatar, goal and test date you set). We have no ads and no analytics, and we never sell or share your information for marketing.',
+    `Without an account, nothing: your progress stays on your device. If you choose to log in, we keep your email address and your game progress (words, reviews, solved puzzles and times, puzzles left unfinished, streak, and the name, avatar, goal and test date you set). We have no ads and no analytics, and we never sell or share your information for marketing.`,
   ],
   [
     'Logging in',
@@ -51,7 +47,7 @@ const WITH_ACCOUNTS: [string, string][] = [
   ],
 ];
 const ON_DEVICE =
-  'Puzzles you have started, how quickly you answer quiz questions, your settings, and a copy of your progress. If you log out, the progress is cleared from this browser.';
+  'Puzzles you have started, how quickly you answer quiz questions, your settings, and a copy of your progress. If you log out, the progress is cleared from that device.';
 /** Solve reports, where there is somewhere for them to go. */
 const WITH_REPORTS: [string, string] = [
   'Sharing how you solve',
@@ -60,7 +56,7 @@ const WITH_REPORTS: [string, string] = [
 /** Playing is for everyone. Anything that reaches us is not. */
 const age = (): [string, string] => [
   'Age',
-  `Anyone can play, and we suggest that children play with a parent. ${accountsAvailable ? 'Accounts, sharing how you solve and feedback are' : 'Sharing how you solve and feedback are'} for people 13 and over, so we collect nothing from younger players. We ask for a month and year of birth to check, and don't store them. If someone is under 13, this browser remembers only that, for six months, and anything they had shared is deleted.`,
+  `Anyone can play, and we suggest that children play with a parent. ${accountsAvailable ? 'Accounts, sharing how you solve and feedback are' : 'Sharing how you solve and feedback are'} for people 13 and over, so we collect nothing from younger players. We ask for a month and year of birth to check, and don't store them. If someone is under 13, the device remembers only that, for six months, and anything they had shared is deleted.`,
 ];
 /** What a player writes to us. */
 const FEEDBACK: [string, string] = [
@@ -77,7 +73,11 @@ const GIVEN: [string, string] = [
   'Free packs',
   "If you take a free pack, we keep a record of which one and when, so it's on every device you log in on. Deleting your account deletes that record and the packs with it.",
 ];
-const BUYING: [string, string] = [
+const WITH_GOOGLE_PLAY: [string, string] = [
+  'Buying packs on Android',
+  "In the Android app, Google Play takes the payment, and we never see your card. We give Google a code for your account, so that the pack reaches the right one, and we keep a record of which packs you have and when you got them. Deleting your account deletes that record and the packs with it. Google keeps its own record of the payment. If you're under 18, ask a parent before buying.",
+];
+const WITH_STRIPE: [string, string] = [
   'Buying packs',
   "Stripe takes the payment on its own page. We never see your card. We give Stripe your email address, a code for your account and which pack you chose, and we keep a record of which packs you have, when you got them and what they cost. Deleting your account deletes that record and the packs with it. Stripe keeps its own record of the payment, as the law requires. If you're under 18, ask a parent before buying.",
 ];
@@ -91,7 +91,8 @@ function sections(): [string, string][] {
         ),
       ]
     : [...GUEST];
-  if (shopAvailable) base.splice(2, 0, selling ? BUYING : GIVEN);
+  // The website's page is also the one Google Play's listing links to, so it covers the app.
+  if (shopAvailable) base.splice(2, 0, ...(Platform.OS === 'web' ? [selling ? WITH_STRIPE : GIVEN] : []), WITH_GOOGLE_PLAY);
   if (!reportsAvailable()) return base;
   const [first, ...rest] = base;
   return [
@@ -106,53 +107,5 @@ function sections(): [string, string][] {
 }
 
 export default function PrivacyScreen() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  return (
-    <ScreenBackground floatingWords={false}>
-      <ScrollView
-        contentContainerStyle={{
-          ...column,
-          paddingTop: insets.top + 8,
-          paddingHorizontal: spacing.screen,
-          paddingBottom: insets.bottom + 32,
-        }}
-      >
-        <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          hitSlop={12}
-          style={styles.back}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-        >
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
-        </Pressable>
-        <Text style={styles.title}>Privacy</Text>
-        {sections().map(([heading, body]) => (
-          <React.Fragment key={heading}>
-            <Text style={styles.heading}>{heading}</Text>
-            <Text style={styles.body}>{body}</Text>
-          </React.Fragment>
-        ))}
-      </ScrollView>
-    </ScreenBackground>
-  );
+  return <TextPage title="Privacy" sections={[...sections(), ...CONTACT]} />;
 }
-
-const styles = StyleSheet.create({
-  back: { width: 36, height: 36, justifyContent: 'center' },
-  title: { fontFamily: fonts.display, fontSize: 28, color: colors.text, marginTop: 6 },
-  heading: {
-    fontFamily: fonts.bodyExtra,
-    fontSize: 15,
-    color: colors.yellow,
-    marginTop: 22,
-    marginBottom: 4,
-  },
-  body: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.textSoft,
-  },
-});

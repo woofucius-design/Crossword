@@ -11,32 +11,45 @@ export function oldEnough(month: number, year: number, now: Date = new Date()): 
 }
 
 /** Only whether someone was too young is kept, never a birthday. */
-const KEY = 'lexicon.age.v1';
+export const AGE_KEY = 'lexicon.age.v1';
 /** They'll be older one day, so ask again after a while. */
 const ASK_AGAIN = 180 * 86_400_000;
 
 export type Age = 'unknown' | 'ok' | 'young';
 
+/** Phones have no storage that answers at once, so there it is read as the app starts
+ *  (phoneAge.ts) and kept here. */
+let phone: { since: number; ok: boolean; keep: (since: number) => void } | undefined;
+export function ageOnPhone(since: number, keep: (since: number) => void): void {
+  phone = { since, ok: false, keep };
+}
+
 /**
- * "Old enough" lasts for this tab only: long enough to come back from Google,
- * not long enough for a younger sibling to inherit. "Too young" is remembered,
+ * "Old enough" lasts for this tab only, or until the app is closed: long enough to come
+ * back from Google, not long enough for a younger sibling to inherit. "Too young" is remembered,
  * so the question can't simply be answered again.
  */
 export function recallAge(now: number = Date.now()): Age {
+  if (phone) return phone.since && now - phone.since < ASK_AGAIN ? 'young' : phone.ok ? 'ok' : 'unknown';
   try {
-    const since = Number(window.localStorage.getItem(KEY));
+    const since = Number(window.localStorage.getItem(AGE_KEY));
     if (since && now - since < ASK_AGAIN) return 'young';
-    return window.sessionStorage.getItem(KEY) === 'ok' ? 'ok' : 'unknown';
+    return window.sessionStorage.getItem(AGE_KEY) === 'ok' ? 'ok' : 'unknown';
   } catch {
     return 'unknown';
   }
 }
 
 export function rememberAge(age: Age): void {
+  if (phone) {
+    phone.ok = age === 'ok';
+    if (age === 'young') phone.keep((phone.since = Date.now()));
+    return;
+  }
   try {
-    if (age === 'young') window.localStorage.setItem(KEY, String(Date.now()));
-    if (age === 'ok') window.sessionStorage.setItem(KEY, 'ok');
-    else window.sessionStorage.removeItem(KEY);
+    if (age === 'young') window.localStorage.setItem(AGE_KEY, String(Date.now()));
+    if (age === 'ok') window.sessionStorage.setItem(AGE_KEY, 'ok');
+    else window.sessionStorage.removeItem(AGE_KEY);
   } catch {
     // a browser without storage just gets asked each time
   }

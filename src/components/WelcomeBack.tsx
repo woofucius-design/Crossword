@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { HERE } from '@/here';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
 
@@ -15,7 +16,7 @@ export function WelcomeBack({ playing, onLogin }: { playing: boolean; onLogin: (
       <Text style={styles.title} accessibilityRole="header">{playing ? "You're logged out" : 'Welcome back'}</Text>
       <Text style={styles.body}>
         {playing
-          ? 'What you play now is only in this browser. Log in to save it with the rest.'
+          ? `What you play now is only ${HERE}. Log in to save it with the rest.`
           : 'Log in to get your words and streak back, and pick up where you left off.'}
       </Text>
       <Button label="Log in" variant={playing ? 'secondary' : 'primary'} onPress={onLogin} style={{ marginTop: 12 }} />

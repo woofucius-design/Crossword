@@ -60,6 +60,8 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="profile" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="privacy" />
+            <Stack.Screen name="terms" />
+            <Stack.Screen name="delete-account" />
             <Stack.Screen name="account" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="recap" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="puzzle/[id]" options={{ animation: 'slide_from_right' }} />

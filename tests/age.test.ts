@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mayShare, rememberAge } from '@/account/age';
+import { ageOnPhone, mayShare, recallAge, rememberAge } from '@/account/age';
 
 test('nothing is sent for someone under 13, whatever was said before', () => {
   const box = () => {
@@ -18,4 +18,21 @@ test('nothing is sent for someone under 13, whatever was said before', () => {
   } finally {
     delete g.window;
   }
+});
+
+test('on a phone: too young is kept, old enough only until the app closes', () => {
+  const day = 86_400_000;
+  const kept: number[] = [];
+  ageOnPhone(0, (at) => kept.push(at));
+  assert.equal(recallAge(), 'unknown');
+  rememberAge('ok');
+  assert.equal(recallAge(), 'ok');
+  rememberAge('unknown');
+  assert.equal(recallAge(), 'unknown');
+  rememberAge('young');
+  assert.deepEqual([recallAge(), kept.length], ['young', 1]);
+  // The app was closed and opened: a second try at the question doesn't undo it.
+  ageOnPhone(kept[0], () => {});
+  rememberAge('ok');
+  assert.deepEqual([recallAge(), recallAge(kept[0] + 181 * day)], ['young', 'ok']);
 });

@@ -15,6 +15,7 @@ import { accountsAvailable } from '@/account/config';
 import { FeedbackLink } from '@/components/Feedback';
 import { ShareSolvesSetting } from '@/components/ShareSolvesSetting';
 import { reportsAvailable } from '@/reports/config';
+import { selling } from '@/shop/config';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 const appVersion = Constants.expoConfig?.version ?? '1.0.0';
@@ -164,7 +165,7 @@ export default function ProfileScreen() {
           )}
           <ShareSolvesSetting />
           <Pressable
-            style={[styles.settingRow, { borderBottomWidth: 0 }]}
+            style={[styles.settingRow, !selling && { borderBottomWidth: 0 }]}
             onPress={() => router.push('/privacy')}
             accessibilityRole="button"
           >
@@ -174,6 +175,17 @@ export default function ProfileScreen() {
             </Text>
             <Chevron />
           </Pressable>
+          {selling && (
+            <Pressable
+              style={[styles.settingRow, { borderBottomWidth: 0 }]}
+              onPress={() => router.push('/terms')}
+              accessibilityRole="button"
+            >
+              <Text style={styles.settingLabel}>Terms and refunds</Text>
+              <View style={styles.settingEnd} />
+              <Chevron />
+            </Pressable>
+          )}
         </View>
 
         <FeedbackLink label="Send feedback" place={{ from: 'profile' }} />

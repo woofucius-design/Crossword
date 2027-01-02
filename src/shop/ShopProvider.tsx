@@ -1,9 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { useAccount } from '@/account/AccountProvider';
 import { useApp } from '@/stores/AppStore';
 import type { BoughtPuzzle } from '@/data/corpus';
-import { database, server, shopAvailable } from './config';
+import { database, selling, server, shopAvailable } from './config';
 import { restock, type OwnedPack } from './stock';
+import { till, type Paid } from './till';
 
 /** One kind of pack for sale. */
 export interface Shelf {
@@ -16,6 +18,8 @@ export interface Shelf {
   left: number;
   /** Whether it is sold. One that isn't may still be a gift. */
   sale?: boolean;
+  /** The phone store's price, in the player's own money. */
+  costs?: string;
   /** `open` while this could be their free pack, `taken` on the one that is. */
   gift?: 'open' | 'taken' | null;
 }
@@ -24,7 +28,8 @@ interface Shop {
   shelves: Shelf[];
   /** Fetches what is for sale. Not done before someone looks. */
   look: () => void;
-  /** Goes to the payment page. Resolves to what went wrong, if something did. */
+  /** Goes to the payment page, or opens the phone store's. Resolves to what there is to say
+   *  about it, if anything: nothing when it went well or they changed their mind. */
   buy: (key: string) => Promise<string | undefined>;
   /** Takes the one free pack, of this kind. Resolves to what went wrong, if something did. */
   claim: (key: string) => Promise<string | undefined>;
@@ -41,7 +46,7 @@ const TRIES = 15;
 const EVERY = 2000;
 
 export function ShopProvider({ children }: { children: React.ReactNode }) {
-  const { status, token } = useAccount();
+  const { status, token, userId } = useAccount();
   const { hydrated, setOwned } = useApp();
   const [shelves, setShelves] = useState<Shelf[]>([]);
   const [arriving, setArriving] = useState<Shop['arriving']>();
@@ -64,12 +69,75 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     if (!shopAvailable || status === 'loading') return;
     void token()
       .then((t) => database<Shelf[]>('pack_shop', {}, t))
-      .then(setShelves)
+      .then(async (all) => {
+        const sold = selling ? all.filter((s) => s.sale !== false).map((s) => s.key) : [];
+        // In an app the store's word is final: what it doesn't sell, we don't offer.
+        const costs = till && sold.length > 0 ? await till.prices(sold).catch((): Record<string, string> => ({})) : undefined;
+        setShelves(all.map((s) => ({ ...s, sale: sold.includes(s.key) && (!till || !!costs?.[s.key]), costs: costs?.[s.key] })));
+      })
       .catch(() => {});
   }, [status, token]);
 
+  const [expected, setExpected] = useState<string>();
+  const expect = useCallback((key: string) => setExpected(key), []);
+
+  /** Purchases being handed over, or done with. The store can mention one several times. */
+  const handled = useRef(new Map<string, Promise<string>>());
+  /** Takes a purchase to our server, which asks Google about it and hands over the pack. */
+  const handOver = useCallback(
+    (paid: Paid): Promise<string> => {
+      const before = handled.current.get(paid.token);
+      if (before) return before;
+      const now = (async () => {
+        const t = await token();
+        if (!t) throw new Error('login');
+        const { said } = await server<{ said: string }>('play-purchase', { pool: paid.key, token: paid.token }, t);
+        if (said === 'given') expect(paid.key);
+        // Handed over before. Google mentions a purchase for a while after it is used up.
+        if (said === 'again') void refresh().catch(() => {});
+        return said;
+      })();
+      handled.current.set(paid.token, now);
+      // Not settled yet, so it has to be asked about again.
+      now.then((said) => said === 'pending' && handled.current.delete(paid.token), () => handled.current.delete(paid.token));
+      return now;
+    },
+    [token, expect, refresh],
+  );
+  // Whatever was paid for and never arrived: the app was closed, the server was down, or
+  // the money took a day.
+  useEffect(() => {
+    if (!ready || !selling || !till) return;
+    const sweep = () => void till!.unclaimed().then((all) => all.forEach((p) => void handOver(p).catch(() => {}))).catch(() => {});
+    sweep();
+    const stop = till.onPaid((p) => void handOver(p).catch(() => {}));
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && sweep());
+    return () => {
+      stop();
+      sub.remove();
+    };
+  }, [ready, handOver]);
+
   const buy = useCallback(
     async (key: string) => {
+      if (till) {
+        if (!userId) return 'Please log in again first.';
+        let paid: Awaited<ReturnType<typeof till.pay>>;
+        try {
+          paid = await till.pay(key, userId);
+        } catch {
+          return "We couldn't open Google Play. Nothing was charged. Please try again.";
+        }
+        if (paid === 'cancelled') return undefined;
+        if (paid === 'pending') return "Google is waiting for your payment. Your pack will show up here once it's in.";
+        try {
+          const said = await handOver(paid);
+          if (said === 'none left') return "We couldn't fill this pack, so you're getting your money back.";
+          return said === 'void' ? "Google couldn't confirm this payment. If you were charged, please tell us." : undefined;
+        } catch {
+          return 'You\'ve paid, and your pack is on its way. It will show up here by itself once we can reach our server.';
+        }
+      }
       try {
         const t = await token();
         if (!t) return 'Please log in again first.';
@@ -83,7 +151,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         return "We couldn't open the payment page. Nothing was charged. Please try again.";
       }
     },
-    [token],
+    [token, userId, handOver],
   );
 
   const claim = useCallback(
@@ -112,8 +180,6 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     [token, refresh, look],
   );
 
-  const [expected, setExpected] = useState<string>();
-  const expect = useCallback((key: string) => setExpected(key), []);
   const watching = useRef(false);
   useEffect(() => {
     if (!expected || !ready || watching.current) return;
@@ -150,6 +216,6 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
 
 export const useShop = () => useContext(Context);
 
-/** "$2.99" */
-export const price = (s: Pick<Shelf, 'cents' | 'currency'>): string =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: s.currency }).format(s.cents / 100);
+/** "$1.99" */
+export const price = (s: Pick<Shelf, 'cents' | 'currency' | 'costs'>): string =>
+  s.costs ?? new Intl.NumberFormat('en-US', { style: 'currency', currency: s.currency }).format(s.cents / 100);

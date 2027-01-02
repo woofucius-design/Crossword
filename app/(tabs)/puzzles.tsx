@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRootNavigationState, useRouter } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { useApp } from '@/stores/AppStore';
 import { useAccount } from '@/account/AccountProvider';
 import { price, useShop, type Shelf } from '@/shop/ShopProvider';
 import { useGifts } from '@/shop/gifts';
+import { till } from '@/shop/till';
 import { GiftPacks } from '@/components/GiftPacks';
 import { LEVELS } from '@/data/levels';
 
@@ -90,12 +91,15 @@ export default function PuzzlesScreen() {
     setTrouble(undefined);
     setBuying(key);
     const says = await shop.buy(key);
-    // When it works the page is already on its way out, so the button stays as it is.
-    if (says) {
-      setTrouble({ key, says });
-      setBuying(undefined);
-    }
+    if (says) setTrouble({ key, says });
+    // On the website, when it works, the page is already on its way out.
+    if (says || till) setBuying(undefined);
   };
+  // A new pack is announced at the top, and the button that bought it is far below.
+  const list = useRef<FlatList<string>>(null);
+  useEffect(() => {
+    if (shop.arriving === 'waiting') list.current?.scrollToOffset({ offset: 0, animated: true });
+  }, [shop.arriving]);
   /** Packs the player folded or unfolded by hand, on this visit. */
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
 
@@ -277,7 +281,10 @@ export default function PuzzlesScreen() {
                   ? trouble.says
                   : account.status === 'in'
                   ? 'Pay once, keep it for good. Under 18? Ask a parent first.'
-                  : "You'll log in first, so it's yours on every device. Under 18? Ask a parent."}
+                  : "You'll log in first, so it's yours on every device. Under 18? Ask a parent."}{' '}
+                <Text style={styles.terms} accessibilityRole="link" onPress={() => router.push('/terms')}>
+                  Terms and refunds
+                </Text>
               </Text>
             </>
           )}
@@ -388,6 +395,7 @@ export default function PuzzlesScreen() {
   return (
     <ScreenBackground floatingWords={false}>
       <FlatList
+        ref={list}
         data={earlier}
         keyExtractor={(id) => id}
         renderItem={({ item }) => daily(item)}
@@ -436,6 +444,7 @@ const styles = StyleSheet.create({
   offerTitle: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   offerBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.textSoft, marginTop: 4 },
   arrival: { borderColor: colors.mint, marginBottom: 12 },
+  terms: { color: colors.textSoft, textDecorationLine: 'underline' },
   offerNote: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 9 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 20, marginBottom: 10 },
   section: { fontFamily: fonts.display, fontSize: 17, color: colors.text },

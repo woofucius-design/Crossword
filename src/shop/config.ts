@@ -1,13 +1,14 @@
+import { Platform } from 'react-native';
 import { accountConfig, accountsAvailable } from '@/account/config';
 
 /**
- * Whether there are packs to be had here. Only where there are accounts, since a pack belongs to
- * one, so for now only on the website: the phone stores insist on their own payments.
+ * Whether there can be packs here. Only where there are accounts, since a pack belongs to one.
  */
 const shop = process.env.EXPO_PUBLIC_SHOP;
-/** `gift` while packs are only given away, to testers. `on` once they are sold. */
+/** `gift` where packs are only given away, or were bought elsewhere. `on` where they are sold:
+ *  through Stripe on the website and Google Play on Android. iPhones have no way to pay yet. */
 export const shopAvailable = accountsAvailable && (shop === 'on' || shop === 'gift');
-export const selling = shopAvailable && shop === 'on';
+export const selling = shopAvailable && shop === 'on' && Platform.OS !== 'ios';
 
 const TIMEOUT = 15_000;
 

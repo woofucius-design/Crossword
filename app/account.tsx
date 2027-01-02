@@ -21,6 +21,7 @@ import { recallAge, type Age } from '@/account/age';
 import { AskAge, YOUNG } from '@/components/AskAge';
 import { accountsAvailable, googleAvailable } from '@/account/config';
 import { shopAvailable } from '@/shop/config';
+import { HERE, THIS } from '@/here';
 import { useApp } from '@/stores/AppStore';
 
 /** Google refuses to log in inside the browsers built into other apps, which
@@ -102,7 +103,7 @@ function LoggedOut() {
         <Text style={styles.title}>You're all set as you are</Text>
         <Text style={styles.body}>
           Accounts aren't available for you yet, but you don't need one. {YOUNG} Everything you
-          collect is saved in this browser.
+          collect is saved {HERE}.
         </Text>
       </>
     );
@@ -274,8 +275,8 @@ function LoggedIn() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Whose progress is this?</Text>
           <Text style={styles.cardBody}>
-            This browser has {collectedWords.length}{' '}
-            {collectedWords.length === 1 ? 'word' : 'words'} from a different account. If that was
+            There {collectedWords.length === 1 ? 'is' : 'are'} {collectedWords.length}{' '}
+            {collectedWords.length === 1 ? 'word' : 'words'} {HERE} from a different account. If that was
             you, add it to this one. If someone else plays here, leave it out.
           </Text>
           <Button label="It's mine, add it" onPress={() => resolve(true)} />
@@ -298,8 +299,8 @@ function LoggedIn() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Delete your account?</Text>
           <Text style={styles.cardBody}>
-            This erases your email and saved progress from our servers for good. The copy in this
-            browser stays, so you can keep playing here without an account.
+            This erases your email and saved progress from our servers for good. The copy {HERE}{' '}
+            stays, so you can keep playing here without an account.
             {shopAvailable && ' Your extra packs go with the account, and can’t be brought back.'}
           </Text>
           {error && <Text style={styles.error}>{error}</Text>}
@@ -314,7 +315,7 @@ function LoggedIn() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Your latest progress isn't saved</Text>
           <Text style={styles.cardBody}>
-            We can't reach the server right now. Logging out clears this browser, so anything new
+            We can't reach the server right now. Logging out clears {THIS}, so anything new
             since the last save would be lost.
           </Text>
           <Button label="Stay logged in" onPress={() => setAsk(undefined)} disabled={busy} />
@@ -329,7 +330,7 @@ function LoggedIn() {
             onPress={() => void leave(false)}
           />
           <Text style={styles.small}>
-            Logging out clears your progress from this browser. It's waiting when you log back in.
+            Logging out clears your progress from {THIS}. It's waiting when you log back in.
           </Text>
           <TextLink label="Delete my account" danger onPress={() => setAsk('delete')} />
         </View>

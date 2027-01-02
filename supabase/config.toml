@@ -1,7 +1,10 @@
-# Both check who is calling themselves: Stripe has no login here, and the app's token
-# is looked up with the login server.
+# They check who is calling themselves: Stripe has no login here, and the app's token is
+# looked up with the login server.
 [functions.buy-pack]
 verify_jwt = false
 
 [functions.stripe-webhook]
+verify_jwt = false
+
+[functions.play-purchase]
 verify_jwt = false

@@ -1,11 +1,12 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAccount } from '@/account/AccountProvider';
 import { recallAge } from '@/account/age';
 import { askToSave } from '@/account/ask';
 import { accountsAvailable } from '@/account/config';
 import { localISODate } from '@/data/dates';
+import { HERE } from '@/here';
 import { useApp } from '@/stores/AppStore';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/typography';
@@ -43,8 +44,8 @@ export function SaveOffer({ onSave }: { onSave: () => void }) {
         <Text style={styles.title}>Don't lose your {have}</Text>
       </View>
       <Text style={styles.body}>
-        Right now {words === 1 ? 'it lives' : 'they live'} only in this browser
-        {SAFARI_TAB ? ', and Safari can clear it after a week away' : ', which can be cleared without warning'}. A
+        Right now {words === 1 ? 'it lives' : 'they live'} only {HERE}
+        {Platform.OS !== 'web' ? '' : SAFARI_TAB ? ', and Safari can clear it after a week away' : ', which can be cleared without warning'}. A
         free account keeps your progress safe, on any device.
       </Text>
       <View style={styles.row}>

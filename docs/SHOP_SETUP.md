@@ -1,12 +1,14 @@
-# Selling puzzle packs
+# Selling puzzle packs on the website
 
 The shop is built and stays invisible until these steps are done. Do
 [LOGIN_SETUP.md](LOGIN_SETUP.md) first: a pack belongs to an account, so that a
 player can get it back on another device.
 
-It works on the website only. Apple and Google require their own payments for
-things sold inside phone apps, so those need another part, which would hand out
-packs through the same `grant_pack`.
+**Packs go on sale in the Android app first: that is [PLAY_LAUNCH.md](PLAY_LAUNCH.md).** It uses
+steps 1, 2 and 4 here, and Google Play in place of Stripe. iPhones can't buy yet.
+
+A pack bought in the app is there on the website too, for anyone who logs in, as long as `SHOP` is
+`gift` or `on` (step 5). With `gift` the website sells nothing.
 
 ## How it works
 
